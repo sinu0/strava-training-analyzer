@@ -17,6 +17,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import lombok.RequiredArgsConstructor;
+import pl.strava.analizator.application.quality.SensorQualityService;
+import pl.strava.analizator.application.quality.SensorTrustSnapshot;
 import pl.strava.analizator.domain.form.FormEffortSample;
 import pl.strava.analizator.domain.form.FormRide;
 import pl.strava.analizator.domain.form.FormSampleBuilder;
@@ -32,6 +34,7 @@ import pl.strava.analizator.domain.port.ActivityRepository;
 import pl.strava.analizator.domain.port.ActivityWeatherRepository;
 import pl.strava.analizator.domain.port.HistoricalWeatherPort;
 import pl.strava.analizator.domain.port.SegmentRepository;
+import pl.strava.analizator.domain.quality.SensorType;
 
 /**
  * Collects form-model rows from all cycling rides with segment efforts, oldest first, and backfills
@@ -51,10 +54,13 @@ public class FormDatasetService {
     private final SegmentRepository segmentRepository;
     private final ActivityWeatherRepository weatherRepository;
     private final HistoricalWeatherPort historicalWeather;
+    private final SensorQualityService sensorQualityService;
     private final Clock clock;
 
     public List<FormEffortSample> buildSamples() {
         List<ActivityCoreView> rides = ridesWithSegments();
+        SensorTrustSnapshot trust = sensorQualityService.snapshot();
+        int excluded = 0;
         Set<UUID> withWeather = weatherRepository.findActivityIdsWithWeather();
         Map<Long, Segment> segments = new HashMap<>();
         FormSampleBuilder builder = new FormSampleBuilder(clock.getZone());
@@ -69,15 +75,23 @@ public class FormDatasetService {
             if (activity == null) {
                 continue;
             }
+            // indoor and virtual rides have no road conditions to compare; e-bikes add motor power
+            if (activity.isIndoor() || activity.isEBike()) {
+                excluded++;
+                continue;
+            }
             efforts.stream().map(SegmentEffort::getSegmentId).distinct()
                     .filter(id -> id != null && !segments.containsKey(id))
                     .forEach(id -> segmentRepository.findSegment(id).ifPresent(segment -> segments.put(id, segment)));
             HourlyWeather weather = withWeather.contains(activity.getId())
                     ? weatherRepository.findByActivityIds(Set.of(activity.getId())).get(activity.getId())
                     : fetchWeather(activity, efforts, segments);
-            samples.addAll(builder.add(new FormRide(activity, efforts, segments, weather)));
+            LocalDate day = activity.getStartedAt().atZoneSameInstant(clock.getZone()).toLocalDate();
+            samples.addAll(builder.add(new FormRide(activity, efforts, segments, weather,
+                    trust.trust(activity.getId(), day, SensorType.POWER), trust.trust(activity.getId(), day, SensorType.HR))));
         }
-        log.info("Form dataset: {} effort rows from {} rides", samples.size(), rides.size());
+        log.info("Form dataset: {} effort rows from {} rides ({} indoor/virtual/e-bike excluded)",
+                samples.size(), rides.size(), excluded);
         return samples;
     }
 
@@ -97,6 +111,21 @@ public class FormDatasetService {
         } while (page < result.totalPages());
         rides.sort(Comparator.comparing(ActivityCoreView::getStartedAt));
         return rides;
+    }
+
+    /** Local dates of all activities of any sport (for rest-day diagnostics). */
+    public List<LocalDate> activityDates() {
+        List<LocalDate> dates = new ArrayList<>();
+        OffsetDateTime to = OffsetDateTime.now(clock).plusDays(1);
+        int page = 0;
+        ActivityCorePage result;
+        do {
+            result = activityReadRepository.findSummaries(null, null, EARLIEST, to, page++, PAGE_SIZE);
+            result.items().stream().filter(item -> item.getStartedAt() != null)
+                    .map(item -> item.getStartedAt().atZoneSameInstant(clock.getZone()).toLocalDate())
+                    .forEach(dates::add);
+        } while (page < result.totalPages());
+        return dates;
     }
 
     private HourlyWeather fetchWeather(Activity activity, List<SegmentEffort> efforts, Map<Long, Segment> segments) {

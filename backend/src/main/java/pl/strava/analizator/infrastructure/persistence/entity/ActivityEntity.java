@@ -91,6 +91,21 @@ public class ActivityEntity {
     @Column(name = "device_watts")
     private Boolean deviceWatts;
 
+    @Column(name = "strava_sport_type", length = 40)
+    private String stravaSportType;
+
+    @Column(name = "trainer")
+    private Boolean trainer;
+
+    @Column(name = "commute")
+    private Boolean commute;
+
+    @Column(name = "device_name", length = 120)
+    private String deviceName;
+
+    @Column(name = "metadata_refreshed_at")
+    private Instant metadataRefreshedAt;
+
     @Column(name = "max_power_w")
     private Short maxPowerW;
 

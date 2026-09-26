@@ -100,15 +100,18 @@ public class ImportJobService {
         String mode = requestedMode == null || requestedMode.isBlank()
                 ? "RECENT"
                 : requestedMode.trim().toUpperCase(Locale.ROOT);
-        if (!"RECENT".equals(mode) && !"FULL".equals(mode) && !"POWER_PROVENANCE".equals(mode)) {
-            throw new IllegalArgumentException("Import mode must be RECENT, FULL or POWER_PROVENANCE");
+        if (!"RECENT".equals(mode) && !"FULL".equals(mode) && !"POWER_PROVENANCE".equals(mode)
+                && !"ACTIVITY_METADATA".equals(mode)) {
+            throw new IllegalArgumentException("Import mode must be RECENT, FULL, POWER_PROVENANCE or ACTIVITY_METADATA");
         }
         return mode;
     }
 
     private SyncService.SyncStage initialStage(String mode) {
-        return "POWER_PROVENANCE".equals(mode)
-                ? SyncService.SyncStage.REFRESH_PROVENANCE
-                : SyncService.SyncStage.FETCH_SUMMARY;
+        return switch (mode) {
+            case "POWER_PROVENANCE" -> SyncService.SyncStage.REFRESH_PROVENANCE;
+            case "ACTIVITY_METADATA" -> SyncService.SyncStage.REFRESH_METADATA;
+            default -> SyncService.SyncStage.FETCH_SUMMARY;
+        };
     }
 }

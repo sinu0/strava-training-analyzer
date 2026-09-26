@@ -12,5 +12,12 @@ public record DailyFormScore(
         FormClass formClass,
         double confidence,
         int activityCount,
-        int effortCount) {
+        int effortCount,
+        boolean afterBreak) {
+
+    public DailyFormScore(LocalDate date, Double formIndex, Double trend, Double deviation, Double zScore,
+                          FormClass formClass, double confidence, int activityCount, int effortCount) {
+        this(date, formIndex, trend, deviation, zScore, formClass, confidence, activityCount, effortCount, false);
+    }
 }
+

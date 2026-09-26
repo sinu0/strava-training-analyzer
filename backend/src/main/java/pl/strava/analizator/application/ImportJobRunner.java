@@ -43,6 +43,7 @@ public class ImportJobRunner {
             SyncService.SyncStatus result = switch (job.getMode()) {
                 case "FULL" -> syncService.syncFull(progress);
                 case "POWER_PROVENANCE" -> syncService.resyncPowerProvenance(progress);
+                case "ACTIVITY_METADATA" -> syncService.resyncActivityMetadata(progress);
                 default -> syncService.syncRecent(progress);
             };
             boolean retryable = "rate_limited".equals(result.status());

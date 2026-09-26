@@ -28,4 +28,6 @@ public class ActivityFormSummaryDto {
     private Double zScore;
     private double confidence;
     private int effortCount;
+    /** First rides after a break of more than 28 days: compared with a fresh norm, not the old one. */
+    private boolean afterBreak;
 }

@@ -31,4 +31,6 @@ public class DailyFormDto {
     private double confidence;
     private int activityCount;
     private int effortCount;
+    /** First rides after a break of more than 28 days: compared with a fresh norm, not the old one. */
+    private boolean afterBreak;
 }

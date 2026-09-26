@@ -14,12 +14,16 @@ import pl.strava.analizator.domain.model.Activity;
 import pl.strava.analizator.domain.model.ActivityDataQualityPolicy;
 import pl.strava.analizator.domain.model.Segment;
 import pl.strava.analizator.domain.model.SegmentEffort;
+import pl.strava.analizator.domain.quality.MovingMask;
+import pl.strava.analizator.domain.quality.SensorTrust;
 
 /**
  * Builds form-model rows ride by ride. Rides must be added in chronological order: segment priors
  * only use efforts from earlier rides, so no row sees its own ride or the future.
  */
 public class FormSampleBuilder {
+
+    public static final String VERSION = "form-samples-2";
 
     static final int PRIOR_WINDOW = 10;
     static final int MIN_DURATION_SEC = 30;
@@ -45,9 +49,12 @@ public class FormSampleBuilder {
 
     public List<FormEffortSample> add(FormRide ride) {
         List<FormEffortSample> samples = new ArrayList<>();
+        Activity activity = ride.activity();
+        MovingMask mask = activity.getVelocityStream() != null
+                ? MovingMask.of(activity.getTimeStream(), activity.getVelocityStream(), null, null) : null;
         for (SegmentEffort effort : ride.efforts()) {
             Segment segment = ride.segments().get(effort.getSegmentId());
-            FormEffortSample sample = toSample(ride, effort, segment);
+            FormEffortSample sample = hasStop(mask, effort) ? null : toSample(ride, effort, segment);
             if (sample != null) {
                 samples.add(sample);
             }
@@ -78,6 +85,8 @@ public class FormSampleBuilder {
         Deque<Double> powers = powerHistory.getOrDefault(segmentId, new ArrayDeque<>());
         OffsetDateTime startedAt = effort.getStartedAt();
         Wind wind = wind(ride.weather(), startedAt, segment);
+        SensorTrust powerTrust = ride.powerTrust() != null ? ride.powerTrust() : SensorTrust.TRUSTED;
+        boolean hrUsable = ride.hrTrust() != SensorTrust.UNTRUSTED;
 
         return new FormEffortSample(
                 effort.getId(),
@@ -86,7 +95,7 @@ public class FormSampleBuilder {
                 startedAt,
                 startedAt.atZoneSameInstant(zone).toLocalDate(),
                 Math.log(speed),
-                measuredLogPower(effort, duration),
+                powerTrust == SensorTrust.UNTRUSTED ? null : measuredLogPower(effort, duration),
                 median(speeds),
                 median(powers),
                 speeds.size(),
@@ -95,7 +104,7 @@ public class FormSampleBuilder {
                 segment != null && segment.getAverageGrade() != null ? segment.getAverageGrade().doubleValue() : null,
                 effort.getElevationGainM() != null ? effort.getElevationGainM().doubleValue() : null,
                 duration,
-                effort.getAverageHeartrate() != null && effort.getAverageHeartrate() >= MIN_HEARTRATE
+                hrUsable && effort.getAverageHeartrate() != null && effort.getAverageHeartrate() >= MIN_HEARTRATE
                         ? effort.getAverageHeartrate().doubleValue() : null,
                 effort.getAverageCadence() != null && effort.getAverageCadence() > 0
                         ? effort.getAverageCadence().doubleValue() : null,
@@ -106,7 +115,18 @@ public class FormSampleBuilder {
                 wind.temperature() != null ? wind.temperature()
                         : activity.getAvgTempC() != null ? activity.getAvgTempC().doubleValue() : null,
                 startedAt.atZoneSameInstant(zone).getHour(),
-                activity.getGearId() != null ? activity.getGearId().toString() : null);
+                activity.getGearId() != null ? activity.getGearId().toString() : null,
+                powerTrust.weight());
+    }
+
+    /** A stop inside the effort's stream slice (light, shop) makes its time meaningless for form. */
+    private static boolean hasStop(MovingMask mask, SegmentEffort effort) {
+        Integer start = effort.getStartIndex();
+        Integer end = effort.getEndIndex();
+        if (mask == null || start == null || end == null || end <= start || end >= mask.length()) {
+            return false;
+        }
+        return !mask.isContinuous(start, end);
     }
 
     private void remember(FormEffortSample sample) {

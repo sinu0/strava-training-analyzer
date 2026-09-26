@@ -2,6 +2,7 @@ package pl.strava.analizator.infrastructure.strava;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -48,6 +49,11 @@ public class StravaActivityMapper {
                 .maxHeartrate(toShort(dto.getMaxHeartrate()))
                 .avgPowerW(toShort(dto.getAverageWatts()))
                 .deviceWatts(dto.getDeviceWatts())
+                .stravaSportType(dto.getSportType())
+                .trainer(dto.getTrainer())
+                .commute(dto.getCommute())
+                .deviceName(dto.getDeviceName())
+                .metadataRefreshedAt(Instant.now())
                 .maxPowerW(toShort(dto.getMaxWatts()))
                 .avgCadence(toShort(dto.getAverageCadence()))
                 .maxCadence(resolveMaxCadence(dto, streams))

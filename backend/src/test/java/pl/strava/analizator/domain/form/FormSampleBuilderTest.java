@@ -102,6 +102,55 @@ class FormSampleBuilderTest {
     }
 
     @Test
+    void untrustedPowerIsNeitherATargetNorAPrior() {
+        FormSampleBuilder builder = new FormSampleBuilder(ZONE);
+        FormRide bad = ride(DAY_ONE, effort(200, (short) 250, true));
+        builder.add(new FormRide(bad.activity(), bad.efforts(), bad.segments(), null,
+                pl.strava.analizator.domain.quality.SensorTrust.UNTRUSTED,
+                pl.strava.analizator.domain.quality.SensorTrust.TRUSTED));
+
+        FormEffortSample next = builder.add(ride(DAY_ONE.plusDays(1), effort(200, (short) 250, true))).get(0);
+
+        assertThat(next.priorPowerCount()).isZero();
+        assertThat(next.powerTrustWeight()).isEqualTo(1.0);
+    }
+
+    @Test
+    void suspectPowerCountsHalfAndUntrustedHeartRateIsDropped() {
+        FormSampleBuilder builder = new FormSampleBuilder(ZONE);
+        FormRide base = ride(DAY_ONE, effort(200, (short) 250, true));
+
+        FormEffortSample sample = builder.add(new FormRide(base.activity(), base.efforts(), base.segments(), null,
+                pl.strava.analizator.domain.quality.SensorTrust.SUSPECT,
+                pl.strava.analizator.domain.quality.SensorTrust.UNTRUSTED)).get(0);
+
+        assertThat(sample.logPower()).isNotNull();
+        assertThat(sample.powerTrustWeight()).isEqualTo(0.5);
+        assertThat(sample.averageHeartrate()).isNull();
+    }
+
+    @Test
+    void effortWithAStopInsideItsStreamSliceIsSkipped() {
+        FormSampleBuilder builder = new FormSampleBuilder(ZONE);
+        int n = 400;
+        int[] time = new int[n];
+        double[] velocity = new double[n];
+        for (int i = 0; i < n; i++) {
+            time[i] = i;
+            velocity[i] = i >= 150 && i < 170 ? 0.0 : 6.0;
+        }
+        Activity activity = activity(DAY_ONE).toBuilder().timeStream(time).velocityStream(velocity).build();
+        SegmentEffort withStop = effort(200, (short) 250, true).toBuilder().activityId(activity.getId())
+                .startIndex(100).endIndex(300).build();
+        SegmentEffort clean = effort(90, (short) 250, true).toBuilder().activityId(activity.getId())
+                .startIndex(200).endIndex(290).distanceM(new BigDecimal("500")).build();
+
+        List<FormEffortSample> samples = builder.add(new FormRide(activity, List.of(withStop, clean), Map.of(7L, NORTH), null));
+
+        assertThat(samples).singleElement().extracting(FormEffortSample::effortId).isEqualTo(clean.getId());
+    }
+
+    @Test
     void workBeforeEffortComesFromPowerStream() {
         FormSampleBuilder builder = new FormSampleBuilder(ZONE);
         Activity activity = activity(DAY_ONE).toBuilder()

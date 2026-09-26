@@ -14,6 +14,8 @@ import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.application.dto.ActivityFormDto;
 import pl.strava.analizator.application.dto.ActivityFormSummaryDto;
@@ -29,6 +31,7 @@ import pl.strava.analizator.domain.form.DailyFormScore;
 import pl.strava.analizator.domain.form.EffortForm;
 import pl.strava.analizator.domain.form.FormClass;
 import pl.strava.analizator.domain.form.FormModelRun;
+import pl.strava.analizator.domain.form.FormValidationReport;
 import pl.strava.analizator.domain.model.Segment;
 import pl.strava.analizator.domain.model.SegmentEffort;
 import pl.strava.analizator.domain.port.ActivityRepository;
@@ -51,6 +54,7 @@ public class FormScoreService {
     private final ActivityRepository activityRepository;
     private final SegmentRepository segmentRepository;
     private final Clock clock;
+    private final ObjectMapper objectMapper;
 
     public FormModelStatusDto status() {
         Optional<FormModelRun> latest = repository.findLatestRun(FormModelRun.KIND_DAY_FORM);
@@ -66,6 +70,7 @@ public class FormScoreService {
                 .trainedAt(completed.map(FormModelRun::getCompletedAt).orElse(null))
                 .targets(completed.map(run -> targets(run.getMetrics())).orElse(List.of()))
                 .activeJob(jobRepository.findActive(FormModelJobService.JOB_TYPE).map(ProcessingJobDto::from).orElse(null))
+                .validation(completed.map(run -> validation(run.getMetrics())).orElse(null))
                 .build();
     }
 
@@ -142,6 +147,7 @@ public class FormScoreService {
                 .confidence(round(day.confidence(), 2))
                 .activityCount(day.activityCount())
                 .effortCount(day.effortCount())
+                .afterBreak(day.afterBreak())
                 .build();
     }
 
@@ -157,7 +163,20 @@ public class FormScoreService {
                 .zScore(round(score.zScore(), 2))
                 .confidence(round(score.confidence(), 2))
                 .effortCount(score.effortCount())
+                .afterBreak(score.afterBreak())
                 .build();
+    }
+
+    private FormValidationReport validation(Map<String, Object> metrics) {
+        Object raw = metrics != null ? metrics.get("validation") : null;
+        if (!(raw instanceof Map<?, ?> map) || map.containsKey("error")) {
+            return null;
+        }
+        try {
+            return objectMapper.convertValue(map, FormValidationReport.class);
+        } catch (IllegalArgumentException exception) {
+            return null;
+        }
     }
 
     @SuppressWarnings("unchecked")

@@ -67,6 +67,13 @@ public class StravaActivityDto {
     @JsonProperty("device_watts")
     private Boolean deviceWatts;
 
+    private Boolean trainer;
+
+    private Boolean commute;
+
+    @JsonProperty("device_name")
+    private String deviceName;
+
     @JsonProperty("max_watts")
     private BigDecimal maxWatts;
 

@@ -1,6 +1,7 @@
 package pl.strava.analizator.domain.form;
 
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -10,14 +11,22 @@ import java.util.TreeMap;
 import java.util.UUID;
 
 /**
- * Turns per-effort model residuals into ride and day form scores.
+ * Turns per-effort model residuals into ride and day form scores (version 2).
  *
- * <p>Ride index = shrunk weighted mean of effort residuals (measured power beats speed, efforts on
- * segments without history count half). Day index = weighted mean of its rides. The trend and the
- * spread used for classification only look at earlier days, so a score never depends on the future.
+ * <ul>
+ *   <li>Ride index = shrunk weighted mean of effort residuals. A ride with measured power is judged
+ *       on power only (speed is distorted by drafting and wind); speed-only rides get capped confidence.</li>
+ *   <li>Effort weight = power/speed base x sensor trust x inverse noise of its duration x half when the
+ *       segment has no history.</li>
+ *   <li>Norm (trend) and spread only use earlier days. Deviations are centred on the usual deviation;
+ *       a day is GOOD/BAD only when it exceeds one spread (z) and both the smallest worthwhile change
+ *       (0.3 x day-to-day SD) and its own measurement error (Hopkins).</li>
+ *   <li>After more than {@link #BREAK_DAYS} without rides the norm restarts (detraining, Mujika &amp; Padilla 2000).</li>
+ * </ul>
  */
 public class FormAggregator {
 
+    public static final String VERSION = "form-aggregator-2";
     static final double POWER_WEIGHT = 2.0;
     static final double SPEED_WEIGHT = 1.0;
     static final double NO_HISTORY_FACTOR = 0.5;
@@ -28,8 +37,13 @@ public class FormAggregator {
     static final int MIN_SPREAD_DAYS = 8;
     static final double MIN_SPREAD = 0.01;
     static final double CLASS_THRESHOLD = 1.0;
+    static final double SWC_FACTOR = 0.3;
+    static final int BREAK_DAYS = 28;
+    static final double SPEED_ONLY_MAX_CONFIDENCE = 0.5;
     private static final double CONFIDENCE_K = 4.0;
     private static final double MAD_TO_SD = 1.4826;
+    /** Residual SD per effort duration measured on the athlete's data (2026-09 validation). */
+    private static final double REFERENCE_SD = 0.20;
 
     public FormScores aggregate(List<EffortResidual> residuals) {
         Map<UUID, RideAccumulator> rides = new LinkedHashMap<>();
@@ -44,34 +58,51 @@ public class FormAggregator {
         Map<LocalDate, Baseline> baselines = new LinkedHashMap<>();
         List<DayPoint> history = new ArrayList<>();
         List<Double> priorDeviations = new ArrayList<>();
+        LocalDate lastScored = null;
 
         for (Map.Entry<LocalDate, List<RideAccumulator>> entry : ridesByDay.entrySet()) {
             LocalDate date = entry.getKey();
-            Baseline baseline = new Baseline(trend(history, date), spread(priorDeviations));
+            boolean afterBreak = lastScored != null && ChronoUnit.DAYS.between(lastScored, date) > BREAK_DAYS;
+            if (afterBreak) {
+                history.clear();
+            }
+            Baseline baseline = new Baseline(trend(history, date), spread(priorDeviations), centre(priorDeviations),
+                    smallestWorthwhileChange(history), afterBreak);
             baselines.put(date, baseline);
 
             double weight = 0;
             double weighted = 0;
+            double errorSquares = 0;
+            boolean anyError = false;
+            boolean allSpeedOnly = true;
             int efforts = 0;
             for (RideAccumulator ride : entry.getValue()) {
-                efforts += ride.effortCount;
+                efforts += ride.effortCount();
                 Double index = ride.index();
                 if (index != null) {
-                    weight += ride.weight;
-                    weighted += ride.weight * index;
+                    weight += ride.weight();
+                    weighted += ride.weight() * index;
+                    Double error = ride.standardError();
+                    if (error != null) {
+                        errorSquares += Math.pow(ride.weight() * error, 2);
+                        anyError = true;
+                    }
+                    allSpeedOnly &= ride.speedOnly();
                 }
             }
             Double dayIndex = weight > 0 ? weighted / weight : null;
+            Double dayError = anyError && weight > 0 ? Math.sqrt(errorSquares) / weight : null;
+            double confidence = cap(confidence(weight), weight > 0 && allSpeedOnly);
             days.add(new DailyFormScore(date, dayIndex, baseline.trend(), deviation(dayIndex, baseline),
-                    zScore(dayIndex, baseline), classify(dayIndex, weight, baseline), confidence(weight),
-                    entry.getValue().size(), efforts));
+                    zScore(dayIndex, baseline), classify(dayIndex, weight, dayError, baseline), confidence,
+                    entry.getValue().size(), efforts, afterBreak));
 
             if (dayIndex != null) {
-                Double dayDeviation = deviation(dayIndex, baseline);
-                if (dayDeviation != null) {
-                    priorDeviations.add(dayDeviation);
+                if (baseline.trend() != null) {
+                    priorDeviations.add(dayIndex - baseline.trend());
                 }
                 history.add(new DayPoint(date, dayIndex, weight));
+                lastScored = date;
             }
         }
 
@@ -82,12 +113,19 @@ public class FormAggregator {
                     Double index = ride.index();
                     return new ActivityFormScore(ride.activityId, ride.date, index, baseline.trend(),
                             deviation(index, baseline), zScore(index, baseline),
-                            classify(index, ride.weight, baseline), confidence(ride.weight), ride.weight,
-                            ride.effortCount);
+                            classify(index, ride.weight(), ride.standardError(), baseline),
+                            cap(confidence(ride.weight()), ride.speedOnly()), ride.weight(), ride.effortCount(),
+                            baseline.afterBreak());
                 })
                 .toList();
 
         return new FormScores(activities, days);
+    }
+
+    /** Inverse-variance weight of an effort relative to a long (&ge; 3 min) effort, at most 1. */
+    static double durationWeight(int durationSec) {
+        double sd = durationSec < 60 ? 0.258 : durationSec < 180 ? 0.234 : durationSec < 600 ? 0.200 : 0.203;
+        return Math.min(1.0, Math.pow(REFERENCE_SD / sd, 2));
     }
 
     private static Double trend(List<DayPoint> history, LocalDate date) {
@@ -115,14 +153,28 @@ public class FormAggregator {
         return Math.max(MIN_SPREAD, MAD_TO_SD * median(absolute));
     }
 
+    private static double centre(List<Double> deviations) {
+        return deviations.size() >= MIN_SPREAD_DAYS ? median(deviations) : 0.0;
+    }
+
+    private static Double smallestWorthwhileChange(List<DayPoint> history) {
+        if (history.size() < MIN_TREND_DAYS) {
+            return null;
+        }
+        double mean = history.stream().mapToDouble(DayPoint::index).average().orElse(0);
+        double variance = history.stream().mapToDouble(point -> Math.pow(point.index() - mean, 2)).sum() / history.size();
+        return SWC_FACTOR * Math.sqrt(variance);
+    }
+
     private static double median(List<Double> values) {
         List<Double> sorted = values.stream().sorted().toList();
         int middle = sorted.size() / 2;
         return sorted.size() % 2 == 1 ? sorted.get(middle) : (sorted.get(middle - 1) + sorted.get(middle)) / 2.0;
     }
 
+    /** Deviation from the norm, centred on the usual deviation ("vs your usual"). */
     private static Double deviation(Double index, Baseline baseline) {
-        return index != null && baseline.trend() != null ? index - baseline.trend() : null;
+        return index != null && baseline.trend() != null ? index - baseline.trend() - baseline.centre() : null;
     }
 
     private static Double zScore(Double index, Baseline baseline) {
@@ -130,33 +182,41 @@ public class FormAggregator {
         return deviation != null && baseline.spread() != null ? deviation / baseline.spread() : null;
     }
 
-    private static FormClass classify(Double index, double weight, Baseline baseline) {
+    private static FormClass classify(Double index, double weight, Double error, Baseline baseline) {
         Double z = zScore(index, baseline);
         if (z == null || weight < MIN_WEIGHT) {
             return FormClass.UNKNOWN;
         }
-        if (z >= CLASS_THRESHOLD) {
+        double deviation = deviation(index, baseline);
+        double threshold = Math.max(baseline.swc() != null ? baseline.swc() : 0.0, error != null ? error : 0.0);
+        if (z >= CLASS_THRESHOLD && deviation > threshold) {
             return FormClass.GOOD;
         }
-        return z <= -CLASS_THRESHOLD ? FormClass.BAD : FormClass.NORMAL;
+        if (z <= -CLASS_THRESHOLD && -deviation > threshold) {
+            return FormClass.BAD;
+        }
+        return FormClass.NORMAL;
     }
 
     private static double confidence(double weight) {
         return weight / (weight + CONFIDENCE_K);
     }
 
+    private static double cap(double confidence, boolean speedOnly) {
+        return speedOnly ? Math.min(confidence, SPEED_ONLY_MAX_CONFIDENCE) : confidence;
+    }
+
     private record DayPoint(LocalDate date, double index, double weight) {
     }
 
-    private record Baseline(Double trend, Double spread) {
+    private record Baseline(Double trend, Double spread, double centre, Double swc, boolean afterBreak) {
     }
 
     private static final class RideAccumulator {
         private final UUID activityId;
         private final LocalDate date;
-        private double weight;
-        private double weighted;
-        private int effortCount;
+        private final Sums power = new Sums();
+        private final Sums speed = new Sums();
 
         private RideAccumulator(UUID activityId, LocalDate date) {
             this.activityId = activityId;
@@ -164,21 +224,63 @@ public class FormAggregator {
         }
 
         private void add(EffortResidual residual) {
-            Double value = residual.powerResidual() != null ? residual.powerResidual() : residual.speedResidual();
-            if (value == null || !Double.isFinite(value)) {
-                return;
+            double common = durationWeight(residual.durationSec())
+                    * (residual.segmentPriorCount() == 0 ? NO_HISTORY_FACTOR : 1.0);
+            if (residual.powerResidual() != null && Double.isFinite(residual.powerResidual())
+                    && residual.powerTrustWeight() > 0) {
+                power.add(residual.powerResidual(), POWER_WEIGHT * common * residual.powerTrustWeight());
+            } else if (residual.speedResidual() != null && Double.isFinite(residual.speedResidual())) {
+                speed.add(residual.speedResidual(), SPEED_WEIGHT * common);
             }
-            double effortWeight = residual.powerResidual() != null ? POWER_WEIGHT : SPEED_WEIGHT;
-            if (residual.segmentPriorCount() == 0) {
-                effortWeight *= NO_HISTORY_FACTOR;
-            }
-            weight += effortWeight;
-            weighted += effortWeight * value;
-            effortCount++;
+        }
+
+        private Sums used() {
+            return power.weight > 0 ? power : speed;
+        }
+
+        private boolean speedOnly() {
+            return power.weight == 0 && speed.weight > 0;
+        }
+
+        private double weight() {
+            return used().weight;
+        }
+
+        private int effortCount() {
+            return used().count;
         }
 
         private Double index() {
-            return weight > 0 ? weighted / (weight + SHRINK_K) : null;
+            Sums sums = used();
+            return sums.weight > 0 ? sums.weighted / (sums.weight + SHRINK_K) : null;
+        }
+
+        /** Standard error of the ride's weighted mean residual; null with fewer than two efforts. */
+        private Double standardError() {
+            Sums sums = used();
+            if (sums.count < 2 || sums.weight <= 0) {
+                return null;
+            }
+            double mean = sums.weighted / sums.weight;
+            double variance = Math.max(0, sums.weightedSquares / sums.weight - mean * mean);
+            double effectiveCount = sums.weight * sums.weight / sums.squaredWeights;
+            return Math.sqrt(variance / effectiveCount);
+        }
+    }
+
+    private static final class Sums {
+        private double weight;
+        private double weighted;
+        private double weightedSquares;
+        private double squaredWeights;
+        private int count;
+
+        private void add(double value, double effortWeight) {
+            weight += effortWeight;
+            weighted += effortWeight * value;
+            weightedSquares += effortWeight * value * value;
+            squaredWeights += effortWeight * effortWeight;
+            count++;
         }
     }
 }

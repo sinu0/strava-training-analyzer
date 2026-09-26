@@ -17,5 +17,12 @@ public record ActivityFormScore(
         FormClass formClass,
         double confidence,
         double weight,
-        int effortCount) {
+        int effortCount,
+        boolean afterBreak) {
+
+    public ActivityFormScore(UUID activityId, LocalDate date, Double formIndex, Double trend, Double deviation,
+                             Double zScore, FormClass formClass, double confidence, double weight, int effortCount) {
+        this(activityId, date, formIndex, trend, deviation, zScore, formClass, confidence, weight, effortCount, false);
+    }
 }
+

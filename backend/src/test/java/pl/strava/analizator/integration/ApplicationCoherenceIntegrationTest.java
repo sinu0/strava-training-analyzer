@@ -96,7 +96,7 @@ class ApplicationCoherenceIntegrationTest {
     private final ActivityWeatherRepository activityWeather;
 
     @Test void migratesAndExportsRealOpenApi() throws Exception {
-        assertThat(jdbc.queryForObject("SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank DESC LIMIT 1", String.class)).isEqualTo("65");
+        assertThat(jdbc.queryForObject("SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank DESC LIMIT 1", String.class)).isEqualTo("66");
         String schema = mvc.perform(get("/api-docs")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertThat(json.readTree(schema).at("/paths/~1api~1v2~1training~1context").isMissingNode()).isFalse();
         Files.createDirectories(Path.of("build"));
@@ -273,5 +273,27 @@ class ApplicationCoherenceIntegrationTest {
                 .andExpect(jsonPath("$.efforts[0].segmentName").value("Test climb"));
         mvc.perform(get("/api/v2/form/model")).andExpect(status().isOk()).andExpect(jsonPath("$.enabled").value(false));
         mvc.perform(post("/api/v2/form/jobs")).andExpect(status().isServiceUnavailable());
+    }
+
+    @Test void sensorPeriodsOverridesAndRideMetadataRoundTrip() throws Exception {
+        Activity ride = activities.save(Activity.builder().source("integration").sportType("cycling")
+                .externalId(UUID.randomUUID().toString()).name("Zwift").startedAt(OffsetDateTime.parse("2023-05-10T07:00:00Z"))
+                .stravaSportType("VirtualRide").trainer(true).deviceName("Zwift").build());
+        assertThat(activities.findById(ride.getId()).orElseThrow().isVirtualRide()).isTrue();
+
+        mvc.perform(post("/api/v2/sensors/periods").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"sensor\":\"POWER\",\"from\":\"2023-01-01\",\"to\":\"2023-12-31\",\"trust\":\"SUSPECT\",\"strict\":true}"))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.status").value("ACTIVE"));
+        mvc.perform(get("/api/v2/sensors/periods")).andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.from == '2023-01-01')].strict").value(true));
+        mvc.perform(get("/api/v2/sensors/activities/{id}", ride.getId())).andExpect(status().isOk())
+                .andExpect(jsonPath("$.power.trust").value("SUSPECT"));
+        mvc.perform(put("/api/v2/sensors/activities/{id}/override", ride.getId()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"sensor\":\"POWER\",\"trust\":\"UNTRUSTED\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.power.trust").value("UNTRUSTED"))
+                .andExpect(jsonPath("$.power.override").value("UNTRUSTED"));
+        mvc.perform(post("/api/v2/sensors/periods").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"sensor\":\"POWER\",\"from\":\"2023-01-01\",\"trust\":\"MAYBE\"}"))
+                .andExpect(status().isBadRequest());
     }
 }

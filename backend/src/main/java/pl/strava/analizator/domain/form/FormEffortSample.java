@@ -33,5 +33,18 @@ public record FormEffortSample(
         Double crosswindMs,
         Double temperatureC,
         int hourOfDay,
-        String gearKey) {
+        String gearKey,
+        double powerTrustWeight) {
+
+    public FormEffortSample(UUID effortId, UUID activityId, long segmentId, OffsetDateTime startedAt, LocalDate date,
+                            double logSpeed, Double logPower, Double priorLogSpeed, Double priorLogPower, int priorCount,
+                            int priorPowerCount, double distanceM, Double averageGrade, Double elevationGainM,
+                            int durationSec, Double averageHeartrate, Double averageCadence, Double secondsIntoRide,
+                            Double kilojoulesBefore, Double headwindMs, Double crosswindMs, Double temperatureC,
+                            int hourOfDay, String gearKey) {
+        this(effortId, activityId, segmentId, startedAt, date, logSpeed, logPower, priorLogSpeed, priorLogPower,
+                priorCount, priorPowerCount, distanceM, averageGrade, elevationGainM, durationSec, averageHeartrate,
+                averageCadence, secondsIntoRide, kilojoulesBefore, headwindMs, crosswindMs, temperatureC, hourOfDay,
+                gearKey, 1.0);
+    }
 }

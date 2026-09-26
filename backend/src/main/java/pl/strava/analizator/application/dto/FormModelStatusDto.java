@@ -3,6 +3,8 @@ package pl.strava.analizator.application.dto;
 import java.time.Instant;
 import java.util.List;
 
+import pl.strava.analizator.domain.form.FormValidationReport;
+
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -27,4 +29,6 @@ public class FormModelStatusDto {
     @Builder.Default
     private List<FormTargetMetricsDto> targets = List.of();
     private ProcessingJobDto activeJob;
+    /** Validity diagnostics of the latest completed run (split-half, persistence, rest days, load, classes). */
+    private FormValidationReport validation;
 }

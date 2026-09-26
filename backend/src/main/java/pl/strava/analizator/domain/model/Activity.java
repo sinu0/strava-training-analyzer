@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 import lombok.AllArgsConstructor;
@@ -39,6 +40,12 @@ public class Activity {
 
     private Short avgPowerW;
     private Boolean deviceWatts;
+    /** Raw Strava sport type (e.g. Ride, VirtualRide, EBikeRide); null for rides imported before it was stored. */
+    private String stravaSportType;
+    private Boolean trainer;
+    private Boolean commute;
+    private String deviceName;
+    private Instant metadataRefreshedAt;
     private Short maxPowerW;
 
     private Short avgCadence;
@@ -93,5 +100,21 @@ public class Activity {
     public boolean hasGpsData() {
         return latStream != null && latStream.length > 0
                 && lngStream != null && lngStream.length > 0;
+    }
+
+    /** Zwift and other virtual rides: speed and segments come from a game, not the road. */
+    public boolean isVirtualRide() {
+        return "VirtualRide".equals(stravaSportType)
+                || (deviceName != null && deviceName.toLowerCase(Locale.ROOT).contains("zwift"));
+    }
+
+    /** Ridden indoors (trainer or virtual): no wind, no drafting, no traffic. */
+    public boolean isIndoor() {
+        return Boolean.TRUE.equals(trainer) || isVirtualRide();
+    }
+
+    public boolean isEBike() {
+        return stravaSportType != null
+                && (stravaSportType.startsWith("EBike") || "EMountainBikeRide".equals(stravaSportType));
     }
 }

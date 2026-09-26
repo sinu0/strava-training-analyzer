@@ -675,6 +675,65 @@ public class SyncService {
         return lastSyncStatus;
     }
 
+    /**
+     * Fetches Strava's activity metadata (raw sport type, trainer, commute, device) once for every
+     * activity imported before those fields were stored. Resumable: refreshed activities are skipped,
+     * and a rate limit ends the run as retryable.
+     */
+    public synchronized SyncStatus resyncActivityMetadata(SyncProgressListener progress) {
+        AthleteProfile profile = getProfile();
+        progress.onStage(SyncStage.REFRESH_METADATA);
+        lastSyncStatus = new SyncStatus("in_progress", Instant.now(), 0, 0, null);
+        persistSyncStatus(lastSyncStatus);
+        int totalUpdated = 0;
+        int totalSkipped = 0;
+        try {
+            for (Activity activity : activityRepository.findBySource("strava")) {
+                if (activity.getMetadataRefreshedAt() != null
+                        || activity.getExternalId() == null
+                        || activity.getExternalId().isBlank()) {
+                    totalSkipped++;
+                    continue;
+                }
+                try {
+                    Activity metadata = syncDataSource.fetchActivityMetadata(profile, activity.getExternalId());
+                    if (metadata == null) {
+                        totalSkipped++;
+                        continue;
+                    }
+                    activityRepository.save(activity.toBuilder()
+                            .stravaSportType(metadata.getStravaSportType())
+                            .trainer(metadata.getTrainer())
+                            .commute(metadata.getCommute())
+                            .deviceName(metadata.getDeviceName())
+                            .deviceWatts(activity.getDeviceWatts() != null ? activity.getDeviceWatts() : metadata.getDeviceWatts())
+                            .metadataRefreshedAt(Instant.now())
+                            .updatedAt(Instant.now())
+                            .build());
+                    totalUpdated++;
+                } catch (RateLimitException e) {
+                    throw e;
+                } catch (Exception e) {
+                    log.warn("Failed to refresh metadata for activity {}: {}", activity.getExternalId(), e.getMessage());
+                    totalSkipped++;
+                }
+            }
+        } catch (RateLimitException e) {
+            lastSyncStatus = new SyncStatus("rate_limited", Instant.now(), totalUpdated, totalSkipped, e.getResetsAt());
+            persistSyncStatus(lastSyncStatus);
+            return lastSyncStatus;
+        } catch (Exception e) {
+            lastSyncStatus = new SyncStatus("failed", Instant.now(), totalUpdated, totalSkipped, null);
+            persistSyncStatus(lastSyncStatus);
+            throw e;
+        }
+        progress.onStage(SyncStage.COMPLETE);
+        lastSyncStatus = new SyncStatus("completed", Instant.now(), totalUpdated, totalSkipped, null);
+        persistSyncStatus(lastSyncStatus);
+        log.info("Activity metadata refresh completed: {} updated, {} skipped", totalUpdated, totalSkipped);
+        return lastSyncStatus;
+    }
+
     private boolean hasFullData(Activity activity) {
         boolean hasTime = activity.getTimeStream() != null && activity.getTimeStream().length > 0;
         boolean hasTrainingStream = hasValues(activity.getPowerStream())
@@ -819,6 +878,7 @@ public class SyncService {
         FETCH_SUMMARY,
         FETCH_DETAIL,
         REFRESH_PROVENANCE,
+        REFRESH_METADATA,
         STORE_ACTIVITY,
         CALCULATE_METRICS,
         UPDATE_DAILY,

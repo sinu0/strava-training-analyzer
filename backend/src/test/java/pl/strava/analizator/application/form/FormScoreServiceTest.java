@@ -54,7 +54,8 @@ class FormScoreServiceTest {
     @BeforeEach
     void setUp() {
         Clock clock = Clock.fixed(Instant.parse("2026-09-26T10:00:00Z"), ZoneId.of("Europe/Warsaw"));
-        service = new FormScoreService(repository, modelPort, jobRepository, activityRepository, segmentRepository, clock);
+        service = new FormScoreService(repository, modelPort, jobRepository, activityRepository, segmentRepository, clock,
+                new com.fasterxml.jackson.databind.ObjectMapper());
     }
 
     @Test

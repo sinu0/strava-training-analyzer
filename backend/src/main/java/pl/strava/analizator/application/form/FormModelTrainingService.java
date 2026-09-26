@@ -5,14 +5,18 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.HexFormat;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 import java.util.stream.IntStream;
 
 import org.springframework.stereotype.Service;
 
 import lombok.RequiredArgsConstructor;
+import pl.strava.analizator.application.quality.SensorQualityService;
 import pl.strava.analizator.domain.form.EffortForm;
 import pl.strava.analizator.domain.form.EffortResidual;
 import pl.strava.analizator.domain.form.ExpectedEffort;
@@ -20,9 +24,13 @@ import pl.strava.analizator.domain.form.FormAggregator;
 import pl.strava.analizator.domain.form.FormEffortSample;
 import pl.strava.analizator.domain.form.FormModelResult;
 import pl.strava.analizator.domain.form.FormModelRun;
+import pl.strava.analizator.domain.form.FormSampleBuilder;
 import pl.strava.analizator.domain.form.FormScores;
+import pl.strava.analizator.domain.form.FormValidator;
+import pl.strava.analizator.domain.port.DailyMetricRepository;
 import pl.strava.analizator.domain.port.FormModelPort;
 import pl.strava.analizator.domain.port.FormScoreRepository;
+import pl.strava.analizator.domain.vo.DateRange;
 
 /**
  * Trains the day-form model walk-forward and replaces the stored scores. A failed run is recorded and
@@ -34,9 +42,11 @@ public class FormModelTrainingService {
 
     private static final int MAX_ERROR_LENGTH = 4000;
 
+    private final SensorQualityService sensorQualityService;
     private final FormDatasetService datasetService;
     private final FormModelPort modelPort;
     private final FormScoreRepository repository;
+    private final DailyMetricRepository dailyMetricRepository;
     private final Clock clock;
     private final FormAggregator aggregator = new FormAggregator();
 
@@ -51,6 +61,9 @@ public class FormModelTrainingService {
         FormModelRun run = repository.saveRun(FormModelRun.builder()
                 .modelKind(FormModelRun.KIND_DAY_FORM).status("RUNNING").startedAt(Instant.now(clock)).build());
         try {
+            stageListener.accept("ASSESS_QUALITY");
+            sensorQualityService.assessPending();
+            sensorQualityService.refreshProposals();
             stageListener.accept("BUILD_FEATURES");
             List<FormEffortSample> samples = datasetService.buildSamples();
             stageListener.accept("TRAIN_SCORE");
@@ -61,10 +74,13 @@ public class FormModelTrainingService {
                     .mapToObj(index -> residual(samples.get(index), efforts.get(index))).toList();
             FormScores scores = aggregator.aggregate(residuals);
             repository.replaceScores(run.getId(), efforts, scores.activities(), scores.days());
+            Map<String, Object> metrics = new LinkedHashMap<>(result.metrics());
+            metrics.put("pipeline", Map.of("samples", FormSampleBuilder.VERSION, "aggregator", FormAggregator.VERSION));
+            metrics.put("validation", validate(residuals, scores));
             return repository.saveRun(run.toBuilder()
                     .status("COMPLETED")
                     .modelVersion(result.modelVersion())
-                    .metrics(result.metrics())
+                    .metrics(metrics)
                     .rowCount(samples.size())
                     .trainingFingerprint(fingerprint(samples))
                     .completedAt(Instant.now(clock))
@@ -77,6 +93,20 @@ public class FormModelTrainingService {
                     .completedAt(Instant.now(clock))
                     .build());
             throw exception;
+        }
+    }
+
+    /** Validity diagnostics; a failure here must never lose the freshly computed scores. */
+    private Object validate(List<EffortResidual> residuals, FormScores scores) {
+        try {
+            LocalDate today = LocalDate.now(clock);
+            Map<LocalDate, Double> tss = new java.util.HashMap<>();
+            dailyMetricRepository.findNumericSeries("daily_tss", DateRange.of(LocalDate.of(2000, 1, 1), today.plusDays(1)))
+                    .forEach((date, value) -> tss.put(date, value.doubleValue()));
+            return new FormValidator().validate(residuals, scores, tss,
+                    FormValidator.dates(datasetService.activityDates()));
+        } catch (RuntimeException exception) {
+            return Map.of("error", String.valueOf(exception.getMessage()));
         }
     }
 
@@ -93,7 +123,7 @@ public class FormModelTrainingService {
 
     private static EffortResidual residual(FormEffortSample sample, EffortForm effort) {
         return new EffortResidual(sample.effortId(), sample.activityId(), sample.date(), effort.speedResidual(),
-                effort.powerResidual(), sample.priorCount());
+                effort.powerResidual(), sample.priorCount(), sample.durationSec(), sample.powerTrustWeight());
     }
 
     private static String fingerprint(List<FormEffortSample> samples) {

@@ -1,0 +1,158 @@
+package pl.strava.analizator.application.quality;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import pl.strava.analizator.domain.model.Activity;
+import pl.strava.analizator.domain.model.ActivityCorePage;
+import pl.strava.analizator.domain.model.ActivityCoreView;
+import pl.strava.analizator.domain.model.AthleteProfile;
+import pl.strava.analizator.domain.model.WeightRecord;
+import pl.strava.analizator.domain.port.ActivityReadRepository;
+import pl.strava.analizator.domain.port.ActivityRepository;
+import pl.strava.analizator.domain.port.AthleteProfileRepository;
+import pl.strava.analizator.domain.port.SensorQualityRepository;
+import pl.strava.analizator.domain.port.WeightRepository;
+import pl.strava.analizator.domain.quality.ActivityCalibration;
+import pl.strava.analizator.domain.quality.CalibrationVerdict;
+import pl.strava.analizator.domain.quality.PeriodStatus;
+import pl.strava.analizator.domain.quality.SensorPeriod;
+import pl.strava.analizator.domain.quality.SensorTrust;
+import pl.strava.analizator.domain.quality.SensorType;
+import pl.strava.analizator.domain.quality.StreamAnomalyDetector;
+import pl.strava.analizator.domain.quality.StreamQuality;
+import pl.strava.analizator.domain.quality.StreamVerdict;
+
+@ExtendWith(MockitoExtension.class)
+class SensorQualityServiceTest {
+
+    @Mock private ActivityReadRepository readRepository;
+    @Mock private ActivityRepository activityRepository;
+    @Mock private SensorQualityRepository repository;
+    @Mock private WeightRepository weightRepository;
+    @Mock private AthleteProfileRepository profileRepository;
+
+    private SensorQualityService service;
+
+    @BeforeEach
+    void setUp() {
+        Clock clock = Clock.fixed(Instant.parse("2026-09-26T10:00:00Z"), ZoneId.of("Europe/Warsaw"));
+        service = new SensorQualityService(readRepository, activityRepository, repository, weightRepository,
+                profileRepository, clock, 9.0);
+    }
+
+    @Test
+    void riderMassUsesTheLatestWeightBeforeTheRide() {
+        List<WeightRecord> weights = List.of(weight(LocalDate.of(2023, 1, 1), "90"), weight(LocalDate.of(2025, 1, 1), "84"));
+
+        assertThat(SensorQualityService.riderMass(LocalDate.of(2024, 6, 1), weights, null)).isEqualTo(90.0);
+        assertThat(SensorQualityService.riderMass(LocalDate.of(2025, 6, 1), weights, null)).isEqualTo(84.0);
+        assertThat(SensorQualityService.riderMass(LocalDate.of(2020, 6, 1), weights, null)).isEqualTo(90.0);
+        assertThat(SensorQualityService.riderMass(LocalDate.of(2020, 6, 1), List.of(),
+                AthleteProfile.builder().weightKg(new BigDecimal("118")).build())).isEqualTo(118.0);
+    }
+
+    @Test
+    void assessesOnlyRidesNotCheckedWithTheCurrentDetector() {
+        UUID done = UUID.randomUUID();
+        UUID pending = UUID.randomUUID();
+        OffsetDateTime start = OffsetDateTime.parse("2026-05-01T08:00:00Z");
+        when(readRepository.findSummaries(any(), any(), any(), any(), anyInt(), anyInt())).thenReturn(new ActivityCorePage(
+                List.of(ActivityCoreView.builder().id(done).startedAt(start).build(),
+                        ActivityCoreView.builder().id(pending).startedAt(start.plusDays(1)).build()), 2, 0, 100, 1));
+        when(repository.findAssessedActivityIds(StreamAnomalyDetector.VERSION)).thenReturn(Set.of(done));
+        when(repository.findPeriods()).thenReturn(List.of());
+        when(weightRepository.findAllOrderByDate()).thenReturn(List.of());
+        when(profileRepository.findFirst()).thenReturn(Optional.empty());
+        when(activityRepository.findById(pending)).thenReturn(Optional.of(indoorRide(pending, start.plusDays(1))));
+
+        int assessed = service.assessPending();
+
+        assertThat(assessed).isEqualTo(1);
+        ArgumentCaptor<StreamQuality> captor = ArgumentCaptor.forClass(StreamQuality.class);
+        verify(repository, org.mockito.Mockito.times(2)).saveStreamQuality(eq(pending), captor.capture(), anyInt(), anyInt(),
+                eq(StreamAnomalyDetector.VERSION));
+        assertThat(captor.getAllValues()).extracting(StreamQuality::sensor).containsExactly(SensorType.POWER, SensorType.HR);
+        assertThat(captor.getAllValues()).extracting(StreamQuality::verdict).containsOnly(StreamVerdict.OK);
+        // indoor rides have no road physics to check the meter against
+        verify(repository, never()).saveCalibration(any(), any(), any(), any(), anyString());
+    }
+
+    @Test
+    void persistentMeterDriftBecomesAProposalUnlessAlreadyRejected() {
+        List<ActivityCalibration> calibrations = new ArrayList<>();
+        LocalDate day = LocalDate.of(2023, 3, 1);
+        for (int i = 0; i < 20; i++) {
+            double ratio = i >= 5 && i < 12 ? 1.2 : 1.0;
+            calibrations.add(new ActivityCalibration(UUID.randomUUID(), day.plusDays(i * 4L), ratio, 8,
+                    ratio > 1.1 ? CalibrationVerdict.OUT_OF_BAND : CalibrationVerdict.OK, 127.0));
+        }
+        when(repository.findCalibrations()).thenReturn(calibrations);
+        when(repository.findPeriods()).thenReturn(List.of());
+
+        List<SensorPeriod> proposals = service.refreshProposals();
+
+        assertThat(proposals).singleElement().satisfies(period -> {
+            assertThat(period.status()).isEqualTo(PeriodStatus.PROPOSED);
+            assertThat(period.trust()).isEqualTo(SensorTrust.UNTRUSTED);
+            assertThat(period.from()).isEqualTo(day.plusDays(20));
+            assertThat(period.to()).isEqualTo(day.plusDays(44));
+        });
+        verify(repository).replaceProposals(eq(SensorType.POWER), anyList());
+
+        when(repository.findPeriods()).thenReturn(List.of(new SensorPeriod(UUID.randomUUID(), SensorType.POWER,
+                day.plusDays(20), day.plusDays(44), SensorTrust.UNTRUSTED, false, PeriodStatus.REJECTED, "DETECTED", null)));
+
+        assertThat(service.refreshProposals()).isEmpty();
+    }
+
+    private static WeightRecord weight(LocalDate date, String kg) {
+        return WeightRecord.builder().recordedDate(date).weightKg(new BigDecimal(kg)).build();
+    }
+
+    private static Activity indoorRide(UUID id, OffsetDateTime start) {
+        int n = 600;
+        int[] time = new int[n];
+        int[] power = new int[n];
+        int[] hr = new int[n];
+        int[] cadence = new int[n];
+        double[] velocity = new double[n];
+        for (int i = 0; i < n; i++) {
+            time[i] = i;
+            power[i] = 200 + (i % 7);
+            hr[i] = 140 + (i % 5);
+            cadence[i] = 88 + (i % 4);
+        }
+        Arrays.fill(velocity, 8.0);
+        return Activity.builder().id(id).sportType("cycling").startedAt(start).deviceWatts(true).trainer(true)
+                .timeStream(time).powerStream(power).heartrateStream(hr).cadenceStream(cadence).velocityStream(velocity)
+                .build();
+    }
+}

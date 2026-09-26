@@ -90,7 +90,8 @@ public class FormScoreRepositoryAdapter implements FormScoreRepository {
         });
         jdbc.batchUpdate("""
                 INSERT INTO activity_form_scores (activity_id, run_id, local_date, form_index, trend, deviation,
-                    z_score, form_class, confidence, weight, effort_count) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    z_score, form_class, confidence, weight, effort_count, after_break)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, activities, 500, (statement, score) -> {
             statement.setObject(1, score.activityId());
             statement.setObject(2, runId);
@@ -103,10 +104,11 @@ public class FormScoreRepositoryAdapter implements FormScoreRepository {
             statement.setDouble(9, score.confidence());
             statement.setDouble(10, score.weight());
             statement.setInt(11, score.effortCount());
+            statement.setBoolean(12, score.afterBreak());
         });
         jdbc.batchUpdate("""
                 INSERT INTO daily_form_scores (local_date, run_id, form_index, trend, deviation, z_score, form_class,
-                    confidence, activity_count, effort_count) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    confidence, activity_count, effort_count, after_break) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, days, 500, (statement, day) -> {
             statement.setDate(1, Date.valueOf(day.date()));
             statement.setObject(2, runId);
@@ -118,6 +120,7 @@ public class FormScoreRepositoryAdapter implements FormScoreRepository {
             statement.setDouble(8, day.confidence());
             statement.setInt(9, day.activityCount());
             statement.setInt(10, day.effortCount());
+            statement.setBoolean(11, day.afterBreak());
         });
     }
 
@@ -147,7 +150,7 @@ public class FormScoreRepositoryAdapter implements FormScoreRepository {
                 (rs, row) -> new DailyFormScore(rs.getDate("local_date").toLocalDate(), nullableDouble(rs, "form_index"),
                         nullableDouble(rs, "trend"), nullableDouble(rs, "deviation"), nullableDouble(rs, "z_score"),
                         FormClass.valueOf(rs.getString("form_class")), rs.getDouble("confidence"),
-                        rs.getInt("activity_count"), rs.getInt("effort_count")),
+                        rs.getInt("activity_count"), rs.getInt("effort_count"), rs.getBoolean("after_break")),
                 Date.valueOf(from), Date.valueOf(to));
     }
 
@@ -155,7 +158,7 @@ public class FormScoreRepositoryAdapter implements FormScoreRepository {
         return new ActivityFormScore(rs.getObject("activity_id", UUID.class), rs.getDate("local_date").toLocalDate(),
                 nullableDouble(rs, "form_index"), nullableDouble(rs, "trend"), nullableDouble(rs, "deviation"),
                 nullableDouble(rs, "z_score"), FormClass.valueOf(rs.getString("form_class")), rs.getDouble("confidence"),
-                rs.getDouble("weight"), rs.getInt("effort_count"));
+                rs.getDouble("weight"), rs.getInt("effort_count"), rs.getBoolean("after_break"));
     }
 
     private FormModelRun mapRun(ResultSet rs, int row) throws SQLException {

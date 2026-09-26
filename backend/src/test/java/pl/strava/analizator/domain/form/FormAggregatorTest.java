@@ -124,6 +124,96 @@ class FormAggregatorTest {
         assertThat(scores.days().get(0).effortCount()).isEqualTo(2);
     }
 
+    @Test
+    void measuredPowerInARideOverridesSpeedResiduals() {
+        UUID activity = UUID.randomUUID();
+        List<EffortResidual> residuals = List.of(
+                residual(activity, START, 0.30, null, 5),
+                residual(activity, START, null, 0.02, 5),
+                residual(activity, START, null, 0.02, 5));
+
+        ActivityFormScore score = aggregator.aggregate(residuals).activities().get(0);
+
+        // the drafted +30% speed effort is ignored once the ride has power
+        assertThat(score.formIndex()).isCloseTo(4 * 0.02 / 6, within(1e-9));
+        assertThat(score.effortCount()).isEqualTo(2);
+    }
+
+    @Test
+    void speedOnlyRideConfidenceIsCapped() {
+        UUID activity = UUID.randomUUID();
+        List<EffortResidual> residuals = new ArrayList<>();
+        for (int i = 0; i < 40; i++) {
+            residuals.add(residual(activity, START, 0.01, null, 5));
+        }
+
+        ActivityFormScore score = aggregator.aggregate(residuals).activities().get(0);
+
+        assertThat(score.confidence()).isLessThanOrEqualTo(FormAggregator.SPEED_ONLY_MAX_CONFIDENCE);
+    }
+
+    @Test
+    void suspectPowerAndShortEffortsWeighLess() {
+        UUID activity = UUID.randomUUID();
+        List<EffortResidual> residuals = List.of(
+                new EffortResidual(UUID.randomUUID(), activity, START, null, 0.05, 5, 30, 0.5),
+                new EffortResidual(UUID.randomUUID(), activity, START, null, 0.05, 5, 600, 1.0));
+
+        ActivityFormScore score = aggregator.aggregate(residuals).activities().get(0);
+
+        double shortWeight = FormAggregator.POWER_WEIGHT * 0.5 * FormAggregator.durationWeight(30);
+        double longWeight = FormAggregator.POWER_WEIGHT * FormAggregator.durationWeight(600);
+        assertThat(FormAggregator.durationWeight(30)).isLessThan(0.7);
+        assertThat(score.weight()).isCloseTo(shortWeight + longWeight, within(1e-9));
+    }
+
+    @Test
+    void longBreakResetsTheNorm() {
+        List<EffortResidual> residuals = new ArrayList<>(steadyHistory(10, 0.02));
+        LocalDate back = START.plusDays(18 + FormAggregator.BREAK_DAYS + 5);
+        residuals.add(residual(UUID.randomUUID(), back, null, -0.10, 5));
+
+        FormScores scores = aggregator.aggregate(residuals);
+
+        DailyFormScore afterBreak = scores.days().get(scores.days().size() - 1);
+        assertThat(afterBreak.afterBreak()).isTrue();
+        assertThat(afterBreak.trend()).isNull();
+        assertThat(afterBreak.formClass()).isEqualTo(FormClass.UNKNOWN);
+    }
+
+    @Test
+    void smallDeviationsBelowSmallestWorthwhileChangeStayNormal() {
+        List<EffortResidual> residuals = new ArrayList<>(noisyHistory(20));
+        UUID ride = UUID.randomUUID();
+        // clearly above the tiny history spread (z > 1) but inside the ride's own measurement noise
+        residuals.add(residual(ride, START.plusDays(40), null, 0.20, 5));
+        residuals.add(residual(ride, START.plusDays(40), null, -0.16, 5));
+
+        FormScores scores = aggregator.aggregate(residuals);
+
+        assertThat(scores.days().get(scores.days().size() - 1).formClass()).isEqualTo(FormClass.NORMAL);
+    }
+
+    @Test
+    void classificationIsCentredOnTheUsualDeviation() {
+        // typical days sit slightly above the norm, with rare big drops: typical days must stay NORMAL
+        List<EffortResidual> residuals = new ArrayList<>();
+        for (int day = 0; day < 40; day++) {
+            UUID ride = UUID.randomUUID();
+            double value = day % 4 == 3 ? -0.03 : 0.01;
+            for (int i = 0; i < 4; i++) {
+                residuals.add(residual(ride, START.plusDays(day * 2L), null, value, 5));
+            }
+        }
+
+        FormScores scores = aggregator.aggregate(residuals);
+
+        long good = scores.days().stream().filter(day -> day.formClass() == FormClass.GOOD).count();
+        long bad = scores.days().stream().filter(day -> day.formClass() == FormClass.BAD).count();
+        assertThat(good).isLessThanOrEqualTo(2);
+        assertThat(bad).isGreaterThan(good);
+    }
+
     private static List<EffortResidual> steadyHistory(int days, double value) {
         List<EffortResidual> residuals = new ArrayList<>();
         for (int day = 0; day < days; day++) {
