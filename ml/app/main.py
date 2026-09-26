@@ -8,7 +8,9 @@ from pydantic import BaseModel, Field
 
 import numpy as np
 
-from . import hr_model, walk_forward
+import pandas as pd
+
+from . import forecast, hr_model, walk_forward
 
 app = FastAPI(title="strava-analizator-ml", version=walk_forward.MODEL_VERSION)
 
@@ -83,3 +85,32 @@ def hr_model_rolling(request: HrModelRequest) -> dict:
     ]
     config = request.config
     return hr_model.run(rides, config.windowDays, config.minRides, config.minMinutes, config.hrMax)
+
+
+class DailyLoad(BaseModel):
+    date: date
+    tss: float = 0.0
+    srpe: float = 0.0
+
+
+class SessionTarget(BaseModel):
+    date: date
+    value: float
+
+
+class ForecastRequest(BaseModel):
+    loads: list[DailyLoad]
+    targets: list[SessionTarget]
+    minTrain: int = Field(default=40, ge=10)
+
+
+@app.post("/v1/forecast/walk-forward")
+def forecast_walk_forward(request: ForecastRequest) -> dict:
+    if not request.loads or len(request.targets) <= request.minTrain:
+        return {"modelVersion": forecast.MODEL_VERSION, "target": "cardiacCostBpm", "sessions": len(request.targets),
+                "algorithms": {}, "champion": None, "trusted": False, "next": None}
+    loads = pd.DataFrame([{"date": pd.Timestamp(item.date), "tss": item.tss, "srpe": item.srpe} for item in request.loads])
+    loads = loads.groupby("date").sum()
+    loads = loads.reindex(pd.date_range(loads.index.min(), loads.index.max())).fillna(0.0)
+    targets = pd.Series([item.value for item in request.targets], index=pd.DatetimeIndex([pd.Timestamp(item.date) for item in request.targets]))
+    return forecast.run(forecast.ForecastInput(loads, targets), request.minTrain)

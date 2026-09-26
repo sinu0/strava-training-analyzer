@@ -337,5 +337,7 @@ class ApplicationCoherenceIntegrationTest {
         mvc.perform(get("/api/v2/fitness/activities/{id}", ride.getId())).andExpect(status().isOk())
                 .andExpect(jsonPath("$.residualBpm").value(-2.5)).andExpect(jsonPath("$.durability[0].toKj").value(1000));
         mvc.perform(get("/api/v2/fitness/state/latest")).andExpect(status().isNoContent());
+        mvc.perform(get("/api/v2/fitness/blocks")).andExpect(status().isOk()).andExpect(jsonPath("$.blockDays").value(42));
+        mvc.perform(get("/api/v2/fitness/forecast")).andExpect(status().isNoContent());
     }
 }

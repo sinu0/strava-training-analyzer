@@ -2,9 +2,11 @@ package pl.strava.analizator.application.fitness;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -14,11 +16,15 @@ import org.springframework.stereotype.Service;
 
 import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.application.dto.DurabilityBinDto;
+import pl.strava.analizator.application.dto.ForecastDto;
+import pl.strava.analizator.application.dto.FormAlgorithmScoreDto;
 import pl.strava.analizator.application.dto.HrModelDayDto;
 import pl.strava.analizator.application.dto.HrModelHistoryDto;
 import pl.strava.analizator.application.dto.HrModelReferenceDto;
 import pl.strava.analizator.application.dto.RideCardiacCostDto;
+import pl.strava.analizator.domain.form.FormModelRun;
 import pl.strava.analizator.domain.hrmodel.HrModelDay;
+import pl.strava.analizator.domain.port.FormScoreRepository;
 import pl.strava.analizator.domain.port.HrModelRepository;
 import pl.strava.analizator.domain.port.SensorQualityRepository;
 import pl.strava.analizator.domain.quality.PeriodStatus;
@@ -40,6 +46,7 @@ public class FitnessService {
     static final int DEFAULT_HISTORY_DAYS = 730;
 
     private final HrModelRepository repository;
+    private final FormScoreRepository formScoreRepository;
     private final SensorQualityRepository sensorRepository;
     private final Clock clock;
 
@@ -64,6 +71,40 @@ public class FitnessService {
                         .minutes(round(bin.minutes(), 1)).build()).toList())
                 .modelVersion(version)
                 .build());
+    }
+
+    /** Forecast stored with the latest completed model run; empty before the first run. */
+    @SuppressWarnings("unchecked")
+    public Optional<ForecastDto> forecast() {
+        return formScoreRepository.findLatestCompletedRun(FormModelRun.KIND_DAY_FORM)
+                .map(run -> run.getMetrics() != null ? run.getMetrics().get("forecast") : null)
+                .filter(Map.class::isInstance)
+                .map(raw -> (Map<String, Object>) raw)
+                .filter(raw -> raw.containsKey("algorithms"))
+                .map(raw -> {
+                    List<FormAlgorithmScoreDto> algorithms = new ArrayList<>();
+                    if (raw.get("algorithms") instanceof Map<?, ?> scores) {
+                        scores.forEach((name, score) -> {
+                            if (score instanceof Map<?, ?> entry) {
+                                algorithms.add(FormAlgorithmScoreDto.builder().name(String.valueOf(name))
+                                        .mae(entry.get("mae") instanceof Number mae ? mae.doubleValue() : null)
+                                        .rows(entry.get("n") instanceof Number n ? n.intValue() : null).build());
+                            }
+                        });
+                    }
+                    algorithms.sort(Comparator.comparing(FormAlgorithmScoreDto::getMae,
+                            Comparator.nullsLast(Comparator.naturalOrder())));
+                    Map<?, ?> next = raw.get("next") instanceof Map<?, ?> map ? map : null;
+                    return ForecastDto.builder()
+                            .target(String.valueOf(raw.getOrDefault("target", "cardiacCostBpm")))
+                            .sessions(raw.get("sessions") instanceof Number n ? n.intValue() : null)
+                            .champion(raw.get("champion") instanceof String name ? name : null)
+                            .trusted(Boolean.TRUE.equals(raw.get("trusted")))
+                            .algorithms(algorithms)
+                            .nextDate(next != null && next.get("date") instanceof String date ? LocalDate.parse(date) : null)
+                            .nextValue(next != null && next.get("value") instanceof Number value ? value.doubleValue() : null)
+                            .build();
+                });
     }
 
     Optional<HrModelReferenceDto> reference() {

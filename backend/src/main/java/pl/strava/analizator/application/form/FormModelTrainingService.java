@@ -16,6 +16,7 @@ import java.util.stream.IntStream;
 import org.springframework.stereotype.Service;
 
 import lombok.RequiredArgsConstructor;
+import pl.strava.analizator.application.fitness.ForecastService;
 import pl.strava.analizator.application.fitness.HrModelService;
 import pl.strava.analizator.application.fitness.TrainingStateService;
 import pl.strava.analizator.application.quality.SensorQualityService;
@@ -52,6 +53,7 @@ public class FormModelTrainingService {
     private final DailyMetricRepository dailyMetricRepository;
     private final HrModelService hrModelService;
     private final TrainingStateService trainingStateService;
+    private final ForecastService forecastService;
     private final Clock clock;
     private final FormAggregator aggregator = new FormAggregator();
 
@@ -86,6 +88,8 @@ public class FormModelTrainingService {
             metrics.put("hrModel", refreshHrModel());
             stageListener.accept("TRAINING_STATE");
             metrics.put("trainingState", refreshTrainingState());
+            stageListener.accept("FORECAST");
+            metrics.put("forecast", runForecast());
             return repository.saveRun(run.toBuilder()
                     .status("COMPLETED")
                     .modelVersion(result.modelVersion())
@@ -111,6 +115,14 @@ public class FormModelTrainingService {
             HrModelResult result = hrModelService.refresh();
             return Map.of("status", "COMPLETED", "modelVersion", result.modelVersion(), "days", result.days().size(),
                     "rides", result.rides().size());
+        } catch (RuntimeException exception) {
+            return Map.of("status", "FAILED", "error", String.valueOf(exception.getMessage()));
+        }
+    }
+
+    private Map<String, Object> runForecast() {
+        try {
+            return forecastService.forecast();
         } catch (RuntimeException exception) {
             return Map.of("status", "FAILED", "error", String.valueOf(exception.getMessage()));
         }

@@ -36,12 +36,13 @@ class FitnessServiceTest {
 
     @Mock private HrModelRepository repository;
     @Mock private SensorQualityRepository sensorRepository;
+    @Mock private pl.strava.analizator.domain.port.FormScoreRepository formScoreRepository;
 
     private FitnessService service;
 
     @BeforeEach
     void setUp() {
-        service = new FitnessService(repository, sensorRepository,
+        service = new FitnessService(repository, formScoreRepository, sensorRepository,
                 Clock.fixed(Instant.parse("2026-09-26T10:00:00Z"), ZoneId.of("Europe/Warsaw")));
     }
 
@@ -93,5 +94,22 @@ class FitnessServiceTest {
 
     private static HrModelDay day(LocalDate date, double pAt80) {
         return new HrModelDay(date, 40, 0.8, 4, 1.0, 128.0, 140.0, null, 170.0, 260.0, pAt80, null);
+    }
+
+    @Test
+    void forecastIsReadFromTheLatestRun() {
+        when(formScoreRepository.findLatestCompletedRun(pl.strava.analizator.domain.form.FormModelRun.KIND_DAY_FORM))
+                .thenReturn(Optional.of(pl.strava.analizator.domain.form.FormModelRun.builder().metrics(java.util.Map.of("forecast",
+                        java.util.Map.of("target", "cardiacCostBpm", "sessions", 180, "champion", "busso", "trusted", true,
+                                "algorithms", java.util.Map.of("persistence", java.util.Map.of("mae", 5.1, "n", 140),
+                                        "busso", java.util.Map.of("mae", 4.6, "n", 140)),
+                                "next", java.util.Map.of("date", "2026-09-27", "value", -1.3)))).build()));
+
+        var forecast = service.forecast().orElseThrow();
+
+        assertThat(forecast.isTrusted()).isTrue();
+        assertThat(forecast.getAlgorithms()).extracting("name").containsExactly("busso", "persistence");
+        assertThat(forecast.getNextDate()).isEqualTo(LocalDate.of(2026, 9, 27));
+        assertThat(forecast.getNextValue()).isEqualTo(-1.3);
     }
 }
