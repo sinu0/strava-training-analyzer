@@ -94,9 +94,10 @@ class ApplicationCoherenceIntegrationTest {
     private final SegmentRepository segments;
     private final FormScoreRepository formScores;
     private final ActivityWeatherRepository activityWeather;
+    private final pl.strava.analizator.domain.port.HrModelRepository hrModels;
 
     @Test void migratesAndExportsRealOpenApi() throws Exception {
-        assertThat(jdbc.queryForObject("SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank DESC LIMIT 1", String.class)).isEqualTo("67");
+        assertThat(jdbc.queryForObject("SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank DESC LIMIT 1", String.class)).isEqualTo("68");
         String schema = mvc.perform(get("/api-docs")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertThat(json.readTree(schema).at("/paths/~1api~1v2~1training~1context").isMissingNode()).isFalse();
         Files.createDirectories(Path.of("build"));
@@ -320,5 +321,20 @@ class ApplicationCoherenceIntegrationTest {
         mvc.perform(put("/api/v2/activities/{id}/feedback", ride.getId()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"rpe\":11}"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test void hrModelRoundTripAndFitnessApi() throws Exception {
+        Activity ride = activities.save(Activity.builder().source("integration").sportType("cycling")
+                .externalId(UUID.randomUUID().toString()).name("HR ride").startedAt(OffsetDateTime.parse("2026-05-02T07:00:00Z")).build());
+        hrModels.replaceAll("hr-model-1", 186.0,
+                List.of(new pl.strava.analizator.domain.hrmodel.HrModelDay(LocalDate.of(2026, 5, 2), 40, 0.8, 4, 1.0,
+                        128.0, 140.0, null, 170.0, 260.0, 235.0, null)),
+                List.of(new pl.strava.analizator.domain.hrmodel.RideCardiacCost(ride.getId(), -2.5,
+                        List.of(new pl.strava.analizator.domain.hrmodel.DurabilityBin(0, 1000, -2.0, 40.0)))));
+        mvc.perform(get("/api/v2/fitness/hr-model").param("from", "2026-01-01").param("to", "2026-06-01"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.days[0].powerAt80HrMax").value(235.0))
+                .andExpect(jsonPath("$.hrMax").value(186.0));
+        mvc.perform(get("/api/v2/fitness/activities/{id}", ride.getId())).andExpect(status().isOk())
+                .andExpect(jsonPath("$.residualBpm").value(-2.5)).andExpect(jsonPath("$.durability[0].toKj").value(1000));
     }
 }

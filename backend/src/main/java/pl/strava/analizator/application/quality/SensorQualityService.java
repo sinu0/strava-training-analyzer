@@ -132,6 +132,20 @@ public class SensorQualityService {
         }
     }
 
+    /** Anomaly check of a ride's power and heart-rate streams (strict inside strict/proposed periods). */
+    public StreamQuality[] check(Activity activity, MovingMask mask, SensorTrustResolver resolver, Integer maxHr) {
+        LocalDate date = localDate(activity);
+        StreamAnomalyDetector active = resolver.isStrict(SensorType.POWER, date) ? detector.strict() : detector;
+        return new StreamQuality[] {
+                active.power(activity.getTimeStream(), activity.getPowerStream(), activity.getCadenceStream(), mask),
+                detector.heartRate(activity.getTimeStream(), activity.getHeartrateStream(), activity.getCadenceStream(),
+                        mask, maxHr)};
+    }
+
+    public SensorTrustResolver resolver() {
+        return new SensorTrustResolver(repository.findPeriods());
+    }
+
     /** Re-runs the drift detector over all (normalised) calibrations and replaces pending proposals. */
     public List<SensorPeriod> refreshProposals() {
         List<SensorPeriod> periods = repository.findPeriods();

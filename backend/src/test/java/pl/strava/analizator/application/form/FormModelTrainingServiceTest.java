@@ -46,6 +46,7 @@ class FormModelTrainingServiceTest {
     @Mock private FormModelPort modelPort;
     @Mock private FormScoreRepository repository;
     @Mock private pl.strava.analizator.domain.port.DailyMetricRepository dailyMetricRepository;
+    @Mock private pl.strava.analizator.application.fitness.HrModelService hrModelService;
     @Captor private ArgumentCaptor<List<EffortForm>> effortCaptor;
     @Captor private ArgumentCaptor<List<ActivityFormScore>> activityCaptor;
     @Captor private ArgumentCaptor<List<DailyFormScore>> dayCaptor;
@@ -56,7 +57,7 @@ class FormModelTrainingServiceTest {
     @BeforeEach
     void setUp() {
         Clock clock = Clock.fixed(Instant.parse("2026-09-26T10:00:00Z"), ZoneId.of("Europe/Warsaw"));
-        service = new FormModelTrainingService(sensorQualityService, datasetService, modelPort, repository, dailyMetricRepository, clock);
+        service = new FormModelTrainingService(sensorQualityService, datasetService, modelPort, repository, dailyMetricRepository, hrModelService, clock);
     }
 
     @Test
@@ -83,7 +84,7 @@ class FormModelTrainingServiceTest {
 
         FormModelRun run = service.train(stages::add);
 
-        assertThat(stages).containsExactly("ASSESS_QUALITY", "BUILD_FEATURES", "TRAIN_SCORE", "PERSIST");
+        assertThat(stages).containsExactly("ASSESS_QUALITY", "BUILD_FEATURES", "TRAIN_SCORE", "PERSIST", "HR_MODEL");
         verify(repository).replaceScores(eq(run.getId()), effortCaptor.capture(), activityCaptor.capture(), dayCaptor.capture());
         Map<UUID, EffortForm> efforts = effortCaptor.getValue().stream()
                 .collect(java.util.stream.Collectors.toMap(EffortForm::effortId, effort -> effort));
@@ -102,7 +103,7 @@ class FormModelTrainingServiceTest {
         assertThat(completed.getModelVersion()).isEqualTo("day-form-1");
         assertThat(completed.getRowCount()).isEqualTo(3);
         assertThat(completed.getTrainingFingerprint()).hasSize(64);
-        assertThat(completed.getMetrics()).containsKeys("speed", "validation", "pipeline");
+        assertThat(completed.getMetrics()).containsKeys("speed", "validation", "pipeline", "hrModel");
     }
 
     @Test

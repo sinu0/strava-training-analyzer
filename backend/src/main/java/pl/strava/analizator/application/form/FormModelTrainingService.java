@@ -16,6 +16,7 @@ import java.util.stream.IntStream;
 import org.springframework.stereotype.Service;
 
 import lombok.RequiredArgsConstructor;
+import pl.strava.analizator.application.fitness.HrModelService;
 import pl.strava.analizator.application.quality.SensorQualityService;
 import pl.strava.analizator.domain.form.EffortForm;
 import pl.strava.analizator.domain.form.EffortResidual;
@@ -27,6 +28,7 @@ import pl.strava.analizator.domain.form.FormModelRun;
 import pl.strava.analizator.domain.form.FormSampleBuilder;
 import pl.strava.analizator.domain.form.FormScores;
 import pl.strava.analizator.domain.form.FormValidator;
+import pl.strava.analizator.domain.hrmodel.HrModelResult;
 import pl.strava.analizator.domain.port.DailyMetricRepository;
 import pl.strava.analizator.domain.port.FormModelPort;
 import pl.strava.analizator.domain.port.FormScoreRepository;
@@ -47,6 +49,7 @@ public class FormModelTrainingService {
     private final FormModelPort modelPort;
     private final FormScoreRepository repository;
     private final DailyMetricRepository dailyMetricRepository;
+    private final HrModelService hrModelService;
     private final Clock clock;
     private final FormAggregator aggregator = new FormAggregator();
 
@@ -77,6 +80,8 @@ public class FormModelTrainingService {
             Map<String, Object> metrics = new LinkedHashMap<>(result.metrics());
             metrics.put("pipeline", Map.of("samples", FormSampleBuilder.VERSION, "aggregator", FormAggregator.VERSION));
             metrics.put("validation", validate(residuals, scores));
+            stageListener.accept("HR_MODEL");
+            metrics.put("hrModel", refreshHrModel());
             return repository.saveRun(run.toBuilder()
                     .status("COMPLETED")
                     .modelVersion(result.modelVersion())
@@ -93,6 +98,17 @@ public class FormModelTrainingService {
                     .completedAt(Instant.now(clock))
                     .build());
             throw exception;
+        }
+    }
+
+    /** The HR model is a separate signal: its failure is recorded but never discards the form scores. */
+    private Map<String, Object> refreshHrModel() {
+        try {
+            HrModelResult result = hrModelService.refresh();
+            return Map.of("status", "COMPLETED", "modelVersion", result.modelVersion(), "days", result.days().size(),
+                    "rides", result.rides().size());
+        } catch (RuntimeException exception) {
+            return Map.of("status", "FAILED", "error", String.valueOf(exception.getMessage()));
         }
     }
 

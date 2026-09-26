@@ -20,4 +20,8 @@ public class MlProperties {
     private Duration timeout = Duration.ofMinutes(15);
     /** Months with fewer earlier training rows than this stay unscored. */
     private int minTrainRows = 1500;
+    /** Heart-rate model window (days before each day with a ride) and its minimum content. */
+    private int hrWindowDays = 21;
+    private int hrMinRides = 3;
+    private int hrMinMinutes = 90;
 }
