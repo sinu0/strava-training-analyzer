@@ -9,6 +9,7 @@ import theme from '@/theme/theme';
 import { ActivityFormContent } from '../ActivityFormCard';
 import FormAnalysisPanel from '../FormAnalysisPanel';
 import { FormModelCard } from '../FormModelCard';
+import FormValidationCard from '../FormValidationCard';
 
 import type { ActivityForm, FormHistory, FormModelStatus } from '../types';
 
@@ -141,5 +142,24 @@ describe('ActivityFormContent', () => {
     expect(await screen.findByText('Form on this ride')).toBeDefined();
     expect(screen.getByText('Good day')).toBeDefined();
     window.localStorage.clear();
+  });
+});
+
+describe('FormValidationCard', () => {
+  it('shows validity checks with their interpretation', () => {
+    renderWithProviders(<FormValidationCard validation={{
+      splitHalf: { rides: 241, correlation: 0.877, spearmanBrown: 0.935 },
+      persistence: [{ gapFromDays: 0, gapToDays: 3, correlation: 0.29, pairs: 204 }],
+      restDays: [{ fromDays: 2, toDays: 2, meanDeviationPct: 4.1, days: 78 }, { fromDays: 6, toDays: 9999, meanDeviationPct: 0.9, days: 25 }],
+      tsb: { correlation: -0.13, n: 280 },
+      speedPowerAgreement: { correlation: 0.27, n: 170 },
+      dayClasses: { GOOD: 60, NORMAL: 150, BAD: 55, UNKNOWN: 48 },
+    }} />);
+
+    expect(screen.getByText('0,94')).toBeDefined();
+    expect(screen.getByText('-0,13')).toBeDefined();
+    expect(screen.getByText('2–2 d: +4,10% (n=78)')).toBeDefined();
+    expect(screen.getByText('6+ d: +0,90% (n=25)')).toBeDefined();
+    expect(screen.getByText('Dni: dobre 60 · w normie 150 · słabsze 55 · bez oceny 48')).toBeDefined();
   });
 });

@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+vi.mock('../features/checkin/MorningCheckInCard', () => ({ default: () => null }));
 vi.mock('../features/today/useToday', () => ({
   useToday: vi.fn(),
 }));

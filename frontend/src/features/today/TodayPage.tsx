@@ -1,8 +1,9 @@
-import { Alert } from '@mui/material';
+import { Alert, Box } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 
 import EditableDashboard from '@/components/dashboard/EditableDashboard';
 import PwaCapabilityBanner from '@/components/PwaCapabilityBanner';
+import MorningCheckInCard from '@/features/checkin/MorningCheckInCard';
 import { useSaveUiPreferences, useUiPreferences } from '@/hooks/useUiPreferences';
 import { useI18n } from '@/i18n';
 import { ErrorState, LoadingState, Page, StatusPill } from '@/ui';
@@ -61,6 +62,7 @@ export default function TodayPage() {
       )}
     >
       <PwaCapabilityBanner />
+      <Box sx={{ mb: 2.5 }}><MorningCheckInCard /></Box>
       {data.dataStatus !== 'AVAILABLE' && (
         <Alert severity={data.dataStatus === 'UNKNOWN' ? 'info' : 'warning'} sx={{ mb: 2.5 }}>
           {data.confidence.reasons.join(' · ')}

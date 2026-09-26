@@ -2143,6 +2143,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/activities/{activityId}/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getFeedback"];
+        put: operations["saveFeedback"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/activities/{id}": {
         parameters: {
             query?: never;
@@ -2199,6 +2215,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["findStreams"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/activity-feedback/pending": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getPending"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2605,6 +2637,102 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["setFavorite"];
+        trace?: never;
+    };
+    "/api/v2/sensors/activities/{activityId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getActivityQuality"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sensors/activities/{activityId}/override": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["setOverride"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sensors/calibration": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getCalibration"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sensors/periods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getPeriods"];
+        put?: never;
+        post: operations["createPeriod"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sensors/periods/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["deletePeriod"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sensors/periods/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updatePeriodStatus"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v2/today": {
@@ -3258,6 +3386,27 @@ export interface components {
             updatedAt?: string;
             velocityStream?: number[];
         };
+        ActivityFeedbackDto: {
+            /** Format: uuid */
+            activityId?: string;
+            /** Format: int32 */
+            legs?: number;
+            note?: string;
+            /** Format: int32 */
+            rpe?: number;
+            /** Format: double */
+            sessionLoad?: number;
+            source?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+        };
+        ActivityFeedbackRequest: {
+            /** Format: int32 */
+            legs?: number;
+            note?: string;
+            /** Format: int32 */
+            rpe?: number;
+        };
         ActivityFormDto: {
             efforts?: components["schemas"]["EffortFormDto"][];
             modelVersion?: string;
@@ -3267,6 +3416,7 @@ export interface components {
             /** Format: uuid */
             activityId?: string;
             activityName?: string;
+            afterBreak?: boolean;
             /** Format: double */
             confidence?: number;
             /** Format: date */
@@ -3314,6 +3464,13 @@ export interface components {
             efforts?: components["schemas"]["SegmentEffortDto"][];
             personalBestConfirmed?: boolean;
             routePolyline?: string;
+        };
+        ActivitySensorQualityDto: {
+            /** Format: uuid */
+            activityId?: string;
+            calibration?: components["schemas"]["PowerCalibrationPointDto"];
+            heartRate?: components["schemas"]["SensorStatusDto"];
+            power?: components["schemas"]["SensorStatusDto"];
         };
         ActivityStreamsDto: {
             altitude?: number[];
@@ -3877,6 +4034,7 @@ export interface components {
         DailyFormDto: {
             /** Format: int32 */
             activityCount?: number;
+            afterBreak?: boolean;
             /** Format: double */
             confidence?: number;
             /** Format: date */
@@ -4253,6 +4411,12 @@ export interface components {
             /** Format: int32 */
             rows?: number;
         };
+        FormCorrelation: {
+            /** Format: double */
+            correlation?: number;
+            /** Format: int32 */
+            n?: number;
+        };
         FormHistoryDto: {
             best?: components["schemas"]["ActivityFormSummaryDto"][];
             days?: components["schemas"]["DailyFormDto"][];
@@ -4277,6 +4441,35 @@ export interface components {
             targets?: components["schemas"]["FormTargetMetricsDto"][];
             /** Format: date-time */
             trainedAt?: string;
+            validation?: components["schemas"]["FormValidationReport"];
+        };
+        FormPersistence: {
+            /** Format: double */
+            correlation?: number;
+            /** Format: int32 */
+            gapFromDays?: number;
+            /** Format: int32 */
+            gapToDays?: number;
+            /** Format: int32 */
+            pairs?: number;
+        };
+        FormRestDays: {
+            /** Format: int32 */
+            days?: number;
+            /** Format: int32 */
+            fromDays?: number;
+            /** Format: double */
+            meanDeviationPct?: number;
+            /** Format: int32 */
+            toDays?: number;
+        };
+        FormSplitHalf: {
+            /** Format: double */
+            correlation?: number;
+            /** Format: int32 */
+            rides?: number;
+            /** Format: double */
+            spearmanBrown?: number;
         };
         FormTargetMetricsDto: {
             algorithms?: components["schemas"]["FormAlgorithmScoreDto"][];
@@ -4289,6 +4482,17 @@ export interface components {
             scoredRows?: number;
             target?: string;
             trusted?: boolean;
+        };
+        FormValidationReport: {
+            atl?: components["schemas"]["FormCorrelation"];
+            dayClasses?: {
+                [key: string]: number;
+            };
+            persistence?: components["schemas"]["FormPersistence"][];
+            restDays?: components["schemas"]["FormRestDays"][];
+            speedPowerAgreement?: components["schemas"]["FormCorrelation"];
+            splitHalf?: components["schemas"]["FormSplitHalf"];
+            tsb?: components["schemas"]["FormCorrelation"];
         };
         FtpPoint: {
             date?: string;
@@ -4754,6 +4958,22 @@ export interface components {
             /** Format: int32 */
             startInDays?: number;
         };
+        PendingFeedbackDto: {
+            /** Format: uuid */
+            activityId?: string;
+            distanceM?: number;
+            /** Format: int32 */
+            movingTimeSec?: number;
+            name?: string;
+            sportType?: string;
+            /** Format: date-time */
+            startedAt?: string;
+        };
+        PendingFeedbackListDto: {
+            items?: components["schemas"]["PendingFeedbackDto"][];
+            /** Format: date */
+            requiredFrom?: string;
+        };
         PerformanceDto: {
             /** Format: int32 */
             ftp?: number;
@@ -4913,6 +5133,19 @@ export interface components {
             ftp?: components["schemas"]["FtpProgressDto"];
             /** Format: date */
             to?: string;
+        };
+        PowerCalibrationPointDto: {
+            /** Format: uuid */
+            activityId?: string;
+            /** Format: date */
+            date?: string;
+            /** Format: double */
+            ratio?: number;
+            /** Format: double */
+            systemMassKg?: number;
+            verdict?: string;
+            /** Format: int32 */
+            windows?: number;
         };
         PowerCurveDto: {
             efforts?: {
@@ -5413,6 +5646,35 @@ export interface components {
             startLatitude?: number;
             /** Format: double */
             startLongitude?: number;
+        };
+        SensorOverrideRequest: {
+            note?: string;
+            sensor?: string;
+            trust?: string;
+        };
+        SensorPeriodDto: {
+            /** Format: date */
+            from?: string;
+            /** Format: uuid */
+            id?: string;
+            note?: string;
+            sensor?: string;
+            source?: string;
+            status?: string;
+            strict?: boolean;
+            /** Format: date */
+            to?: string;
+            trust?: string;
+        };
+        SensorPeriodStatusRequest: {
+            status?: string;
+        };
+        SensorStatusDto: {
+            /** Format: double */
+            flaggedShare?: number;
+            override?: string;
+            streamVerdict?: string;
+            trust?: string;
         };
         SessionInputDto: {
             /** Format: date */
@@ -9636,6 +9898,54 @@ export interface operations {
             };
         };
     };
+    getFeedback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                activityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ActivityFeedbackDto"];
+                };
+            };
+        };
+    };
+    saveFeedback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                activityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActivityFeedbackRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ActivityFeedbackDto"];
+                };
+            };
+        };
+    };
     findActivity: {
         parameters: {
             query?: never;
@@ -9723,6 +10033,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ActivityStreamsDto"];
+                };
+            };
+        };
+    };
+    getPending: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PendingFeedbackListDto"];
                 };
             };
         };
@@ -10332,6 +10662,164 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SegmentSummaryDto"];
+                };
+            };
+        };
+    };
+    getActivityQuality: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                activityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ActivitySensorQualityDto"];
+                };
+            };
+        };
+    };
+    setOverride: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                activityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SensorOverrideRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ActivitySensorQualityDto"];
+                };
+            };
+        };
+    };
+    getCalibration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PowerCalibrationPointDto"][];
+                };
+            };
+        };
+    };
+    getPeriods: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SensorPeriodDto"][];
+                };
+            };
+        };
+    };
+    createPeriod: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SensorPeriodDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SensorPeriodDto"];
+                };
+            };
+        };
+    };
+    deletePeriod: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updatePeriodStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SensorPeriodStatusRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SensorPeriodDto"];
                 };
             };
         };

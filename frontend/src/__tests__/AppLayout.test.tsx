@@ -15,6 +15,7 @@ beforeAll(() => {
   };
 });
 
+vi.mock('@/features/feedback/RpeRequiredDialog', () => ({ default: () => null }));
 vi.mock('../components/layout/Sidebar', () => ({
   default: () => <div>Sidebar</div>,
 }));

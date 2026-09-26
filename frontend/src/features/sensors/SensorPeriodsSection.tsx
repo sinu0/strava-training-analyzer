@@ -1,0 +1,132 @@
+import SensorsOutlinedIcon from '@mui/icons-material/SensorsOutlined';
+import {
+  Alert, Box, Button, Checkbox, FormControlLabel, MenuItem, Stack, TextField, Typography,
+} from '@mui/material';
+import { useState } from 'react';
+
+import PolishDateField from '@/components/common/PolishDateField';
+import { getLocale } from '@/i18n';
+import { ErrorState, LoadingState, StatusPill, Widget } from '@/ui';
+
+import { sensorMessages } from './messages';
+import { trustTone, type SensorKey, type StatusKey, type TrustKey } from './sensorFormat';
+import { useCreatePeriod, useDeletePeriod, useSensorPeriods, useUpdatePeriodStatus } from './useSensors';
+
+import type { SensorKind, SensorPeriod, SensorTrust } from './types';
+
+function formatDate(value?: string) {
+  return value ? new Date(`${value}T12:00:00Z`).toLocaleDateString(getLocale()) : '';
+}
+
+function PeriodRow({ period }: { period: SensorPeriod }) {
+  const t = sensorMessages.useT();
+  const updateStatus = useUpdatePeriodStatus();
+  const remove = useDeletePeriod();
+  const proposed = period.status === 'PROPOSED';
+  const busy = updateStatus.isPending || remove.isPending;
+  return (
+    <Stack
+      direction={{ xs: 'column', sm: 'row' }}
+      spacing={1}
+      sx={{ py: 1.25, borderTop: '1px solid', borderColor: 'divider', alignItems: { sm: 'center' }, justifyContent: 'space-between' }}
+    >
+      <Box sx={{ minWidth: 0 }}>
+        <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 0.5 }}>
+          <Typography variant="subtitle2">{t(`sensor.${period.sensor}` as SensorKey)}</Typography>
+          <Typography variant="body2">{formatDate(period.from)} – {period.to ? formatDate(period.to) : t('periods.open')}</Typography>
+          <StatusPill size="sm" tone={trustTone(period.trust)} label={t(`trust.${period.trust}` as TrustKey)} />
+          {period.strict ? <StatusPill size="sm" tone="warning" label={t('periods.strict')} /> : null}
+          {period.status !== 'ACTIVE' ? <StatusPill size="sm" label={t(`status.${period.status}` as StatusKey)} /> : null}
+          {period.source === 'DETECTED' ? <StatusPill size="sm" tone="info" label={t('periods.detected')} /> : null}
+        </Stack>
+        {period.note ? <Typography variant="caption" sx={{ color: 'text.secondary' }}>{period.note}</Typography> : null}
+      </Box>
+      <Stack direction="row" spacing={0.75}>
+        {proposed ? (
+          <>
+            <Button size="small" variant="contained" disabled={busy}
+              onClick={() => updateStatus.mutate({ id: period.id as string, status: 'ACTIVE' })}>{t('periods.confirm')}</Button>
+            <Button size="small" disabled={busy}
+              onClick={() => updateStatus.mutate({ id: period.id as string, status: 'REJECTED' })}>{t('periods.reject')}</Button>
+          </>
+        ) : (
+          <Button size="small" color="inherit" disabled={busy} onClick={() => remove.mutate(period.id as string)}>
+            {t('periods.remove')}
+          </Button>
+        )}
+      </Stack>
+    </Stack>
+  );
+}
+
+function AddPeriodForm() {
+  const t = sensorMessages.useT();
+  const create = useCreatePeriod();
+  const [sensor, setSensor] = useState<SensorKind>('POWER');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const [trust, setTrust] = useState<SensorTrust>('SUSPECT');
+  const [strict, setStrict] = useState(false);
+  const [note, setNote] = useState('');
+
+  return (
+    <Stack spacing={1.5} sx={{ mt: 2 }}>
+      <Typography variant="subtitle2">{t('form.title')}</Typography>
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.25}>
+        <TextField select size="small" label={t('form.sensor')} value={sensor} onChange={e => setSensor(e.target.value as SensorKind)} sx={{ minWidth: 120 }}>
+          <MenuItem value="POWER">{t('sensor.POWER')}</MenuItem>
+          <MenuItem value="HR">{t('sensor.HR')}</MenuItem>
+        </TextField>
+        <PolishDateField size="small" label={t('form.from')} value={from} onChange={setFrom} slotProps={{ inputLabel: { shrink: true } }} />
+        <PolishDateField size="small" label={t('form.to')} value={to} onChange={setTo} slotProps={{ inputLabel: { shrink: true } }} />
+        <TextField select size="small" label={t('form.trust')} value={trust} onChange={e => setTrust(e.target.value as SensorTrust)} sx={{ minWidth: 150 }}>
+          {(['TRUSTED', 'SUSPECT', 'UNTRUSTED'] as const).map(value => (
+            <MenuItem key={value} value={value}>{t(`trust.${value}`)}</MenuItem>
+          ))}
+        </TextField>
+      </Stack>
+      <TextField size="small" label={t('form.note')} value={note} onChange={e => setNote(e.target.value)} />
+      <FormControlLabel control={<Checkbox checked={strict} onChange={(_, checked) => setStrict(checked)} />} label={t('form.strict')} />
+      {create.isError ? <Alert severity="error">{t('form.error')}</Alert> : null}
+      <Box>
+        <Button
+          variant="outlined"
+          disabled={!from || create.isPending}
+          onClick={() => create.mutate(
+            { sensor, from, to: to || undefined, trust, strict, note: note.trim() || undefined },
+            { onSuccess: () => { setFrom(''); setTo(''); setNote(''); setStrict(false); } },
+          )}
+        >
+          {t('form.add')}
+        </Button>
+      </Box>
+    </Stack>
+  );
+}
+
+export default function SensorPeriodsSection() {
+  const t = sensorMessages.useT();
+  const periods = useSensorPeriods();
+  const all = periods.data ?? [];
+  const proposals = all.filter(period => period.status === 'PROPOSED');
+  const rest = all.filter(period => period.status !== 'PROPOSED');
+
+  return (
+    <Stack spacing={2.5}>
+      {proposals.length > 0 ? (
+        <Widget title={t('periods.proposalsTitle')} subtitle={t('periods.proposalsDescription')} icon={<SensorsOutlinedIcon />}>
+          {proposals.map(period => <PeriodRow key={period.id} period={period} />)}
+        </Widget>
+      ) : null}
+      <Widget title={t('periods.title')} subtitle={t('periods.description')} icon={<SensorsOutlinedIcon />}>
+        {periods.isLoading ? <LoadingState /> : null}
+        {periods.isError ? <ErrorState message={t('activity.loadError')} onRetry={() => void periods.refetch()} /> : null}
+        {periods.data && rest.length === 0 ? (
+          <Typography variant="body2" sx={{ color: 'text.secondary' }}>{t('periods.empty')}</Typography>
+        ) : null}
+        {rest.map(period => <PeriodRow key={period.id} period={period} />)}
+        <AddPeriodForm />
+      </Widget>
+    </Stack>
+  );
+}

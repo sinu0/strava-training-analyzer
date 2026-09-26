@@ -16,6 +16,7 @@ export const settingsMessages = defineMessages({
       ai: { label: 'AI', description: 'Język, styl coachingu i status modułu' },
       weather: { label: 'Pogoda', description: 'Odświeżanie prognoz i lokalizacje' },
       equipment: { label: 'Sprzęt', description: 'Rower, komponenty i przebiegi' },
+      sensors: { label: 'Czujniki', description: 'Wiarygodność pomiaru mocy i tętna' },
       maintenance: { label: 'Konserwacja danych', description: 'Przebudowa i przeliczenia historii' },
     },
     general: {
@@ -67,6 +68,7 @@ export const settingsMessages = defineMessages({
       ai: { label: 'AI', description: 'Language, coaching style and module status' },
       weather: { label: 'Weather', description: 'Forecast refresh and locations' },
       equipment: { label: 'Equipment', description: 'Bike, components and mileage' },
+      sensors: { label: 'Sensors', description: 'Reliability of power and heart-rate data' },
       maintenance: { label: 'Data maintenance', description: 'Rebuild and recalculate history' },
     },
     general: {

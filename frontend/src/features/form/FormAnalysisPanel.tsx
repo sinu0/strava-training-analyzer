@@ -10,6 +10,7 @@ import { ChartFrame, EmptyState, ErrorState, LoadingState, StatusPill, Surface, 
 import { formatSignedPct, formTone, toFormClass } from './formFormat';
 import FormHistoryChart from './FormHistoryChart';
 import { FormModelCard } from './FormModelCard';
+import FormValidationCard from './FormValidationCard';
 import { formMessages } from './messages';
 import { useFormHistory, useFormModel, useTrainFormModel } from './useForm';
 
@@ -115,6 +116,9 @@ export default function FormAnalysisPanel({ from, to }: { from: string; to: stri
         <RideList title={t('panel.worst')} icon={<TrendingDownOutlinedIcon />} rides={history.data?.worst ?? []} />
       </Grid>
       <Grid size={{ xs: 12, md: 4 }}>{card}</Grid>
+      {model.data.validation ? (
+        <Grid size={12}><FormValidationCard validation={model.data.validation} /></Grid>
+      ) : null}
     </Grid>
   );
 }

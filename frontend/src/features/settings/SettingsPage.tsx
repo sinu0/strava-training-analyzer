@@ -1,6 +1,7 @@
 import { Box } from '@mui/material';
 import { useSearchParams } from 'react-router-dom';
 
+import SensorsTab from '@/features/sensors/SensorsTab';
 import { settingsMessages } from '@/features/settings/messages';
 import SettingsNav, { settingsPanelId, settingsTabId } from '@/features/settings/SettingsNav';
 import { DEFAULT_SETTINGS_TAB, parseSettingsTab, SETTINGS_TAB_ICONS, type SettingsTab } from '@/features/settings/settingsTabs';
@@ -24,6 +25,7 @@ const TAB_CONTENT: Record<SettingsTab, ComponentType> = {
   ai: AiTab,
   weather: WeatherTab,
   equipment: EquipmentTab,
+  sensors: SensorsTab,
   maintenance: MaintenanceTab,
 };
 

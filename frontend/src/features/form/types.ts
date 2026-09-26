@@ -9,5 +9,6 @@ export type DailyForm = Schemas['DailyFormDto'];
 export type ActivityFormSummary = Schemas['ActivityFormSummaryDto'];
 export type ActivityForm = Schemas['ActivityFormDto'];
 export type EffortForm = Schemas['EffortFormDto'];
+export type FormValidation = Schemas['FormValidationReport'];
 
 export type FormClass = 'GOOD' | 'NORMAL' | 'BAD' | 'UNKNOWN';

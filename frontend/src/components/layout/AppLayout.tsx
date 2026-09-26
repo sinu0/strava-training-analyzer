@@ -1,7 +1,7 @@
 import { Alert, Box, Snackbar } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 
 import { useI18n } from '@/i18n';
@@ -13,6 +13,8 @@ import Sidebar from './Sidebar';
 import TopBar from './TopBar';
 
 const SIDEBAR_WIDTH = 260;
+// Lazy: the required-RPE dialog must not grow the entry bundle.
+const RpeRequiredDialog = lazy(() => import('@/features/feedback/RpeRequiredDialog'));
 
 /**
  * Composes the app shell with the sidebar, top bar, routed content, and Strava notice.
@@ -121,6 +123,9 @@ export default function AppLayout() {
         </Box>
         <MobileBottomNav />
       </Box>
+      <Suspense fallback={null}>
+        <RpeRequiredDialog />
+      </Suspense>
     </Box>
   );
 }

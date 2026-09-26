@@ -13,10 +13,10 @@ import java.util.TreeSet;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-import pl.strava.analizator.domain.form.FormValidationReport.Correlation;
-import pl.strava.analizator.domain.form.FormValidationReport.Persistence;
-import pl.strava.analizator.domain.form.FormValidationReport.Reliability;
-import pl.strava.analizator.domain.form.FormValidationReport.RestDays;
+import pl.strava.analizator.domain.form.FormValidationReport.FormCorrelation;
+import pl.strava.analizator.domain.form.FormValidationReport.FormPersistence;
+import pl.strava.analizator.domain.form.FormValidationReport.FormSplitHalf;
+import pl.strava.analizator.domain.form.FormValidationReport.FormRestDays;
 
 /**
  * Computes {@link FormValidationReport}: split-half reliability, day-to-day persistence, relation
@@ -36,7 +36,7 @@ public class FormValidator {
                 loadCorrelation(scores.days(), dailyTss, false), speedPower(residuals), classes(scores.days()));
     }
 
-    private static Reliability splitHalf(List<EffortResidual> residuals) {
+    private static FormSplitHalf splitHalf(List<EffortResidual> residuals) {
         Map<UUID, List<Double>> byRide = new LinkedHashMap<>();
         residuals.forEach(residual -> {
             Double value = residual.powerResidual() != null ? residual.powerResidual() : residual.speedResidual();
@@ -60,13 +60,13 @@ public class FormValidator {
             odd.add(b / (values.size() / 2));
         });
         Double r = pearson(odd, even);
-        return new Reliability(odd.size(), round(r), r != null ? round(2 * r / (1 + r)) : null);
+        return new FormSplitHalf(odd.size(), round(r), r != null ? round(2 * r / (1 + r)) : null);
     }
 
-    private static List<Persistence> persistence(List<ActivityFormScore> activities) {
+    private static List<FormPersistence> persistence(List<ActivityFormScore> activities) {
         List<ActivityFormScore> scored = activities.stream().filter(score -> score.deviation() != null)
                 .sorted(Comparator.comparing(ActivityFormScore::date)).toList();
-        List<Persistence> result = new ArrayList<>();
+        List<FormPersistence> result = new ArrayList<>();
         for (int[] gap : GAPS) {
             List<Double> current = new ArrayList<>();
             List<Double> next = new ArrayList<>();
@@ -77,13 +77,13 @@ public class FormValidator {
                     next.add(scored.get(i + 1).deviation());
                 }
             }
-            result.add(new Persistence(gap[0], gap[1], round(pearson(current, next)), current.size()));
+            result.add(new FormPersistence(gap[0], gap[1], round(pearson(current, next)), current.size()));
         }
         return result;
     }
 
-    private static List<RestDays> restDays(List<DailyFormScore> days, NavigableSet<LocalDate> activityDates) {
-        List<RestDays> result = new ArrayList<>();
+    private static List<FormRestDays> restDays(List<DailyFormScore> days, NavigableSet<LocalDate> activityDates) {
+        List<FormRestDays> result = new ArrayList<>();
         for (int[] rest : REST) {
             List<Double> deviations = new ArrayList<>();
             for (DailyFormScore day : days) {
@@ -98,15 +98,15 @@ public class FormValidator {
             }
             Double mean = deviations.isEmpty() ? null
                     : round(100 * deviations.stream().mapToDouble(Double::doubleValue).average().orElse(0));
-            result.add(new RestDays(rest[0], rest[1], mean, deviations.size()));
+            result.add(new FormRestDays(rest[0], rest[1], mean, deviations.size()));
         }
         return result;
     }
 
-    /** Correlation of the day deviation with TSB (or ATL) entering the day, from EWMA of daily TSS (42/7 days). */
-    private static Correlation loadCorrelation(List<DailyFormScore> days, Map<LocalDate, Double> dailyTss, boolean tsb) {
+    /** FormCorrelation of the day deviation with TSB (or ATL) entering the day, from EWMA of daily TSS (42/7 days). */
+    private static FormCorrelation loadCorrelation(List<DailyFormScore> days, Map<LocalDate, Double> dailyTss, boolean tsb) {
         if (dailyTss == null || dailyTss.isEmpty()) {
-            return new Correlation(null, 0);
+            return new FormCorrelation(null, 0);
         }
         TreeMap<LocalDate, Double> tss = new TreeMap<>(dailyTss);
         Map<LocalDate, double[]> state = new TreeMap<>();
@@ -127,10 +127,10 @@ public class FormValidator {
                 y.add(day.deviation());
             }
         }
-        return new Correlation(round(pearson(x, y)), x.size());
+        return new FormCorrelation(round(pearson(x, y)), x.size());
     }
 
-    private static Correlation speedPower(List<EffortResidual> residuals) {
+    private static FormCorrelation speedPower(List<EffortResidual> residuals) {
         Map<UUID, double[]> sums = new LinkedHashMap<>();
         residuals.stream().filter(r -> r.speedResidual() != null && r.powerResidual() != null).forEach(r -> {
             double[] value = sums.computeIfAbsent(r.activityId(), id -> new double[3]);
@@ -144,7 +144,7 @@ public class FormValidator {
             speed.add(value[0] / value[2]);
             power.add(value[1] / value[2]);
         });
-        return new Correlation(round(pearson(speed, power)), speed.size());
+        return new FormCorrelation(round(pearson(speed, power)), speed.size());
     }
 
     private static Map<String, Long> classes(List<DailyFormScore> days) {

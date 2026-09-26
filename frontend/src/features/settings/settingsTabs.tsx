@@ -3,6 +3,7 @@ import BuildIcon from '@mui/icons-material/BuildOutlined';
 import DirectionsBikeIcon from '@mui/icons-material/DirectionsBikeOutlined';
 import LinkIcon from '@mui/icons-material/LinkOutlined';
 import PersonIcon from '@mui/icons-material/PersonOutlineOutlined';
+import SensorsIcon from '@mui/icons-material/SensorsOutlined';
 import SyncIcon from '@mui/icons-material/SyncOutlined';
 import TuneIcon from '@mui/icons-material/TuneOutlined';
 import WbSunnyIcon from '@mui/icons-material/WbSunnyOutlined';
@@ -17,6 +18,7 @@ export const SETTINGS_TABS = [
   'ai',
   'weather',
   'equipment',
+  'sensors',
   'maintenance',
 ] as const;
 
@@ -32,6 +34,7 @@ export const SETTINGS_TAB_ICONS: Record<SettingsTab, ReactElement> = {
   ai: <AutoAwesomeIcon />,
   weather: <WbSunnyIcon />,
   equipment: <DirectionsBikeIcon />,
+  sensors: <SensorsIcon />,
   maintenance: <BuildIcon />,
 };
 

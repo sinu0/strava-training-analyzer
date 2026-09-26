@@ -81,6 +81,11 @@ export function ActivityFormContent({ form }: { form: ActivityForm }) {
           ) : null}
         </Box>
       ) : null}
+      {summary.afterBreak ? (
+        <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 1.5 }}>
+          {t('activity.afterBreak')}
+        </Typography>
+      ) : null}
       {form.modelVersion ? (
         <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 1.5 }}>
           {t('activity.modelVersion', { version: form.modelVersion })}
