@@ -96,7 +96,7 @@ class ApplicationCoherenceIntegrationTest {
     private final ActivityWeatherRepository activityWeather;
 
     @Test void migratesAndExportsRealOpenApi() throws Exception {
-        assertThat(jdbc.queryForObject("SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank DESC LIMIT 1", String.class)).isEqualTo("66");
+        assertThat(jdbc.queryForObject("SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank DESC LIMIT 1", String.class)).isEqualTo("67");
         String schema = mvc.perform(get("/api-docs")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertThat(json.readTree(schema).at("/paths/~1api~1v2~1training~1context").isMissingNode()).isFalse();
         Files.createDirectories(Path.of("build"));
@@ -294,6 +294,31 @@ class ApplicationCoherenceIntegrationTest {
                 .andExpect(jsonPath("$.power.override").value("UNTRUSTED"));
         mvc.perform(post("/api/v2/sensors/periods").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"sensor\":\"POWER\",\"from\":\"2023-01-01\",\"trust\":\"MAYBE\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test void rpeIsRequiredForNewActivitiesAndEditableLater() throws Exception {
+        jdbc.update("DELETE FROM feedback_settings");
+        mvc.perform(get("/api/v2/activity-feedback/pending")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.requiredFrom").value("2026-09-05"));
+        Activity ride = activities.save(Activity.builder().source("integration").sportType("strength")
+                .externalId(UUID.randomUUID().toString()).name("Gym").startedAt(OffsetDateTime.parse("2026-09-05T06:00:00Z"))
+                .movingTimeSec(2700).build());
+        mvc.perform(get("/api/v2/activity-feedback/pending")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[?(@.name == 'Gym')]").exists());
+        mvc.perform(get("/api/v2/activities/{id}/feedback", ride.getId())).andExpect(status().isNoContent());
+        mvc.perform(put("/api/v2/activities/{id}/feedback", ride.getId()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"rpe\":6,\"legs\":3}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.sessionLoad").value(270.0));
+        mvc.perform(put("/api/v2/activities/{id}/feedback", ride.getId()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"rpe\":8}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.rpe").value(8));
+        mvc.perform(get("/api/v2/activity-feedback/pending")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[?(@.name == 'Gym')]").doesNotExist());
+        assertThat(jdbc.queryForObject("SELECT value_numeric FROM daily_metric_values WHERE date = '2026-09-05' "
+                + "AND metric_name = 'srpe_load'", Double.class)).isEqualTo(360.0);
+        mvc.perform(put("/api/v2/activities/{id}/feedback", ride.getId()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"rpe\":11}"))
                 .andExpect(status().isBadRequest());
     }
 }
