@@ -14,6 +14,8 @@ public interface ActivityFeedbackRepository {
 
     Optional<ActivityFeedback> find(UUID activityId);
 
+    List<ActivityFeedback> findAll();
+
     ActivityFeedback save(ActivityFeedback feedback);
 
     /** Activities started at or after {@code from} without feedback, oldest first. */

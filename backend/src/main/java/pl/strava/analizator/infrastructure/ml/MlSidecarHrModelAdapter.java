@@ -81,6 +81,7 @@ public class MlSidecarHrModelAdapter implements HrModelPort {
         ride.put("tempC", series.temperatureC());
         ride.put("weight", series.weight());
         ride.put("breaks", series.breaks());
+        ride.put("indoor", series.indoor());
         return ride;
     }
 

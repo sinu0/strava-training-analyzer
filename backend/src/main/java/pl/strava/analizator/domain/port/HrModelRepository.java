@@ -2,6 +2,7 @@ package pl.strava.analizator.domain.port;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -15,6 +16,9 @@ public interface HrModelRepository {
     List<HrModelDay> findDays(LocalDate from, LocalDate to);
 
     Optional<RideCardiacCost> findRide(UUID activityId);
+
+    /** Cardiac cost (bpm) of every ride that has one. */
+    Map<UUID, Double> findRideCosts();
 
     Optional<String> findModelVersion();
 

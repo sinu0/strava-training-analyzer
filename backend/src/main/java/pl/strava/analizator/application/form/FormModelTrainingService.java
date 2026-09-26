@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 
 import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.application.fitness.HrModelService;
+import pl.strava.analizator.application.fitness.TrainingStateService;
 import pl.strava.analizator.application.quality.SensorQualityService;
 import pl.strava.analizator.domain.form.EffortForm;
 import pl.strava.analizator.domain.form.EffortResidual;
@@ -50,6 +51,7 @@ public class FormModelTrainingService {
     private final FormScoreRepository repository;
     private final DailyMetricRepository dailyMetricRepository;
     private final HrModelService hrModelService;
+    private final TrainingStateService trainingStateService;
     private final Clock clock;
     private final FormAggregator aggregator = new FormAggregator();
 
@@ -82,6 +84,8 @@ public class FormModelTrainingService {
             metrics.put("validation", validate(residuals, scores));
             stageListener.accept("HR_MODEL");
             metrics.put("hrModel", refreshHrModel());
+            stageListener.accept("TRAINING_STATE");
+            metrics.put("trainingState", refreshTrainingState());
             return repository.saveRun(run.toBuilder()
                     .status("COMPLETED")
                     .modelVersion(result.modelVersion())
@@ -107,6 +111,15 @@ public class FormModelTrainingService {
             HrModelResult result = hrModelService.refresh();
             return Map.of("status", "COMPLETED", "modelVersion", result.modelVersion(), "days", result.days().size(),
                     "rides", result.rides().size());
+        } catch (RuntimeException exception) {
+            return Map.of("status", "FAILED", "error", String.valueOf(exception.getMessage()));
+        }
+    }
+
+    private Map<String, Object> refreshTrainingState() {
+        try {
+            var states = trainingStateService.refresh();
+            return Map.of("status", "COMPLETED", "days", states.size());
         } catch (RuntimeException exception) {
             return Map.of("status", "FAILED", "error", String.valueOf(exception.getMessage()));
         }

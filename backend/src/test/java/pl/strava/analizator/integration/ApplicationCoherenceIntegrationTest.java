@@ -97,7 +97,7 @@ class ApplicationCoherenceIntegrationTest {
     private final pl.strava.analizator.domain.port.HrModelRepository hrModels;
 
     @Test void migratesAndExportsRealOpenApi() throws Exception {
-        assertThat(jdbc.queryForObject("SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank DESC LIMIT 1", String.class)).isEqualTo("68");
+        assertThat(jdbc.queryForObject("SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank DESC LIMIT 1", String.class)).isEqualTo("69");
         String schema = mvc.perform(get("/api-docs")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertThat(json.readTree(schema).at("/paths/~1api~1v2~1training~1context").isMissingNode()).isFalse();
         Files.createDirectories(Path.of("build"));
@@ -336,5 +336,6 @@ class ApplicationCoherenceIntegrationTest {
                 .andExpect(jsonPath("$.hrMax").value(186.0));
         mvc.perform(get("/api/v2/fitness/activities/{id}", ride.getId())).andExpect(status().isOk())
                 .andExpect(jsonPath("$.residualBpm").value(-2.5)).andExpect(jsonPath("$.durability[0].toKj").value(1000));
+        mvc.perform(get("/api/v2/fitness/state/latest")).andExpect(status().isNoContent());
     }
 }

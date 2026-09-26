@@ -122,3 +122,20 @@ def test_rejected_samples_do_not_restart_the_kernel():
 
     assert abs(tau - TRUE_TAU) <= 10
     assert r2 > 0.9
+
+
+def test_indoor_offset_does_not_leak_into_cardiac_cost():
+    rng = np.random.default_rng(12)
+    rides = []
+    start = date(2025, 7, 1)
+    for i in range(12):
+        ride = synthetic_ride(f"x{i}", start + timedelta(days=i * 2), rng)
+        indoor = i % 2 == 1
+        hr = ride.hr - (4.0 if indoor else 0.0)  # trainer rides read 4 bpm lower at the same power
+        rides.append(Ride(ride.id, ride.day, ride.step_sec, ride.power, hr, ride.usable, ride.kj, ride.temp_c,
+                          ride.weight, None, indoor))
+
+    result = hr_model.run(rides, hr_max=170)
+
+    costs = [ride["residualBpm"] for ride in result["rides"][6:] if ride["residualBpm"] is not None]
+    assert costs and max(abs(cost) for cost in costs) < 1.5

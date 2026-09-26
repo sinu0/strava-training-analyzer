@@ -12,6 +12,7 @@ import java.util.Map;
 import org.springframework.stereotype.Service;
 
 import lombok.RequiredArgsConstructor;
+import pl.strava.analizator.application.fitness.TrainingStateService;
 import pl.strava.analizator.application.dto.AdaptiveCoachResponse;
 import pl.strava.analizator.application.dto.ActivityDataQualityDto;
 import pl.strava.analizator.application.dto.ActivitySummaryDto;
@@ -28,6 +29,8 @@ import pl.strava.analizator.domain.vo.DateRange;
 @RequiredArgsConstructor
 public class V2TodayService {
 
+    static final int TRAINING_STATE_MAX_AGE_DAYS = 10;
+
     private final java.time.Clock clock;
 
     private final CoachService coachService;
@@ -38,6 +41,7 @@ public class V2TodayService {
     private final ActivityDataQualityService dataQualityService;
     private final AthleteProfileRepository athleteProfileRepository;
     private final HealthService healthService;
+    private final TrainingStateService trainingStateService;
 
     public TodayDto getToday() {
         LocalDate today = LocalDate.now(clock);
@@ -67,6 +71,7 @@ public class V2TodayService {
                     .build());
         }
 
+        addTrainingState(evidence, today);
         TodayDto.RecommendationDto recommendation = findRecommendation(evidence, today);
         AthleteProfile profile = athleteProfileRepository.findFirst().orElse(null);
         boolean profileReady = profile != null && profile.hasFtp()
@@ -116,6 +121,33 @@ public class V2TodayService {
                 .nextTraining(nextTraining)
                 .sync(sync)
                 .build();
+    }
+
+    /** Latest confirmed training status (HR model + RPE + form), shown as evidence when recent. */
+    private void addTrainingState(List<TodayDto.EvidenceDto> evidence, LocalDate today) {
+        try {
+            trainingStateService.latest()
+                    .filter(state -> !state.getDate().isBefore(today.minusDays(TRAINING_STATE_MAX_AGE_DAYS)))
+                    .map(state -> trainingStateMessage(state.getState()) == null ? null : TodayDto.EvidenceDto.builder()
+                            .code("TRAINING_STATE_" + state.getState())
+                            .message(trainingStateMessage(state.getState()))
+                            .source("training_state")
+                            .asOf(state.getDate())
+                            .build())
+                    .ifPresent(evidence::add);
+        } catch (RuntimeException ignored) {
+            // the training state is optional evidence; Today must work without it
+        }
+    }
+
+    static String trainingStateMessage(String state) {
+        return switch (state) {
+            case "POSITIVE_ADAPTATION" -> "Niższe tętno przy tej samej mocy i normalne odczucia: organizm się adaptuje";
+            case "OVERREACHING_SUSPECTED" -> "Niższe tętno przy tej samej mocy, ale sesje są odczuwalnie cięższe: możliwe przeciążenie — rozważ 2–3 lżejsze dni";
+            case "ACUTE_FATIGUE" -> "Wyższe tętno przy tej samej mocy i słabsze wyniki: ostre zmęczenie, upał albo infekcja";
+            case "LOWER_HR_UNCONFIRMED" -> "Niższe tętno przy tej samej mocy — oceń RPE, żeby odróżnić formę od przeciążenia";
+            default -> null;
+        };
     }
 
     private ActivitySummaryDto findLastActivity() {

@@ -86,7 +86,7 @@ public class HrModelService {
             StreamQuality[] quality = sensorQualityService.check(activity, mask, resolver, maxHr);
             HrSeries built = builder.build(activity.getId(), date, activity.getTimeStream(), activity.getPowerStream(),
                     activity.getHeartrateStream(), mask, quality[0], quality[1], temperature(activity),
-                    power.weight() * heartRate.weight());
+                    power.weight() * heartRate.weight(), activity.isIndoor());
             if (built != null) {
                 series.add(built);
             }

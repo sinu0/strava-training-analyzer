@@ -35,6 +35,11 @@ public class ActivityFeedbackRepositoryAdapter implements ActivityFeedbackReposi
     }
 
     @Override
+    public List<ActivityFeedback> findAll() {
+        return jdbc.query("SELECT * FROM activity_feedback", this::map);
+    }
+
+    @Override
     public ActivityFeedback save(ActivityFeedback feedback) {
         jdbc.update("""
                 INSERT INTO activity_feedback (activity_id, rpe, legs, note, source, created_at, updated_at)

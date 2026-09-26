@@ -67,13 +67,13 @@ class HrSeriesBuilderTest {
         MovingMask mask = MovingMask.of(time, velocity(200), power, null);
 
         assertThat(builder.build(UUID.randomUUID(), LocalDate.of(2026, 5, 1), time, power, hr, mask,
-                quality(SensorType.POWER, new boolean[200]), quality(SensorType.HR, new boolean[200]), 15.0, 1.0)).isNull();
+                quality(SensorType.POWER, new boolean[200]), quality(SensorType.HR, new boolean[200]), 15.0, 1.0, false)).isNull();
     }
 
     private HrSeries build(int[][] streams, boolean[] powerFlags, boolean[] hrFlags) {
         MovingMask mask = MovingMask.of(streams[0], velocity(N), streams[1], null);
         return builder.build(UUID.randomUUID(), LocalDate.of(2026, 5, 1), streams[0], streams[1], streams[2], mask,
-                quality(SensorType.POWER, powerFlags), quality(SensorType.HR, hrFlags), 15.0, 0.5);
+                quality(SensorType.POWER, powerFlags), quality(SensorType.HR, hrFlags), 15.0, 0.5, false);
     }
 
     private static int[][] clean(int n) {

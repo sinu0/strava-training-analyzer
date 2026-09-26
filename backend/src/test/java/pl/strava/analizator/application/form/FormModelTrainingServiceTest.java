@@ -47,6 +47,7 @@ class FormModelTrainingServiceTest {
     @Mock private FormScoreRepository repository;
     @Mock private pl.strava.analizator.domain.port.DailyMetricRepository dailyMetricRepository;
     @Mock private pl.strava.analizator.application.fitness.HrModelService hrModelService;
+    @Mock private pl.strava.analizator.application.fitness.TrainingStateService trainingStateService;
     @Captor private ArgumentCaptor<List<EffortForm>> effortCaptor;
     @Captor private ArgumentCaptor<List<ActivityFormScore>> activityCaptor;
     @Captor private ArgumentCaptor<List<DailyFormScore>> dayCaptor;
@@ -57,7 +58,7 @@ class FormModelTrainingServiceTest {
     @BeforeEach
     void setUp() {
         Clock clock = Clock.fixed(Instant.parse("2026-09-26T10:00:00Z"), ZoneId.of("Europe/Warsaw"));
-        service = new FormModelTrainingService(sensorQualityService, datasetService, modelPort, repository, dailyMetricRepository, hrModelService, clock);
+        service = new FormModelTrainingService(sensorQualityService, datasetService, modelPort, repository, dailyMetricRepository, hrModelService, trainingStateService, clock);
     }
 
     @Test
@@ -84,7 +85,7 @@ class FormModelTrainingServiceTest {
 
         FormModelRun run = service.train(stages::add);
 
-        assertThat(stages).containsExactly("ASSESS_QUALITY", "BUILD_FEATURES", "TRAIN_SCORE", "PERSIST", "HR_MODEL");
+        assertThat(stages).containsExactly("ASSESS_QUALITY", "BUILD_FEATURES", "TRAIN_SCORE", "PERSIST", "HR_MODEL", "TRAINING_STATE");
         verify(repository).replaceScores(eq(run.getId()), effortCaptor.capture(), activityCaptor.capture(), dayCaptor.capture());
         Map<UUID, EffortForm> efforts = effortCaptor.getValue().stream()
                 .collect(java.util.stream.Collectors.toMap(EffortForm::effortId, effort -> effort));

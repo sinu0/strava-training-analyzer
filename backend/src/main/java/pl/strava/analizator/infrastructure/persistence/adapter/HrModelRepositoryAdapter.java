@@ -4,7 +4,9 @@ import java.sql.Date;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -79,6 +81,15 @@ public class HrModelRepositoryAdapter implements HrModelRepository {
         return jdbc.query("SELECT activity_id, residual_bpm, durability::text AS durability FROM activity_cardiac_cost "
                 + "WHERE activity_id = ?", (rs, row) -> new RideCardiacCost(rs.getObject("activity_id", UUID.class),
                 nullable(rs, "residual_bpm"), read(rs.getString("durability"))), activityId).stream().findFirst();
+    }
+
+    @Override
+    public Map<UUID, Double> findRideCosts() {
+        Map<UUID, Double> costs = new HashMap<>();
+        jdbc.query("SELECT activity_id, residual_bpm FROM activity_cardiac_cost WHERE residual_bpm IS NOT NULL", rs -> {
+            costs.put(rs.getObject("activity_id", UUID.class), rs.getDouble("residual_bpm"));
+        });
+        return costs;
     }
 
     @Override

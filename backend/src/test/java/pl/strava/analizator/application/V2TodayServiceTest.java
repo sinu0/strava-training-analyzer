@@ -40,6 +40,7 @@ class V2TodayServiceTest {
     @Mock private ActivityDataQualityService dataQualityService;
     @Mock private AthleteProfileRepository athleteProfileRepository;
     @Mock private HealthService healthService;
+    @Mock private pl.strava.analizator.application.fitness.TrainingStateService trainingStateService;
 
     private V2TodayService service;
 
@@ -47,7 +48,7 @@ class V2TodayServiceTest {
     void setUp() {
         service = new V2TodayService(java.time.Clock.systemDefaultZone(), coachService, activityService, trainingLoadService,
                 trainingPlanService, syncService, dataQualityService,
-                athleteProfileRepository, healthService);
+                athleteProfileRepository, healthService, trainingStateService);
     }
 
     @Test
@@ -122,5 +123,11 @@ class V2TodayServiceTest {
         assertThat(result.getConfidence().getLevel()).isEqualTo("MEDIUM");
         assertThat(result.getConfidence().getReasons()).anyMatch(reason -> reason.contains("40%"));
         assertThat(result.getDataStatus()).isEqualTo("PARTIAL");
+    }
+
+    @Test
+    void trainingStateMessagesExistForActionableStates() {
+        org.assertj.core.api.Assertions.assertThat(V2TodayService.trainingStateMessage("OVERREACHING_SUSPECTED")).contains("przeciążenie");
+        org.assertj.core.api.Assertions.assertThat(V2TodayService.trainingStateMessage("NEUTRAL")).isNull();
     }
 }

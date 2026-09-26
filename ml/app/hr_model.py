@@ -23,7 +23,7 @@ from datetime import date, timedelta
 import numpy as np
 import pandas as pd
 
-MODEL_VERSION = "hr-model-4"
+MODEL_VERSION = "hr-model-5"
 TAU_GRID = tuple(range(10, 130, 10))
 REFERENCE_TEMP_C = 15.0
 POWER_SCALE = 100.0
@@ -46,6 +46,7 @@ class Ride:
     temp_c: float | None
     weight: float
     breaks: np.ndarray | None = None
+    indoor: bool = False
 
 
 def convolve(power: np.ndarray, usable_break: np.ndarray, tau: float, step_sec: float) -> np.ndarray:
@@ -62,9 +63,11 @@ def convolve(power: np.ndarray, usable_break: np.ndarray, tau: float, step_sec: 
     return out
 
 
-def _design(p: np.ndarray, temp: np.ndarray) -> np.ndarray:
+def _design(p: np.ndarray, temp: np.ndarray, indoor: np.ndarray | None = None) -> np.ndarray:
+    """[1, P, P^2, P^3, temp - 15, indoor]: indoor rides (trainer power, fan cooling) get their own offset."""
     x = p / POWER_SCALE
-    return np.column_stack([np.ones_like(x), x, x ** 2, x ** 3, temp - REFERENCE_TEMP_C])
+    indoor = np.zeros_like(x) if indoor is None else indoor.astype(float)
+    return np.column_stack([np.ones_like(x), x, x ** 2, x ** 3, temp - REFERENCE_TEMP_C, indoor])
 
 
 def _balance_weights(p: np.ndarray) -> np.ndarray:
@@ -92,7 +95,7 @@ def convolved(ride: Ride, tau: float) -> np.ndarray:
 
 
 def _rows(rides: list[Ride], tau: float):
-    ps, hrs, temps, groups, weights = [], [], [], [], []
+    ps, hrs, temps, groups, weights, indoors = [], [], [], [], [], []
     for index, ride in enumerate(rides):
         pconv = convolved(ride, tau)
         mask = ride.usable
@@ -103,24 +106,28 @@ def _rows(rides: list[Ride], tau: float):
         temps.append(np.full(mask.sum(), ride.temp_c if ride.temp_c is not None else REFERENCE_TEMP_C))
         groups.append(np.full(mask.sum(), index))
         weights.append(np.full(mask.sum(), ride.weight))
+        indoors.append(np.full(mask.sum(), 1.0 if ride.indoor else 0.0))
     if not ps:
         return None
     return (np.concatenate(ps), np.concatenate(hrs), np.concatenate(temps), np.concatenate(groups),
-            np.concatenate(weights))
+            np.concatenate(weights), np.concatenate(indoors))
 
 
-def _fit(p, hr, temp, weights) -> np.ndarray | None:
+def _fit(p, hr, temp, weights, indoor=None) -> np.ndarray | None:
     w = _balance_weights(p) * weights
     if len(p) < 50 or w.sum() <= 0:
         return None
-    x = _design(p, temp)
+    x = _design(p, temp, indoor)
+    if indoor is None or indoor.min() == indoor.max():
+        x = x.copy()
+        x[:, 5] = 0.0  # no indoor/outdoor contrast in this window: the offset is not identifiable
     sw = np.sqrt(w)
     coef, *_ = np.linalg.lstsq(x * sw[:, None], hr * sw, rcond=None)
     return coef
 
 
-def _predict(coef: np.ndarray, p: np.ndarray, temp: np.ndarray) -> np.ndarray:
-    return _design(p, temp) @ coef
+def _predict(coef: np.ndarray, p: np.ndarray, temp: np.ndarray, indoor: np.ndarray | None = None) -> np.ndarray:
+    return _design(p, temp, indoor) @ coef
 
 
 def _r2(hr, predicted) -> float:
@@ -156,7 +163,7 @@ def choose_tau(rides: list[Ride], folds: int = 5) -> tuple[float, float] | None:
         rows = _rows(rides, tau)
         if rows is None:
             continue
-        p, hr, temp, groups, weights = rows
+        p, hr, temp, groups, weights, _ = rows
         unique = np.unique(groups)
         k = min(folds, len(unique))
         if k < 2:
@@ -184,7 +191,8 @@ def ride_offset_sd(rides: list[Ride], tau: float, coef: np.ndarray) -> float | N
         if ride.usable.any():
             pconv = convolved(ride, tau)[ride.usable]
             temp = np.full(len(pconv), ride.temp_c if ride.temp_c is not None else REFERENCE_TEMP_C)
-            offsets.append(float(np.mean(ride.hr[ride.usable] - _predict(coef, pconv, temp))))
+            indoor = np.full(len(pconv), 1.0 if ride.indoor else 0.0)
+            offsets.append(float(np.mean(ride.hr[ride.usable] - _predict(coef, pconv, temp, indoor))))
     return float(np.std(offsets)) if len(offsets) >= 2 else None
 
 
@@ -281,8 +289,8 @@ def _window_fit(rides: list[Ride], min_rides: int, min_minutes: float):
     rows = _rows(rides, tau)
     if rows is None:
         return None
-    p, hr, temp, _, weights = rows
-    coef = _fit(p, hr, temp, weights)
+    p, hr, temp, _, weights, indoor = rows
+    coef = _fit(p, hr, temp, weights, indoor)
     return None if coef is None else (tau, cv_r2, coef, p)
 
 
@@ -306,7 +314,8 @@ def _ride_cost(ride: Ride, prior_fit) -> dict:
         return result
     pconv = convolved(ride, tau)
     temp = np.full(len(pconv), ride.temp_c if ride.temp_c is not None else REFERENCE_TEMP_C)
-    residual = ride.hr.astype(float) - _predict(coef, pconv, temp)
+    indoor = np.full(len(pconv), 1.0 if ride.indoor else 0.0)
+    residual = ride.hr.astype(float) - _predict(coef, pconv, temp, indoor)
     mask = ride.usable
     result["residualBpm"] = _round(float(residual[mask].mean()), 2)
     for low, high in DURABILITY_BINS_KJ:

@@ -58,7 +58,7 @@ class MlSidecarHrModelAdapterTest {
                                                    {"fromKj": 2000, "toKj": null, "residualBpm": 1.5, "minutes": 12.0}]}]}
                         """)));
         HrSeries series = new HrSeries(RIDE, LocalDate.of(2026, 5, 1), 5, new double[] {200, 210}, new double[] {140, 141},
-                new boolean[] {true, false}, new double[] {1, 2}, 14.0, 0.5, new boolean[] {true, false});
+                new boolean[] {true, false}, new double[] {1, 2}, 14.0, 0.5, new boolean[] {true, false}, true);
 
         HrModelResult result = adapter.rolling(List.of(series), 186);
 
@@ -76,6 +76,7 @@ class MlSidecarHrModelAdapterTest {
                 .withRequestBody(matchingJsonPath("$.rides[0].usable[1]", equalTo("false")))
                 .withRequestBody(matchingJsonPath("$.rides[0].weight", equalTo("0.5")))
                 .withRequestBody(matchingJsonPath("$.rides[0].breaks[0]", equalTo("true")))
+                .withRequestBody(matchingJsonPath("$.rides[0].indoor", equalTo("true")))
                 .withRequestBody(matchingJsonPath("$.config.hrMax", equalTo("186"))));
     }
 }

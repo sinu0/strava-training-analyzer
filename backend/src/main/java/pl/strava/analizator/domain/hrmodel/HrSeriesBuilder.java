@@ -15,7 +15,8 @@ public class HrSeriesBuilder {
 
     /** @return the series, or null when there are too few usable bins (e.g. short or broken ride) */
     public HrSeries build(UUID activityId, LocalDate date, int[] time, int[] power, int[] heartRate, MovingMask mask,
-                          StreamQuality powerQuality, StreamQuality hrQuality, Double temperatureC, double weight) {
+                          StreamQuality powerQuality, StreamQuality hrQuality, Double temperatureC, double weight,
+                          boolean indoor) {
         if (time == null || power == null || heartRate == null || time.length == 0) {
             return null;
         }
@@ -71,6 +72,6 @@ public class HrSeriesBuilder {
             }
         }
         return usableBins < MIN_USABLE_BINS ? null : new HrSeries(activityId, date, STEP_SEC, meanPower, meanHr, usable,
-                kilojoules, temperatureC, weight, breaks);
+                kilojoules, temperatureC, weight, breaks, indoor);
     }
 }
