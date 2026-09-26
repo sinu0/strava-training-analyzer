@@ -56,6 +56,9 @@ public class ImportJobService {
 
     public synchronized ProcessingJob retry(UUID id) {
         ProcessingJob current = get(id);
+        if (!"IMPORT".equals(current.getJobType())) {
+            throw new IllegalStateException("Only import jobs can be retried here; start a new job instead");
+        }
         if (!"FAILED".equals(current.getStatus()) && !"RETRYABLE".equals(current.getStatus())) {
             throw new IllegalStateException("Only failed or retryable jobs can be retried");
         }

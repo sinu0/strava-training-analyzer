@@ -3,6 +3,8 @@ package pl.strava.analizator.application.dto;
 import java.time.LocalDate;
 import java.util.UUID;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -20,6 +22,9 @@ public class ActivityFormSummaryDto {
     private Double formIndexPct;
     private Double trendPct;
     private Double deviationPct;
+    /** Deviation in units of the recent day-to-day spread (|z| >= 1 = clearly better/worse). */
+    @JsonProperty("zScore")
+    @Getter(onMethod_ = @JsonProperty("zScore"))
     private Double zScore;
     private double confidence;
     private int effortCount;

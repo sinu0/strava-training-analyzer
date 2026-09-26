@@ -148,4 +148,15 @@ class ImportJobServiceTest {
                 "QUEUED".equals(job.getStatus()) && job.getRetryAt() == null));
         verify(jobRunner).start(id);
     }
+
+    @Test
+    void retryRejectsJobsThatAreNotImports() {
+        UUID id = UUID.randomUUID();
+        when(jobRepository.findById(id)).thenReturn(Optional.of(ProcessingJob.builder()
+                .id(id).jobType("FORM_MODEL").mode("ALL").status("FAILED").build()));
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.retry(id))
+                .isInstanceOf(IllegalStateException.class);
+        verify(jobRunner, org.mockito.Mockito.never()).start(any());
+    }
 }

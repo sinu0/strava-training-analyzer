@@ -83,6 +83,25 @@ class FormSampleBuilderTest {
     }
 
     @Test
+    void effortsWithStopsInsideAreSkipped() {
+        FormSampleBuilder builder = new FormSampleBuilder(ZONE);
+        SegmentEffort trafficLight = effort(300, (short) 250, true).toBuilder().movingTimeSec(200).build();
+
+        assertThat(builder.add(ride(DAY_ONE, trafficLight))).isEmpty();
+    }
+
+    @Test
+    void speedUsesMovingTimeWhenAvailable() {
+        FormSampleBuilder builder = new FormSampleBuilder(ZONE);
+        SegmentEffort shortPause = effort(200, (short) 250, true).toBuilder().movingTimeSec(190).build();
+
+        FormEffortSample sample = builder.add(ride(DAY_ONE, shortPause)).get(0);
+
+        assertThat(sample.logSpeed()).isCloseTo(Math.log(1000.0 / 190), within(1e-9));
+        assertThat(sample.durationSec()).isEqualTo(190);
+    }
+
+    @Test
     void workBeforeEffortComesFromPowerStream() {
         FormSampleBuilder builder = new FormSampleBuilder(ZONE);
         Activity activity = activity(DAY_ONE).toBuilder()

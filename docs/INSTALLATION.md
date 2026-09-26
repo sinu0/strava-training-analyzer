@@ -40,6 +40,18 @@ COMPOSE_PROFILES=ai
 
 Other providers (OpenAI, Anthropic, Gemini, Azure): set `AI_<PROVIDER>_ENABLED=true` and the API key. Full list of variables: `.env.example`.
 
+### Day-form model (optional)
+
+A Python sidecar (`ml/`, FastAPI + LightGBM + PyTorch CPU) trains the day-form model on your segment efforts. Historical weather is fetched from the free Open-Meteo archive (no key).
+
+```env
+ML_ENABLED=true
+ML_BASE_URL=http://ml:8000
+COMPOSE_PROFILES=ml        # or ai,ml together with Ollama
+```
+
+Then open **Data & jobs** and press *Train model* (or `POST /api/v2/form/jobs`).
+
 ## 3. Docker (recommended)
 
 ```bash

@@ -19,11 +19,17 @@ The UI is in Polish; Polish labels are given in parentheses.
 |---|---|
 | **Today** (Dzisiaj) `/` | recommendation for the day with evidence, data quality, load, latest activity, next workout |
 | **History** (Historia) `/activities` | list, calendar and map with shared filters; activity detail: overview, analysis, laps, segments |
-| **Analysis** (Analiza) `/analytics` | period comparison, load and recovery (CTL/ATL/TSB), power and durability |
+| **Analysis** (Analiza) `/analytics` | period comparison, load and recovery (CTL/ATL/TSB), power and durability, day form (ML model, optional) |
 | **Plan** `/training` | calendar, workout library, load scenario; start a workout on the trainer |
 | **More** (Więcej) `/more` | weather (with the route planner `/routes` and heatmap), profile and records, health, weight, data & jobs, settings |
 
 Missing data is shown explicitly ("no measurement"), never as zero.
+
+## Day form (optional ML model)
+
+With `ML_ENABLED=true` and the `ml` compose profile, the app trains a small model on your own segment efforts: for every effort it predicts your speed (and measured power) from earlier efforts on that segment, wind, temperature, heart rate and fatigue within the ride. The difference between actual and expected, averaged over a ride and compared with your norm from the previous 90 days, marks good and off days. Each month is scored by a model trained only on earlier data, and the model is used only if it beats the plain "my usual time on this segment" baseline.
+
+Where: **Analysis → Day form** (daily chart, best and weakest rides, model card), the activity overview (form card with per-segment breakdown) and **Data & jobs** (train again). The model retrains automatically after an import brings new rides.
 
 ## Trainer mode
 

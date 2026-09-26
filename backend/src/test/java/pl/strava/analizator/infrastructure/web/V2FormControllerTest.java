@@ -71,12 +71,14 @@ class V2FormControllerTest {
         LocalDate from = LocalDate.of(2026, 1, 1);
         LocalDate to = LocalDate.of(2026, 2, 1);
         when(formScoreService.history(from, to)).thenReturn(FormHistoryDto.builder().from(from).to(to)
-                .days(List.of(DailyFormDto.builder().date(from).formClass("GOOD").formIndexPct(3.0).build())).build());
+                .days(List.of(DailyFormDto.builder().date(from).formClass("GOOD").formIndexPct(3.0).zScore(1.4).build())).build());
 
         mockMvc.perform(get("/api/v2/form/history").param("from", "2026-01-01").param("to", "2026-02-01"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.days[0].formClass").value("GOOD"))
-                .andExpect(jsonPath("$.days[0].formIndexPct").value(3.0));
+                .andExpect(jsonPath("$.days[0].formIndexPct").value(3.0))
+                .andExpect(jsonPath("$.days[0].zScore").value(1.4))
+                .andExpect(jsonPath("$.days[0].zscore").doesNotExist());
     }
 
     @Test

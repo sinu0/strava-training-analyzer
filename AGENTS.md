@@ -42,6 +42,12 @@ npm run dev                                # :5173, proxy /api → :8080
 # stack
 docker compose up -d --build               # :80 frontend, :8080 backend, :5432 db (loopback)
 docker compose --profile ai up -d          # + Ollama
+docker compose --profile ml up -d --build  # + ML sidecar (day-form model; ML_ENABLED=true)
+
+# ml sidecar
+cd ml && uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -r requirements.txt -r requirements-dev.txt \
+  && uv pip install --python .venv/bin/python -r requirements-torch.txt
+.venv/bin/python -m pytest -q              # walk-forward + models on synthetic data
 
 # illustrations (needs GPU — tell the user)
 ./image-gen/setup.sh && /tmp/z-image-studio/.venv/bin/python image-gen/generate.py <prefix> [--force]
@@ -59,7 +65,7 @@ node tools/llm-svg-studio/serve.mjs        # asset studio :4177 (SVG via LM Stud
 - frontend: UI only from `@/ui` and `theme.ts` tokens (`getAppThemeTokens(theme)` / `useTokens()`), `sx` prop; no color literals and no `Card`/`Paper` outside `src/ui`
 - frontend: UI text never hard-coded — feature text in a colocated `messages.ts` (`defineMessages({ pl, en })` → `xMessages.useT()` in components, `xMessages.t()` in helpers), module-level label maps via `localized({ pl, en })`, shell/common text in `src/i18n/locales/{pl,en}.ts` (`useI18n().t`); dates/numbers with `getLocale()`
 - frontend: types in `types/` or `features/*/types.ts`, hooks in `hooks/` or `features/*/`, components in `components/` or `features/*/`
-- configuration via environment variables (`.env`, `.env.example`), nothing hardcoded; `AI_ENABLED=true` enables the AI module
+- configuration via environment variables (`.env`, `.env.example`), nothing hardcoded; `AI_ENABLED=true` enables the AI module, `ML_ENABLED=true` (+ profile `ml`) the day-form model
 - commit messages: conventional commits (`feat:`, `fix:`, `chore:`, `docs:`)
 
 ## How to work

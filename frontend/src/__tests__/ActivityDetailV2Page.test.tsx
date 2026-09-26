@@ -11,6 +11,7 @@ vi.mock('@/components/activity/ActivityRoutePreview', () => ({
 }));
 
 vi.mock('@/components/matched-rides/MatchedRideCard', () => ({ default: () => <div data-testid="matched-rides-card" /> }));
+vi.mock('@/features/form/ActivityFormCard', () => ({ default: () => <div data-testid="activity-form-card" /> }));
 
 vi.mock('@/features/history/useHistory', () => ({
   useV2Activity: () => ({

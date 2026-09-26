@@ -7,12 +7,13 @@ Read only the section your task needs. Feature details → `FEATURE_MAP.md`.
 | Layer | Technology | Where |
 |---|---|---|
 | Backend | Java 21, Spring Boot 3.4, Gradle KTS, springdoc | `backend/` |
-| Database | PostgreSQL 16 + PostGIS + pgvector, Flyway (V1…V62, forward-only) | `backend/src/main/resources/db/migration/`, image `db/Dockerfile` |
+| Database | PostgreSQL 16 + PostGIS + pgvector, Flyway (V1…V65, forward-only) | `backend/src/main/resources/db/migration/`, image `db/Dockerfile` |
 | Frontend | React 19, TS, Vite, MUI 9, TanStack Query, Recharts, Leaflet | `frontend/` |
+| ML sidecar (optional) | Python 3.12, FastAPI, LightGBM, PyTorch CPU — stateless walk-forward training of the day-form model | `ml/` (compose profile `ml`, :8000) |
 | AI (optional) | Ollama/OpenAI/Anthropic/Gemini/Azure, prompts as files | `backend/src/main/resources/ai/prompts/` |
 | Graphics (GPU) | Python + Z-Image-Turbo; Node asset studio (SVG from LLM, Z-Image sets) | `image-gen/`, `tools/llm-svg-studio/` (local, not in git) |
 
-Compose: `db` :5432, `backend` :8080, `frontend` (nginx) :80, `ollama` (profile `ai`) :11435 — all bound to `127.0.0.1`.
+Compose: `db` :5432, `backend` :8080, `frontend` (nginx) :80, `ollama` (profile `ai`) :11435, `ml` (profile `ml`) :8000 — all bound to `127.0.0.1`.
 Dev: frontend `npm run dev` → :5173 with proxy `/api` → :8080. Swagger: `:8080/swagger-ui.html`.
 Variants: `docker-compose.https.yml` (LAN + password, `docs/LAN_ACCESS.md`), `docker-compose.test.yml` (E2E), `docker-compose.gpu.yml`.
 
@@ -41,6 +42,7 @@ Dependency rules: `web → application → domain(port)`; `infrastructure.*` imp
 - **Metrics**: `MetricRegistry` runs every `ActivityMetricCalculator` bean → `MetricResult` (calculator version, fingerprint, `computedAt`, `asOf`) → `MetricPersistenceService`. Daily: `DailyMetricsService`, load: `TrainingLoadService` (CTL/ATL/TSB). Reads (`AnalyticsService`) use stored values, no recalculation. Recalculation: `RecalculationJobService`.
 - **Planning and coaching**: `TrainingPlanService` (calendar, programs, templates), `CoachService`/`CoachingService` (deterministic policy over the `AthleteSnapshotService` snapshot), `LoadScenarioService`, `WeeklyReviewService`.
 - **Workout execution**: `WorkoutExecutionService` (event log, offline sync), `WorkoutEvaluationService` + `domain/workout/WorkoutComplianceEvaluator` (`workout-compliance-v3`, timeline reconstruction), `RideRecordingService` + `infrastructure/export/FitActivityEncoder` (trainer recording → FIT).
+- **Day form (ML)**: job `FORM_MODEL` (manual via `/api/v2/form/jobs`, automatic after an import with new rides) → `FormDatasetService` builds one row per cycling segment effort (oldest ride first, streams loaded one ride at a time, Open-Meteo archive weather cached in `activity_weather_history`) → sidecar `POST /v1/form/walk-forward` returns out-of-sample expectations → residuals `log(actual/expected)` → `FormAggregator` (ride = shrunk weighted mean, day, 90-day prior trend, z-score vs prior spread) → tables `segment_effort_form`, `activity_form_scores`, `daily_form_scores`, run log `ml_model_runs`.
 - **AI**: only behind `AI_ENABLED` + provider flag. AI never computes metrics — it only explains. Prompts: `resources/ai/prompts/<type>/system.md|few_shot.md`, registry `application/ai/PromptRegistry`.
 
 ## API contract (OpenAPI → TS)

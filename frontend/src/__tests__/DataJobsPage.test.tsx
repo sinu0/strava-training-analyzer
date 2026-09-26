@@ -10,6 +10,7 @@ const createImport = vi.fn();
 let processingJob: Record<string, unknown> | undefined;
 let latestJob: Record<string, unknown> | undefined;
 
+vi.mock('@/features/form/FormModelCard', () => ({ default: () => <div data-testid="form-model-section" /> }));
 vi.mock('@/features/data/useDataJobs', () => ({
   useDataQualitySummary: () => ({
     data: {

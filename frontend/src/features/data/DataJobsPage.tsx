@@ -13,6 +13,7 @@ import {
 } from '@mui/material';
 import { useEffect, useState } from 'react';
 
+import FormModelSection from '@/features/form/FormModelCard';
 import { getLocale } from '@/i18n';
 import { EmptyState, ErrorState, LoadingState, Metric, Page, Surface } from '@/ui';
 
@@ -26,7 +27,9 @@ import {
   useRetryJob,
 } from './useDataJobs';
 
-const stages = ['FETCH_SUMMARY', 'FETCH_DETAIL', 'REFRESH_PROVENANCE', 'STORE_ACTIVITY', 'CALCULATE_METRICS', 'UPDATE_DAILY', 'DERIVE_INSIGHTS', 'COMPLETE'];
+const importStages = ['FETCH_SUMMARY', 'FETCH_DETAIL', 'REFRESH_PROVENANCE', 'STORE_ACTIVITY', 'CALCULATE_METRICS', 'UPDATE_DAILY', 'DERIVE_INSIGHTS', 'COMPLETE'];
+const formModelStages = ['QUEUED', 'BUILD_FEATURES', 'TRAIN_SCORE', 'PERSIST', 'COMPLETE'];
+const stagesFor = (jobType: string) => (jobType === 'FORM_MODEL' ? formModelStages : importStages);
 
 export default function DataJobsPage() {
   const t = dataJobsMessages.useT();
@@ -46,6 +49,7 @@ export default function DataJobsPage() {
     recalculation.mutate(undefined, { onSuccess: created => setJobId(created.id) });
   };
   const activeJob = jobId ? job.data : latestJob.data ?? undefined;
+  const stages = activeJob ? stagesFor(activeJob.jobType) : importStages;
   const progress = activeJob ? Math.max(4, ((stages.indexOf(activeJob.stage) + 1) / stages.length) * 100) : 0;
   const waitingForAutomaticRetry = activeJob?.status === 'RETRYABLE'
     && Boolean(activeJob.retryAt)
@@ -126,6 +130,10 @@ export default function DataJobsPage() {
           </Surface>
         </Grid>
 
+        <Grid size={12}>
+          <FormModelSection />
+        </Grid>
+
         {activeJob ? (
           <Grid size={12}>
             <Surface>
@@ -148,7 +156,7 @@ export default function DataJobsPage() {
                 </Alert>
               ) : null}
               {activeJob.errorMessage ? <Alert severity="error" sx={{ mt: 2 }}>{activeJob.errorMessage}</Alert> : null}
-              {activeJob.status === 'FAILED' || activeJob.status === 'RETRYABLE' ? (
+              {activeJob.jobType === 'IMPORT' && (activeJob.status === 'FAILED' || activeJob.status === 'RETRYABLE') ? (
                 <Button sx={{ mt: 2 }} disabled={retry.isPending || waitingForAutomaticRetry} onClick={() => retry.mutate(activeJob.id, { onSuccess: updated => setJobId(updated.id) })}>{t('job.retry')}</Button>
               ) : null}
             </Surface>

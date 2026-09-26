@@ -29,6 +29,8 @@ public class FormSampleBuilder {
     static final int MIN_MEASURED_POWER_W = 50;
     static final int MIN_HEARTRATE = 60;
     static final int MAX_STREAM_GAP_SEC = 10;
+    /** Efforts that stood still longer than this share of the time (traffic lights, stops) say nothing about form. */
+    static final double MIN_MOVING_SHARE = 0.9;
     /** Below this start-to-end distance (share of the segment length) the segment is a loop with no single heading. */
     private static final double MIN_STRAIGHTNESS = 0.3;
     private static final double EARTH_RADIUS_M = 6_371_000;
@@ -60,8 +62,13 @@ public class FormSampleBuilder {
                 || elapsed == null || elapsed < MIN_DURATION_SEC || effort.getDistanceM() == null) {
             return null;
         }
+        Integer moving = effort.getMovingTimeSec();
+        if (moving != null && moving > 0 && moving < MIN_MOVING_SHARE * elapsed) {
+            return null;
+        }
+        int duration = moving != null && moving > 0 ? moving : elapsed;
         double distance = effort.getDistanceM().doubleValue();
-        double speed = distance / elapsed;
+        double speed = distance / duration;
         if (distance < MIN_DISTANCE_M || speed < MIN_SPEED_MS || speed > MAX_SPEED_MS) {
             return null;
         }
@@ -79,7 +86,7 @@ public class FormSampleBuilder {
                 startedAt,
                 startedAt.atZoneSameInstant(zone).toLocalDate(),
                 Math.log(speed),
-                measuredLogPower(effort, elapsed),
+                measuredLogPower(effort, duration),
                 median(speeds),
                 median(powers),
                 speeds.size(),
@@ -87,7 +94,7 @@ public class FormSampleBuilder {
                 distance,
                 segment != null && segment.getAverageGrade() != null ? segment.getAverageGrade().doubleValue() : null,
                 effort.getElevationGainM() != null ? effort.getElevationGainM().doubleValue() : null,
-                elapsed,
+                duration,
                 effort.getAverageHeartrate() != null && effort.getAverageHeartrate() >= MIN_HEARTRATE
                         ? effort.getAverageHeartrate().doubleValue() : null,
                 effort.getAverageCadence() != null && effort.getAverageCadence() > 0

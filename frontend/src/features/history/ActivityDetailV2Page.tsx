@@ -18,6 +18,7 @@ import LapsTab from '@/components/activity/LapsTab';
 import ActivityStreamsChart from '@/components/ActivityStreamsChart';
 import MatchedRideCard from '@/components/matched-rides/MatchedRideCard';
 import ActivitySegmentsPanel from '@/components/segments/ActivitySegmentsPanel';
+import ActivityFormCard from '@/features/form/ActivityFormCard';
 import { getLocale } from '@/i18n';
 import { EmptyState, ErrorState, LoadingState, Metric, Page, StatusPill, Surface, Widget } from '@/ui';
 
@@ -108,6 +109,7 @@ export default function ActivityDetailV2Page() {
               </Surface>
             </Grid>
             <Grid size={12}><MatchedRideCard activityId={data.id} /></Grid>
+            <Grid size={12}><ActivityFormCard activityId={data.id} /></Grid>
             <Grid
               size={{
                 xs: 12,

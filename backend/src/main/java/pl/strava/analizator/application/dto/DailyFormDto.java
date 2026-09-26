@@ -2,6 +2,8 @@ package pl.strava.analizator.application.dto;
 
 import java.time.LocalDate;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -21,6 +23,9 @@ public class DailyFormDto {
     private Double trendPct;
     /** formIndex - trend, in percentage points. */
     private Double deviationPct;
+    /** Deviation in units of the recent day-to-day spread (|z| >= 1 = clearly better/worse). */
+    @JsonProperty("zScore")
+    @Getter(onMethod_ = @JsonProperty("zScore"))
     private Double zScore;
     /** 0..1, grows with the number of compared efforts. */
     private double confidence;

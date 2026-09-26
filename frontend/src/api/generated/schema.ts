@@ -3281,7 +3281,7 @@ export interface components {
             /** Format: double */
             trendPct?: number;
             /** Format: double */
-            zscore?: number;
+            zScore?: number;
         };
         ActivityHeatmapBoundsDto: {
             /** Format: double */
@@ -3891,7 +3891,7 @@ export interface components {
             /** Format: double */
             trendPct?: number;
             /** Format: double */
-            zscore?: number;
+            zScore?: number;
         };
         DailyOptimalLoadDto: {
             actualTss?: number;
