@@ -54,6 +54,7 @@ class HrRide(BaseModel):
     kj: list[float]
     tempC: float | None = None
     weight: float = Field(default=1.0, ge=0, le=1)
+    breaks: list[bool] | None = None
 
 
 class HrConfig(BaseModel):
@@ -73,9 +74,11 @@ def hr_model_rolling(request: HrModelRequest) -> dict:
     rides = [
         hr_model.Ride(ride.id, ride.date, ride.stepSec, np.asarray(ride.power, dtype=float),
                       np.asarray(ride.hr, dtype=float), np.asarray(ride.usable, dtype=bool),
-                      np.asarray(ride.kj, dtype=float), ride.tempC, ride.weight)
+                      np.asarray(ride.kj, dtype=float), ride.tempC, ride.weight,
+                      np.asarray(ride.breaks, dtype=bool) if ride.breaks is not None else None)
         for ride in request.rides
         if len(ride.power) == len(ride.hr) == len(ride.usable) == len(ride.kj)
+        and (ride.breaks is None or len(ride.breaks) == len(ride.power))
     ]
     config = request.config
     return hr_model.run(rides, config.windowDays, config.minRides, config.minMinutes, config.hrMax)

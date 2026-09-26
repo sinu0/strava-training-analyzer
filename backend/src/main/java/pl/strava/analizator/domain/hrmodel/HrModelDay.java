@@ -10,4 +10,11 @@ import java.time.LocalDate;
 public record HrModelDay(LocalDate date, double tau, double r2, int rides, double trustWeight, Double hrAt150,
                          Double hrAt200, Double hrAt250, Double pLt1, Double pLt2, Double pAt80HrMax,
                          Double pAt90HrMax) {
+
+    /** Below this within-ride CV R^2 the window cannot explain HR from power (too little data or a bad meter). */
+    public static final double MIN_RELIABLE_R2 = 0.3;
+
+    public boolean reliable() {
+        return r2 >= MIN_RELIABLE_R2;
+    }
 }

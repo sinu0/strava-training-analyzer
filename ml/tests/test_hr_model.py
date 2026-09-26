@@ -103,3 +103,22 @@ def test_api_contract():
     assert body["modelVersion"] == hr_model.MODEL_VERSION
     assert body["days"] == []
     assert body["rides"][0]["residualBpm"] is None
+
+
+def test_rejected_samples_do_not_restart_the_kernel():
+    rng = np.random.default_rng(9)
+    clean = [synthetic_ride(f"c{i}", date(2025, 7, 1) + timedelta(days=i), rng) for i in range(6)]
+    holey = []
+    for ride in clean:
+        usable = ride.usable.copy()
+        usable[::7] = False  # scattered rejected samples, no real stop
+        breaks = np.zeros(len(usable), dtype=bool)
+        breaks[0] = True
+        holey.append(Ride(ride.id, ride.day, ride.step_sec, ride.power, ride.hr, usable, ride.kj, ride.temp_c,
+                          ride.weight, breaks))
+
+    hr_model._CONVOLVED.clear()
+    tau, r2 = hr_model.choose_tau(holey)
+
+    assert abs(tau - TRUE_TAU) <= 10
+    assert r2 > 0.9

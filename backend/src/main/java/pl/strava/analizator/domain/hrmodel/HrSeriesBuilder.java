@@ -27,9 +27,20 @@ public class HrSeriesBuilder {
         int[] count = new int[bins];
         boolean[] bad = new boolean[bins];
         double[] work = new double[bins];
+        boolean[] breaks = new boolean[bins];
+        breaks[0] = true;
+        int lastValidPower = 0;
         for (int i = 0; i < length; i++) {
             int bin = (time[i] - start) / STEP_SEC;
-            powerSum[bin] += power[i];
+            if (mask.isBreakStart(i) || (i > 0 && time[i] - time[i - 1] > MAX_GAP_SEC) || !mask.isMoving(i)) {
+                breaks[bin] = true;
+            }
+            // a rejected power sample keeps the last valid value so a spike cannot distort the kernel
+            int watts = powerQuality.isFlagged(i) ? lastValidPower : power[i];
+            if (!powerQuality.isFlagged(i)) {
+                lastValidPower = power[i];
+            }
+            powerSum[bin] += watts;
             hrSum[bin] += heartRate[i];
             count[bin]++;
             if (!mask.isUsable(i) || powerQuality.isFlagged(i) || hrQuality.isFlagged(i)) {
@@ -37,7 +48,7 @@ public class HrSeriesBuilder {
             }
             if (i > 0) {
                 int gap = Math.min(Math.max(time[i] - time[i - 1], 0), MAX_GAP_SEC);
-                work[bin] += Math.max(power[i], 0) * gap;
+                work[bin] += Math.max(watts, 0) * gap;
             }
         }
         double[] meanPower = new double[bins];
@@ -60,6 +71,6 @@ public class HrSeriesBuilder {
             }
         }
         return usableBins < MIN_USABLE_BINS ? null : new HrSeries(activityId, date, STEP_SEC, meanPower, meanHr, usable,
-                kilojoules, temperatureC, weight);
+                kilojoules, temperatureC, weight, breaks);
     }
 }

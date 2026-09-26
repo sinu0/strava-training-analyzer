@@ -9,6 +9,11 @@ cross-validation over rides. Fitness markers follow from the fitted curve:
   * virtual LT1 / LT2 as deflection points of the S-curve (paper eqs. 5-9).
 Each ride also gets an out-of-sample cardiac cost: its mean HR minus the HR predicted by the model of
 the preceding window (bpm; negative = the heart worked less than usual for that power).
+
+Heart-rate *level* differs between rides by several bpm (hydration, heat, fatigue) - that difference
+is the cardiac-cost signal, not model error. Tau and the curve shape are therefore chosen on
+within-ride variation (ride-demeaned, cross-validated over held-out rides); the ride-level spread is
+reported separately as the SD of ride offsets.
 """
 from __future__ import annotations
 
@@ -18,13 +23,15 @@ from datetime import date, timedelta
 import numpy as np
 import pandas as pd
 
-MODEL_VERSION = "hr-model-1"
+MODEL_VERSION = "hr-model-4"
 TAU_GRID = tuple(range(10, 130, 10))
 REFERENCE_TEMP_C = 15.0
 POWER_SCALE = 100.0
 REFERENCE_POWERS = (150, 200, 250)
 DURABILITY_BINS_KJ = ((0, 1000), (1000, 2000), (2000, None))
 BIN_WATTS = 10
+# windows whose within-ride CV R^2 is below this cannot explain HR from power (too little data, bad meter)
+MIN_RELIABLE_R2 = 0.3
 
 
 @dataclass
@@ -38,6 +45,7 @@ class Ride:
     kj: np.ndarray
     temp_c: float | None
     weight: float
+    breaks: np.ndarray | None = None
 
 
 def convolve(power: np.ndarray, usable_break: np.ndarray, tau: float, step_sec: float) -> np.ndarray:
@@ -74,7 +82,11 @@ def convolved(ride: Ride, tau: float) -> np.ndarray:
     """Convolved power of a ride, cached per (ride, tau) because every window reuses it."""
     key = (ride.id, tau)
     if key not in _CONVOLVED:
-        breaks = np.concatenate([[True], ~ride.usable[:-1] & ride.usable[1:]]) if len(ride.usable) else ride.usable
+        # the kernel restarts only after real stops; rejected samples are excluded from the fit, not from the kernel
+        if ride.breaks is not None:
+            breaks = ride.breaks
+        else:
+            breaks = np.concatenate([[True], ~ride.usable[:-1] & ride.usable[1:]]) if len(ride.usable) else ride.usable
         _CONVOLVED[key] = convolve(ride.power, breaks, tau, ride.step_sec)
     return _CONVOLVED[key]
 
@@ -116,8 +128,29 @@ def _r2(hr, predicted) -> float:
     return float(1 - np.sum((hr - predicted) ** 2) / total) if total > 0 else 0.0
 
 
+def _demean(values: np.ndarray, groups: np.ndarray) -> np.ndarray:
+    out = values.astype(float).copy()
+    for group in np.unique(groups):
+        mask = groups == group
+        out[mask] -= out[mask].mean(axis=0)
+    return out
+
+
+def _within_fit(p, hr, groups, weights) -> np.ndarray | None:
+    """Slopes of the cubic on ride-demeaned data (per-ride intercepts absorbed)."""
+    x = _design(p, np.full_like(p, REFERENCE_TEMP_C))[:, 1:4]
+    xd = _demean(x, groups)
+    hd = _demean(hr, groups)
+    w = _balance_weights(p) * weights
+    if len(p) < 50 or w.sum() <= 0:
+        return None
+    sw = np.sqrt(w)
+    slopes, *_ = np.linalg.lstsq(xd * sw[:, None], hd * sw, rcond=None)
+    return slopes
+
+
 def choose_tau(rides: list[Ride], folds: int = 5) -> tuple[float, float] | None:
-    """Tau with the best cross-validated R^2, folds split by ride (no leakage within a ride)."""
+    """Tau with the best cross-validated within-ride R^2 (folds by ride, no leakage within a ride)."""
     best = None
     for tau in TAU_GRID:
         rows = _rows(rides, tau)
@@ -131,15 +164,28 @@ def choose_tau(rides: list[Ride], folds: int = 5) -> tuple[float, float] | None:
         scores = []
         for fold in range(k):
             test = np.isin(groups, unique[fold::k])
-            coef = _fit(p[~test], hr[~test], temp[~test], weights[~test])
-            if coef is None or test.sum() < 20:
+            slopes = _within_fit(p[~test], hr[~test], groups[~test], weights[~test])
+            if slopes is None or test.sum() < 20:
                 continue
-            scores.append(_r2(hr[test], _predict(coef, p[test], temp[test])))
+            x = _design(p[test], temp[test])[:, 1:4]
+            predicted = _demean(x @ slopes, groups[test])
+            actual = _demean(hr[test], groups[test])
+            scores.append(_r2(actual, predicted))
         if scores:
             score = float(np.mean(scores))
             if best is None or score > best[1]:
                 best = (float(tau), score)
     return best
+
+
+def ride_offset_sd(rides: list[Ride], tau: float, coef: np.ndarray) -> float | None:
+    offsets = []
+    for ride in rides:
+        if ride.usable.any():
+            pconv = convolved(ride, tau)[ride.usable]
+            temp = np.full(len(pconv), ride.temp_c if ride.temp_c is not None else REFERENCE_TEMP_C)
+            offsets.append(float(np.mean(ride.hr[ride.usable] - _predict(coef, pconv, temp))))
+    return float(np.std(offsets)) if len(offsets) >= 2 else None
 
 
 def _hr_at(coef, power: float) -> float:
@@ -245,7 +291,9 @@ def _daily(rides, day, min_rides, min_minutes, hr_max):
     if fit is None:
         return None
     tau, cv_r2, coef, p = fit
+    spread = ride_offset_sd(rides, tau, coef)
     return {"date": day.isoformat(), "tau": tau, "r2": round(cv_r2, 3), "rides": len(rides),
+            "rideOffsetSd": _round(spread, 2),
             "trustWeight": round(float(np.mean([r.weight for r in rides])), 2), **fitness_markers(coef, p, hr_max)}
 
 
@@ -253,7 +301,9 @@ def _ride_cost(ride: Ride, prior_fit) -> dict:
     result = {"id": ride.id, "residualBpm": None, "durability": []}
     if prior_fit is None or not ride.usable.any():
         return result
-    tau, _, coef, _ = prior_fit
+    tau, cv_r2, coef, _ = prior_fit
+    if cv_r2 < MIN_RELIABLE_R2:
+        return result
     pconv = convolved(ride, tau)
     temp = np.full(len(pconv), ride.temp_c if ride.temp_c is not None else REFERENCE_TEMP_C)
     residual = ride.hr.astype(float) - _predict(coef, pconv, temp)

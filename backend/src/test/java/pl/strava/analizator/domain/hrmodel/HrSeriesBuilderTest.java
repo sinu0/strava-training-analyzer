@@ -43,6 +43,21 @@ class HrSeriesBuilderTest {
     }
 
     @Test
+    void rejectedPowerSamplesDoNotBreakTheKernelNorDistortPower() {
+        int[][] streams = clean(N);
+        streams[1][602] = 1900;
+        boolean[] powerFlags = noFlags();
+        powerFlags[602] = true;
+
+        HrSeries series = build(streams, powerFlags, noFlags());
+
+        assertThat(series.usable()[600 / 5]).isFalse();
+        assertThat(series.breaks()[600 / 5]).isFalse();
+        assertThat(series.power()[600 / 5]).isCloseTo(200.0, within(1e-9));
+        assertThat(series.breaks()[0]).isTrue();
+    }
+
+    @Test
     void tooShortRideGivesNoSeries() {
         int[] time = MovingMaskSeconds.of(200);
         int[] power = new int[200];

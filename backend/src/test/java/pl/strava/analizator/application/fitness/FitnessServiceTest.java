@@ -50,7 +50,8 @@ class FitnessServiceTest {
         when(sensorRepository.findPeriods()).thenReturn(List.of(
                 period(LocalDate.of(2020, 1, 1), SensorTrust.SUSPECT), period(TRUSTED_FROM, SensorTrust.TRUSTED)));
         when(repository.findDays(TRUSTED_FROM, TRUSTED_FROM.plusDays(60))).thenReturn(List.of(
-                day(TRUSTED_FROM.plusDays(3), 200.0), day(TRUSTED_FROM.plusDays(10), 210.0), day(TRUSTED_FROM.plusDays(20), 220.0)));
+                day(TRUSTED_FROM.plusDays(3), 200.0), day(TRUSTED_FROM.plusDays(10), 210.0), day(TRUSTED_FROM.plusDays(20), 220.0),
+                new HrModelDay(TRUSTED_FROM.plusDays(25), 10, -0.4, 3, 1.0, 150.0, 160.0, null, null, null, 400.0, null)));
 
         var reference = service.reference().orElseThrow();
 

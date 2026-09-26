@@ -75,7 +75,7 @@ public class FitnessService {
             return Optional.empty();
         }
         LocalDate end = start.get().plusDays(REFERENCE_DAYS);
-        List<HrModelDay> days = repository.findDays(start.get(), end);
+        List<HrModelDay> days = repository.findDays(start.get(), end).stream().filter(HrModelDay::reliable).toList();
         if (days.size() < MIN_REFERENCE_POINTS) {
             return Optional.empty();
         }
@@ -108,6 +108,7 @@ public class FitnessService {
                 .powerLt2(day.pLt2())
                 .powerAt80HrMax(day.pAt80HrMax())
                 .powerAt90HrMax(day.pAt90HrMax())
+                .reliable(day.reliable())
                 .build();
     }
 

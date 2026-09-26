@@ -31,4 +31,6 @@ public class HrModelDayDto {
     /** Virtual LSCT: power at 80% and 90% HRmax (W). */
     private Double powerAt80HrMax;
     private Double powerAt90HrMax;
+    /** False when the window cannot explain HR from power (R^2 &lt; 0.3): markers are not shown. */
+    private boolean reliable;
 }
