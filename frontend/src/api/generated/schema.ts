@@ -2383,6 +2383,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/fitness/blocks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getBlocks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/fitness/forecast": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getForecast"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/fitness/hr-model": {
         parameters: {
             query?: never;
@@ -3911,6 +3943,17 @@ export interface components {
             /** Format: int32 */
             success?: number;
         };
+        BlockAssociationDto: {
+            /** Format: int32 */
+            blocks?: number;
+            /** Format: double */
+            ciHigh?: number;
+            /** Format: double */
+            ciLow?: number;
+            feature?: string;
+            /** Format: double */
+            rho?: number;
+        };
         BlockHealthDto: {
             /** Format: int32 */
             adjustmentDays?: number;
@@ -4477,6 +4520,18 @@ export interface components {
             idempotencyKey?: string;
             /** Format: date-time */
             occurredAt?: string;
+        };
+        ForecastDto: {
+            algorithms?: components["schemas"]["FormAlgorithmScoreDto"][];
+            champion?: string;
+            /** Format: date */
+            nextDate?: string;
+            /** Format: double */
+            nextValue?: number;
+            /** Format: int32 */
+            sessions?: number;
+            target?: string;
+            trusted?: boolean;
         };
         FormAlgorithmScoreDto: {
             /** Format: double */
@@ -5922,6 +5977,30 @@ export interface components {
             memoryHint?: string;
             title?: string;
             type?: string;
+        };
+        TrainingBlockDto: {
+            /** Format: double */
+            cyclingHoursPerWeek?: number;
+            /** Format: date */
+            from?: string;
+            /** Format: double */
+            meanIntensityFactor?: number;
+            /** Format: double */
+            powerAt80Change?: number;
+            /** Format: double */
+            strengthSessionsPerWeek?: number;
+            /** Format: date */
+            to?: string;
+            /** Format: double */
+            tssPerWeek?: number;
+        };
+        TrainingBlocksDto: {
+            associations?: components["schemas"]["BlockAssociationDto"][];
+            /** Format: int32 */
+            blockDays?: number;
+            blocks?: components["schemas"]["TrainingBlockDto"][];
+            /** Format: int32 */
+            minBlocks?: number;
         };
         TrainingConstraintDto: {
             /** Format: date */
@@ -10445,6 +10524,46 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["RideCardiacCostDto"];
+                };
+            };
+        };
+    };
+    getBlocks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TrainingBlocksDto"];
+                };
+            };
+        };
+    };
+    getForecast: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ForecastDto"];
                 };
             };
         };

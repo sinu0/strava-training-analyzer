@@ -19,6 +19,8 @@ vi.mock('../useFitness', () => ({
   useHrModelHistory: () => hooks.history,
   useRideCardiacCost: () => hooks.ride,
   useLatestTrainingState: () => ({ data: null }),
+  useForecast: () => ({ data: null }),
+  useTrainingBlocks: () => ({ data: null }),
 }));
 
 beforeAll(() => {
@@ -91,6 +93,36 @@ describe('TrainingStateCard', () => {
     expect(screen.getByText('-6,2 bpm')).toBeDefined();
     expect(screen.getByText('+1,8')).toBeDefined();
     expect(screen.getByText(/przeciążenia funkcjonalnego/)).toBeDefined();
+    vi.doUnmock('../useFitness');
+  });
+});
+
+describe('ForecastCard and TrainingBlocksCard', () => {
+  it('shows a trusted forecast with the model comparison', async () => {
+    vi.resetModules();
+    vi.doMock('../useFitness', () => ({
+      useForecast: () => ({ data: { trusted: true, champion: 'busso', nextDate: '2026-09-27', nextValue: -2.4,
+        algorithms: [{ name: 'busso', mae: 5.78, rows: 129 }, { name: 'mean', mae: 6.19, rows: 129 }] } }),
+    }));
+    const { default: Card } = await import('../ForecastCard');
+    renderUi(<Card />);
+    expect(screen.getByText(/-2,4 bpm/)).toBeDefined();
+    expect(screen.getByText('Busso (zmienna dawka): 5,78 bpm')).toBeDefined();
+    vi.doUnmock('../useFitness');
+  });
+
+  it('hides relations until there are enough blocks', async () => {
+    vi.resetModules();
+    vi.doMock('../useFitness', () => ({
+      useTrainingBlocks: () => ({ data: { blockDays: 42, minBlocks: 6,
+        blocks: [{ from: '2026-02-24', to: '2026-04-06', cyclingHoursPerWeek: 3.1, tssPerWeek: 187, strengthSessionsPerWeek: 0,
+          meanIntensityFactor: 0.79, powerAt80Change: 24 }],
+        associations: [{ feature: 'tssPerWeek', blocks: 5 }] } }),
+    }));
+    const { default: Card } = await import('../TrainingBlocksCard');
+    renderUi(<Card />);
+    expect(screen.getByText('+24,0 W')).toBeDefined();
+    expect(screen.getByText(/Za mało bloków z oceną zmiany \(5 z minimum 6\)/)).toBeDefined();
     vi.doUnmock('../useFitness');
   });
 });

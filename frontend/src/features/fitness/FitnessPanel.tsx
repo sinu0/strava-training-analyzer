@@ -9,7 +9,9 @@ import {
 import { getLocale } from '@/i18n';
 import { ChartFrame, ErrorState, LoadingState, Metric, StatusPill, Widget, useChartVisuals } from '@/ui';
 
+import ForecastCard from './ForecastCard';
 import { fitnessMessages } from './messages';
+import TrainingBlocksCard from './TrainingBlocksCard';
 import TrainingStateCard from './TrainingStateCard';
 import { useHrModelHistory } from './useFitness';
 
@@ -126,6 +128,8 @@ export default function FitnessPanel({ from, to }: { from: string; to: string })
       <Grid size={12}>
         <Alert severity="info">{t('panel.interpretation')}</Alert>
       </Grid>
+      <Grid size={{ xs: 12, lg: 5 }}><ForecastCard /></Grid>
+      <Grid size={{ xs: 12, lg: 7 }}><TrainingBlocksCard /></Grid>
     </Grid>
   );
 }
