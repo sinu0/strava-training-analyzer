@@ -15,7 +15,7 @@ Every item is binding until the user changes it. A new decision = a new item (1�
 - **Session RPE is required** for every activity imported since the feature was first used (`feedback_settings.required_from`); the dialog cannot be dismissed, ratings stay editable. sRPE = RPE × minutes (Foster 2001) is the load for strength sessions.
 - **Day-form ride index averages speed and power residuals** — chosen by the validation harness on real data (persistence 0.16 vs 0.06, split-half 0.92 vs 0.88 against power-first). Physiological efficiency from power belongs to the HR model.
 - **HR model (de Leeuw 2022)**: tau and curve chosen on within-ride variation; between-ride HR offset is the cardiac-cost signal. Windows with within-ride CV R² < 0.3 give no markers or cardiac cost. Long-term fitness is shown against a fixed reference (first 60 days of the first trusted power period), never a moving norm.
-- **Training state is deterministic** (EWMA + Hopkins SWC, two consecutive sessions): lower HR at power + harder perception = overreaching suspected; lower HR + normal perception = adaptation; without RPE it stays "unconfirmed".
+- **Training state is deterministic** (EWMA + Hopkins SWC, two consecutive sessions): lower HR at power + harder perception = overreaching suspected; lower HR + normal perception = adaptation; without RPE it stays "unconfirmed". Elevated morning resting HR (Buchheit 2014) counts on the strain side like a harder RPE.
 - **Forecasts are published only when they beat both baselines** (recent EWMA and overall mean) by ≥ 5% MAE, walk-forward. No ACWR.
 - **AI never computes metrics or confidence** — it only explains verified results. Every AI feature sits behind the master flag and a provider flag; the app works fully without AI.
 

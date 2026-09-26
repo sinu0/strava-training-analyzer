@@ -23,7 +23,7 @@ What the monitoring pipeline measures, which study each rule comes from, and how
 | Decroix, Lamberts & Meeusen 2018, *IJSPP* | overreaching = more power at a fixed HR (lower submaximal HR) **and** higher RPE → RPE is required and decides the state |
 | Le Meur et al. 2013, *J Appl Physiol* | multi-signal detection of overreaching (HR changes most discriminating) |
 | Bellenger et al. 2016, *Sports Med* | HR recovery / HRV rise with overreaching → a lower HR alone is not "good" |
-| Buchheit 2014, *Front Physiol* | submaximal HR at standardised work and resting HR are the most useful HR monitoring tools |
+| Buchheit 2014, *Front Physiol* | submaximal HR at standardised work and resting HR are the most useful HR monitoring tools → elevated morning resting HR (Health page, later Garmin import) counts on the strain side of the training state |
 | Saw, Main & Gastin 2016, *BJSM* | subjective measures are more sensitive than objective ones → RPE + check-in |
 | Foster 2001, *JSCR* | session RPE (CR-10) × minutes = load, also for strength sessions |
 | Hooper & Mackinnon 1995 | check-in items: sleep, fatigue/legs, soreness, stress/motivation |
@@ -57,5 +57,5 @@ What the monitoring pipeline measures, which study each rule comes from, and how
 
 - Rider mass history is sparse, so the climb calibration assumes today's weight for old rides; proposals are always confirmed by the user.
 - Trainer rides read systematically lower cardiac cost; the HR model has an indoor offset.
-- No HRV (Fenix 5); resting HR import from a Garmin export is pending a real export file.
+- No HRV (Fenix 5). Resting HR is entered on the Health page; the Garmin full-export import is pending the requested export file.
 - Block associations need at least six 6-week blocks with a measured change.

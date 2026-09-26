@@ -27,7 +27,7 @@ export const fitnessMessages = defineMessages({
     },
     state: {
       title: 'Stan treningowy',
-      subtitle: 'Tętno przy mocy + odczucia (RPE, check-in) + forma. Zmiana wymaga 2 kolejnych sesji.',
+      subtitle: 'Tętno przy mocy + odczucia (RPE, check-in, poranne tętno spoczynkowe) + forma. Zmiana wymaga 2 kolejnych sesji.',
       asOf: 'Stan z {date}',
       states: {
         POSITIVE_ADAPTATION: 'Adaptacja',
@@ -121,7 +121,7 @@ export const fitnessMessages = defineMessages({
     },
     state: {
       title: 'Training state',
-      subtitle: 'Heart rate at power + perception (RPE, check-in) + form. A change needs 2 consecutive sessions.',
+      subtitle: 'Heart rate at power + perception (RPE, check-in, morning resting heart rate) + form. A change needs 2 consecutive sessions.',
       asOf: 'State as of {date}',
       states: {
         POSITIVE_ADAPTATION: 'Adapting',

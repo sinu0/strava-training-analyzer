@@ -103,4 +103,24 @@ class TrainingStateAssessorTest {
     private static DailyTrainingState last(List<DailyTrainingState> states) {
         return states.get(states.size() - 1);
     }
+
+    @Test
+    void elevatedRestingHeartRateCountsAsStrain() {
+        assertThat(TrainingStateAssessor.perception(Direction.UNKNOWN, Direction.UNKNOWN, Direction.UP)).isEqualTo(Direction.UP);
+        assertThat(TrainingStateAssessor.perception(Direction.SAME, Direction.UNKNOWN, Direction.SAME)).isEqualTo(Direction.SAME);
+
+        List<SessionSignals> sessions = new ArrayList<>();
+        for (int i = 0; i < 12; i++) {
+            double wiggle = i % 2 == 0 ? 1.0 : -1.0;
+            sessions.add(new SessionSignals(UUID.randomUUID(), START.plusDays(i), wiggle * 2, null, wiggle * 0.01, null, 50 + wiggle));
+        }
+        for (int i = 0; i < 4; i++) {
+            sessions.add(new SessionSignals(UUID.randomUUID(), START.plusDays(20 + i), 9.0, null, 0.0, null, 58.0));
+        }
+
+        DailyTrainingState last = last(assessor.assess(sessions));
+
+        assertThat(last.state()).isEqualTo(TrainingState.ACUTE_FATIGUE);
+        assertThat(last.reasons()).contains("RESTING_HR_UP");
+    }
 }

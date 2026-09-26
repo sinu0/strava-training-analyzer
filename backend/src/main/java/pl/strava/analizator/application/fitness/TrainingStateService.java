@@ -69,6 +69,7 @@ public class TrainingStateService {
             }
         }
         Map<LocalDate, Double> wellness = wellness(today);
+        Map<LocalDate, Double> restingHr = restingHeartRate(today);
 
         List<SessionSignals> sessions = new ArrayList<>();
         for (ActivityCoreView activity : activities.values()) {
@@ -77,7 +78,8 @@ public class TrainingStateService {
                 continue;
             }
             LocalDate date = localDate(activity);
-            sessions.add(new SessionSignals(id, date, cardiac.get(id), rpeResiduals.get(id), form.get(id), wellness.get(date)));
+            sessions.add(new SessionSignals(id, date, cardiac.get(id), rpeResiduals.get(id), form.get(id), wellness.get(date),
+                    restingHr.get(date)));
         }
         List<DailyTrainingState> states = new TrainingStateAssessor().assess(sessions);
         repository.replaceAll(states, TrainingStateAssessor.VERSION);
@@ -150,6 +152,17 @@ public class TrainingStateService {
                     && day.getCheckInMotivation() != null && day.getCheckInSoreness() != null) {
                 result.put(day.getDate(), ((day.getCheckInSleepQuality() - 3) + (day.getCheckInLegFreshness() - 3)
                         + (day.getCheckInMotivation() - 3) + (3 - day.getCheckInSoreness())) / 4.0);
+            }
+        }
+        return result;
+    }
+
+    /** Morning resting heart rate per day (entered on the Health page or imported). */
+    private Map<LocalDate, Double> restingHeartRate(LocalDate today) {
+        Map<LocalDate, Double> result = new HashMap<>();
+        for (DailySummary day : dailySummaryRepository.findByDateRange(DateRange.of(LocalDate.of(2000, 1, 1), today.plusDays(1)))) {
+            if (day.getRestingHrBpm() != null && day.getRestingHrBpm() > 0) {
+                result.put(day.getDate(), day.getRestingHrBpm().doubleValue());
             }
         }
         return result;

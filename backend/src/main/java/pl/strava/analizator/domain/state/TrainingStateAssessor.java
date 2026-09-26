@@ -22,7 +22,7 @@ import java.util.TreeMap;
  */
 public class TrainingStateAssessor {
 
-    public static final String VERSION = "training-state-1";
+    public static final String VERSION = "training-state-2";
     static final double LAMBDA = 0.3;
     static final double SWC_FACTOR = 0.3;
     static final int MIN_HISTORY = 8;
@@ -33,6 +33,7 @@ public class TrainingStateAssessor {
         Signal rpe = new Signal();
         Signal form = new Signal();
         Signal wellness = new Signal();
+        Signal restingHr = new Signal();
         TreeMap<LocalDate, DailyTrainingState> byDay = new TreeMap<>();
         TrainingState previousRaw = null;
         int streak = 0;
@@ -43,13 +44,15 @@ public class TrainingStateAssessor {
             rpe.add(session.rpeResidual());
             form.add(session.formDeviation());
             wellness.add(session.wellness());
+            restingHr.add(session.restingHrBpm());
 
             List<String> reasons = new ArrayList<>();
             Direction e = cardiac.direction("CARDIAC_COST", reasons);
             Direction r = rpe.direction("RPE", reasons);
             Direction p = form.direction("FORM", reasons);
             Direction w = wellness.direction("WELLNESS", reasons);
-            Direction perception = perception(r, w);
+            Direction rhr = restingHr.direction("RESTING_HR", reasons);
+            Direction perception = perception(r, w, rhr);
             TrainingState raw = classify(e, perception, p);
 
             streak = raw == previousRaw ? streak + 1 : 1;
@@ -67,9 +70,12 @@ public class TrainingStateAssessor {
         return new ArrayList<>(byDay.values());
     }
 
-    /** Perception is "harder" when RPE is above expected or morning wellness is low. */
-    private static Direction perception(Direction rpe, Direction wellness) {
-        if (rpe == Direction.UP || wellness == Direction.DOWN) {
+    /**
+     * Strain side of the picture: "up" when sessions feel harder than expected, morning wellness is low
+     * or morning resting heart rate is elevated (Buchheit 2014).
+     */
+    static Direction perception(Direction rpe, Direction wellness, Direction restingHr) {
+        if (rpe == Direction.UP || wellness == Direction.DOWN || restingHr == Direction.UP) {
             return Direction.UP;
         }
         if (rpe == Direction.UNKNOWN && wellness == Direction.UNKNOWN) {
