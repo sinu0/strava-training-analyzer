@@ -69,3 +69,8 @@ AI_PROGRESS.md
 
 # === Staging area for files to delete (not tracked, not indexed by agents) ===
 do_usuniecia/
+
+# ML sidecar (Python)
+ml/.venv/
+ml/**/__pycache__/
+ml/.pytest_cache/

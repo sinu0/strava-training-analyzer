@@ -17,7 +17,7 @@ import pl.strava.analizator.domain.port.ProcessingJobRepository;
 public class ProcessingJobRecoveryService {
 
     private static final Logger log = LoggerFactory.getLogger(ProcessingJobRecoveryService.class);
-    private static final List<String> JOB_TYPES = List.of("IMPORT", "RECALCULATION");
+    private static final List<String> JOB_TYPES = List.of("IMPORT", "RECALCULATION", "FORM_MODEL");
 
     private final ProcessingJobRepository jobRepository;
 

@@ -97,6 +97,17 @@ ai:
   validation:
     minimum-samples: ${AI_VALIDATION_MINIMUM_SAMPLES:20}
 
+# Day-form model (Python sidecar `ml/`, compose profile `ml`); the app works fully without it.
+ml:
+  enabled: ${ML_ENABLED:false}
+  base-url: ${ML_BASE_URL:http://localhost:8000}
+  timeout: ${ML_TIMEOUT:15m}
+  min-train-rows: ${ML_MIN_TRAIN_ROWS:1500}
+
+weather:
+  archive:
+    base-url: ${WEATHER_ARCHIVE_URL:https://archive-api.open-meteo.com/v1/archive}
+
 logging:
   level:
     pl.strava.analizator: DEBUG

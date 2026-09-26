@@ -1,0 +1,108 @@
+package pl.strava.analizator.application.form;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.function.Consumer;
+import java.util.stream.IntStream;
+
+import org.springframework.stereotype.Service;
+
+import lombok.RequiredArgsConstructor;
+import pl.strava.analizator.domain.form.EffortForm;
+import pl.strava.analizator.domain.form.EffortResidual;
+import pl.strava.analizator.domain.form.ExpectedEffort;
+import pl.strava.analizator.domain.form.FormAggregator;
+import pl.strava.analizator.domain.form.FormEffortSample;
+import pl.strava.analizator.domain.form.FormModelResult;
+import pl.strava.analizator.domain.form.FormModelRun;
+import pl.strava.analizator.domain.form.FormScores;
+import pl.strava.analizator.domain.port.FormModelPort;
+import pl.strava.analizator.domain.port.FormScoreRepository;
+
+/**
+ * Trains the day-form model walk-forward and replaces the stored scores. A failed run is recorded and
+ * leaves the previous scores untouched.
+ */
+@Service
+@RequiredArgsConstructor
+public class FormModelTrainingService {
+
+    private static final int MAX_ERROR_LENGTH = 4000;
+
+    private final FormDatasetService datasetService;
+    private final FormModelPort modelPort;
+    private final FormScoreRepository repository;
+    private final Clock clock;
+    private final FormAggregator aggregator = new FormAggregator();
+
+    public boolean isEnabled() {
+        return modelPort.isEnabled();
+    }
+
+    public FormModelRun train(Consumer<String> stageListener) {
+        if (!modelPort.isEnabled()) {
+            throw new FormModelDisabledException();
+        }
+        FormModelRun run = repository.saveRun(FormModelRun.builder()
+                .modelKind(FormModelRun.KIND_DAY_FORM).status("RUNNING").startedAt(Instant.now(clock)).build());
+        try {
+            stageListener.accept("BUILD_FEATURES");
+            List<FormEffortSample> samples = datasetService.buildSamples();
+            stageListener.accept("TRAIN_SCORE");
+            FormModelResult result = modelPort.walkForward(samples);
+            stageListener.accept("PERSIST");
+            List<EffortForm> efforts = samples.stream().map(sample -> effortForm(sample, result)).toList();
+            List<EffortResidual> residuals = IntStream.range(0, samples.size())
+                    .mapToObj(index -> residual(samples.get(index), efforts.get(index))).toList();
+            FormScores scores = aggregator.aggregate(residuals);
+            repository.replaceScores(run.getId(), efforts, scores.activities(), scores.days());
+            return repository.saveRun(run.toBuilder()
+                    .status("COMPLETED")
+                    .modelVersion(result.modelVersion())
+                    .metrics(result.metrics())
+                    .rowCount(samples.size())
+                    .trainingFingerprint(fingerprint(samples))
+                    .completedAt(Instant.now(clock))
+                    .build());
+        } catch (RuntimeException exception) {
+            String message = exception.getMessage() != null ? exception.getMessage() : exception.getClass().getSimpleName();
+            repository.saveRun(run.toBuilder()
+                    .status("FAILED")
+                    .errorMessage(message.length() <= MAX_ERROR_LENGTH ? message : message.substring(0, MAX_ERROR_LENGTH))
+                    .completedAt(Instant.now(clock))
+                    .build());
+            throw exception;
+        }
+    }
+
+    private static EffortForm effortForm(FormEffortSample sample, FormModelResult result) {
+        ExpectedEffort expected = result.predictions().get(sample.effortId());
+        Double expectedLogSpeed = expected != null ? expected.logSpeed() : null;
+        Double expectedLogPower = expected != null && sample.logPower() != null ? expected.logPower() : null;
+        return new EffortForm(sample.effortId(), sample.activityId(), sample.segmentId(),
+                expectedLogSpeed != null ? Math.exp(expectedLogSpeed) : null,
+                expectedLogSpeed != null ? sample.logSpeed() - expectedLogSpeed : null,
+                expectedLogPower != null ? Math.exp(expectedLogPower) : null,
+                expectedLogPower != null ? sample.logPower() - expectedLogPower : null);
+    }
+
+    private static EffortResidual residual(FormEffortSample sample, EffortForm effort) {
+        return new EffortResidual(sample.effortId(), sample.activityId(), sample.date(), effort.speedResidual(),
+                effort.powerResidual(), sample.priorCount());
+    }
+
+    private static String fingerprint(List<FormEffortSample> samples) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            samples.forEach(sample -> digest.update(sample.toString().getBytes(StandardCharsets.UTF_8)));
+            return HexFormat.of().formatHex(digest.digest());
+        } catch (NoSuchAlgorithmException exception) {
+            throw new IllegalStateException(exception);
+        }
+    }
+}

@@ -2,6 +2,8 @@ package pl.strava.analizator.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.time.Instant;
@@ -17,6 +19,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import pl.strava.analizator.domain.model.ProcessingJob;
+import pl.strava.analizator.application.form.FormModelJobService;
 import pl.strava.analizator.domain.port.ProcessingJobRepository;
 
 @ExtendWith(MockitoExtension.class)
@@ -24,6 +27,7 @@ class ImportJobRunnerTest {
 
     @Mock private ProcessingJobRepository jobRepository;
     @Mock private SyncService syncService;
+    @Mock private FormModelJobService formModelJobService;
 
     private ImportJobRunner runner;
     private ProcessingJob current;
@@ -31,7 +35,7 @@ class ImportJobRunnerTest {
 
     @BeforeEach
     void setUp() {
-        runner = new ImportJobRunner(jobRepository, syncService);
+        runner = new ImportJobRunner(jobRepository, syncService, formModelJobService);
         current = ProcessingJob.builder()
                 .id(UUID.randomUUID())
                 .jobType("IMPORT")
@@ -88,5 +92,36 @@ class ImportJobRunnerTest {
 
         assertThat(current.getStatus()).isEqualTo("RETRYABLE");
         assertThat(current.getRetryAt()).isEqualTo(retryAt);
+    }
+
+    @Test
+    void importWithNewRidesRefreshesFormModel() {
+        when(syncService.syncRecent(any())).thenReturn(
+                new SyncService.SyncStatus("completed", Instant.now(), 2, 0, null));
+
+        runner.start(current.getId());
+
+        verify(formModelJobService).createIfEnabled();
+    }
+
+    @Test
+    void importWithoutNewRidesKeepsFormModel() {
+        when(syncService.syncRecent(any())).thenReturn(
+                new SyncService.SyncStatus("completed", Instant.now(), 0, 5, null));
+
+        runner.start(current.getId());
+
+        verify(formModelJobService, never()).createIfEnabled();
+    }
+
+    @Test
+    void formModelRefreshFailureDoesNotFailImport() {
+        when(syncService.syncRecent(any())).thenReturn(
+                new SyncService.SyncStatus("completed", Instant.now(), 2, 0, null));
+        when(formModelJobService.createIfEnabled()).thenThrow(new IllegalStateException("sidecar down"));
+
+        runner.start(current.getId());
+
+        assertThat(current.getStatus()).isEqualTo("COMPLETED");
     }
 }

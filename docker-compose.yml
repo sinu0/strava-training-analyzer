@@ -67,6 +67,24 @@ services:
     networks:
       - strava-net2
 
+  ml:
+    build:
+      context: ./ml
+      dockerfile: Dockerfile
+    container_name: strava-analizator-ml
+    profiles: ["ml"]
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    restart: unless-stopped
+    networks:
+      - strava-net2
+
   ollama:
     image: ollama/ollama:latest
     container_name: strava-analizator-ollama

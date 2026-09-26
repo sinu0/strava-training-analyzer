@@ -8,9 +8,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
@@ -38,6 +41,18 @@ import pl.strava.analizator.domain.ai.KnowledgeIndexPort;
 import pl.strava.analizator.domain.ai.KnowledgeSource;
 import pl.strava.analizator.domain.ai.KnowledgeType;
 import pl.strava.analizator.domain.model.Activity;
+import pl.strava.analizator.domain.form.ActivityFormScore;
+import pl.strava.analizator.domain.form.DailyFormScore;
+import pl.strava.analizator.domain.form.EffortForm;
+import pl.strava.analizator.domain.form.FormClass;
+import pl.strava.analizator.domain.form.FormModelRun;
+import pl.strava.analizator.domain.form.HourlyWeather;
+import pl.strava.analizator.domain.form.WeatherHour;
+import pl.strava.analizator.domain.model.Segment;
+import pl.strava.analizator.domain.model.SegmentEffort;
+import pl.strava.analizator.domain.port.ActivityWeatherRepository;
+import pl.strava.analizator.domain.port.FormScoreRepository;
+import pl.strava.analizator.domain.port.SegmentRepository;
 import pl.strava.analizator.domain.model.CoachingFeedback;
 import pl.strava.analizator.domain.port.ActivityRepository;
 import pl.strava.analizator.domain.port.CoachingFeedbackRepository;
@@ -76,9 +91,12 @@ class ApplicationCoherenceIntegrationTest {
     private final KnowledgeIndexPort knowledgeIndex;
     private final UiPreferencesRepository uiPreferences;
     private final RideRecordingRepository rideRecordings;
+    private final SegmentRepository segments;
+    private final FormScoreRepository formScores;
+    private final ActivityWeatherRepository activityWeather;
 
     @Test void migratesAndExportsRealOpenApi() throws Exception {
-        assertThat(jdbc.queryForObject("SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank DESC LIMIT 1", String.class)).isEqualTo("64");
+        assertThat(jdbc.queryForObject("SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank DESC LIMIT 1", String.class)).isEqualTo("65");
         String schema = mvc.perform(get("/api-docs")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertThat(json.readTree(schema).at("/paths/~1api~1v2~1training~1context").isMissingNode()).isFalse();
         Files.createDirectories(Path.of("build"));
@@ -216,5 +234,44 @@ class ApplicationCoherenceIntegrationTest {
                         .corpusVersion(version)
                         .build(),
                 new float[dimensions]);
+    }
+
+    @Test void formScoresAndWeatherHistoryRoundTrip() throws Exception {
+        OffsetDateTime start = OffsetDateTime.parse("2026-05-10T07:00:00Z");
+        Activity ride = activities.save(Activity.builder().source("integration").sportType("cycling")
+                .externalId(UUID.randomUUID().toString()).name("Form ride").startedAt(start).build());
+        long segmentId = 900_000_000L + (long) (Math.random() * 1_000_000);
+        segments.saveSegment(Segment.builder().id(segmentId).name("Test climb").distanceM(new java.math.BigDecimal("1000"))
+                .createdAt(Instant.now()).updatedAt(Instant.now()).build());
+        SegmentEffort effort = segments.saveEffort(SegmentEffort.builder().externalId(segmentId).segmentId(segmentId)
+                .activityId(ride.getId()).startedAt(start).sequence(0).elapsedTimeSec(200)
+                .distanceM(new java.math.BigDecimal("1000")).createdAt(Instant.now()).updatedAt(Instant.now()).build());
+
+        activityWeather.save(ride.getId(), 52.1, 21.0, new HourlyWeather(List.of(
+                new WeatherHour(start.toInstant(), 14.5, 3.0, 270.0))), "test");
+        assertThat(activityWeather.findActivityIdsWithWeather()).contains(ride.getId());
+        assertThat(activityWeather.findByActivityIds(Set.of(ride.getId())).get(ride.getId()).hours())
+                .containsExactly(new WeatherHour(start.toInstant(), 14.5, 3.0, 270.0));
+
+        FormModelRun run = formScores.saveRun(FormModelRun.builder().modelKind(FormModelRun.KIND_DAY_FORM)
+                .status("RUNNING").startedAt(Instant.parse("2026-09-04T10:00:00Z")).build());
+        LocalDate day = LocalDate.of(2026, 5, 10);
+        formScores.replaceScores(run.getId(),
+                List.of(new EffortForm(effort.getId(), ride.getId(), segmentId, 4.8, 0.04, null, null)),
+                List.of(new ActivityFormScore(ride.getId(), day, 0.03, 0.0, 0.03, 1.4, FormClass.GOOD, 0.5, 4.0, 1)),
+                List.of(new DailyFormScore(day, 0.03, 0.0, 0.03, 1.4, FormClass.GOOD, 0.5, 1, 1)));
+        formScores.saveRun(run.toBuilder().status("COMPLETED").modelVersion("day-form-1")
+                .metrics(Map.of("targets", Map.of("speed", Map.of("trusted", true)))).completedAt(Instant.parse("2026-09-04T10:05:00Z")).build());
+
+        assertThat(formScores.findActivityScore(ride.getId())).get().extracting(ActivityFormScore::formClass).isEqualTo(FormClass.GOOD);
+        assertThat(formScores.findEffortForms(ride.getId())).singleElement().extracting(EffortForm::powerResidual).isNull();
+        assertThat(formScores.findDailyScores(day, day.plusDays(1))).hasSize(1);
+        assertThat(formScores.findLatestCompletedRun(FormModelRun.KIND_DAY_FORM)).get()
+                .satisfies(saved -> assertThat(saved.getMetrics()).containsKey("targets"));
+        mvc.perform(get("/api/v2/form/activities/{id}", ride.getId())).andExpect(status().isOk())
+                .andExpect(jsonPath("$.summary.formClass").value("GOOD"))
+                .andExpect(jsonPath("$.efforts[0].segmentName").value("Test climb"));
+        mvc.perform(get("/api/v2/form/model")).andExpect(status().isOk()).andExpect(jsonPath("$.enabled").value(false));
+        mvc.perform(post("/api/v2/form/jobs")).andExpect(status().isServiceUnavailable());
     }
 }

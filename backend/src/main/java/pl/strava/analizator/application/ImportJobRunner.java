@@ -3,10 +3,13 @@ package pl.strava.analizator.application;
 import java.time.Instant;
 import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 import lombok.RequiredArgsConstructor;
+import pl.strava.analizator.application.form.FormModelJobService;
 import pl.strava.analizator.domain.model.ProcessingJob;
 import pl.strava.analizator.domain.port.ProcessingJobRepository;
 
@@ -14,8 +17,11 @@ import pl.strava.analizator.domain.port.ProcessingJobRepository;
 @RequiredArgsConstructor
 public class ImportJobRunner {
 
+    private static final Logger log = LoggerFactory.getLogger(ImportJobRunner.class);
+
     private final ProcessingJobRepository jobRepository;
     private final SyncService syncService;
+    private final FormModelJobService formModelJobService;
 
     @Async
     public void start(UUID jobId) {
@@ -48,8 +54,19 @@ public class ImportJobRunner {
                     retryable ? "RETRYABLE" : "COMPLETED",
                     null,
                     retryAt);
+            if (result.imported() > 0) {
+                refreshFormModel();
+            }
         } catch (Exception exception) {
             updateTerminal(jobId, "FAILED", abbreviate(exception.getMessage()), null);
+        }
+    }
+
+    private void refreshFormModel() {
+        try {
+            formModelJobService.createIfEnabled();
+        } catch (RuntimeException exception) {
+            log.warn("Could not start form model refresh after import: {}", exception.getMessage());
         }
     }
 

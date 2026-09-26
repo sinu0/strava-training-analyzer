@@ -374,7 +374,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["getHistory_1"];
+        get: operations["getHistory_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2335,6 +2335,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/form/activities/{activityId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getActivityForm"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/form/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getHistory_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/form/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["createTrainingJob"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/form/model": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getModel"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/import-jobs": {
         parameters: {
             query?: never;
@@ -3194,6 +3258,31 @@ export interface components {
             updatedAt?: string;
             velocityStream?: number[];
         };
+        ActivityFormDto: {
+            efforts?: components["schemas"]["EffortFormDto"][];
+            modelVersion?: string;
+            summary?: components["schemas"]["ActivityFormSummaryDto"];
+        };
+        ActivityFormSummaryDto: {
+            /** Format: uuid */
+            activityId?: string;
+            activityName?: string;
+            /** Format: double */
+            confidence?: number;
+            /** Format: date */
+            date?: string;
+            /** Format: double */
+            deviationPct?: number;
+            /** Format: int32 */
+            effortCount?: number;
+            formClass?: string;
+            /** Format: double */
+            formIndexPct?: number;
+            /** Format: double */
+            trendPct?: number;
+            /** Format: double */
+            zscore?: number;
+        };
         ActivityHeatmapBoundsDto: {
             /** Format: double */
             east?: number;
@@ -3785,6 +3874,25 @@ export interface components {
             risk?: string;
             workout?: components["schemas"]["WorkoutSuggestionDto"];
         };
+        DailyFormDto: {
+            /** Format: int32 */
+            activityCount?: number;
+            /** Format: double */
+            confidence?: number;
+            /** Format: date */
+            date?: string;
+            /** Format: double */
+            deviationPct?: number;
+            /** Format: int32 */
+            effortCount?: number;
+            formClass?: string;
+            /** Format: double */
+            formIndexPct?: number;
+            /** Format: double */
+            trendPct?: number;
+            /** Format: double */
+            zscore?: number;
+        };
         DailyOptimalLoadDto: {
             actualTss?: number;
             atl?: number;
@@ -3968,6 +4076,27 @@ export interface components {
             completionRatio?: number;
             rating?: string;
         };
+        EffortFormDto: {
+            /** Format: int32 */
+            actualPowerW?: number;
+            /** Format: double */
+            actualSpeedKmh?: number;
+            /** Format: uuid */
+            effortId?: string;
+            /** Format: int32 */
+            elapsedTimeSec?: number;
+            /** Format: double */
+            expectedPowerW?: number;
+            /** Format: double */
+            expectedSpeedKmh?: number;
+            /** Format: double */
+            powerDeltaPct?: number;
+            /** Format: int64 */
+            segmentId?: number;
+            segmentName?: string;
+            /** Format: double */
+            speedDeltaPct?: number;
+        };
         EquipmentDto: {
             brand?: string;
             /** Format: date-time */
@@ -4116,6 +4245,50 @@ export interface components {
             idempotencyKey?: string;
             /** Format: date-time */
             occurredAt?: string;
+        };
+        FormAlgorithmScoreDto: {
+            /** Format: double */
+            mae?: number;
+            name?: string;
+            /** Format: int32 */
+            rows?: number;
+        };
+        FormHistoryDto: {
+            best?: components["schemas"]["ActivityFormSummaryDto"][];
+            days?: components["schemas"]["DailyFormDto"][];
+            /** Format: date */
+            from?: string;
+            /** Format: date */
+            to?: string;
+            worst?: components["schemas"]["ActivityFormSummaryDto"][];
+        };
+        FormModelStatusDto: {
+            activeJob?: components["schemas"]["ProcessingJobDto"];
+            /** Format: date-time */
+            completedAt?: string;
+            enabled?: boolean;
+            errorMessage?: string;
+            modelVersion?: string;
+            /** Format: int32 */
+            rowCount?: number;
+            /** Format: date-time */
+            startedAt?: string;
+            status?: string;
+            targets?: components["schemas"]["FormTargetMetricsDto"][];
+            /** Format: date-time */
+            trainedAt?: string;
+        };
+        FormTargetMetricsDto: {
+            algorithms?: components["schemas"]["FormAlgorithmScoreDto"][];
+            /** Format: double */
+            baselineMae?: number;
+            champion?: string;
+            /** Format: double */
+            championMae?: number;
+            /** Format: int32 */
+            scoredRows?: number;
+            target?: string;
+            trusted?: boolean;
         };
         FtpPoint: {
             date?: string;
@@ -6640,7 +6813,7 @@ export interface operations {
             };
         };
     };
-    getHistory_1: {
+    getHistory_2: {
         parameters: {
             query?: {
                 limit?: number;
@@ -9775,6 +9948,91 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["DataQualitySummaryDto"];
+                };
+            };
+        };
+    };
+    getActivityForm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                activityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ActivityFormDto"];
+                };
+            };
+        };
+    };
+    getHistory_1: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FormHistoryDto"];
+                };
+            };
+        };
+    };
+    createTrainingJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProcessingJobDto"];
+                };
+            };
+        };
+    };
+    getModel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FormModelStatusDto"];
                 };
             };
         };
