@@ -87,7 +87,7 @@ class SensorQualityServiceTest {
         when(readRepository.findSummaries(any(), any(), any(), any(), anyInt(), anyInt())).thenReturn(new ActivityCorePage(
                 List.of(ActivityCoreView.builder().id(done).startedAt(start).build(),
                         ActivityCoreView.builder().id(pending).startedAt(start.plusDays(1)).build()), 2, 0, 100, 1));
-        when(repository.findAssessedActivityIds(StreamAnomalyDetector.VERSION)).thenReturn(Set.of(done));
+        when(repository.findAssessedActivityIds(SensorQualityService.ASSESSMENT_VERSION)).thenReturn(Set.of(done));
         when(repository.findPeriods()).thenReturn(List.of());
         when(weightRepository.findAllOrderByDate()).thenReturn(List.of());
         when(profileRepository.findFirst()).thenReturn(Optional.empty());
@@ -98,7 +98,7 @@ class SensorQualityServiceTest {
         assertThat(assessed).isEqualTo(1);
         ArgumentCaptor<StreamQuality> captor = ArgumentCaptor.forClass(StreamQuality.class);
         verify(repository, org.mockito.Mockito.times(2)).saveStreamQuality(eq(pending), captor.capture(), anyInt(), anyInt(),
-                eq(StreamAnomalyDetector.VERSION));
+                eq(SensorQualityService.ASSESSMENT_VERSION));
         assertThat(captor.getAllValues()).extracting(StreamQuality::sensor).containsExactly(SensorType.POWER, SensorType.HR);
         assertThat(captor.getAllValues()).extracting(StreamQuality::verdict).containsOnly(StreamVerdict.OK);
         // indoor rides have no road physics to check the meter against
@@ -154,5 +154,21 @@ class SensorQualityServiceTest {
         return Activity.builder().id(id).sportType("cycling").startedAt(start).deviceWatts(true).trainer(true)
                 .timeStream(time).powerStream(power).heartrateStream(hr).cadenceStream(cadence).velocityStream(velocity)
                 .build();
+    }
+
+    @Test
+    void referenceRatioIsTheMedianOfTheTrustedPeriod() {
+        List<ActivityCalibration> calibrations = new ArrayList<>();
+        for (int i = 0; i < 12; i++) {
+            calibrations.add(new ActivityCalibration(UUID.randomUUID(), LocalDate.of(2025, 7, 1).plusDays(i), 1.04 + (i % 3) * 0.01,
+                    10, CalibrationVerdict.OK, 127.0));
+        }
+        calibrations.add(new ActivityCalibration(UUID.randomUUID(), LocalDate.of(2023, 5, 1), 1.5, 10,
+                CalibrationVerdict.OUT_OF_BAND, 127.0));
+        List<SensorPeriod> periods = List.of(new SensorPeriod(UUID.randomUUID(), SensorType.POWER, LocalDate.of(2025, 6, 22),
+                null, SensorTrust.TRUSTED, false, PeriodStatus.ACTIVE, "USER", null));
+
+        assertThat(SensorQualityService.referenceRatio(calibrations, periods)).isEqualTo(1.05);
+        assertThat(SensorQualityService.referenceRatio(calibrations, List.of())).isEqualTo(1.0);
     }
 }

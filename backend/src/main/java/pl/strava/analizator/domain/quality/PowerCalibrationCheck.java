@@ -8,7 +8,7 @@ package pl.strava.analizator.domain.quality;
  */
 public class PowerCalibrationCheck {
 
-    public static final String VERSION = "power-calibration-1";
+    public static final String VERSION = "power-calibration-2";
     static final double GRAVITY = 9.81;
     static final double CRR = 0.005;
     static final double CDA = 0.35;
@@ -19,8 +19,10 @@ public class PowerCalibrationCheck {
     static final double MIN_GRADE = 0.04;
     static final double MIN_SPEED_MS = 2.0;
     static final double MIN_POWER_W = 100;
-    static final int MIN_WINDOWS = 5;
+    static final int MIN_WINDOWS = 8;
     public static final double BAND = 0.08;
+    /** A single ride is only suspect beyond this (surface, wind and drafting make one ride noisy). */
+    public static final double RIDE_BAND = 0.15;
 
     public PowerCalibration check(int[] time, double[] distance, double[] altitude, double[] velocity, int[] power,
                                   double systemMassKg, MovingMask mask) {

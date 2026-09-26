@@ -1,18 +1,21 @@
 package pl.strava.analizator.domain.quality;
 
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
 /**
  * Finds periods in which the per-ride calibration ratio stays outside the band: a centred rolling
- * median over {@link #WINDOW} rides must be out of band for at least {@link #MIN_RIDES} consecutive
- * rides. Single outliers (a mis-read climb) never form a period. Proposals are confirmed by the user.
+ * median over {@link #WINDOW} rides must be out of band for at least {@link #MIN_RIDES} rides spanning
+ * {@link #MIN_SPAN_DAYS} days. Single outliers and short clusters (a trip on rough roads) never form a
+ * period. Ratios are expected to be normalised to the trusted period. Proposals are confirmed by the user.
  */
 public class CalibrationDriftDetector {
 
     static final int WINDOW = 5;
-    static final int MIN_RIDES = 3;
+    static final int MIN_RIDES = 4;
+    static final int MIN_SPAN_DAYS = 7;
 
     public List<SuspectPeriod> proposePeriods(List<RideCalibration> rides) {
         List<RideCalibration> sorted = rides.stream().sorted(Comparator.comparing(RideCalibration::date)).toList();
@@ -39,7 +42,8 @@ public class CalibrationDriftDetector {
                         last = k;
                     }
                 }
-                if (outRides >= MIN_RIDES) {
+                if (outRides >= MIN_RIDES && ChronoUnit.DAYS.between(
+                        sorted.get(first).date(), sorted.get(last).date()) >= MIN_SPAN_DAYS) {
                     periods.add(new SuspectPeriod(sorted.get(first).date(), sorted.get(last).date(), median(ratios),
                             outRides));
                 }

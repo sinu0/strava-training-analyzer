@@ -16,7 +16,7 @@ class FormAggregatorTest {
     private static final LocalDate START = LocalDate.of(2025, 4, 1);
 
     @Test
-    void activityIndexIsShrunkWeightedMeanPreferringMeasuredPower() {
+    void activityIndexAveragesSpeedAndPowerResiduals() {
         UUID activity = UUID.randomUUID();
         List<EffortResidual> residuals = List.of(
                 residual(activity, START, 0.10, 0.04, 5),
@@ -24,10 +24,10 @@ class FormAggregatorTest {
 
         ActivityFormScore score = aggregator.aggregate(residuals).activities().get(0);
 
-        // power residual wins (weight 2 each) -> 2*2*0.04 / (4 + 2)
-        assertThat(score.formIndex()).isCloseTo(0.16 / 6, within(1e-9));
+        // each effort = (0.10 + 0.04) / 2, weight 1 -> 2 * 0.07 / (2 + 2)
+        assertThat(score.formIndex()).isCloseTo(0.14 / 4, within(1e-9));
         assertThat(score.effortCount()).isEqualTo(2);
-        assertThat(score.weight()).isCloseTo(4.0, within(1e-9));
+        assertThat(score.weight()).isCloseTo(2.0, within(1e-9));
     }
 
     @Test
@@ -125,18 +125,15 @@ class FormAggregatorTest {
     }
 
     @Test
-    void measuredPowerInARideOverridesSpeedResiduals() {
+    void suspectPowerCountsLessInTheEffortAverage() {
         UUID activity = UUID.randomUUID();
         List<EffortResidual> residuals = List.of(
-                residual(activity, START, 0.30, null, 5),
-                residual(activity, START, null, 0.02, 5),
-                residual(activity, START, null, 0.02, 5));
+                new EffortResidual(UUID.randomUUID(), activity, START, 0.03, 0.09, 5, 300, 0.5));
 
         ActivityFormScore score = aggregator.aggregate(residuals).activities().get(0);
 
-        // the drafted +30% speed effort is ignored once the ride has power
-        assertThat(score.formIndex()).isCloseTo(4 * 0.02 / 6, within(1e-9));
-        assertThat(score.effortCount()).isEqualTo(2);
+        // (0.03 + 0.5 * 0.09) / 1.5 = 0.05, weight 1 -> 0.05 / 3
+        assertThat(score.formIndex()).isCloseTo(0.05 / 3, within(1e-9));
     }
 
     @Test
@@ -161,8 +158,8 @@ class FormAggregatorTest {
 
         ActivityFormScore score = aggregator.aggregate(residuals).activities().get(0);
 
-        double shortWeight = FormAggregator.POWER_WEIGHT * 0.5 * FormAggregator.durationWeight(30);
-        double longWeight = FormAggregator.POWER_WEIGHT * FormAggregator.durationWeight(600);
+        double shortWeight = 0.5 * FormAggregator.durationWeight(30);
+        double longWeight = FormAggregator.durationWeight(600);
         assertThat(FormAggregator.durationWeight(30)).isLessThan(0.7);
         assertThat(score.weight()).isCloseTo(shortWeight + longWeight, within(1e-9));
     }

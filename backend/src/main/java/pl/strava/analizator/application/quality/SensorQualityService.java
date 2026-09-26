@@ -58,6 +58,9 @@ public class SensorQualityService {
     private static final OffsetDateTime EARLIEST = OffsetDateTime.of(2000, 1, 1, 0, 0, 0, 0, ZoneOffset.UTC);
     private static final int PAGE_SIZE = 100;
     private static final double DEFAULT_RIDER_MASS_KG = 75.0;
+    static final int MIN_REFERENCE_RIDES = 10;
+    /** Stored with each assessment; a new detector or calibration version triggers a reassessment. */
+    static final String ASSESSMENT_VERSION = StreamAnomalyDetector.VERSION + "/" + PowerCalibrationCheck.VERSION;
 
     private final ActivityReadRepository activityReadRepository;
     private final ActivityRepository activityRepository;
@@ -85,7 +88,7 @@ public class SensorQualityService {
     /** Assesses every ride not yet checked with the current detector version; returns how many were assessed. */
     public int assessPending() {
         SensorTrustResolver resolver = new SensorTrustResolver(repository.findPeriods());
-        Set<UUID> assessed = repository.findAssessedActivityIds(StreamAnomalyDetector.VERSION);
+        Set<UUID> assessed = repository.findAssessedActivityIds(ASSESSMENT_VERSION);
         AthleteProfile profile = profileRepository.findFirst().orElse(null);
         Integer maxHr = profile != null && profile.getMaxHrBpm() != null ? (int) profile.getMaxHrBpm() : null;
         List<WeightRecord> weights = weightRepository.findAllOrderByDate();
@@ -117,8 +120,8 @@ public class SensorQualityService {
                 activity.getCadenceStream(), mask);
         StreamQuality heartRate = detector.heartRate(activity.getTimeStream(), activity.getHeartrateStream(),
                 activity.getCadenceStream(), mask, maxHr);
-        repository.saveStreamQuality(activity.getId(), power, mask.movingSeconds(), mask.breakCount(), StreamAnomalyDetector.VERSION);
-        repository.saveStreamQuality(activity.getId(), heartRate, mask.movingSeconds(), mask.breakCount(), StreamAnomalyDetector.VERSION);
+        repository.saveStreamQuality(activity.getId(), power, mask.movingSeconds(), mask.breakCount(), ASSESSMENT_VERSION);
+        repository.saveStreamQuality(activity.getId(), heartRate, mask.movingSeconds(), mask.breakCount(), ASSESSMENT_VERSION);
 
         if (Boolean.TRUE.equals(activity.getDeviceWatts()) && power.verdict() == StreamVerdict.OK
                 && !activity.isIndoor() && isCycling(activity)) {
@@ -129,13 +132,16 @@ public class SensorQualityService {
         }
     }
 
-    /** Re-runs the drift detector over all calibrations and replaces pending proposals. */
+    /** Re-runs the drift detector over all (normalised) calibrations and replaces pending proposals. */
     public List<SensorPeriod> refreshProposals() {
-        List<RideCalibration> rides = repository.findCalibrations().stream()
+        List<SensorPeriod> periods = repository.findPeriods();
+        List<ActivityCalibration> calibrations = repository.findCalibrations();
+        double reference = referenceRatio(calibrations, periods);
+        List<RideCalibration> rides = calibrations.stream()
                 .filter(calibration -> calibration.ratio() != null && calibration.verdict() != CalibrationVerdict.UNKNOWN)
-                .map(calibration -> new RideCalibration(calibration.date(), calibration.ratio()))
+                .map(calibration -> new RideCalibration(calibration.date(), calibration.ratio() / reference))
                 .toList();
-        List<SensorPeriod> rejected = repository.findPeriods().stream()
+        List<SensorPeriod> rejected = periods.stream()
                 .filter(period -> period.status() == PeriodStatus.REJECTED).toList();
         List<SensorPeriod> proposals = new ArrayList<>();
         for (SuspectPeriod suspect : new CalibrationDriftDetector().proposePeriods(rides)) {
@@ -152,11 +158,44 @@ public class SensorQualityService {
     }
 
     public SensorTrustSnapshot snapshot() {
-        Map<UUID, ActivityCalibration> calibrations = repository.findCalibrations().stream()
+        List<SensorPeriod> periods = repository.findPeriods();
+        List<ActivityCalibration> stored = repository.findCalibrations();
+        double reference = referenceRatio(stored, periods);
+        Map<UUID, ActivityCalibration> calibrations = stored.stream()
+                .map(calibration -> normalised(calibration, reference))
                 .collect(Collectors.toMap(ActivityCalibration::activityId, Function.identity(), (left, right) -> right));
-        return new SensorTrustSnapshot(new SensorTrustResolver(repository.findPeriods()),
+        return new SensorTrustSnapshot(new SensorTrustResolver(periods),
                 repository.findOverrides(SensorType.POWER), repository.findOverrides(SensorType.HR),
                 repository.findStreamQuality(SensorType.POWER), repository.findStreamQuality(SensorType.HR), calibrations);
+    }
+
+    /**
+     * Median ratio of rides inside a confirmed TRUSTED power period: absorbs the physics model's
+     * systematic error (assumed mass, CdA, rolling resistance). 1.0 when there are too few such rides.
+     */
+    static double referenceRatio(List<ActivityCalibration> calibrations, List<SensorPeriod> periods) {
+        List<Double> trusted = calibrations.stream()
+                .filter(calibration -> calibration.ratio() != null)
+                .filter(calibration -> periods.stream().anyMatch(period -> period.status() == PeriodStatus.ACTIVE
+                        && period.trust() == SensorTrust.TRUSTED && period.covers(SensorType.POWER, calibration.date())))
+                .map(ActivityCalibration::ratio).sorted().toList();
+        if (trusted.size() < MIN_REFERENCE_RIDES) {
+            return 1.0;
+        }
+        int middle = trusted.size() / 2;
+        return trusted.size() % 2 == 1 ? trusted.get(middle) : (trusted.get(middle - 1) + trusted.get(middle)) / 2.0;
+    }
+
+    /** Per-ride verdict on the normalised ratio with the wider single-ride band. */
+    private static ActivityCalibration normalised(ActivityCalibration calibration, double reference) {
+        if (calibration.ratio() == null) {
+            return calibration;
+        }
+        double ratio = calibration.ratio() / reference;
+        CalibrationVerdict verdict = Math.abs(ratio - 1) > PowerCalibrationCheck.RIDE_BAND
+                ? CalibrationVerdict.OUT_OF_BAND : CalibrationVerdict.OK;
+        return new ActivityCalibration(calibration.activityId(), calibration.date(), ratio, calibration.windows(), verdict,
+                calibration.systemMassKg());
     }
 
     private List<UUID> activityIds() {

@@ -94,4 +94,18 @@ class PowerCalibrationCheckTest {
         }
         return new Climb(time, distance, altitude, velocity, power);
     }
+
+    @Test
+    void shortClusterOfOddRidesIsNotAFailurePeriod() {
+        List<RideCalibration> rides = new ArrayList<>();
+        LocalDate day = LocalDate.of(2026, 7, 1);
+        for (int i = 0; i < 20; i++) {
+            rides.add(new RideCalibration(day.plusDays(i * 3L), 1.0));
+        }
+        for (int i = 0; i < 4; i++) {
+            rides.add(new RideCalibration(day.plusDays(35).plusDays(i / 2), 1.35)); // trip on rough roads
+        }
+
+        assertThat(new CalibrationDriftDetector().proposePeriods(rides)).isEmpty();
+    }
 }

@@ -14,10 +14,13 @@ import java.util.UUID;
  * Turns per-effort model residuals into ride and day form scores (version 2).
  *
  * <ul>
- *   <li>Ride index = shrunk weighted mean of effort residuals. A ride with measured power is judged
- *       on power only (speed is distorted by drafting and wind); speed-only rides get capped confidence.</li>
- *   <li>Effort weight = power/speed base x sensor trust x inverse noise of its duration x half when the
- *       segment has no history.</li>
+ *   <li>Ride index = shrunk weighted mean of effort residuals. An effort with both residuals uses their
+ *       trust-weighted average: on the athlete's data this was more persistent day-to-day (0.16 vs 0.06)
+ *       and more reliable (split-half 0.92 vs 0.88) than judging power alone, because segment-average
+ *       HR lags power; physiological efficiency from power is measured by the HR model instead.
+ *       Rides without measured power get capped confidence (drafting and wind are not separated).</li>
+ *   <li>Effort weight = inverse noise of its duration x half when the segment has no history
+ *       (x power trust when power is its only residual).</li>
  *   <li>Norm (trend) and spread only use earlier days. Deviations are centred on the usual deviation;
  *       a day is GOOD/BAD only when it exceeds one spread (z) and both the smallest worthwhile change
  *       (0.3 x day-to-day SD) and its own measurement error (Hopkins).</li>
@@ -26,9 +29,8 @@ import java.util.UUID;
  */
 public class FormAggregator {
 
-    public static final String VERSION = "form-aggregator-2";
-    static final double POWER_WEIGHT = 2.0;
-    static final double SPEED_WEIGHT = 1.0;
+    public static final String VERSION = "form-aggregator-3";
+    static final double EFFORT_WEIGHT = 1.0;
     static final double NO_HISTORY_FACTOR = 0.5;
     static final double SHRINK_K = 2.0;
     static final double MIN_WEIGHT = 1.5;
@@ -215,8 +217,8 @@ public class FormAggregator {
     private static final class RideAccumulator {
         private final UUID activityId;
         private final LocalDate date;
-        private final Sums power = new Sums();
-        private final Sums speed = new Sums();
+        private final Sums sums = new Sums();
+        private boolean anyPower;
 
         private RideAccumulator(UUID activityId, LocalDate date) {
             this.activityId = activityId;
@@ -224,40 +226,44 @@ public class FormAggregator {
         }
 
         private void add(EffortResidual residual) {
-            double common = durationWeight(residual.durationSec())
+            double common = EFFORT_WEIGHT * durationWeight(residual.durationSec())
                     * (residual.segmentPriorCount() == 0 ? NO_HISTORY_FACTOR : 1.0);
-            if (residual.powerResidual() != null && Double.isFinite(residual.powerResidual())
-                    && residual.powerTrustWeight() > 0) {
-                power.add(residual.powerResidual(), POWER_WEIGHT * common * residual.powerTrustWeight());
-            } else if (residual.speedResidual() != null && Double.isFinite(residual.speedResidual())) {
-                speed.add(residual.speedResidual(), SPEED_WEIGHT * common);
+            Double speed = finite(residual.speedResidual());
+            double trust = Math.max(0, residual.powerTrustWeight());
+            Double power = trust > 0 ? finite(residual.powerResidual()) : null;
+            if (speed != null && power != null) {
+                sums.add((speed + trust * power) / (1 + trust), common);
+                anyPower = true;
+            } else if (power != null) {
+                sums.add(power, common * trust);
+                anyPower = true;
+            } else if (speed != null) {
+                sums.add(speed, common);
             }
         }
 
-        private Sums used() {
-            return power.weight > 0 ? power : speed;
+        private static Double finite(Double value) {
+            return value != null && Double.isFinite(value) ? value : null;
         }
 
         private boolean speedOnly() {
-            return power.weight == 0 && speed.weight > 0;
+            return !anyPower && sums.weight > 0;
         }
 
         private double weight() {
-            return used().weight;
+            return sums.weight;
         }
 
         private int effortCount() {
-            return used().count;
+            return sums.count;
         }
 
         private Double index() {
-            Sums sums = used();
             return sums.weight > 0 ? sums.weighted / (sums.weight + SHRINK_K) : null;
         }
 
         /** Standard error of the ride's weighted mean residual; null with fewer than two efforts. */
         private Double standardError() {
-            Sums sums = used();
             if (sums.count < 2 || sums.weight <= 0) {
                 return null;
             }
