@@ -28,7 +28,7 @@ import {
 } from './useDataJobs';
 
 const importStages = ['FETCH_SUMMARY', 'FETCH_DETAIL', 'REFRESH_PROVENANCE', 'STORE_ACTIVITY', 'CALCULATE_METRICS', 'UPDATE_DAILY', 'DERIVE_INSIGHTS', 'COMPLETE'];
-const formModelStages = ['QUEUED', 'BUILD_FEATURES', 'TRAIN_SCORE', 'PERSIST', 'COMPLETE'];
+const formModelStages = ['QUEUED', 'ASSESS_QUALITY', 'BUILD_FEATURES', 'TRAIN_SCORE', 'PERSIST', 'HR_MODEL', 'COMPLETE'];
 const stagesFor = (jobType: string) => (jobType === 'FORM_MODEL' ? formModelStages : importStages);
 
 export default function DataJobsPage() {

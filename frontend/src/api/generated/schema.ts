@@ -2367,6 +2367,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/fitness/activities/{activityId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getRideCost"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/fitness/hr-model": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getHrModel"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/form/activities/{activityId}": {
         parameters: {
             query?: never;
@@ -4183,6 +4215,16 @@ export interface components {
             /** Format: double */
             variabilityIndex?: number;
         };
+        DurabilityBinDto: {
+            /** Format: int32 */
+            fromKj?: number;
+            /** Format: double */
+            minutes?: number;
+            /** Format: double */
+            residualBpm?: number;
+            /** Format: int32 */
+            toKj?: number;
+        };
         DurabilityInsightDto: {
             avgAerobicDecoupling?: number;
             /** Format: int32 */
@@ -4657,6 +4699,54 @@ export interface components {
             weatherCode?: number;
             /** Format: double */
             windSpeed?: number;
+        };
+        HrModelDayDto: {
+            /** Format: date */
+            date?: string;
+            /** Format: double */
+            hrAt150?: number;
+            /** Format: double */
+            hrAt200?: number;
+            /** Format: double */
+            hrAt250?: number;
+            /** Format: double */
+            powerAt80HrMax?: number;
+            /** Format: double */
+            powerAt90HrMax?: number;
+            /** Format: double */
+            powerLt1?: number;
+            /** Format: double */
+            powerLt2?: number;
+            /** Format: double */
+            r2?: number;
+            reliable?: boolean;
+            /** Format: int32 */
+            rides?: number;
+            /** Format: double */
+            tauSec?: number;
+            /** Format: double */
+            trustWeight?: number;
+        };
+        HrModelHistoryDto: {
+            days?: components["schemas"]["HrModelDayDto"][];
+            /** Format: double */
+            hrMax?: number;
+            modelVersion?: string;
+            reference?: components["schemas"]["HrModelReferenceDto"];
+        };
+        HrModelReferenceDto: {
+            /** Format: int32 */
+            days?: number;
+            /** Format: date */
+            from?: string;
+            /** Format: double */
+            hrAt200?: number;
+            /** Format: double */
+            powerAt80HrMax?: number;
+            /** Format: double */
+            tauSec?: number;
+            /** Format: date */
+            to?: string;
         };
         HrvTrend: {
             current?: number;
@@ -5377,6 +5467,14 @@ export interface components {
             /** Format: int32 */
             current?: number;
             direction?: string;
+        };
+        RideCardiacCostDto: {
+            /** Format: uuid */
+            activityId?: string;
+            durability?: components["schemas"]["DurabilityBinDto"][];
+            modelVersion?: string;
+            /** Format: double */
+            residualBpm?: number;
         };
         RideSampleChunkRequest: {
             /** Format: int32 */
@@ -10278,6 +10376,51 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["DataQualitySummaryDto"];
+                };
+            };
+        };
+    };
+    getRideCost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                activityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RideCardiacCostDto"];
+                };
+            };
+        };
+    };
+    getHrModel: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HrModelHistoryDto"];
                 };
             };
         };

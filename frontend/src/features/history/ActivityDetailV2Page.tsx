@@ -19,6 +19,7 @@ import ActivityStreamsChart from '@/components/ActivityStreamsChart';
 import MatchedRideCard from '@/components/matched-rides/MatchedRideCard';
 import ActivitySegmentsPanel from '@/components/segments/ActivitySegmentsPanel';
 import ActivityFeedbackCard from '@/features/feedback/ActivityFeedbackCard';
+import RideCardiacCostCard from '@/features/fitness/RideCardiacCostCard';
 import ActivityFormCard from '@/features/form/ActivityFormCard';
 import ActivitySensorCard from '@/features/sensors/ActivitySensorCard';
 import { getLocale } from '@/i18n';
@@ -113,6 +114,7 @@ export default function ActivityDetailV2Page() {
             <Grid size={12}><MatchedRideCard activityId={data.id} /></Grid>
             <Grid size={12}><ActivityFeedbackCard activityId={data.id} /></Grid>
             <Grid size={12}><ActivityFormCard activityId={data.id} /></Grid>
+            <Grid size={12}><RideCardiacCostCard activityId={data.id} /></Grid>
             <Grid size={12}><ActivitySensorCard activityId={data.id} /></Grid>
             <Grid
               size={{

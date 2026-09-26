@@ -14,6 +14,7 @@ vi.mock('@/components/matched-rides/MatchedRideCard', () => ({ default: () => <d
 vi.mock('@/features/form/ActivityFormCard', () => ({ default: () => <div data-testid="activity-form-card" /> }));
 vi.mock('@/features/feedback/ActivityFeedbackCard', () => ({ default: () => <div data-testid="activity-feedback-card" /> }));
 vi.mock('@/features/sensors/ActivitySensorCard', () => ({ default: () => null }));
+vi.mock('@/features/fitness/RideCardiacCostCard', () => ({ default: () => null }));
 
 vi.mock('@/features/history/useHistory', () => ({
   useV2Activity: () => ({

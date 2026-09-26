@@ -3,6 +3,7 @@ import CompareArrowsOutlinedIcon from '@mui/icons-material/CompareArrowsOutlined
 import DirectionsBikeOutlinedIcon from '@mui/icons-material/DirectionsBikeOutlined';
 import InsightsOutlinedIcon from '@mui/icons-material/InsightsOutlined';
 import LandscapeOutlinedIcon from '@mui/icons-material/LandscapeOutlined';
+import MonitorHeartOutlinedIcon from '@mui/icons-material/MonitorHeartOutlined';
 import ShowChartOutlinedIcon from '@mui/icons-material/ShowChartOutlined';
 import StraightenOutlinedIcon from '@mui/icons-material/StraightenOutlined';
 import TimelineOutlinedIcon from '@mui/icons-material/TimelineOutlined';
@@ -13,6 +14,7 @@ import { useSearchParams } from 'react-router-dom';
 import PolishDateField from '@/components/common/PolishDateField';
 import PMChart from '@/components/PMChart';
 import PowerCurveChart from '@/components/PowerCurveChart';
+import FitnessPanel from '@/features/fitness/FitnessPanel';
 import FormAnalysisPanel from '@/features/form/FormAnalysisPanel';
 import { EmptyState, ErrorState, HeroCard, LoadingState, Metric, Page, Surface } from '@/ui';
 import { getCyclingHeroIllustrationPath } from '@/utils/illustrationAssets';
@@ -21,7 +23,7 @@ import { localDate } from '@/utils/localDate';
 import { analysisPageMessages } from './messages';
 import { useLoadAnalytics, usePeriodComparison, usePowerAnalytics } from './useV2Analytics';
 
-type AnalysisTab = 'compare' | 'load' | 'power' | 'form';
+type AnalysisTab = 'compare' | 'load' | 'power' | 'form' | 'fitness';
 
 function dateOffset(value: string, days: number) {
   const date = new Date(`${value}T12:00:00Z`);
@@ -48,7 +50,7 @@ export default function AnalysisPage() {
   };
   const [params, setParams] = useSearchParams();
   const rawTab = params.get('tab');
-  const tab: AnalysisTab = rawTab === 'load' || rawTab === 'power' || rawTab === 'form' ? rawTab : 'compare';
+  const tab: AnalysisTab = rawTab === 'load' || rawTab === 'power' || rawTab === 'form' || rawTab === 'fitness' ? rawTab : 'compare';
   const to = params.get('to') ?? defaultTo();
   const from = params.get('from') ?? dateOffset(to, -83);
   const dayCount = Math.max(1, Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) + 1);
@@ -73,6 +75,7 @@ export default function AnalysisPage() {
 
   const renderContent = () => {
     if (tab === 'form') return <FormAnalysisPanel from={from} to={to} />;
+    if (tab === 'fitness') return <FitnessPanel from={from} to={to} />;
     const active = tab === 'compare' ? comparison : tab === 'load' ? load : power;
     if (active.isLoading) return <LoadingState message={t('loadingView')} />;
     if (active.isError) return <ErrorState message={t('loadError')} onRetry={() => void active.refetch()} />;
@@ -192,6 +195,7 @@ export default function AnalysisPage() {
           <Tab value="load" icon={<TimelineOutlinedIcon />} iconPosition="start" label={t('tabLoad')} />
           <Tab value="power" icon={<ShowChartOutlinedIcon />} iconPosition="start" label={t('tabPower')} />
           <Tab value="form" icon={<InsightsOutlinedIcon />} iconPosition="start" label={t('tabForm')} />
+          <Tab value="fitness" icon={<MonitorHeartOutlinedIcon />} iconPosition="start" label={t('tabFitness')} />
         </Tabs>
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ p: 2, borderTop: '1px solid', borderColor: 'divider' }}>
           <PolishDateField size="small" label={t('fromLabel')} value={from} onChange={value => update('from', value)} slotProps={{ inputLabel: { shrink: true } }} />
