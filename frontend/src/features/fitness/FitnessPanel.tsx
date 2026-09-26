@@ -10,6 +10,7 @@ import { getLocale } from '@/i18n';
 import { ChartFrame, ErrorState, LoadingState, Metric, StatusPill, Widget, useChartVisuals } from '@/ui';
 
 import { fitnessMessages } from './messages';
+import TrainingStateCard from './TrainingStateCard';
 import { useHrModelHistory } from './useFitness';
 
 import type { HrModelDay } from './types';
@@ -57,6 +58,7 @@ export default function FitnessPanel({ from, to }: { from: string; to: string })
 
   return (
     <Grid container spacing={2}>
+      <Grid size={12}><TrainingStateCard /></Grid>
       <Grid size={12}>
         <Widget title={t('panel.latest')} icon={<FavoriteBorderOutlinedIcon />}
           action={history.data.hrMax != null ? <StatusPill size="sm" label={t('panel.hrMax', { value: formatNumber(history.data.hrMax) })} /> : undefined}>

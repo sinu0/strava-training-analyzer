@@ -18,6 +18,7 @@ const hooks = vi.hoisted(() => ({
 vi.mock('../useFitness', () => ({
   useHrModelHistory: () => hooks.history,
   useRideCardiacCost: () => hooks.ride,
+  useLatestTrainingState: () => ({ data: null }),
 }));
 
 beforeAll(() => {
@@ -73,5 +74,23 @@ describe('RideCardiacCostCard', () => {
     hooks.ride.data = null;
     const { container } = renderUi(<RideCardiacCostCard activityId="a1" />);
     expect(container.textContent).toBe('');
+  });
+});
+
+describe('TrainingStateCard', () => {
+  it('explains a suspected overreaching with its signals', async () => {
+    vi.resetModules();
+    vi.doMock('../useFitness', () => ({
+      useLatestTrainingState: () => ({ data: { date: '2026-09-06', state: 'OVERREACHING_SUSPECTED', rawState: 'OVERREACHING_SUSPECTED',
+        cardiacCostBpm: -6.2, rpeResidual: 1.8, formPct: -1.5, wellness: null, reasons: ['CARDIAC_COST_DOWN', 'RPE_UP'] } }),
+    }));
+    const { default: Card } = await import('../TrainingStateCard');
+    renderUi(<Card />);
+
+    expect(screen.getByText('Możliwe przeciążenie')).toBeDefined();
+    expect(screen.getByText('-6,2 bpm')).toBeDefined();
+    expect(screen.getByText('+1,8')).toBeDefined();
+    expect(screen.getByText(/przeciążenia funkcjonalnego/)).toBeDefined();
+    vi.doUnmock('../useFitness');
   });
 });

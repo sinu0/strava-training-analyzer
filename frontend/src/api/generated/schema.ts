@@ -2399,6 +2399,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/fitness/state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getStates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/fitness/state/latest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getLatestState"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/form/activities/{activityId}": {
         parameters: {
             query?: never;
@@ -6072,6 +6104,21 @@ export interface components {
             title?: string;
             /** Format: int32 */
             weeklyHours?: number;
+        };
+        TrainingStateDto: {
+            /** Format: double */
+            cardiacCostBpm?: number;
+            /** Format: date */
+            date?: string;
+            /** Format: double */
+            formPct?: number;
+            rawState?: string;
+            reasons?: string[];
+            /** Format: double */
+            rpeResidual?: number;
+            state?: string;
+            /** Format: double */
+            wellness?: number;
         };
         TrainingStatusDto: {
             /** Format: double */
@@ -10421,6 +10468,49 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["HrModelHistoryDto"];
+                };
+            };
+        };
+    };
+    getStates: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TrainingStateDto"][];
+                };
+            };
+        };
+    };
+    getLatestState: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TrainingStateDto"];
                 };
             };
         };
