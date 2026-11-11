@@ -93,4 +93,29 @@ class NormalizedPowerCalculatorTest {
         // NP should be between 200 (all low) and 300 (all high), higher than avg (250) due to ^4
         assertThat(np).isBetween(250.0, 300.0);
     }
+
+    /** steady {@code watts} sampled every {@code step} seconds, optionally after a time offset */
+    private static void steady(java.util.List<Integer> time, java.util.List<Integer> power, int fromSec, int durationSec, int step, int watts) {
+        for (int t = fromSec; t < fromSec + durationSec; t += step) { time.add(t); power.add(watts); }
+    }
+
+    private static pl.strava.analizator.domain.model.Activity ride(java.util.List<Integer> time, java.util.List<Integer> power) {
+        return pl.strava.analizator.domain.model.Activity.builder()
+                .timeStream(time.stream().mapToInt(Integer::intValue).toArray())
+                .powerStream(power.stream().mapToInt(Integer::intValue).toArray())
+                .deviceWatts(true).build();
+    }
+
+    @Test
+    void npUsesElapsedSecondsSoSparseRecordingMatchesOneHz() {
+        var sparse = new java.util.ArrayList<Integer>(); var sparsePower = new java.util.ArrayList<Integer>();
+        var dense = new java.util.ArrayList<Integer>(); var densePower = new java.util.ArrayList<Integer>();
+        for (int block = 0; block < 10; block++) { // 10 × (60 s at 400 W + 120 s at 150 W)
+            steady(sparse, sparsePower, block * 180, 60, 3, 400); steady(sparse, sparsePower, block * 180 + 60, 120, 3, 150);
+            steady(dense, densePower, block * 180, 60, 1, 400); steady(dense, densePower, block * 180 + 60, 120, 1, 150);
+        }
+        double np3s = new NormalizedPowerCalculator().calculate(ride(sparse, sparsePower), null);
+        double np1s = new NormalizedPowerCalculator().calculate(ride(dense, densePower), null);
+        org.assertj.core.api.Assertions.assertThat(np3s).isCloseTo(np1s, org.assertj.core.api.Assertions.within(1.0));
+    }
 }

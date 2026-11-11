@@ -1,6 +1,7 @@
 package pl.strava.analizator.domain.metrics.calculator;
 
 import pl.strava.analizator.domain.metrics.ActivityMetricCalculator;
+import pl.strava.analizator.domain.metrics.PowerTimeline;
 import pl.strava.analizator.domain.model.Activity;
 import pl.strava.analizator.domain.model.AthleteProfile;
 
@@ -18,13 +19,19 @@ public class NormalizedPowerCalculator implements ActivityMetricCalculator<Doubl
     }
 
     @Override
+    public String calculatorVersion() {
+        return "2"; // 2: 1 Hz time base
+    }
+
+    @Override
     public boolean supports(Activity activity) {
         return activity.hasPowerData();
     }
 
     @Override
     public Double calculate(Activity activity, AthleteProfile profile) {
-        int[] powerStream = activity.getPowerStream();
+        // seconds, not samples: auto-pause and 1–3 s recording would otherwise stretch or glue windows
+        int[] powerStream = PowerTimeline.oneHz(activity.getTimeStream(), activity.getPowerStream());
 
         if (powerStream.length < ROLLING_WINDOW) {
             return averagePower(powerStream);

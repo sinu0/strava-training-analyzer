@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 
 import pl.strava.analizator.domain.metrics.ActivityMetricCalculator;
+import pl.strava.analizator.domain.metrics.PowerTimeline;
 import pl.strava.analizator.domain.model.Activity;
 import pl.strava.analizator.domain.model.AthleteProfile;
 import pl.strava.analizator.domain.vo.BestEfforts;
@@ -25,13 +26,19 @@ public class PowerCurveCalculator implements ActivityMetricCalculator<BestEffort
     }
 
     @Override
+    public String calculatorVersion() {
+        return "2"; // 2: 1 Hz time base
+    }
+
+    @Override
     public boolean supports(Activity activity) {
         return activity.hasPowerData();
     }
 
     @Override
     public BestEfforts calculate(Activity activity, AthleteProfile profile) {
-        int[] powerStream = activity.getPowerStream();
+        // seconds, not samples: auto-pause and 1–3 s recording would otherwise stretch or glue windows
+        int[] powerStream = PowerTimeline.oneHz(activity.getTimeStream(), activity.getPowerStream());
         Map<Integer, Double> efforts = new LinkedHashMap<>();
 
         for (int duration : STANDARD_DURATIONS) {

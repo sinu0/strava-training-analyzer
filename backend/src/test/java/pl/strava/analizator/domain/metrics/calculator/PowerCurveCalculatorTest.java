@@ -84,4 +84,35 @@ class PowerCurveCalculatorTest {
         assertThat(result.getEffort(300)).isCloseTo(350.0, within(0.1)); // 5min best = 350W
         assertThat(result.getEffort(3600)).isGreaterThan(200); // 60min includes peak
     }
+
+    /** steady {@code watts} sampled every {@code step} seconds, optionally after a time offset */
+    private static void steady(java.util.List<Integer> time, java.util.List<Integer> power, int fromSec, int durationSec, int step, int watts) {
+        for (int t = fromSec; t < fromSec + durationSec; t += step) { time.add(t); power.add(watts); }
+    }
+
+    private static pl.strava.analizator.domain.model.Activity ride(java.util.List<Integer> time, java.util.List<Integer> power) {
+        return pl.strava.analizator.domain.model.Activity.builder()
+                .timeStream(time.stream().mapToInt(Integer::intValue).toArray())
+                .powerStream(power.stream().mapToInt(Integer::intValue).toArray())
+                .deviceWatts(true).build();
+    }
+
+    @Test
+    void autoPausedRideDoesNotGlueTwoEffortsIntoOneTwentyMinutes() {
+        var time = new java.util.ArrayList<Integer>(); var power = new java.util.ArrayList<Integer>();
+        steady(time, power, 0, 600, 1, 300);
+        steady(time, power, 600 + 900, 600, 1, 300); // 15 min auto-pause: no samples
+        var efforts = new PowerCurveCalculator().calculate(ride(time, power), null).getEfforts();
+        org.assertj.core.api.Assertions.assertThat(efforts.get(1200)).isLessThan(300.0);
+        org.assertj.core.api.Assertions.assertThat(efforts.get(600)).isEqualTo(300.0);
+    }
+
+    @Test
+    void threeSecondRecordingCountsSecondsNotSamples() {
+        var time = new java.util.ArrayList<Integer>(); var power = new java.util.ArrayList<Integer>();
+        steady(time, power, 0, 1800, 3, 250); // 30 min, 600 samples
+        var efforts = new PowerCurveCalculator().calculate(ride(time, power), null).getEfforts();
+        org.assertj.core.api.Assertions.assertThat(efforts.get(1200)).isEqualTo(250.0);
+        org.assertj.core.api.Assertions.assertThat(efforts).doesNotContainKey(3600);
+    }
 }
