@@ -2,6 +2,8 @@ package pl.strava.analizator.domain.metrics.calculator;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.Arrays;
+
 import org.junit.jupiter.api.Test;
 
 import pl.strava.analizator.domain.model.Activity;
@@ -11,60 +13,63 @@ import pl.strava.analizator.domain.vo.TimeInZones;
 class TimeInZonesCalculatorTest {
 
     private final TimeInZonesCalculator calculator = new TimeInZonesCalculator();
+    private final AthleteProfile profile = AthleteProfile.builder().ftpWatts((short) 250).maxHrBpm((short) 190).build();
 
     @Test
     void supports_trueWithPowerStream() {
-        Activity activity = Activity.builder().powerStream(new int[]{200}).build();
-        assertThat(calculator.supports(activity)).isTrue();
+        assertThat(calculator.supports(Activity.builder().powerStream(new int[]{200}).build())).isTrue();
     }
 
     @Test
     void supports_trueWithHrStream() {
-        Activity activity = Activity.builder().heartrateStream(new int[]{140}).build();
-        assertThat(calculator.supports(activity)).isTrue();
+        assertThat(calculator.supports(Activity.builder().heartrateStream(new int[]{140}).build())).isTrue();
     }
 
     @Test
     void supports_falseWithNoStreams() {
-        Activity activity = Activity.builder().build();
-        assertThat(calculator.supports(activity)).isFalse();
+        assertThat(calculator.supports(Activity.builder().build())).isFalse();
     }
 
     @Test
-    void calculate_powerStream_allZonesPopulated() {
-        // Create a stream where max value is 400, so zones are relative to 400
-        int[] power = {100, 200, 250, 300, 350, 380, 400};
-        Activity activity = Activity.builder().powerStream(power).build();
-        AthleteProfile profile = AthleteProfile.builder().build();
+    void powerZonesAreRelativeToFtpNotToTheRidesOwnMaximum() {
+        int[] power = new int[600];
+        Arrays.fill(power, 250);
+        power[300] = 1000; // one sprint must not push the whole ride into Z1/Z2
 
-        TimeInZones result = calculator.calculate(activity, profile);
-        assertThat(result.getPowerZoneSeconds()).isNotNull();
-        assertThat(result.totalPowerSeconds()).isEqualTo(7);
+        TimeInZones result = calculator.calculate(Activity.builder().powerStream(power).build(), profile);
+
+        assertThat(result.getPowerZoneSeconds().get("Z4")).isEqualTo(599);
+        assertThat(result.getPowerZoneSeconds().get("Z7")).isEqualTo(1);
     }
 
     @Test
-    void calculate_hrStream_allZonesPopulated() {
-        int[] hr = {80, 100, 120, 140, 160, 170, 180};
-        Activity activity = Activity.builder().heartrateStream(hr).build();
-        AthleteProfile profile = AthleteProfile.builder().build();
+    void heartRateZonesAreRelativeToMaxHr() {
+        int[] hr = new int[100];
+        Arrays.fill(hr, 150); // 79 % of 190
 
-        TimeInZones result = calculator.calculate(activity, profile);
-        assertThat(result.getHrZoneSeconds()).isNotNull();
-        assertThat(result.totalHrSeconds()).isEqualTo(7);
+        TimeInZones result = calculator.calculate(Activity.builder().heartrateStream(hr).build(), profile);
+
+        assertThat(result.getHrZoneSeconds().get("Z3")).isEqualTo(100);
+        assertThat(result.totalHrSeconds()).isEqualTo(100);
     }
 
     @Test
-    void calculate_bothStreams_bothPopulated() {
-        int[] power = {200, 250, 300};
-        int[] hr = {120, 140, 160};
-        Activity activity = Activity.builder()
-                .powerStream(power)
-                .heartrateStream(hr)
-                .build();
-        AthleteProfile profile = AthleteProfile.builder().build();
+    void missingFtpOrMaxHrLeavesThatPartEmptyInsteadOfGuessing() {
+        Activity activity = Activity.builder().powerStream(new int[]{200, 210}).heartrateStream(new int[]{140, 141}).build();
 
-        TimeInZones result = calculator.calculate(activity, profile);
-        assertThat(result.getPowerZoneSeconds()).isNotNull();
-        assertThat(result.getHrZoneSeconds()).isNotNull();
+        TimeInZones result = calculator.calculate(activity, AthleteProfile.builder().build());
+
+        assertThat(result.getPowerZoneSeconds()).isNull();
+        assertThat(result.getHrZoneSeconds()).isNull();
+    }
+
+    @Test
+    void sparseRecordingCountsElapsedSeconds() {
+        int[] time = {0, 3, 6, 9};
+        int[] power = {250, 250, 250, 250};
+
+        TimeInZones result = calculator.calculate(Activity.builder().timeStream(time).powerStream(power).build(), profile);
+
+        assertThat(result.totalPowerSeconds()).isEqualTo(10); // 3 + 3 + 3 + last sample 1 s
     }
 }
