@@ -4,9 +4,9 @@ Auto-loaded every Claude session — keep ≤ 25 lines. History is in `git log`.
 
 ## Now
 
-- Branch `chore/remove-legacy-backend` (on top of `feat/form-monitoring` → `feat/ml-day-form`, none merged).
-- Next: user confirms meter-failure proposals in Settings → Sensors; then decide merge of both branches into `master`.
-- Blockers: none in code; see Open for data waits.
+- Branch `fix/audit` (on `chore/remove-legacy-backend` → `feat/form-monitoring` → `feat/ml-day-form`, none merged). Plan + checklist: `docs/plans/audit-fixes.md`.
+- Done: stage 1 (#6, #4, #8, #9, #20, 8.0). Next: stage 2 — import and sync (#2, #3, #15).
+- Gradle needs JDK 21 (`JAVA_HOME=/usr/lib/jvm/java-21-openjdk`; the sdkman default 25 breaks the Kotlin DSL). `docker compose up` fails on `ollama` (no NVIDIA CDI) — start the other services by name.
 
 ## Recently finished (newest first)
 

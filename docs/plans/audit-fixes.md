@@ -10,12 +10,12 @@ recalculation) postponed until a container memory limit or > 5000 rides; of the 
 `journal_entries` has data (1 row).
 
 ## Stage 1 — quick and safe
-- [ ] #6 `a.until(b).getDays()` → `ChronoUnit.DAYS.between` (`WeeklyBudgetService` + `Clock`, `TrainingPlanOptimizerService` ×6)
-- [ ] #4 `RestTemplateConfig`: connect 10 s / read 5 min (check LLM adapters)
-- [ ] #8 `features/workout/devices/trainerSession.ts`: reset `lastErg`/`lastResistance` on write failure
-- [ ] #9 `useWorkoutExecution.ts`: re-acquire wake lock when `!sentinel || sentinel.released`
-- [ ] #20 `docker-compose.yml`: `APP_FRONTEND_URL` for the backend (check `docker-compose.https.yml`)
-- [ ] 8.0 `AI_BATCH_ENABLED=false` in `.env`
+- [x] #6 `a.until(b).getDays()` → `ChronoUnit.DAYS.between` (`WeeklyBudgetService` + `Clock`, `TrainingPlanOptimizerService` ×6)
+- [x] #4 `RestTemplateConfig`: connect 10 s / read 5 min (check LLM adapters)
+- [x] #8 `features/workout/devices/trainerSession.ts`: reset `lastErg`/`lastResistance` on write failure
+- [x] #9 `useWorkoutExecution.ts`: re-acquire wake lock when `!sentinel || sentinel.released`
+- [x] #20 `docker-compose.yml`: `APP_FRONTEND_URL` for the backend (check `docker-compose.https.yml`)
+- [x] 8.0 `AI_BATCH_ENABLED=false` in `.env`
 
 ## Stage 2 — import and sync
 - [ ] #2 RECENT sync does not lose rides: cursor = newest ride − 7 days; transient errors → RETRYABLE (also `syncFull`, `ImportJobRunner`)
