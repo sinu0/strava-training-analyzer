@@ -35,7 +35,7 @@ describe('ProfilePage', () => {
     expect(screen.getByText('Test User')).toBeDefined();
     expect(screen.getByText('Podsumowanie treningowe')).toBeDefined();
     expect(screen.getByText('Galeria zdjęć')).toBeDefined();
-    expect(screen.getByAltText('Morning Ride')).toBeDefined();
+    expect(screen.getByRole('button', { name: /Morning Ride/ })).toBeDefined();
   });
 
   it('keeps profile actions in a dedicated responsive group', () => {
