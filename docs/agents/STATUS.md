@@ -4,7 +4,7 @@ Auto-loaded every Claude session — keep ≤ 25 lines. History is in `git log`.
 
 ## Now
 
-- UI redesign (direction approved 2026-11-11): plan `docs/plans/ui-redesign.md`, mockups in Storybook `Design/Redesign proposals` (`docs/design/redesign/`). Not started in code; needs a branch.
+- UI redesign (direction approved 2026-11-11): plan `docs/plans/ui-redesign.md`, mockups in Storybook `Design/Redesign proposals` (`docs/design/redesign/`). Branch `feat/ui-redesign`; stage 1 plan `docs/plans/ui-redesign-stage-1.md` awaits the user's OK — code untouched.
 - Branch `feat/design-system-reference` (on `master`, not merged — awaiting the user's OK): Storybook 10 catalogue, 599 stories, all pass axe (a11y `todo` opt-outs fixed in the components and removed; rules in `docs/DESIGN_SYSTEM.md`). Audit plan: `docs/plans/audit-fixes.md`.
 - Done: stage 1 (#6, #4, #8, #9, #20, 8.0), stage 2 (#2, #3, #15), stage 3 code (#7, #16, #17), stage 4 (#10, #11; key rotated), stage 5 (#5, #12, #13, #14 + history recalculated), stage 6 skipped, stage 7 (a, b, c). Next: user's Suito test; stage 8 (AI) needs the GPU visible.
 - Gradle needs JDK 21 (`JAVA_HOME=/usr/lib/jvm/java-21-openjdk`; the sdkman default 25 breaks the Kotlin DSL). `docker compose up` fails on `ollama` (no NVIDIA CDI) — start the other services by name.
