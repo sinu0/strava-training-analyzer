@@ -49,7 +49,7 @@ export default function EmptyState({
           {icon ?? <InboxIcon />}
         </IconBubble>
       )}
-      <Typography variant="subtitle1" sx={{ color: 'text.primary' }}>
+      <Typography variant="subtitle1" component="p" sx={{ color: 'text.primary' }}>
         {title}
       </Typography>
       {!!description && (

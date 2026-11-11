@@ -31,7 +31,7 @@ export default function ErrorState({
           </Button>
         ) : undefined}
       >
-        <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 0.5 }}>
+        <Typography variant="subtitle2" component="p" sx={{ fontWeight: 700, mb: 0.5 }}>
           {title ?? t('common.error')}
         </Typography>
         <Typography variant="body2">{message}</Typography>

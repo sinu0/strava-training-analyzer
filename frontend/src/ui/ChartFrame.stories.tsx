@@ -67,18 +67,13 @@ export const Loading: Story = { args: { loading: true } };
 
 export const LoadingCustomMessage: Story = { args: { loading: true, loadingMessage: 'Computing power curve…' } };
 
-// a11y todo (component defect): ErrorState/EmptyState titles render as MUI's default <h6> for
-// subtitle1/subtitle2, which skips levels under the widget's <h2> title → axe `heading-order`.
-const headingOrderTodo = { a11y: { test: 'todo' } } as const;
+export const ErrorWithRetry: Story = { args: { error: 'Could not load the fitness history (HTTP 503).', onRetry: noop } };
 
-export const ErrorWithRetry: Story = { parameters: headingOrderTodo, args: { error: 'Could not load the fitness history (HTTP 503).', onRetry: noop } };
+export const ErrorWithoutRetry: Story = { args: { error: 'This activity has no power stream.' } };
 
-export const ErrorWithoutRetry: Story = { parameters: headingOrderTodo, args: { error: 'This activity has no power stream.' } };
-
-export const Empty: Story = { parameters: headingOrderTodo, args: { empty: true } };
+export const Empty: Story = { args: { empty: true } };
 
 export const EmptyWithDescription: Story = {
-  parameters: headingOrderTodo,
   args: {
     empty: true,
     emptyTitle: 'No rides with power yet',
