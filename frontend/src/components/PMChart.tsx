@@ -26,7 +26,7 @@ function formatDelta(value: number | null): string {
 }
 
 function round(value: number) {
-  return Math.round(value * 10) / 10;
+  return new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 1 }).format(value);
 }
 
 function PmcTooltipContent({ active, payload, label }: { active?: boolean; payload?: TooltipEntry[]; label?: string }) {

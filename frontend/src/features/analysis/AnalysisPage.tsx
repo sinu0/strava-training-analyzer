@@ -92,7 +92,8 @@ export default function AnalysisPage() {
     const curveB = powerB.data?.availability === 'UNKNOWN' ? undefined : powerB.data?.curve;
     const curveA = powerA.data?.availability === 'UNKNOWN' ? undefined : powerA.data?.curve;
     const conclusions = buildConclusions({ load: points, timeA: previous.totalTimeSec, timeB: selected.totalTimeSec, power: keyTimes }, t);
-    const figure = (value: number | null | undefined) => (value == null ? <EmptyValue label={t('noEffort')} /> : Math.round(value * 10) / 10);
+    const one = (value: number) => new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 1 }).format(value);
+    const figure = (value: number | null | undefined) => (value == null ? <EmptyValue label={t('noEffort')} /> : one(value));
 
     return (
       <WidgetGrid>
@@ -100,7 +101,7 @@ export default function AnalysisPage() {
           <ChartFrame title={t('compareLoadTitle')} subtitle={t('compareLoadSubtitle')} icon={<LayersOutlinedIcon />}
             loading={load.isLoading} loadingMessage={t('loadingView')}
             empty={!load.isLoading && ctl.length < 2} emptyTitle={t('noLoadTitle')} emptyDescription={t('noLoadDescription')}
-            legend={latest?.ctl != null ? <StatusPill size="sm" tone="info" label={`CTL ${Math.round(latest.ctl * 10) / 10}`} /> : undefined}>
+            legend={latest?.ctl != null ? <StatusPill size="sm" tone="info" label={`CTL ${one(latest.ctl)}`} /> : undefined}>
             <Sparkline values={ctl} color={tokens.chart.pmc.CTL} height={200} grid
               ariaLabel={t('compareLoadAria', { from: Math.round(ctl[0] ?? 0), to: Math.round(ctl[ctl.length - 1] ?? 0) })} />
             <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: { xs: 2.5, sm: 4 }, mt: 2 }}>

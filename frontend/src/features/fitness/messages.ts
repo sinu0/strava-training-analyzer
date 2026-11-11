@@ -73,7 +73,6 @@ export const fitnessMessages = defineMessages({
     blocks: {
       title: 'Bloki treningowe (6 tygodni)',
       subtitle: 'Obciążenie bloku i zmiana mocy przy 80% HRmax od jego początku do końca. To asocjacje, nie dowód przyczyny.',
-      columns: { period: 'Okres', hours: 'h/tydz.', tss: 'TSS/tydz.', gym: 'Siłownia/tydz.', intensity: 'Średnie IF', change: 'Zmiana mocy' },
       associations: 'Związek ze zmianą sprawności (Spearman, 95% CI)',
       row: '{hours} h/tydz. · {tss} TSS/tydz. · siłownia {gym}/tydz. · IF {intensity}',
       ci: '95% CI: {low}…{high}',
@@ -172,7 +171,6 @@ export const fitnessMessages = defineMessages({
     blocks: {
       title: 'Training blocks (6 weeks)',
       subtitle: 'Block load and the change of power at 80% HRmax from its start to its end. Associations, not proof of cause.',
-      columns: { period: 'Period', hours: 'h/week', tss: 'TSS/week', gym: 'Gym/week', intensity: 'Mean IF', change: 'Power change' },
       associations: 'Relation with the fitness change (Spearman, 95% CI)',
       row: '{hours} h/week · {tss} TSS/week · gym {gym}/week · IF {intensity}',
       ci: '95% CI: {low}…{high}',
