@@ -1,4 +1,7 @@
-# UI redesign — "one axis" direction
+# UI redesign — "one axis" direction (rounds 1–2, SUPERSEDED)
+
+> Superseded 2026-11-12 by `docs/plans/ui-redesign-v2.md`. Kept for the direction and the mockup list below;
+> its checklist reflects rounds 1–2, which left a mix of old and new.
 
 Approved 2026-11-11: direction **Mix 1 + 2** (`docs/design/redesign/today-mix-1-2.webp`), applied to the whole app.
 Mockups: Storybook `Design/Redesign proposals` (files + prompts in `docs/design/redesign/`). Mockups are the target

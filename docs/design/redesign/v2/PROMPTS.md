@@ -1,6 +1,6 @@
 # Redesign v2 — ChatGPT prompt pack
 
-Reference mockups for `docs/plans/ui-redesign-v2-brief.md` phase 0a. The lead runs them in ChatGPT through the
+Reference mockups for `docs/plans/ui-redesign-v2.md`. The lead runs them in ChatGPT through the
 browser (continuing the chat that produced `today-mix-1-2.webp`); the user reviews. Output files go to
 `docs/design/redesign/v2/`.
 

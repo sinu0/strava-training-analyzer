@@ -4,7 +4,7 @@ Auto-loaded every Claude session — keep ≤ 25 lines. History is in `git log`.
 
 ## Now
 
-- UI redesign on `feat/ui-redesign` (not merged — awaiting the user's OK): stages 0–3 done and merged from 8 parallel branches (foundations, shell, today, plan, workout, ride detail, analysis, other screens); 706 stories pass axe, `npm run quality` green. Left: side-by-side check with mockups, gaps listed in `docs/plans/ui-redesign.md`.
+- UI redesign **v2** — plan `docs/plans/ui-redesign-v2.md` (approved 2026-11-12, kickoff prompt at its end). Rounds 1–2 are merged on `feat/ui-redesign` (not on `master`) but left a mix of old and new; v2 starts on `feat/ui-redesign-v2` with Phase 0 (dark default, Storybook compare mode, ESLint visual guard), then gate G1 (tokens + first parts in `Reference/Design system`, user approves on screenshots).
 - Branch `feat/design-system-reference` (on `master`, not merged — awaiting the user's OK): Storybook 10 catalogue, 599 stories, all pass axe (a11y `todo` opt-outs fixed in the components and removed; rules in `docs/DESIGN_SYSTEM.md`). Audit plan: `docs/plans/audit-fixes.md`.
 - Done: stage 1 (#6, #4, #8, #9, #20, 8.0), stage 2 (#2, #3, #15), stage 3 code (#7, #16, #17), stage 4 (#10, #11; key rotated), stage 5 (#5, #12, #13, #14 + history recalculated), stage 6 skipped, stage 7 (a, b, c). Next: user's Suito test; stage 8 (AI) needs the GPU visible.
 - Gradle needs JDK 21 (`JAVA_HOME=/usr/lib/jvm/java-21-openjdk`; the sdkman default 25 breaks the Kotlin DSL). `docker compose up` fails on `ollama` (no NVIDIA CDI) — start the other services by name.
