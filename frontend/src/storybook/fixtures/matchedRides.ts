@@ -11,7 +11,7 @@ export const matchedRidePoints: MatchedRidePoint[] = Array.from({ length: 12 }, 
   const speed = 26.4 + index * 0.28 + Math.sin(index) * 0.7;
   return {
     activityId: index === 11 ? DEMO_ACTIVITY_ID : `matched-ride-${index + 1}`,
-    activityName: index === 11 ? 'Tempo loop Skawina' : `Skawina loop #${index + 1}`,
+    activityName: index === 11 ? 'Tempo loop Skawina' : `Pętla Skawina #${index + 1}`,
     startedAt: date.toISOString(),
     averageSpeedKmh: Number(speed.toFixed(1)),
     movingTimeSec: Math.round((52.4 / speed) * 3600),

@@ -1,17 +1,16 @@
-import { Box, FormControl, InputLabel, MenuItem, Select, Stack, Typography } from '@mui/material';
+import { Box, Stack, Typography } from '@mui/material';
 import { useMemo, useState } from 'react';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
 import { getLocale } from '@/i18n';
-import { tokens } from '@/theme/theme';
 import type { SegmentComparison } from '@/types/segments';
+import { LegendStat, SegmentedTabs, useChartVisuals, useTokens } from '@/ui';
 
 import { segmentComponentsMessages } from './messages';
 import SegmentRouteMap from './SegmentRouteMap';
 
 interface SegmentComparisonVisualProps { comparison: SegmentComparison }
 
-const colors = tokens.map.series;
 const metricUnits = {
   powerW: 'W',
   heartrate: 'bpm',
@@ -23,16 +22,24 @@ type Metric = keyof typeof metricUnits;
 
 export default function SegmentComparisonVisual({ comparison }: SegmentComparisonVisualProps) {
   const t = segmentComponentsMessages.useT();
-  const metrics = {
-    powerW: { label: t('comparison.metrics.powerW'), unit: metricUnits.powerW },
-    heartrate: { label: t('comparison.metrics.heartrate'), unit: metricUnits.heartrate },
-    speedMs: { label: t('comparison.metrics.speedMs'), unit: metricUnits.speedMs },
-    cadence: { label: t('comparison.metrics.cadence'), unit: metricUnits.cadence },
-    altitudeM: { label: t('comparison.metrics.altitudeM'), unit: metricUnits.altitudeM },
-  } as const;
+  const tokens = useTokens();
+  const visuals = useChartVisuals();
+  // Reference effort in the accent, the others in quiet ink (the third one dashed) — orange stays the only accent.
+  const lineStyle = (index: number) => ({
+    stroke: index === 0 ? tokens.chart.primary : tokens.chart.tick,
+    strokeDasharray: index === 2 ? '5 4' : undefined,
+  });
+  const metricLabels: Record<Metric, string> = {
+    powerW: t('comparison.metrics.powerW'),
+    heartrate: t('comparison.metrics.heartrate'),
+    speedMs: t('comparison.metrics.speedMs'),
+    cadence: t('comparison.metrics.cadence'),
+    altitudeM: t('comparison.metrics.altitudeM'),
+  };
   const [metric, setMetric] = useState<Metric>('powerW');
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
-  const chart = useMemo(() => Array.from({ length: 101 }, (_, index) => {
+  const pointCount = Math.max(0, ...comparison.series.map(series => series.points.length));
+  const chart = useMemo(() => Array.from({ length: pointCount }, (_, index) => {
     const row: Record<string, number | null> = { distanceM: comparison.series[0]?.points[index]?.distanceM ?? 0 };
     comparison.series.forEach(series => {
       const point = series.points[index];
@@ -41,61 +48,61 @@ export default function SegmentComparisonVisual({ comparison }: SegmentCompariso
       row[`${series.effortId}:altitude`] = point?.altitudeM ?? null;
     });
     return row;
-  }), [comparison, metric]);
-  const routes = comparison.series.map(series => ({
+  }), [comparison, metric, pointCount]);
+  const seriesLabel = (startedAt: string) => new Date(startedAt).toLocaleDateString(getLocale());
+  const routes = comparison.series.map((series, index) => ({
     id: series.effortId,
-    label: `${new Date(series.startedAt).toLocaleDateString(getLocale())} · ${series.elapsedTimeSec ?? '—'} s`,
+    label: `${seriesLabel(series.startedAt)} · ${series.elapsedTimeSec ?? '—'} s`,
+    color: lineStyle(index).stroke,
     positions: series.points.flatMap(point => point.latitude != null && point.longitude != null
       ? [[point.latitude, point.longitude] as [number, number]] : []),
   }));
+  const hasGeometry = routes.some(route => route.positions.length > 1);
   const markers = hoverIndex == null ? [] : comparison.series.flatMap((series, index) => {
     const point = series.points[hoverIndex];
     return point?.latitude != null && point.longitude != null
-      ? [{ id: series.effortId, position: [point.latitude, point.longitude] as [number, number], color: colors[index % colors.length] ?? tokens.map.highlight }]
+      ? [{ id: series.effortId, position: [point.latitude, point.longitude] as [number, number], color: lineStyle(index).stroke }]
       : [];
   });
+  const onMove = (state: { activeTooltipIndex?: unknown }) => {
+    const index = Number(state.activeTooltipIndex);
+    setHoverIndex(Number.isFinite(index) ? index : null);
+  };
+  const distanceTick = (value: unknown) => `${Math.round(Number(value))} m`;
+  const chartFor = (title: string, ariaLabel: string, key: string, unit: string, height: number, domain?: [string, string]) => (
+    <Box>
+      <Typography variant="subtitle2" component="h3" sx={{ mb: 1 }}>{title}</Typography>
+      <Box role="img" sx={{ height }} aria-label={ariaLabel}>
+        <ResponsiveContainer width="100%" height="100%">
+          <LineChart data={chart} onMouseMove={onMove} onMouseLeave={() => setHoverIndex(null)} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
+            <CartesianGrid {...visuals.grid} />
+            <XAxis {...visuals.axis} dataKey="distanceM" tickFormatter={distanceTick} minTickGap={32} />
+            <YAxis {...visuals.axis} width={52} unit={` ${unit}`} domain={domain} />
+            <Tooltip {...visuals.tooltip} labelFormatter={distanceTick} />
+            {comparison.series.map((series, index) => (
+              <Line key={series.effortId} type="monotone" dataKey={`${series.effortId}:${key}`} name={seriesLabel(series.startedAt)}
+                {...lineStyle(index)} strokeWidth={index === 0 ? 2.5 : 1.75} dot={false} connectNulls />
+            ))}
+          </LineChart>
+        </ResponsiveContainer>
+      </Box>
+    </Box>
+  );
   return (
-    <Stack spacing={2.5}>
-      <SegmentRouteMap routes={routes} markers={markers} height={360} ariaLabel={t('comparison.mapAriaLabel')} />
+    <Stack spacing={3}>
+      <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 3 }}>
+        {comparison.series.map((series, index) => (
+          <LegendStat key={series.effortId} label={seriesLabel(series.startedAt)} value={series.elapsedTimeSec ?? '—'} unit="s" color={lineStyle(index).stroke} />
+        ))}
+      </Stack>
+      {hasGeometry ? <SegmentRouteMap routes={routes} markers={markers} height={300} ariaLabel={t('comparison.mapAriaLabel')} /> : null}
+      {chartFor(t('comparison.elevationTitle'), t('comparison.elevationChartAriaLabel'), 'altitude', 'm', 180, ['dataMin - 5', 'dataMax + 5'])}
+      {chartFor(t('comparison.timeDeltaTitle'), t('comparison.timeDeltaChartAriaLabel'), 'delta', 's', 180)}
       <Box>
-        <Typography variant="h6" sx={{ mb: 1 }}>{t('comparison.elevationTitle')}</Typography>
-        <Box role="img" sx={{ height: 200 }} aria-label={t('comparison.elevationChartAriaLabel')}>
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={chart} onMouseMove={state => { const index = Number(state.activeTooltipIndex); setHoverIndex(Number.isFinite(index) ? index : null); }} onMouseLeave={() => setHoverIndex(null)}>
-              <CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="distanceM" unit=" m" /><YAxis unit=" m" domain={['dataMin - 5', 'dataMax + 5']} />
-              <Tooltip />
-              {comparison.series.map((series, index) => <Line key={series.effortId} type="monotone" dataKey={`${series.effortId}:altitude`} name={new Date(series.startedAt).toLocaleDateString(getLocale())} stroke={colors[index]} dot={false} connectNulls />)}
-            </LineChart>
-          </ResponsiveContainer>
-        </Box>
-      </Box>
-      <Box>
-        <Typography variant="h6" sx={{ mb: 1 }}>{t('comparison.timeDeltaTitle')}</Typography>
-        <Box role="img" sx={{ height: 210 }} aria-label={t('comparison.timeDeltaChartAriaLabel')}>
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={chart} onMouseMove={state => { const index = Number(state.activeTooltipIndex); setHoverIndex(Number.isFinite(index) ? index : null); }} onMouseLeave={() => setHoverIndex(null)}>
-              <CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="distanceM" unit=" m" /><YAxis unit=" s" />
-              <Tooltip />
-              {comparison.series.map((series, index) => <Line key={series.effortId} type="monotone" dataKey={`${series.effortId}:delta`} name={new Date(series.startedAt).toLocaleDateString(getLocale())} stroke={colors[index]} dot={false} connectNulls />)}
-            </LineChart>
-          </ResponsiveContainer>
-        </Box>
-      </Box>
-      <Box>
-        <FormControl size="small" sx={{ minWidth: 180, mb: 1 }}>
-          <InputLabel id="comparison-metric-label">{t('comparison.metricSelectLabel')}</InputLabel>
-          <Select labelId="comparison-metric-label" label={t('comparison.metricSelectLabel')} value={metric} onChange={event => setMetric(event.target.value as Metric)}>
-            {Object.entries(metrics).map(([value, item]) => <MenuItem key={value} value={value}>{item.label}</MenuItem>)}
-          </Select>
-        </FormControl>
-        <Box role="img" sx={{ height: 250 }} aria-label={t('comparison.metricChartAriaLabel', { label: metrics[metric].label })}>
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={chart} onMouseMove={state => { const index = Number(state.activeTooltipIndex); setHoverIndex(Number.isFinite(index) ? index : null); }} onMouseLeave={() => setHoverIndex(null)}>
-              <CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="distanceM" unit=" m" /><YAxis unit={` ${metrics[metric].unit}`} />
-              <Tooltip />
-              {comparison.series.map((series, index) => <Line key={series.effortId} type="monotone" dataKey={`${series.effortId}:metric`} name={new Date(series.startedAt).toLocaleDateString(getLocale())} stroke={colors[index]} dot={false} connectNulls />)}
-            </LineChart>
-          </ResponsiveContainer>
+        <SegmentedTabs value={metric} onChange={value => setMetric(value as Metric)} ariaLabel={t('comparison.metricSelectLabel')}
+          items={(Object.keys(metricUnits) as Metric[]).map(value => ({ value, label: metricLabels[value] }))} />
+        <Box sx={{ mt: 2 }}>
+          {chartFor(metricLabels[metric], t('comparison.metricChartAriaLabel', { label: metricLabels[metric] }), 'metric', metricUnits[metric], 220)}
         </Box>
       </Box>
     </Stack>

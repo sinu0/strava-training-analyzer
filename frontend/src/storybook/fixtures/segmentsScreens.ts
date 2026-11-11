@@ -11,12 +11,12 @@ export const DEMO_SEGMENT_ID = 4_211_873;
 
 const SEGMENTS: Array<[string, number, number, number, number]> = [
   // name, distance m, avg grade %, efforts, best s
-  ['Przegorzały climb', 1_420, 6.1, 38, 262],
-  ['Tyniec sprint', 640, 0.4, 52, 58],
-  ['Bielany wall', 820, 8.7, 21, 214],
-  ['Vistula embankment TT', 5_300, 0.2, 64, 498],
+  ['Podjazd Przegorzały', 1_420, 6.1, 38, 262],
+  ['Sprint w Tyńcu', 640, 0.4, 52, 58],
+  ['Ściana Bielany', 820, 8.7, 21, 214],
+  ['Bulwary Wiślane TT', 5_300, 0.2, 64, 498],
   ['Kopiec Kościuszki', 2_150, 4.3, 17, 455],
-  ['Skawina rollers', 3_800, 1.6, 29, 392],
+  ['Pagórki Skawina', 3_800, 1.6, 29, 392],
 ];
 
 export const segmentSummaries: SegmentSummary[] = SEGMENTS.map(([name, distanceM, averageGrade, effortCount, best], index) => ({
@@ -29,7 +29,7 @@ export const segmentSummaries: SegmentSummary[] = SEGMENTS.map(([name, distanceM
   elevationLowM: 205,
   elevationHighM: Math.round(205 + (distanceM * averageGrade) / 100),
   city: 'Kraków',
-  country: 'Poland',
+  country: 'Polska',
   localFavorite: index === 0 || index === 3,
   routePolyline: DEMO_POLYLINE,
   effortCount,
@@ -50,9 +50,9 @@ export const segmentEfforts: SegmentEffort[] = Array.from({ length: 8 }, (_, ind
   return {
     id: `effort-${index + 1}`,
     segmentId: DEMO_SEGMENT_ID,
-    segmentName: 'Przegorzały climb',
+    segmentName: 'Podjazd Przegorzały',
     activityId: index === 0 ? DEMO_ACTIVITY_ID : `demo-ride-${index + 10}`,
-    activityName: index === 0 ? 'Tempo loop Skawina' : `Evening ride ${index}`,
+    activityName: index === 0 ? 'Tempo loop Skawina' : `Wieczorna jazda ${index}`,
     startedAt: date.toISOString(),
     sequence: 1,
     elapsedTimeSec: elapsed,
@@ -80,27 +80,34 @@ export const segmentDetail: SegmentDetail = {
   personalBestConfirmed: true,
 };
 
+/** One aligned effort: 30 points along the climb, `slower` seconds behind the reference at the top. */
+function comparisonSeries(effortId: string, activityName: string, startedAt: string, elapsedTimeSec: number, slower: number) {
+  return {
+    effortId,
+    activityId: DEMO_ACTIVITY_ID,
+    activityName,
+    startedAt,
+    elapsedTimeSec,
+    points: Array.from({ length: 30 }, (_, index) => ({
+      distanceM: Math.round((1_420 / 29) * index),
+      timeSec: Math.round((elapsedTimeSec / 29) * index),
+      timeDeltaSec: Math.round((slower / 29) * index * 10) / 10,
+      powerW: Math.round(318 - slower + Math.sin(index / 3) * 25),
+      heartrate: Math.round(155 + index * 0.6),
+      speedMs: 1_420 / elapsedTimeSec,
+      cadence: 82,
+      altitudeM: Math.round(205 + index * 3),
+      latitude: 50.0395 + index * 0.00032,
+      longitude: 19.8615 + index * 0.00041,
+    })),
+  };
+}
+
 export const segmentComparison: SegmentComparison = {
   segmentId: DEMO_SEGMENT_ID,
   referenceEffortId: 'effort-1',
   distanceM: 1_420,
-  series: [{
-    effortId: 'effort-1',
-    activityId: DEMO_ACTIVITY_ID,
-    activityName: 'Tempo loop Skawina',
-    startedAt: '2026-11-10T15:40:00Z',
-    elapsedTimeSec: 262,
-    points: Array.from({ length: 30 }, (_, index) => ({
-      distanceM: Math.round((1_420 / 29) * index),
-      timeSec: Math.round((262 / 29) * index),
-      timeDeltaSec: 0,
-      powerW: Math.round(318 + Math.sin(index / 3) * 25),
-      heartrate: Math.round(155 + index * 0.6),
-      speedMs: 5.4,
-      cadence: 82,
-      altitudeM: Math.round(205 + index * 3),
-    })),
-  }],
+  series: [comparisonSeries('effort-1', 'Tempo loop Skawina', '2026-11-10T15:40:00Z', 262, 0)],
 };
 
 export const activitySegments: ActivitySegments = {

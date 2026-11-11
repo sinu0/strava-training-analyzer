@@ -4,7 +4,7 @@ import { CircleMarker, MapContainer, Polyline, TileLayer, Tooltip, useMap } from
 
 import LeafletTeardownGuard from '@/components/common/LeafletTeardownGuard';
 import { DEFAULT_MAP_TILE_VARIANT, MAP_TILE_CONFIG } from '@/constants/mapTiles';
-import { tokens } from '@/theme/theme';
+import { EmptyValue, useTokens } from '@/ui';
 import { decodePolyline } from '@/utils/map';
 
 import { segmentComponentsMessages } from './messages';
@@ -48,6 +48,7 @@ export default function SegmentRouteMap({
   ariaLabel,
 }: SegmentRouteMapProps) {
   const t = segmentComponentsMessages.useT();
+  const tokens = useTokens();
   const resolvedAriaLabel = ariaLabel ?? t('routeMap.defaultAriaLabel');
   const decoded = useMemo(() => routes.map(route => ({
     ...route,
@@ -57,9 +58,9 @@ export default function SegmentRouteMap({
 
   if (allPositions.length < 2) {
     return (
-      <Box sx={{ height, display: 'grid', placeItems: 'center' }}><Typography sx={{
-        color: "text.secondary"
-      }}>{t('routeMap.emptyGeometry')}</Typography></Box>
+      <Box sx={{ height, display: 'grid', placeItems: 'center' }}>
+        <Typography component="div"><EmptyValue label={t('routeMap.emptyGeometry')} showLabel /></Typography>
+      </Box>
     );
   }
 
@@ -67,13 +68,13 @@ export default function SegmentRouteMap({
     <Box role="region" aria-label={resolvedAriaLabel} sx={{ height, '.leaflet-container': { height: '100%', borderRadius: 2 } }}>
       <MapContainer center={allPositions[0]} zoom={14} style={{ height: '100%', width: '100%' }}>
         <TileLayer {...MAP_TILE_CONFIG[DEFAULT_MAP_TILE_VARIANT]} />
-        {decoded.map((route, index) => {
+        {decoded.map((route) => {
           const active = route.interactive !== false && String(route.id) === String(highlightedId);
           return (
             <Polyline
               key={route.id}
               positions={route.positions}
-              pathOptions={{ color: active ? tokens.map.highlight : route.color ?? tokens.map.series[(index % 3) + 1], weight: active ? 8 : route.weight ?? 5, opacity: active ? 1 : route.interactive === false ? 0.5 : 0.82 }}
+              pathOptions={{ color: active ? tokens.map.highlight : route.color ?? tokens.chart.primary, weight: active ? 8 : route.weight ?? 5, opacity: active ? 1 : route.interactive === false ? 0.5 : 0.82 }}
               eventHandlers={onOpen && route.interactive !== false ? { click: () => onOpen(route.id) } : undefined}
             ><Tooltip>{route.label}</Tooltip></Polyline>
           );
