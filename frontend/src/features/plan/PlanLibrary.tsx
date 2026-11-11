@@ -4,6 +4,7 @@ import { useTheme } from '@mui/material/styles';
 import { useMemo, useState } from 'react';
 
 import AddToCalendarDialog from '@/components/training/AddToCalendarDialog';
+import { toProfileSegments } from '@/components/training/workoutChartUtils';
 import WorkoutDetailDialog from '@/components/training/WorkoutDetailDialog';
 import WorkoutPowerChart from '@/components/training/WorkoutPowerChart';
 import { useDeleteWorkoutTemplate, useWorkoutTemplates } from '@/hooks/useTrainingPlan';
@@ -14,7 +15,6 @@ import { EmptyState, LoadingState, PowerProfileThumb, StatusPill, Surface, useTo
 
 import KeyNumber from './KeyNumber';
 import { planMessages } from './messages';
-import { toProfileSegments } from './planMath';
 
 
 const CATEGORIES = Object.keys(CATEGORY_LABELS) as WorkoutCategory[];

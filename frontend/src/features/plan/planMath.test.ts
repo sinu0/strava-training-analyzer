@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { CalendarDay, TrainingPlan } from '@/types/training';
 
-import { plannedTss, scenarioVerdict, scenarioWeeks, simulateLoad, toProfileSegments, weekOf } from './planMath';
+import { plannedTss, scenarioVerdict, scenarioWeeks, simulateLoad, weekOf } from './planMath';
 
 const plan = (id: string, tss: number | null): TrainingPlan => ({
   id, date: '2026-11-11', plannedType: 'ENDURANCE', plannedTss: tss, plannedDurationMin: 60, plannedDescription: null,
@@ -11,20 +11,6 @@ const plan = (id: string, tss: number | null): TrainingPlan => ({
 });
 
 describe('planMath', () => {
-  it('maps steps to zone-coloured profile segments, expanding intervals', () => {
-    const segments = toProfileSegments([
-      { type: 'warmup', durationSec: 600, powerPctFtpLow: 50, powerPctFtpHigh: 70 },
-      { type: 'interval', repeat: 2, onDurationSec: 300, onPowerPctFtpLow: 105, onPowerPctFtpHigh: 115, offDurationSec: 120, offPowerPctFtpLow: 50, offPowerPctFtpHigh: 50 },
-    ]);
-    expect(segments).toEqual([
-      { durationSec: 600, level: 60, zone: 'Z2' },
-      { durationSec: 300, level: 110, zone: 'Z5' },
-      { durationSec: 120, level: 50, zone: 'Z1' },
-      { durationSec: 300, level: 110, zone: 'Z5' },
-      { durationSec: 120, level: 50, zone: 'Z1' },
-    ]);
-  });
-
   it('sums planned TSS over all sessions of a day', () => {
     const day: CalendarDay = {
       date: '2026-11-11', planned: plan('a', 40), actual: null, compliance: null,

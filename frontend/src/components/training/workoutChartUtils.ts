@@ -1,4 +1,5 @@
 import { localized } from '@/i18n';
+import type { PowerProfileSegment, PowerZone } from '@/ui';
 import { STATUS_COLORS } from '@/utils/colors';
 
 import { getZoneForPower, ZONE_COLORS_TRAINING } from '../../types/training';
@@ -57,6 +58,16 @@ export function stepsToSegments(steps: WorkoutStep[]): ChartSegment[] {
   }
 
   return segments;
+}
+
+/** Workout steps → `PowerProfileThumb` segments: level = mean of the target range (% FTP), coloured by its zone; zero-length steps dropped. */
+export function toProfileSegments(steps: WorkoutStep[]): PowerProfileSegment[] {
+  return stepsToSegments(steps)
+    .filter(segment => segment.endSec > segment.startSec)
+    .map(segment => {
+      const level = (segment.powerLow + segment.powerHigh) / 2;
+      return { durationSec: segment.endSec - segment.startSec, level, zone: getZoneForPower(level) as PowerZone };
+    });
 }
 
 export function segmentsToDataPoints(segments: ChartSegment[]): ChartDataPoint[] {

@@ -1,19 +1,6 @@
-import { stepsToSegments } from '@/components/training/workoutChartUtils';
-import type { CalendarDay, TrainingPlan, WorkoutStep } from '@/types/training';
-import { getZoneForPower } from '@/types/training';
-import type { PowerProfileSegment, PowerZone } from '@/ui';
+import type { CalendarDay, TrainingPlan } from '@/types/training';
 
 import type { LoadScenario } from './useLoadScenario';
-
-/** Workout steps → `PowerProfileThumb` segments (level = % FTP, zone from the step's mean power). */
-export function toProfileSegments(steps: WorkoutStep[]): PowerProfileSegment[] {
-  return stepsToSegments(steps)
-    .filter(segment => segment.endSec > segment.startSec)
-    .map(segment => {
-      const pct = (segment.powerLow + segment.powerHigh) / 2;
-      return { durationSec: segment.endSec - segment.startSec, level: pct, zone: getZoneForPower(pct) as PowerZone };
-    });
-}
 
 /** Every plan on a day: the multi-session list when present, otherwise the single plan. */
 export function dayPlans(day: CalendarDay | null | undefined): TrainingPlan[] {

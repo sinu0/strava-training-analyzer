@@ -1,12 +1,12 @@
 import { Box } from '@mui/material';
 import { fn } from 'storybook/test';
 
+import { toProfileSegments } from '@/components/training/workoutChartUtils';
 import { emptyToday, today } from '@/storybook/fixtures/today';
 import { sweetSpotSteps } from '@/storybook/fixtures/training';
 import type { DashboardWidget, DashboardWidgetType } from '@/types/uiPreferences';
 import { DEFAULT_UI_PREFERENCES } from '@/utils/uiPreferences';
 
-import { toProfileSegments } from './todayState';
 import TodayWidget from './TodayWidget';
 
 import type { Meta, StoryObj } from '@storybook/react-vite';

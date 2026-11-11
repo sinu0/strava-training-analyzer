@@ -1,7 +1,3 @@
-import { stepsToSegments } from '@/components/training/workoutChartUtils';
-import { getZoneForPower, type WorkoutStep } from '@/types/training';
-import type { PowerProfileSegment, PowerZone } from '@/ui';
-
 const DAY_MS = 86_400_000;
 /** From two weeks without a ride Today speaks of a break instead of missing scores. */
 const BREAK_DAYS = 14;
@@ -19,14 +15,4 @@ export type ReadinessBand = 'good' | 'moderate' | 'low';
 export function readinessBand(score?: number | null): ReadinessBand | null {
   if (score == null) return null;
   return score >= 70 ? 'good' : score >= 50 ? 'moderate' : 'low';
-}
-
-/** Workout steps → `PowerProfileThumb` blocks: mean of the target range, coloured by its zone. */
-export function toProfileSegments(steps: WorkoutStep[]): PowerProfileSegment[] {
-  return stepsToSegments(steps)
-    .filter(segment => segment.endSec > segment.startSec)
-    .map(segment => {
-      const level = (segment.powerLow + segment.powerHigh) / 2;
-      return { durationSec: segment.endSec - segment.startSec, level, zone: getZoneForPower(level) as PowerZone };
-    });
 }

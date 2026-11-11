@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
+import { toProfileSegments } from '@/components/training/workoutChartUtils';
 import { getScheduledWorkout } from '@/features/workout/workoutApi';
 
-import { toProfileSegments } from './todayState';
 
 /** Power profile of the next scheduled workout; shares the cache key of the scheduled-workout page. */
 export function useNextWorkoutProfile(id?: string | null) {
