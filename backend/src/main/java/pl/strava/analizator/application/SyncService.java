@@ -12,7 +12,6 @@ import java.util.UUID;
 import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import pl.strava.analizator.application.ai.AiActivityNoteService;
@@ -140,7 +139,7 @@ public class SyncService {
         });
     }
 
-    public synchronized SyncStatus getLastSyncStatus() {
+    public SyncStatus getLastSyncStatus() {
         recoverExpiredRateLimit();
         return lastSyncStatus;
     }
@@ -800,26 +799,29 @@ public class SyncService {
         return new NewActivitiesCheck(count > 0, count, latestActivity != null ? latestActivity.toInstant() : null);
     }
 
-    @Scheduled(fixedDelayString = "${strava.auto-sync.poll-ms:60000}")
-    public synchronized void autoSyncRecent() {
+    /**
+     * Auto-sync check, deliberately not synchronized: it must not wait behind a running import.
+     * The scheduler queues a RECENT import job when this returns true.
+     */
+    public boolean newActivitiesDue() {
         SyncStatus current = getLastSyncStatus();
         Instant now = Instant.now();
         if ("in_progress".equals(current.status())) {
             log.debug("Skipping auto-sync: current status is in_progress");
-            return;
+            return false;
         }
         if ("rate_limited".equals(current.status())
                 && current.rateLimitResetsAt() != null
                 && now.isBefore(current.rateLimitResetsAt())) {
             log.debug("Skipping auto-sync: Strava rate limit resets at {}", current.rateLimitResetsAt());
-            return;
+            return false;
         }
 
         int intervalMinutes = Math.max(1, autoSyncConfigPort.getIntervalMinutes());
         if (lastAutoSyncCheckAt != null
                 && now.isBefore(lastAutoSyncCheckAt.plusSeconds(intervalMinutes * 60L))) {
             log.debug("Skipping auto-sync poll: configured interval is {} minutes", intervalMinutes);
-            return;
+            return false;
         }
         lastAutoSyncCheckAt = now;
 
@@ -827,27 +829,29 @@ public class SyncService {
             AthleteProfile profile = profileRepository.findFirst().orElse(null);
             if (profile == null) {
                 log.debug("Skipping auto-sync: no athlete profile");
-                return;
+                return false;
             }
 
             OffsetDateTime latestActivity = activityRepository.findLatestStartedAtBySource("strava").orElse(null);
             if (latestActivity == null) {
                 log.debug("Skipping auto-sync: no activities in DB yet, use manual sync first");
-                return;
+                return false;
             }
 
             int count = syncDataSource.countNewActivities(profile, latestActivity.toEpochSecond());
             if (count == 0) {
                 log.debug("Auto-sync: no new activities found");
-                return;
+                return false;
             }
 
-            log.info("Auto-sync: {} new activities found, starting sync", count);
-            syncRecent();
+            log.info("Auto-sync: {} new activities found, queueing a RECENT import", count);
+            return true;
         } catch (RateLimitException e) {
             log.warn("Auto-sync hit rate limit, resets at {}", e.getResetsAt());
+            return false;
         } catch (Exception e) {
             log.warn("Auto-sync failed: {}", e.getMessage());
+            return false;
         }
     }
 

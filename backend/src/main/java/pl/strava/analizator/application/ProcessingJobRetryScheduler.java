@@ -14,6 +14,7 @@ public class ProcessingJobRetryScheduler {
     private static final Logger log = LoggerFactory.getLogger(ProcessingJobRetryScheduler.class);
 
     private final ImportJobService importJobService;
+    private final SyncService syncService;
 
     @Scheduled(fixedDelayString = "${processing-jobs.retry-poll-ms:30000}")
     public void resumeDueImports() {
@@ -23,6 +24,18 @@ public class ProcessingJobRetryScheduler {
             }
         } catch (Exception e) {
             log.warn("Could not resume a due import: {}", e.getMessage());
+        }
+    }
+
+    /** Lives here, not in SyncService, so the tick never blocks behind a running import. */
+    @Scheduled(fixedDelayString = "${strava.auto-sync.poll-ms:60000}")
+    public void autoSyncRecent() {
+        try {
+            if (syncService.newActivitiesDue()) {
+                importJobService.create("RECENT");
+            }
+        } catch (Exception e) {
+            log.warn("Auto-sync could not queue an import: {}", e.getMessage());
         }
     }
 }

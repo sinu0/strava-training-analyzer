@@ -526,7 +526,7 @@ class SyncServiceTest {
         when(syncDataSource.countNewActivities(profile, latest.toEpochSecond())).thenReturn(0);
         syncService.loadSyncStateFromDb();
 
-        syncService.autoSyncRecent();
+        syncService.newActivitiesDue();
 
         verify(syncDataSource).countNewActivities(profile, latest.toEpochSecond());
     }
@@ -568,7 +568,7 @@ class SyncServiceTest {
         when(syncStateRepository.findFirst()).thenReturn(Optional.of(activeRateLimit));
         syncService.loadSyncStateFromDb();
 
-        syncService.autoSyncRecent();
+        assertThat(syncService.newActivitiesDue()).isFalse();
 
         verify(syncDataSource, never()).countNewActivities(any(), anyLong());
     }
@@ -586,9 +586,46 @@ class SyncServiceTest {
         when(activityRepository.findLatestStartedAtBySource("strava")).thenReturn(Optional.of(latest));
         when(syncDataSource.countNewActivities(profile, latest.toEpochSecond())).thenReturn(0);
 
-        syncService.autoSyncRecent();
-        syncService.autoSyncRecent();
+        assertThat(syncService.newActivitiesDue()).isFalse();
+        assertThat(syncService.newActivitiesDue()).isFalse();
 
         verify(syncDataSource).countNewActivities(profile, latest.toEpochSecond());
+    }
+
+    @Test
+    void newActivitiesDueReportsNewRidesWithoutStartingASync() {
+        AthleteProfile profile = AthleteProfile.builder().id(UUID.randomUUID()).stravaAthleteId(123L).build();
+        OffsetDateTime latest = OffsetDateTime.now().minusHours(1);
+        when(autoSyncConfigPort.getIntervalMinutes()).thenReturn(60);
+        when(profileRepository.findFirst()).thenReturn(Optional.of(profile));
+        when(activityRepository.findLatestStartedAtBySource("strava")).thenReturn(Optional.of(latest));
+        when(syncDataSource.countNewActivities(profile, latest.toEpochSecond())).thenReturn(2);
+
+        assertThat(syncService.newActivitiesDue()).isTrue();
+        verify(syncDataSource, never()).fetchActivitiesPage(any(), anyInt(), any());
+    }
+
+    @Test
+    void statusAnswersWhileAFullSyncIsRunning() throws Exception {
+        AthleteProfile profile = AthleteProfile.builder().id(UUID.randomUUID()).stravaAthleteId(123L).build();
+        java.util.concurrent.CountDownLatch inFetch = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
+        when(profileRepository.findFirst()).thenReturn(Optional.of(profile));
+        when(syncDataSource.fetchActivitiesPage(any(), anyInt(), any())).thenAnswer(invocation -> {
+            inFetch.countDown();
+            release.await();
+            return List.of();
+        });
+        Thread sync = new Thread(() -> syncService.syncFull());
+        sync.start();
+        try {
+            assertThat(inFetch.await(5, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+            var status = java.util.concurrent.CompletableFuture.supplyAsync(syncService::getLastSyncStatus)
+                    .get(2, java.util.concurrent.TimeUnit.SECONDS);
+            assertThat(status.status()).isEqualTo("in_progress");
+        } finally {
+            release.countDown();
+            sync.join(5_000);
+        }
     }
 }

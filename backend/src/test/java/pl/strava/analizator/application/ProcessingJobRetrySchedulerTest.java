@@ -1,6 +1,8 @@
 package pl.strava.analizator.application;
 
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.verify;
 
 import org.junit.jupiter.api.Test;
@@ -11,8 +13,29 @@ class ProcessingJobRetrySchedulerTest {
     void scheduledTickResumesDueImports() {
         ImportJobService importJobs = mock(ImportJobService.class);
 
-        new ProcessingJobRetryScheduler(importJobs).resumeDueImports();
+        new ProcessingJobRetryScheduler(importJobs, mock(SyncService.class)).resumeDueImports();
 
         verify(importJobs).retryDueJobs();
+    }
+
+    @Test
+    void autoSyncTickQueuesARecentImportWhenNewRidesAreDue() {
+        ImportJobService importJobs = mock(ImportJobService.class);
+        SyncService sync = mock(SyncService.class);
+        when(sync.newActivitiesDue()).thenReturn(true);
+
+        new ProcessingJobRetryScheduler(importJobs, sync).autoSyncRecent();
+
+        verify(importJobs).create("RECENT");
+    }
+
+    @Test
+    void autoSyncTickDoesNothingWithoutNewRides() {
+        ImportJobService importJobs = mock(ImportJobService.class);
+        SyncService sync = mock(SyncService.class);
+
+        new ProcessingJobRetryScheduler(importJobs, sync).autoSyncRecent();
+
+        verify(importJobs, never()).create("RECENT");
     }
 }
