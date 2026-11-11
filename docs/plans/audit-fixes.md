@@ -5,7 +5,7 @@ TDD; end of each stage: tests green → `docker compose up -d --build` → STATU
 Full original plan (Polish, with file:line refs): `~/.claude/plans/ultra-sparkling-crown.md` (local only).
 
 Corrections found while planning: `ftp_history` exists but is empty (stage 6 needs dated FTP from the user);
-the user's encryption key is 32 hex chars (AES-128) — validation must accept 32/48/64; #18 (memory on
+the user's encryption key turned out to be the public repo default — rotated on 2026-11-11 (new 64-hex key, old one kept in `backups/env.before-key-rotation-2026-11-11` for older DB dumps); #18 (memory on
 recalculation) postponed until a container memory limit or > 5000 rides; of the legacy tables only
 `journal_entries` has data (1 row).
 
@@ -29,8 +29,8 @@ recalculation) postponed until a container memory limit or > 5000 rides; of the 
 - [ ] user: Suito hardware test (`docs/WORKOUT_EXECUTION_PWA.md` + backend restart, tab switch, BT off 10 s)
 
 ## Stage 4 — security
-- [ ] #10 remove AI SQL tools (`McpToolService`, `AiSqlQueryPort`, `AiSqlQueryAdapter` + tests); `/api/mcp` already removed
-- [ ] #11 `EncryptionUtil`: fail start on non-hex / wrong length (32/48/64) / repo default key; no default in yml; fix `.env.example`
+- [x] #10 remove AI SQL tools (`McpToolService`, `AiSqlQueryPort`, `AiSqlQueryAdapter` + tests); `/api/mcp` already removed
+- [x] #11 `EncryptionUtil`: fail start on non-hex / wrong length (32/48/64) / repo default key; no default in yml; fix `.env.example`
 
 ## Stage 5 — metrics (changes stored numbers → new calculator versions + one RECALCULATION)
 - [ ] #5 `DailyMetricsService.recalculateAll` deletes derived rows first (`deleteByNames`), transactional
