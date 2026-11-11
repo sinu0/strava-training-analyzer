@@ -16,14 +16,16 @@ public class ActivityTrainingEffect {
 
     private UUID id;
     private UUID activityId;
-    private int trainingScore;
+    /** null without power and FTP */
+    private Integer trainingScore;
     private BigDecimal aerobicTe;
     private BigDecimal anaerobicTe;
     private String aerobicLabel;
     private String anaerobicLabel;
     private String primaryBenefit;
     private String secondaryBenefit;
-    private int recoveryTimeHours;
+    /** null without power and FTP */
+    private Integer recoveryTimeHours;
     private Integer qualityScore;
     private Instant calculatedAt;
     private String dataQuality;

@@ -36,8 +36,8 @@ public class ActivityTrainingEffectEntity {
     @Column(name = "activity_id", nullable = false, unique = true)
     private UUID activityId;
 
-    @Column(name = "training_score", nullable = false)
-    private int trainingScore;
+    @Column(name = "training_score")
+    private Integer trainingScore;
 
     @Column(name = "aerobic_te")
     private BigDecimal aerobicTe;
@@ -51,14 +51,14 @@ public class ActivityTrainingEffectEntity {
     @Column(name = "anaerobic_label", length = 30)
     private String anaerobicLabel;
 
-    @Column(name = "primary_benefit", nullable = false, length = 30)
+    @Column(name = "primary_benefit", length = 30)
     private String primaryBenefit;
 
     @Column(name = "secondary_benefit", length = 30)
     private String secondaryBenefit;
 
-    @Column(name = "recovery_time_hours", nullable = false)
-    private int recoveryTimeHours;
+    @Column(name = "recovery_time_hours")
+    private Integer recoveryTimeHours;
 
     @Column(name = "quality_score")
     private Integer qualityScore;

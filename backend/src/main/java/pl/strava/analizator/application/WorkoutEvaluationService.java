@@ -9,6 +9,8 @@ import java.util.Map;
 import org.springframework.stereotype.Service;
 
 import lombok.RequiredArgsConstructor;
+import pl.strava.analizator.domain.metrics.PowerTimeline;
+import pl.strava.analizator.domain.metrics.calculator.NormalizedPowerCalculator;
 import pl.strava.analizator.domain.model.Activity;
 import pl.strava.analizator.domain.model.ActivityTrainingEffect;
 import pl.strava.analizator.domain.model.AthleteProfile;
@@ -18,8 +20,7 @@ import pl.strava.analizator.domain.model.DailySummary;
 @RequiredArgsConstructor
 public class WorkoutEvaluationService {
 
-    private static final int DEFAULT_HR_MAX = 185;
-    private static final int DEFAULT_FTP_WATTS = 200;
+    private static final NormalizedPowerCalculator NORMALIZED_POWER = new NormalizedPowerCalculator();
     private static final BigDecimal DEFAULT_BASELINE_HRV = BigDecimal.valueOf(50);
 
     // ──────────────────────────────────────────────
@@ -28,30 +29,35 @@ public class WorkoutEvaluationService {
 
     public ActivityTrainingEffect calculateTrainingEffect(Activity activity, AthleteProfile profile,
                                                           DailySummary daySummary) {
-        short ftpWatts = (profile != null && profile.hasFtp()) ? profile.getFtpWatts() : DEFAULT_FTP_WATTS;
-        int hrMax = (profile != null && profile.getMaxHrBpm() != null) ? profile.getMaxHrBpm() : DEFAULT_HR_MAX;
+        // no FTP / HR anchor → those values stay null; a guessed 200 W or 185 bpm would look like real data
+        Short ftpWatts = (profile != null && profile.hasFtp()) ? profile.getFtpWatts() : null;
+        Integer hrMax = (profile != null && profile.getMaxHrBpm() != null && profile.getMaxHrBpm() > 0)
+                ? Integer.valueOf(profile.getMaxHrBpm()) : null;
         short lthr = (profile != null && profile.getLthrBpm() != null) ? profile.getLthrBpm() : 0;
-        BigDecimal restingHrBaseline = (profile != null && profile.getRestingHrBpm() != null)
-                ? BigDecimal.valueOf(profile.getRestingHrBpm()) : null;
 
         boolean hasPower = activity.hasPowerData();
         boolean hasHr = activity.hasHeartrateData();
         String dataQuality = hasPower && hasHr ? "BOTH" : (hasPower ? "POWER_ONLY" : (hasHr ? "HR_ONLY" : "ESTIMATED"));
+        boolean powerScored = hasPower && ftpWatts != null;
+        boolean loadKnown = ftpWatts != null && (hasPower || activity.getAvgPowerW() != null);
+        int hrAnchor = lthr > 0 ? lthr : (hrMax != null ? hrMax : 0);
+        boolean hrScored = hasHr && hrAnchor > 0;
 
-        // 1. Training Score
-        int trainingScore = calculateTrainingScore(activity, ftpWatts);
+        // 1. Training Score (needs TSS → power and FTP)
+        Integer trainingScore = loadKnown ? calculateTrainingScore(activity, ftpWatts) : null;
 
-        // 2. Aerobic TE (from HR if available, using LTHR-based zones when possible)
-        BigDecimal aerobicTe = hasHr ? calculateAerobicTe(activity, lthr > 0 ? lthr : hrMax, lthr > 0) : null;
+        // 2. Aerobic TE (from HR, LTHR-based zones when possible)
+        BigDecimal aerobicTe = hrScored ? calculateAerobicTe(activity, hrAnchor, lthr > 0) : null;
         String aerobicLabel = aerobicTe != null ? aerobicTeLabel(aerobicTe) : null;
 
-        // 3. Anaerobic TE (from power if available)
-        BigDecimal anaerobicTe = hasPower ? calculateAnaerobicTe(activity, ftpWatts) : null;
+        // 3. Anaerobic TE (from power)
+        BigDecimal anaerobicTe = powerScored ? calculateAnaerobicTe(activity, ftpWatts) : null;
         String anaerobicLabel = anaerobicTe != null ? anaerobicTeLabel(anaerobicTe) : null;
 
         // 4. Primary Benefit
-        double ifVal = estimateIf(activity, ftpWatts);
-        String primaryBenefit = classifyPrimaryBenefit(activity, ftpWatts, lthr, ifVal);
+        Double ifVal = loadKnown ? estimateIf(activity, ftpWatts) : null;
+        String primaryBenefit = powerScored || hrScored
+                ? classifyPrimaryBenefit(activity, powerScored ? ftpWatts : null, lthr, hrAnchor, ifVal) : null;
         String secondaryBenefit = null;
 
         // 6. Quality Score (how well was the session executed?)
@@ -66,14 +72,15 @@ public class WorkoutEvaluationService {
         BigDecimal tsb = resolveTsb(daySummary);
         BigDecimal hrvCurrent = (daySummary != null && daySummary.getHrvRmssd() != null)
                 ? daySummary.getHrvRmssd() : null;
-        int recoveryHours = calculateRecoveryTime(activity, ftpWatts, tsb, hrvCurrent, DEFAULT_BASELINE_HRV);
+        Integer recoveryHours = loadKnown
+                ? calculateRecoveryTime(activity, ftpWatts, tsb, hrvCurrent, DEFAULT_BASELINE_HRV) : null;
 
         // Diagnostic details
         Map<String, Object> details = new HashMap<>();
         details.put("ftp", ftpWatts);
         details.put("hr_max", hrMax);
         details.put("lthr", lthr);
-        details.put("if", Math.round(ifVal * 1000.0) / 1000.0);
+        details.put("if", ifVal != null ? Math.round(ifVal * 1000.0) / 1000.0 : null);
         details.put("datapoints_power", hasPower ? activity.getPowerStream().length : 0);
         details.put("datapoints_hr", hasHr ? activity.getHeartrateStream().length : 0);
 
@@ -169,7 +176,7 @@ public class WorkoutEvaluationService {
 
     // ── Primary Benefit ──
 
-    String classifyPrimaryBenefit(Activity activity, short ftpWatts, short lthr, double ifVal) {
+    String classifyPrimaryBenefit(Activity activity, Short ftpWatts, short lthr, int hrAnchor, Double ifVal) {
         int[] power = activity.getPowerStream();
         int movingSeconds = activity.getMovingTimeSec() != null ? activity.getMovingTimeSec() : 3600;
         double durationHours = movingSeconds / 3600.0;
@@ -178,7 +185,7 @@ public class WorkoutEvaluationService {
 
         int dominantZone = 1;
 
-        if (power != null && power.length > 0) {
+        if (power != null && power.length > 0 && ftpWatts != null) {
             Map<Integer, Double> zoneTimeMin = powerZoneTimeMinutes(power, ftpWatts, movingSeconds);
             double maxWeighted = 0;
             int secondZone = 1;
@@ -211,8 +218,8 @@ public class WorkoutEvaluationService {
             if (dominantZone >= 5 && medianZone <= 3) {
                 dominantZone = Math.min(dominantZone, 4);
             }
-        } else if (activity.hasHeartrateData()) {
-            int anchor = lthr > 0 ? lthr : DEFAULT_HR_MAX;
+        } else if (activity.hasHeartrateData() && hrAnchor > 0) {
+            int anchor = hrAnchor;
             boolean useLthr = lthr > 0;
             Map<Integer, Double> zoneTimeMin = hrZoneTimeMinutes(activity.getHeartrateStream(), anchor, useLthr, movingSeconds);
             double maxWeighted = 0;
@@ -226,10 +233,12 @@ public class WorkoutEvaluationService {
         }
 
         // IF-based sanity check
-        if (dominantZone >= 6 && ifVal < 0.95) dominantZone = 5;
-        if (dominantZone == 5 && ifVal < 0.85) dominantZone = 4;
-        if (dominantZone == 4 && ifVal < 0.80) dominantZone = 3;
-        if (dominantZone == 3 && ifVal < 0.60) dominantZone = 2;
+        if (ifVal != null) {
+            if (dominantZone >= 6 && ifVal < 0.95) dominantZone = 5;
+            if (dominantZone == 5 && ifVal < 0.85) dominantZone = 4;
+            if (dominantZone == 4 && ifVal < 0.80) dominantZone = 3;
+            if (dominantZone == 3 && ifVal < 0.60) dominantZone = 2;
+        }
 
         return benefitFromZone(dominantZone, durationHours);
     }
@@ -385,7 +394,7 @@ public class WorkoutEvaluationService {
             }
             return 30;
         }
-        double np = computeNormalizedPower(power);
+        double np = normalizedPower(activity);
         if (np <= 0) return 30;
         double intensity = np / ftpWatts;
         double hours = (movingSec != null ? movingSec : power.length) / 3600.0;
@@ -397,59 +406,22 @@ public class WorkoutEvaluationService {
         if (power == null || power.length == 0) {
             return activity.getAvgPowerW() != null ? activity.getAvgPowerW() / (double) ftpWatts : 0.70;
         }
-        double np = computeNormalizedPower(power);
+        double np = normalizedPower(activity);
         return np > 0 ? np / ftpWatts : 0.70;
     }
 
     private double estimateVariabilityIndex(Activity activity) {
         int[] power = activity.getPowerStream();
         if (power == null || power.length == 0) return 1.0;
-        double np = computeNormalizedPower(power);
-        double avg = computeAveragePower(power);
+        double np = normalizedPower(activity);
+        double avg = java.util.Arrays.stream(PowerTimeline.oneHz(activity.getTimeStream(), power)).average().orElse(0);
         return avg > 0 ? np / avg : 1.0;
     }
 
-    private double computeNormalizedPower(int[] power) {
-        if (power == null || power.length == 0) return 0;
-        double[] smoothed = rolling30sAverage(power);
-        double sumFourth = 0;
-        int count = 0;
-        for (double v : smoothed) {
-            if (v > 0) {
-                sumFourth += Math.pow(v, 4);
-                count++;
-            }
-        }
-        return count > 0 ? Math.pow(sumFourth / count, 0.25) : 0;
-    }
-
-    private double computeAveragePower(int[] power) {
-        if (power == null || power.length == 0) return 0;
-        long sum = 0;
-        int count = 0;
-        for (int p : power) {
-            if (p > 0) {
-                sum += p;
-                count++;
-            }
-        }
-        return count > 0 ? (double) sum / count : 0;
-    }
-
-    private double[] rolling30sAverage(int[] power) {
-        double[] result = new double[power.length];
-        for (int i = 0; i < power.length; i++) {
-            double sum = 0;
-            int count = 0;
-            for (int j = Math.max(0, i - 14); j <= Math.min(power.length - 1, i + 15); j++) {
-                if (power[j] > 0) {
-                    sum += power[j];
-                    count++;
-                }
-            }
-            result[i] = count > 0 ? sum / count : 0;
-        }
-        return result;
+    /** Same algorithm as the stored {@code normalized_power} metric. */
+    private static double normalizedPower(Activity activity) {
+        Double np = NORMALIZED_POWER.calculate(activity, null);
+        return np != null ? np : 0;
     }
 
     // ── Peak power bonus for anaerobic TE ──

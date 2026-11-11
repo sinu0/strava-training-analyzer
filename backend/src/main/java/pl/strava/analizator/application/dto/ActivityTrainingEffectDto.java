@@ -20,14 +20,14 @@ public class ActivityTrainingEffectDto {
 
     private UUID id;
     private UUID activityId;
-    private int trainingScore;
+    private Integer trainingScore;
     private BigDecimal aerobicTe;
     private BigDecimal anaerobicTe;
     private String aerobicLabel;
     private String anaerobicLabel;
     private String primaryBenefit;
     private String secondaryBenefit;
-    private int recoveryTimeHours;
+    private Integer recoveryTimeHours;
     private Integer qualityScore;
     private Instant calculatedAt;
     private String dataQuality;

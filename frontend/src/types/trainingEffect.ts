@@ -4,14 +4,14 @@ import { tokens } from '@/theme/theme';
 export interface ActivityTrainingEffect {
   id: string;
   activityId: string;
-  trainingScore: number;
+  trainingScore: number | null;
   aerobicTe: number | null;
   anaerobicTe: number | null;
   aerobicLabel: string | null;
   anaerobicLabel: string | null;
-  primaryBenefit: string;
+  primaryBenefit: string | null;
   secondaryBenefit: string | null;
-  recoveryTimeHours: number;
+  recoveryTimeHours: number | null;
   qualityScore: number | null;
   calculatedAt: string;
   dataQuality: string;
