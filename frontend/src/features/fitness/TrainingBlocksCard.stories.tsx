@@ -9,7 +9,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  * associations with their confidence intervals. Part of Analysis → Fitness.
  *
  * Data: `useTrainingBlocks` → `GET /v2/fitness/blocks` (key `['v2','fitness','blocks']`).
- * Built from `@/ui` `Widget`, `StatusPill` and a plain MUI `Table` (scrolls horizontally on phones).
+ * Built from `@/ui` `Widget`, `StatusList`/`StatusRow` (one row per block, power change as a pill), `EmptyValue`.
  *
  * Do: keep the "not enough blocks" note until `minBlocks` are measured. Don't: present ρ as causation.
  */

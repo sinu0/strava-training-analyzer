@@ -55,8 +55,8 @@ export const formModel: FormModelStatus = {
   completedAt: '2026-11-09T05:14:21Z',
   rowCount: 1842,
   targets: [
-    { target: 'speed', champion: 'lightgbm', championMae: 1.42, baselineMae: 1.97, scoredRows: 1842, trusted: true },
-    { target: 'power', champion: 'baseline', championMae: 18.4, baselineMae: 18.4, scoredRows: 912, trusted: false },
+    { target: 'speed', champion: 'lightgbm', championMae: 0.038, baselineMae: 0.052, scoredRows: 1842, trusted: true },
+    { target: 'power', champion: 'baseline', championMae: 0.061, baselineMae: 0.061, scoredRows: 912, trusted: false },
   ],
   validation: formValidation,
 };

@@ -1,12 +1,9 @@
-import { Box, Typography } from '@mui/material';
-import { useTheme } from '@mui/material/styles';
+import { Box, Stack, Typography } from '@mui/material';
 import { memo, useMemo } from 'react';
-import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, Legend } from 'recharts';
+import { ResponsiveContainer, ComposedChart, Area, Line, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
 
 import { powerCurveChartMessages } from '@/components/PowerCurveChart.messages';
-import { getAppThemeTokens } from '@/theme/theme';
-
-import { CHART_ACTIVE_DOT, getChartVisuals } from '../utils/chartStyles';
+import { useChartVisuals, useTokens } from '@/ui';
 
 import type { PowerCurve as PowerCurveType } from '../types/analytics';
 
@@ -20,7 +17,10 @@ export interface PowerCurveComparisonSeries {
 
 interface PowerCurveProps {
   data: PowerCurveType | undefined;
+  /** Legend name of `data`; defaults to "current range". */
+  label?: string;
   comparisonSeries?: PowerCurveComparisonSeries[];
+  height?: number;
 }
 
 const DURATION_LABELS: Record<number, string> = {
@@ -39,19 +39,22 @@ const DURATION_LABELS: Record<number, string> = {
   7200: '120min',
 };
 
+/** Mean-maximal power curve on a log time axis; the current range is the orange accent, comparisons are quiet lines. */
 const PowerCurveChart = memo(function PowerCurveChart({
   data,
+  label,
   comparisonSeries = [],
+  height = 360,
 }: PowerCurveProps) {
-  const theme = useTheme();
-  const chart = getChartVisuals(theme);
+  const chart = useChartVisuals();
+  const tokens = useTokens();
   const t = powerCurveChartMessages.useT();
   const series = useMemo(
     () => [
-      { key: 'current', label: t('currentRange'), data, color: getAppThemeTokens(theme).chart.primary, dashed: false },
+      { key: 'current', label: label ?? t('currentRange'), data, color: tokens.chart.primary, dashed: false },
       ...comparisonSeries.filter((item) => item.data?.efforts && Object.keys(item.data.efforts).length > 0),
     ],
-    [comparisonSeries, data, theme, t],
+    [comparisonSeries, data, label, tokens, t],
   );
 
   const chartData = useMemo(() => {
@@ -84,15 +87,7 @@ const PowerCurveChart = memo(function PowerCurveChart({
   );
 
   if (!chartData.length) {
-    return (
-      <Typography
-        sx={{
-          color: "text.secondary",
-          py: 4,
-          textAlign: 'center'
-        }}>{t('noData')}
-              </Typography>
-    );
+    return <Typography sx={{ color: 'text.secondary', py: 4, textAlign: 'center' }}>{t('noData')}</Typography>;
   }
 
   const currentValues = chartData
@@ -101,60 +96,71 @@ const PowerCurveChart = memo(function PowerCurveChart({
   const peakPower = currentValues.length ? Math.max(...currentValues) : null;
 
   return (
-    <Box
-      role="img"
-      aria-label={`${t('ariaLabel', { count: chartData.length })}${peakPower != null ? t('ariaLabelPeak', { peak: peakPower }) : ''}`}
-      sx={{ width: '100%', height: 400 }}
-    >
-      <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={chartData} margin={{ top: 10, right: 20, left: 0, bottom: 0 }}>
-          <CartesianGrid {...chart.grid} />
-          <XAxis
-            dataKey="seconds"
-            scale="log"
-            domain={['dataMin', 'dataMax']}
-            type="number"
-             tickFormatter={(v) => DURATION_LABELS[v] ?? `${v}s`}
-             ticks={tickValues}
-             {...chart.axis}
-             angle={-45}
-             textAnchor="end"
-            height={60}
-          />
-           <YAxis
-             {...chart.axis}
-             label={{ value: t('yAxisLabel'), angle: -90, position: 'insideLeft', fill: getAppThemeTokens(theme).chart.tick, fontSize: 11, fontWeight: 700 }}
-           />
-           <Tooltip
-             {...chart.tooltip}
-             formatter={(value, name) => {
-               const seriesName = String(name ?? '');
-               return [`${Number(value ?? 0)} W`, series.find((item) => item.key === seriesName)?.label ?? seriesName];
-             }}
-             labelFormatter={(value) => {
-               const seconds = Number(value ?? 0);
-               return DURATION_LABELS[seconds] ?? `${seconds}s`;
-             }}
-           />
-           <Legend
-             {...chart.legend}
-             formatter={(value: string) => series.find((item) => item.key === value)?.label ?? value}
-           />
-          {series.map((item) => (
-            <Line
-              key={item.key}
-              type="linear"
-              dataKey={item.key}
-              stroke={item.color}
-              strokeWidth={item.key === 'current' ? 2.75 : 2.25}
-              dot={item.key === 'current' ? { ...CHART_ACTIVE_DOT, fill: item.color, stroke: item.color } : false}
-              strokeDasharray={item.dashed ? '6 4' : undefined}
-              connectNulls
-              name={item.key}
+    <Box>
+      <Box
+        role="img"
+        aria-label={`${t('ariaLabel', { count: chartData.length })}${peakPower != null ? t('ariaLabelPeak', { peak: peakPower }) : ''}`}
+        sx={{ width: '100%', height }}
+      >
+        <ResponsiveContainer width="100%" height="100%">
+          <ComposedChart data={chartData} margin={{ top: 10, right: 12, left: -6, bottom: 0 }}>
+            <defs>
+              <linearGradient id="power-curve-fill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={tokens.chart.primary} stopOpacity={0.22} />
+                <stop offset="100%" stopColor={tokens.chart.primary} stopOpacity={0} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid {...chart.grid} />
+            <XAxis
+              dataKey="seconds"
+              scale="log"
+              domain={['dataMin', 'dataMax']}
+              type="number"
+              tickFormatter={(v) => DURATION_LABELS[v] ?? `${v}s`}
+              ticks={tickValues}
+              minTickGap={8}
+              {...chart.axis}
             />
+            <YAxis {...chart.axis} width={64} tickFormatter={(value: number) => `${value} W`} />
+            <Tooltip
+              {...chart.tooltip}
+              formatter={(value, name) => {
+                const seriesName = String(name ?? '');
+                return [`${Number(value ?? 0)} W`, series.find((item) => item.key === seriesName)?.label ?? seriesName];
+              }}
+              labelFormatter={(value) => {
+                const seconds = Number(value ?? 0);
+                return DURATION_LABELS[seconds] ?? `${seconds}s`;
+              }}
+            />
+            <Area type="linear" dataKey="current" stroke="none" fill="url(#power-curve-fill)" connectNulls legendType="none" tooltipType="none" />
+            {series.map((item) => (
+              <Line
+                key={item.key}
+                type="linear"
+                dataKey={item.key}
+                stroke={item.color}
+                strokeWidth={item.key === 'current' ? 2.5 : 2}
+                dot={false}
+                activeDot={{ r: 4, strokeWidth: 2, fill: tokens.chart.tooltip, stroke: item.color }}
+                strokeDasharray={item.dashed ? '6 4' : undefined}
+                connectNulls
+                name={item.key}
+              />
+            ))}
+          </ComposedChart>
+        </ResponsiveContainer>
+      </Box>
+      {series.length > 1 ? (
+        <Stack direction="row" spacing={2.5} sx={{ justifyContent: 'center', mt: 1 }}>
+          {series.map((item) => (
+            <Stack key={item.key} direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
+              <Box aria-hidden sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: item.color }} />
+              <Typography variant="caption" sx={{ color: 'text.secondary' }}>{item.label}</Typography>
+            </Stack>
           ))}
-        </LineChart>
-      </ResponsiveContainer>
+        </Stack>
+      ) : null}
     </Box>
   );
 });

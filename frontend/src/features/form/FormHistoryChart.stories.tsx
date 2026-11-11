@@ -9,7 +9,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  * Daily form chart: bars = deviation from the norm coloured by class (good / normal / bad), line =
  * smoothed trend. Pure presentational — the days come from `useFormHistory` in `FormAnalysisPanel`.
  *
- * Built from Recharts + `useChartVisuals()` (grid, axis, tooltip, bar radius); class colours from the palette.
+ * Built from Recharts + `useChartVisuals()` (grid, axis, tooltip, bar radius); class colours from `tokens.chart` (good = accent, off = ATL, normal = quiet tick).
  *
  * Do: render inside `ChartFrame`. Don't: pass days without `formIndexPct` (they are skipped).
  */

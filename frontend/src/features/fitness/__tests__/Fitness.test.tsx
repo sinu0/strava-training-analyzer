@@ -109,7 +109,8 @@ describe('ForecastCard and TrainingBlocksCard', () => {
     const { default: Card } = await import('../ForecastCard');
     renderUi(<Card />);
     expect(screen.getByText(/-2,4 bpm/)).toBeDefined();
-    expect(screen.getByText('Busso (zmienna dawka): 5,78 bpm')).toBeDefined();
+    expect(screen.getByText('Busso (zmienna dawka)')).toBeDefined();
+    expect(screen.getByText('5,78 bpm')).toBeDefined();
     vi.doUnmock('../useFitness');
   });
 

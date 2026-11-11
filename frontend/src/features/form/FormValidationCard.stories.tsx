@@ -10,7 +10,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  * Bottom of Analysis → Form.
  *
  * Data: `validation` of `useFormModel` → `GET /v2/form/model` (passed as a prop).
- * Built from `@/ui` `Widget`, `Metric` (tone by threshold), `StatusPill`.
+ * Built from `@/ui` `Widget`, `WidgetGrid`, `StatusList`/`StatusRow`, `StatusPill` (green only above the threshold), `EmptyValue`.
  *
  * Do: keep thresholds in the component (tone). Don't: hide weak numbers — the card exists to be honest.
  */

@@ -91,7 +91,7 @@ describe('FormAnalysisPanel', () => {
     };
     renderWithProviders(<FormAnalysisPanel from="2026-01-01" to="2026-09-26" />);
     expect(screen.getByText('Forma dzień po dniu')).toBeDefined();
-    expect(screen.getByText('Ocenione dni: 2')).toBeDefined();
+    expect(screen.getByText('Ocenione dni')).toBeDefined();
     expect(screen.getByRole('link', { name: 'Szybka pętla' }).getAttribute('href')).toBe('/activities/a1');
     expect(screen.getByText('Ciężki dzień')).toBeDefined();
   });
@@ -158,8 +158,10 @@ describe('FormValidationCard', () => {
 
     expect(screen.getByText('0,94')).toBeDefined();
     expect(screen.getByText('-0,13')).toBeDefined();
-    expect(screen.getByText('2–2 d: +4,10% (n=78)')).toBeDefined();
-    expect(screen.getByText('6+ d: +0,90% (n=25)')).toBeDefined();
+    expect(screen.getByText('2–2 d')).toBeDefined();
+    expect(screen.getByText('+4,10%')).toBeDefined();
+    expect(screen.getByText('6+ d')).toBeDefined();
+    expect(screen.getByText('n=25')).toBeDefined();
     expect(screen.getByText('Dni: dobre 60 · w normie 150 · słabsze 55 · bez oceny 48')).toBeDefined();
   });
 });

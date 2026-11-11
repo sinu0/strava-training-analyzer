@@ -10,7 +10,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  * and per-segment speed/power deltas (first five, expandable). Shown on the activity detail overview.
  *
  * Data: `useActivityForm(id)` → `GET /v2/form/activities/{id}` (key `['v2','form','activity',id]`).
- * Built from `@/ui` `Widget`, `Metric`, `StatusPill`.
+ * Built from `@/ui` `Widget`, `Metric` (stat row), `StatusList`/`StatusRow` (segments), `StatusPill`.
  *
  * Do: colour only the class pill and deltas. Don't: render without a score — the card returns null on 204.
  */

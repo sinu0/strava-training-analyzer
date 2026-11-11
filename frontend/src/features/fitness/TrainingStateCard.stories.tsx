@@ -9,7 +9,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  * cardiac cost, RPE residual, form and wellness. Shown on Today and at the top of Analysis → Fitness.
  *
  * Data: `useLatestTrainingState` → `GET /v2/fitness/state/latest` (key `['v2','fitness','state','latest']`).
- * Built from `@/ui` `Widget`, `StatusPill` (state tone) and `Metric`.
+ * A flat band (no surface): display-italic title + state pill, the advice as the verdict, four `Metric` stats
+ * (`EmptyValue` when a signal is missing). Built from `@/ui` `StatusPill`, `Metric`, `EmptyValue`.
  *
  * Do: keep the state pill as the single coloured element. Don't: show the card before the first
  * assessment — it renders nothing when the endpoint returns 204.

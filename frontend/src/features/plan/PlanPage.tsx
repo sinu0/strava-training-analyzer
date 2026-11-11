@@ -1,6 +1,8 @@
 import AutoGraphOutlinedIcon from '@mui/icons-material/AutoGraphOutlined';
 import CalendarMonthOutlinedIcon from '@mui/icons-material/CalendarMonthOutlined';
+import FactCheckOutlinedIcon from '@mui/icons-material/FactCheckOutlined';
 import FitnessCenterOutlinedIcon from '@mui/icons-material/FitnessCenterOutlined';
+import FlagOutlinedIcon from '@mui/icons-material/FlagOutlined';
 import { Box } from '@mui/material';
 import { useSearchParams } from 'react-router-dom';
 
@@ -47,8 +49,8 @@ export default function PlanPage() {
           { value: 'calendar', label: t('tabs.calendar'), icon: <CalendarMonthOutlinedIcon /> },
           { value: 'library', label: t('tabs.library'), icon: <FitnessCenterOutlinedIcon /> },
           { value: 'scenario', label: t('tabs.scenario'), icon: <AutoGraphOutlinedIcon /> },
-          { value: 'context', label: t('tabs.context') },
-          { value: 'review', label: t('tabs.review') },
+          { value: 'context', label: t('tabs.context'), icon: <FlagOutlinedIcon /> },
+          { value: 'review', label: t('tabs.review'), icon: <FactCheckOutlinedIcon /> },
         ]} />
       </Box>
       {tab === 'calendar' && <PlanCalendar />}

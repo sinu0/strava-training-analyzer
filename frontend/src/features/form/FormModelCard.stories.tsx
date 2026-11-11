@@ -13,7 +13,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  * Data (default export `FormModelSection`): `useFormModel` → `GET /v2/form/model` (key `['v2','form','model']`,
  * polls every 3 s while training) and `useTrainFormModel` → `POST /v2/form/jobs`. These stories render the
  * presentational `FormModelCard` with props.
- * Built from `@/ui` `Widget`, `Metric`, `StatusPill`; MUI `LinearProgress`, `Alert`, `Button`.
+ * Built from `@/ui` `Widget`, `StatusList`/`StatusRow`, `StatusPill`, `EmptyValue`; MUI `LinearProgress`, `Alert` (real errors only), `Button`.
  *
  * Do: show "not trusted" honestly when the champion does not beat the baseline. Don't: offer training when the model is disabled.
  */

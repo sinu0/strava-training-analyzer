@@ -13,15 +13,17 @@ const phone = { viewport: { value: 'mobile1', isRotated: false } };
 /**
  * Analysis `/analytics` — title with the date range on the right, `SegmentedTabs`
  * (`?tab=` compare | load | power | form | fitness) and a range kept in the URL (`from`, `to`; default the last 84 days).
- * Compare reads top-down: period A (previous, same length) and B (selected), then a `StatusList` of key differences
- * "A → B" with a relative-change pill (no baseline → `EmptyValue`). Load shows the PMC chart, power the
- * mean-maximal power curve (both in `ChartFrame`), form and fitness the ML panels.
+ * Compare (Showcase `Analysis`): A/B period pills in the header, CTL of period B (`Sparkline` + `LegendStat`),
+ * key differences "A → B" with a relative-change pill (no baseline → `EmptyValue`), power curve A vs B, key durations
+ * and rule-based takeaways (`buildConclusions`). Load shows the PMC chart, power the key durations + mean-maximal
+ * power curve (both in `ChartFrame`), form and fitness the ML panels.
  *
  * Data: `usePeriodComparison` → `GET /v2/analytics/compare` (`['v2','analytics','compare',params]`),
  * `useLoadAnalytics` → `/v2/analytics/load` (`['v2','analytics','load',from,to]`), `usePowerAnalytics` →
  * `/v2/analytics/power` (`['v2','analytics','power',from,to,includeUnverified]`); form tab `useForm`, fitness tab `useFitness`.
- * Built from `@/ui` `Page`, `SegmentedTabs`, `Surface`, `SectionHeader`, `StatusList`/`StatusRow`, `StatusPill`,
- * `EmptyValue`, `ChartFrame`, `LoadingState`/`ErrorState`/`EmptyState`; `./ComparisonParts`,
+ * Compare also reads load (B) and verified power for A and B (`['v2','analytics','power',from,to,false]`).
+ * Built from `@/ui` `Page`, `SegmentedTabs`, `WidgetGrid`, `Widget`, `StatusList`/`StatusRow`, `StatusPill`, `Sparkline`,
+ * `LegendStat`, `Metric`, `EmptyValue`, `ChartFrame`, `LoadingState`/`ErrorState`/`EmptyState`; `./ComparisonParts`,
  * `components/PMChart`, `components/PowerCurveChart`, `components/common/PolishDateField`,
  * `features/form/FormAnalysisPanel`, `features/fitness/FitnessPanel`.
  *

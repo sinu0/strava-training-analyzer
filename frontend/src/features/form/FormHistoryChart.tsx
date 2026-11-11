@@ -1,8 +1,7 @@
-import { useTheme } from '@mui/material/styles';
 import { Bar, CartesianGrid, Cell, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
 import { getLocale } from '@/i18n';
-import { useChartVisuals } from '@/ui';
+import { useChartVisuals, useTokens } from '@/ui';
 
 import { formatSignedPct, toFormClass } from './formFormat';
 import { formMessages } from './messages';
@@ -11,14 +10,15 @@ import type { DailyForm } from './types';
 
 export default function FormHistoryChart({ days }: { days: DailyForm[] }) {
   const t = formMessages.useT();
-  const theme = useTheme();
+  const tokens = useTokens();
   const chart = useChartVisuals();
   const locale = getLocale();
+  // Good days carry the accent, off days the fatigue colour, normal days stay quiet.
   const colors = {
-    GOOD: theme.palette.success.main,
-    BAD: theme.palette.error.main,
-    NORMAL: theme.palette.info.main,
-    UNKNOWN: theme.palette.text.disabled,
+    GOOD: tokens.chart.primary,
+    BAD: tokens.chart.pmc.ATL,
+    NORMAL: tokens.chart.tick,
+    UNKNOWN: tokens.chart.grid,
   };
   const data = days
     .filter(day => day.date && day.formIndexPct != null)
@@ -36,7 +36,7 @@ export default function FormHistoryChart({ days }: { days: DailyForm[] }) {
         <CartesianGrid {...chart.grid} />
         <XAxis dataKey="date" tickFormatter={formatDate} minTickGap={24} {...chart.axis} />
         <YAxis tickFormatter={(value: number) => `${value}%`} width={48} {...chart.axis} />
-        <ReferenceLine y={0} stroke={theme.palette.divider} />
+        <ReferenceLine y={0} stroke={tokens.chart.grid} />
         <Tooltip
           {...chart.tooltip}
           labelFormatter={label => formatDate(String(label))}
@@ -47,7 +47,7 @@ export default function FormHistoryChart({ days }: { days: DailyForm[] }) {
           {data.map(point => <Cell key={point.date} fill={colors[point.formClass]} />)}
         </Bar>
         <Line dataKey="trend" name="trend" type="monotone" dot={false} connectNulls
-          stroke={theme.palette.primary.main} strokeWidth={2} />
+          stroke={tokens.chart.tooltipText} strokeWidth={1.5} />
       </ComposedChart>
     </ResponsiveContainer>
   );

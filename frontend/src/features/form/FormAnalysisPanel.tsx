@@ -1,11 +1,13 @@
 import InsightsOutlinedIcon from '@mui/icons-material/InsightsOutlined';
-import TrendingDownOutlinedIcon from '@mui/icons-material/TrendingDownOutlined';
-import TrendingUpOutlinedIcon from '@mui/icons-material/TrendingUpOutlined';
-import { Grid, Link, Stack, Typography } from '@mui/material';
+import SwapVertOutlinedIcon from '@mui/icons-material/SwapVertOutlined';
+import { Box, Link, Stack, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
 
 import { getLocale } from '@/i18n';
-import { ChartFrame, EmptyState, ErrorState, LoadingState, StatusList, StatusPill, StatusRow, Surface, Widget } from '@/ui';
+import {
+  ChartFrame, EmptyState, ErrorState, LoadingState, Metric, StatusList, StatusPill, StatusRow, Surface, Widget, WidgetCell,
+  WidgetGrid, useTokens,
+} from '@/ui';
 
 import { formatSignedPct, formTone, toFormClass } from './formFormat';
 import FormHistoryChart from './FormHistoryChart';
@@ -15,36 +17,42 @@ import { formMessages } from './messages';
 import { useFormHistory, useFormModel, useTrainFormModel } from './useForm';
 
 import type { ActivityFormSummary } from './types';
-import type { ReactNode } from 'react';
 
-function RideList({ title, icon, rides }: { title: string; icon: ReactNode; rides: ActivityFormSummary[] }) {
+function day(value?: string | null) {
+  return value ? new Date(`${value}T12:00:00Z`).toLocaleDateString(getLocale()) : undefined;
+}
+
+function RideRows({ title, rides }: { title: string; rides: ActivityFormSummary[] }) {
   const t = formMessages.useT();
   return (
-    <Widget title={title} icon={icon}>
+    <Box>
+      <Typography variant="subtitle2" component="h3" sx={{ color: 'text.secondary', mt: 1 }}>{title}</Typography>
       {rides.length === 0 ? (
-        <Typography variant="body2" sx={{ color: 'text.secondary' }}>{t('panel.noHighlights')}</Typography>
+        <Typography variant="body2" sx={{ color: 'text.secondary', py: 1.5 }}>{t('panel.noHighlights')}</Typography>
       ) : (
         <StatusList ariaLabel={title}>
           {rides.map(ride => (
             <StatusRow key={ride.activityId}
               label={
-                <Link component={RouterLink} to={`/activities/${ride.activityId}`} underline="hover" noWrap sx={{ display: 'block' }}>
+                <Link component={RouterLink} to={`/activities/${ride.activityId}`} color="inherit" underline="hover" noWrap sx={{ display: 'block' }}>
                   {ride.activityName ?? ride.activityId}
                 </Link>
               }
-              description={ride.date ? new Date(`${ride.date}T12:00:00Z`).toLocaleDateString(getLocale()) : undefined}>
-              <StatusPill size="sm" tone={formTone(ride.formClass)} label={t('panel.vsNorm', { value: formatSignedPct(ride.deviationPct) })} />
+              description={day(ride.date)}>
+              <StatusPill size="sm" variant="outline" tone={formTone(ride.formClass) === 'success' ? 'success' : 'neutral'}
+                label={t('panel.vsNorm', { value: formatSignedPct(ride.deviationPct) })} />
             </StatusRow>
           ))}
         </StatusList>
       )}
-    </Widget>
+    </Box>
   );
 }
 
-/** Analysis → Form tab: daily form, best/worst rides and the model card. */
+/** Analysis → Form tab: the latest day as the verdict, daily form chart, best/worst rides, the model and its validity. */
 export default function FormAnalysisPanel({ from, to }: { from: string; to: string }) {
   const t = formMessages.useT();
+  const tokens = useTokens();
   const model = useFormModel();
   const train = useTrainFormModel();
   const trained = Boolean(model.data?.trainedAt);
@@ -65,26 +73,48 @@ export default function FormAnalysisPanel({ from, to }: { from: string; to: stri
 
   if (!trained) {
     return (
-      <Grid container spacing={2}>
-        <Grid size={{ xs: 12, md: 7 }}>
-          <Surface padding="none">
+      <WidgetGrid>
+        <WidgetCell span={7} tablet={12}>
+          <Surface padding="none" sx={{ height: '100%' }}>
             {model.data.enabled
               ? <EmptyState icon={<InsightsOutlinedIcon />} title={t('panel.notTrainedTitle')} description={t('panel.notTrainedDescription')} />
               : <EmptyState icon={<InsightsOutlinedIcon />} title={t('panel.disabledTitle')} description={t('panel.disabledDescription')} />}
           </Surface>
-        </Grid>
-        <Grid size={{ xs: 12, md: 5 }}>{card}</Grid>
-      </Grid>
+        </WidgetCell>
+        <WidgetCell span={5} tablet={12}>{card}</WidgetCell>
+      </WidgetGrid>
     );
   }
 
-  const days = (history.data?.days ?? []).filter(day => day.formIndexPct != null);
-  const good = days.filter(day => toFormClass(day.formClass) === 'GOOD').length;
-  const bad = days.filter(day => toFormClass(day.formClass) === 'BAD').length;
+  const days = (history.data?.days ?? []).filter(item => item.formIndexPct != null);
+  const good = days.filter(item => toFormClass(item.formClass) === 'GOOD').length;
+  const bad = days.filter(item => toFormClass(item.formClass) === 'BAD').length;
+  const latest = days[days.length - 1];
+  const latestClass = toFormClass(latest?.formClass);
 
   return (
-    <Grid container spacing={2}>
-      <Grid size={12}>
+    <WidgetGrid>
+      {latest ? (
+        <WidgetCell span={12}>
+          <Stack direction={{ xs: 'column', md: 'row' }} sx={{ gap: { xs: 2, md: 5 }, alignItems: { md: 'flex-end' } }}>
+            <Box sx={{ flex: 1, minWidth: 0 }}>
+              <Typography variant="overline" sx={{ color: tokens.action.primaryInk, display: 'block' }}>
+                {t('panel.latestEyebrow', { date: day(latest.date) ?? '' })}
+              </Typography>
+              <Typography component="h2" variant="h4" sx={tokens.type.display}>{t(`classes.${latestClass}`)}</Typography>
+              <Typography variant="body1" sx={{ color: 'text.secondary', mt: 0.5 }}>
+                {t('panel.latestVerdict', { value: formatSignedPct(latest.deviationPct) })}
+              </Typography>
+            </Box>
+            <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: { xs: 3, sm: 5 } }}>
+              <Metric variant="stat" size="lg" label={t('panel.scoredLabel')} value={days.length} />
+              <Metric variant="stat" size="lg" label={t('panel.goodLabel')} value={good} />
+              <Metric variant="stat" size="lg" label={t('panel.badLabel')} value={bad} />
+            </Stack>
+          </Stack>
+        </WidgetCell>
+      ) : null}
+      <WidgetCell span={12}>
         <ChartFrame
           title={t('panel.chartTitle')}
           subtitle={t('panel.chartSubtitle')}
@@ -96,27 +126,20 @@ export default function FormAnalysisPanel({ from, to }: { from: string; to: stri
           empty={days.length === 0}
           emptyTitle={t('panel.noDaysTitle')}
           emptyDescription={t('panel.noDaysDescription')}
-          action={days.length > 0 ? (
-            <Stack direction="row" spacing={0.75} sx={{ flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-              <StatusPill size="sm" label={t('panel.daysScored', { count: days.length })} />
-              <StatusPill size="sm" tone="success" label={t('panel.goodDays', { count: good })} />
-              <StatusPill size="sm" tone="error" label={t('panel.badDays', { count: bad })} />
-            </Stack>
-          ) : undefined}
         >
           <FormHistoryChart days={days} />
         </ChartFrame>
-      </Grid>
-      <Grid size={{ xs: 12, md: 4 }}>
-        <RideList title={t('panel.best')} icon={<TrendingUpOutlinedIcon />} rides={history.data?.best ?? []} />
-      </Grid>
-      <Grid size={{ xs: 12, md: 4 }}>
-        <RideList title={t('panel.worst')} icon={<TrendingDownOutlinedIcon />} rides={history.data?.worst ?? []} />
-      </Grid>
-      <Grid size={{ xs: 12, md: 4 }}>{card}</Grid>
+      </WidgetCell>
+      <WidgetCell span={7} tablet={12}>
+        <Widget title={t('panel.ridesTitle')} icon={<SwapVertOutlinedIcon />}>
+          <RideRows title={t('panel.best')} rides={history.data?.best ?? []} />
+          <Box sx={{ mt: 2 }}><RideRows title={t('panel.worst')} rides={history.data?.worst ?? []} /></Box>
+        </Widget>
+      </WidgetCell>
+      <WidgetCell span={5} tablet={12}>{card}</WidgetCell>
       {model.data.validation ? (
-        <Grid size={12}><FormValidationCard validation={model.data.validation} /></Grid>
+        <WidgetCell span={12}><FormValidationCard validation={model.data.validation} /></WidgetCell>
       ) : null}
-    </Grid>
+    </WidgetGrid>
   );
 }
