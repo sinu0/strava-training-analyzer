@@ -2,7 +2,30 @@ import { defineMessages } from '@/i18n';
 
 export const todayMessages = defineMessages({
   pl: {
-    subtitle: 'Rekomendacja dnia, forma i kluczowe moduły w Twoim układzie.',
+    verdict: {
+      good: 'Dobra gotowość — możesz trenować zgodnie z planem.',
+      moderate: 'Umiarkowana gotowość — trzymaj intensywność w ryzach.',
+      low: 'Niska gotowość — dziś postaw na regenerację.',
+      none: 'Uzupełnij poranny check-in, aby ocenić gotowość.',
+    },
+    breakVerdict: {
+      one: '{count} tydzień przerwy — zacznij spokojnie',
+      few: '{count} tygodnie przerwy — zacznij spokojnie',
+      many: '{count} tygodni przerwy — zacznij spokojnie',
+      other: '{count} tygodni przerwy — zacznij spokojnie',
+    },
+    hero: {
+      readiness: 'Gotowość',
+      noScore: 'Brak oceny',
+      afterBreak: 'Po przerwie',
+      eyebrow: 'Rekomendacja dnia',
+      startOnTrainer: 'Uruchom na trenażerze',
+      profileLabel: 'Profil mocy: {name}',
+      band: { good: 'Dobra', moderate: 'Umiarkowana', low: 'Niska' },
+    },
+    evidence: {
+      empty: 'Uzasadnienie pojawi się razem z rekomendacją po synchronizacji danych.',
+    },
     buildingCockpit: 'Buduję dzisiejszy kokpit…',
     todayErrorTitle: 'Nie udało się przygotować widoku Dzisiaj',
     todayErrorMessage: 'Sprawdź synchronizację danych i spróbuj ponownie.',
@@ -19,7 +42,7 @@ export const todayMessages = defineMessages({
       HIGH: 'Podstawa danych: pełna',
     },
     widgetTitles: {
-      decision: 'Rekomendacja dnia',
+      decision: 'Dlaczego ta rekomendacja',
       recovery: 'Regeneracja',
       load: 'Obciążenie 7/42 dni',
       lastActivity: 'Ostatni trening',
@@ -36,7 +59,6 @@ export const todayMessages = defineMessages({
       rest: 'Odpoczynek',
       fillDataFirst: 'Najpierw uzupełnij dane',
       description: 'Po synchronizacji system pokaże rekomendację wraz ze źródłami i zastrzeżeniami.',
-      heroAlt: 'Kolarz na górskiej szosie o poranku',
       setGoalAndAvailability: 'Ustaw cel i dostępność',
       openPlan: 'Otwórz plan',
     },
@@ -48,9 +70,10 @@ export const todayMessages = defineMessages({
       readinessLabel: 'Ocena gotowości',
       missingHistory: 'Brakuje historii do oceny gotowości.',
       formSummary: 'Forma {form} · ocena na podstawie obciążenia treningowego.',
+      breakDescription: 'Zacznij od spokojnych jazd — ocena wróci po kilku treningach.',
     },
     load: {
-      form: 'Forma',
+      form: 'Forma (TSB)',
       noHistory: 'Brak historii wymaganej do obliczenia obciążenia.',
     },
     lastActivity: {
@@ -80,7 +103,28 @@ export const todayMessages = defineMessages({
     },
   },
   en: {
-    subtitle: 'The daily recommendation, your form and the key modules in your layout.',
+    verdict: {
+      good: 'Good readiness — you can train as planned.',
+      moderate: 'Moderate readiness — keep the intensity in check.',
+      low: 'Low readiness — focus on recovery today.',
+      none: 'Fill in the morning check-in to assess readiness.',
+    },
+    breakVerdict: {
+      one: '{count} week off — start easy',
+      other: '{count} weeks off — start easy',
+    },
+    hero: {
+      readiness: 'Readiness',
+      noScore: 'No assessment',
+      afterBreak: 'After a break',
+      eyebrow: 'Daily recommendation',
+      startOnTrainer: 'Start on the trainer',
+      profileLabel: 'Power profile: {name}',
+      band: { good: 'Good', moderate: 'Moderate', low: 'Low' },
+    },
+    evidence: {
+      empty: 'The reasoning will appear with the recommendation once your data syncs.',
+    },
     buildingCockpit: 'Building today’s cockpit…',
     todayErrorTitle: 'Could not prepare the Today view',
     todayErrorMessage: 'Check the data sync and try again.',
@@ -97,7 +141,7 @@ export const todayMessages = defineMessages({
       HIGH: 'Data basis: full',
     },
     widgetTitles: {
-      decision: 'Daily recommendation',
+      decision: 'Why this recommendation',
       recovery: 'Recovery',
       load: 'Load 7/42 days',
       lastActivity: 'Last ride',
@@ -114,7 +158,6 @@ export const todayMessages = defineMessages({
       rest: 'Rest',
       fillDataFirst: 'Fill in your data first',
       description: 'Once synced, the system will show a recommendation with its sources and caveats.',
-      heroAlt: 'Cyclist on a mountain road in the morning',
       setGoalAndAvailability: 'Set goal and availability',
       openPlan: 'Open plan',
     },
@@ -126,9 +169,10 @@ export const todayMessages = defineMessages({
       readinessLabel: 'Readiness assessment',
       missingHistory: 'Not enough history to assess readiness.',
       formSummary: 'Form {form} · assessed from your training load.',
+      breakDescription: 'Start with easy rides — the assessment returns after a few sessions.',
     },
     load: {
-      form: 'Form',
+      form: 'Form (TSB)',
       noHistory: 'Not enough history to calculate load.',
     },
     lastActivity: {

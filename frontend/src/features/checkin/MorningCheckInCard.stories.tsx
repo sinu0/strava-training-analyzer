@@ -10,7 +10,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  *
  * Data: `useReadiness` → `GET /analytics/readiness` (key `['readiness']`, reads `checkIn`),
  * `useSaveReadinessCheckIn` → `POST /analytics/readiness/check-in`.
- * Built from `@/ui` `Widget`, `StatusPill`; MUI `Button` radio groups.
+ * Built from `@/ui` `Widget`, `StatusPill`, `CheckInScale` (one radio group per question).
  *
  * Do: keep every answer a labelled radio. Don't: make it modal or required.
  */

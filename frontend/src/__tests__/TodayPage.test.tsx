@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../features/checkin/MorningCheckInCard', () => ({ default: () => null }));
 vi.mock('../features/fitness/TrainingStateCard', () => ({ default: () => null }));
+vi.mock('../hooks/useAnalytics', () => ({ useReadiness: () => ({ data: undefined }) }));
+vi.mock('../features/today/useNextWorkoutProfile', () => ({ useNextWorkoutProfile: () => [] }));
 vi.mock('../features/today/useToday', () => ({
   useToday: vi.fn(),
 }));
