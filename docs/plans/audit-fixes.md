@@ -23,9 +23,9 @@ recalculation) postponed until a container memory limit or > 5000 rides; of the 
 - [x] #15 token refresh does not revert the profile: reload profile, save only token fields, `synchronized`
 
 ## Stage 3 — workout execution (frontend `features/workout/`)
-- [ ] #7 offline queue: 5xx queued (`isRetryableApiError`), 4xx dropped in flush, flush before `GET /executions/active`
-- [ ] #16 recording storage errors visible: fall back to memory storage, upload failure → `'failed'`, commit on `oncomplete`
-- [ ] #17 no orphaned BLE connection: reconnect only with an execution, disconnect after cleanup
+- [x] #7 offline queue: 5xx queued (`isRetryableApiError`), 4xx dropped in flush, flush before `GET /executions/active`
+- [x] #16 recording storage errors visible: fall back to memory storage, upload failure → `'failed'`, commit on `oncomplete`
+- [x] #17 no orphaned BLE connection: reconnect only with an execution, disconnect after cleanup
 - [ ] user: Suito hardware test (`docs/WORKOUT_EXECUTION_PWA.md` + backend restart, tab switch, BT off 10 s)
 
 ## Stage 4 — security
