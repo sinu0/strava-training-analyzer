@@ -2,6 +2,7 @@ import { Box, Typography } from '@mui/material';
 import { useEffect, useMemo } from 'react';
 import { CircleMarker, MapContainer, Polyline, TileLayer, Tooltip, useMap } from 'react-leaflet';
 
+import LeafletTeardownGuard from '@/components/common/LeafletTeardownGuard';
 import { DEFAULT_MAP_TILE_VARIANT, MAP_TILE_CONFIG } from '@/constants/mapTiles';
 import { tokens } from '@/theme/theme';
 import { decodePolyline } from '@/utils/map';
@@ -79,6 +80,7 @@ export default function SegmentRouteMap({
         })}
         {markers.map(marker => <CircleMarker key={marker.id} center={marker.position} radius={7} pathOptions={{ color: marker.color, fillOpacity: 1 }} />)}
         <FitRoutes positions={allPositions} />
+        <LeafletTeardownGuard />
       </MapContainer>
     </Box>
   );

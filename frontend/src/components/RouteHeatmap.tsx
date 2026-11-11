@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { MapContainer, TileLayer, useMap } from 'react-leaflet';
 
 import 'leaflet/dist/leaflet.css';
+import LeafletTeardownGuard from '@/components/common/LeafletTeardownGuard';
 import { routePlannerControlsMessages } from '@/components/route-planner/messages';
 
 import { MAP_TILE_CONFIG } from '../constants/mapTiles';
@@ -364,6 +365,7 @@ export default function RouteHeatmap() {
           maxZoom={18}
         />
         {!!leafletBounds && <BoundsFitter bounds={leafletBounds} />}
+        <LeafletTeardownGuard />
       </MapContainer>
       <StatsOverlay
         routeCount={data.routeCount}

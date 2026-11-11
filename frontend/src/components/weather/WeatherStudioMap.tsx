@@ -1,6 +1,7 @@
 import { Box } from '@mui/material';
 import { CircleMarker, MapContainer, TileLayer, useMapEvents } from 'react-leaflet';
 
+import LeafletTeardownGuard from '@/components/common/LeafletTeardownGuard';
 import { tokens } from '@/theme/theme';
 import type { WeatherLocation } from '@/types/analytics';
 
@@ -87,6 +88,7 @@ export default function WeatherStudioMap({
             fillOpacity: 0.85,
           }}
         />
+        <LeafletTeardownGuard />
       </MapContainer>
     </Box>
   );

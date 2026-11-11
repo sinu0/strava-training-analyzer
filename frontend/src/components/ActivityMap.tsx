@@ -2,7 +2,7 @@ import { Box, Typography } from '@mui/material';
 import { useEffect, useMemo } from 'react';
 import { MapContainer, TileLayer, Polyline, useMap } from 'react-leaflet';
 
-
+import LeafletTeardownGuard from '@/components/common/LeafletTeardownGuard';
 import { useI18n } from '@/i18n';
 
 import { MAP_TILE_CONFIG, DEFAULT_MAP_TILE_VARIANT } from '../constants/mapTiles';
@@ -13,6 +13,7 @@ import {
 } from '../utils/map';
 
 import type { GeoJsonFeature } from '../types/activity';
+
 import 'leaflet/dist/leaflet.css';
 
 interface ActivityMapProps {
@@ -140,6 +141,7 @@ export default function ActivityMap({
           }}
         />
         <MapLifecycleSync positions={positions} />
+        <LeafletTeardownGuard />
       </MapContainer>
     </Box>
   );

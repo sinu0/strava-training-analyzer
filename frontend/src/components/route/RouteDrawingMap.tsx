@@ -14,6 +14,7 @@ import {
 } from 'react-leaflet';
 
 import 'leaflet/dist/leaflet.css';
+import LeafletTeardownGuard from '@/components/common/LeafletTeardownGuard';
 import { routePlannerControlsMessages } from '@/components/route-planner/messages';
 import { tokens } from '@/theme/theme';
 
@@ -440,6 +441,7 @@ export default function RouteDrawingMap({
         ))}
 
         <HighlightMarker polyline={polyline} index={highlightIndex} />
+        <LeafletTeardownGuard />
       </MapContainer>
 
       <Box
