@@ -2,6 +2,7 @@ package pl.strava.analizator.application;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -58,7 +59,7 @@ public class TrainingPlanOptimizerService {
         LocalDate startDate = LocalDate.now(clock).plusDays(1);
 
         int daysToPeak = request.getEventDate() != null
-                ? (int) LocalDate.now(clock).until(request.getEventDate()).getDays()
+                ? (int) ChronoUnit.DAYS.between(LocalDate.now(clock), request.getEventDate())
                 : 99;
 
         String focus = daysToPeak < 14 ? "TAPER" : daysToPeak > 21 ? "BUILD" : "MAINTAIN";
@@ -197,7 +198,7 @@ public class TrainingPlanOptimizerService {
 
     private double applyTaperFactor(double tss, String focus, int daysToPeak, LocalDate day) {
         if (!"TAPER".equals(focus)) return tss;
-        long daysUntil = LocalDate.now(clock).until(day).getDays();
+        long daysUntil = ChronoUnit.DAYS.between(LocalDate.now(clock), day);
         long daysUntilPeak = daysToPeak - daysUntil;
         if (daysUntilPeak <= 3) return tss * 0.40;
         if (daysUntilPeak <= 7) return tss * 0.60;
@@ -210,12 +211,12 @@ public class TrainingPlanOptimizerService {
     record SessionData(double tss, int dayOffset) {}
 
     private SessionData toSessionData(SessionPlan sp) {
-        return new SessionData(sp.tss, (int) (LocalDate.now(clock).plusDays(1).until(sp.day).getDays()));
+        return new SessionData(sp.tss, (int) (ChronoUnit.DAYS.between(LocalDate.now(clock).plusDays(1), sp.day)));
     }
 
     private SessionData toSessionData(OptimizedSessionDto s) {
         double tss = s.getTss() != null ? s.getTss().doubleValue() : 50;
-        int offset = (int) (LocalDate.now(clock).plusDays(1).until(s.getDay()).getDays());
+        int offset = (int) (ChronoUnit.DAYS.between(LocalDate.now(clock).plusDays(1), s.getDay()));
         return new SessionData(tss, Math.max(0, offset));
     }
 
@@ -252,11 +253,11 @@ public class TrainingPlanOptimizerService {
         double gain = 0;
         double fatigue = 0;
         int maxDay = plan.stream()
-                .mapToInt(s -> (int) (LocalDate.now(clock).plusDays(1).until(s.day).getDays()))
+                .mapToInt(s -> (int) (ChronoUnit.DAYS.between(LocalDate.now(clock).plusDays(1), s.day)))
                 .max().orElse(28);
 
         for (var s : plan) {
-            int day = (int) (LocalDate.now(clock).plusDays(1).until(s.day).getDays());
+            int day = (int) (ChronoUnit.DAYS.between(LocalDate.now(clock).plusDays(1), s.day));
             double tss = s.tss();
             double f = tss * (1 - Math.exp(-1.0 / TAU_FITNESS)) * Math.exp(-(maxDay - day) / TAU_FITNESS);
             double fa = tss * (1 - Math.exp(-1.0 / TAU_FATIGUE)) * Math.exp(-(maxDay - day) / TAU_FATIGUE);

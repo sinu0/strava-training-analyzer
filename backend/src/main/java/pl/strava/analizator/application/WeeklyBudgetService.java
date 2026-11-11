@@ -1,10 +1,14 @@
 package pl.strava.analizator.application;
 
+import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.time.temporal.TemporalAdjusters;
 
 import org.springframework.stereotype.Service;
+
+import lombok.RequiredArgsConstructor;
 
 import pl.strava.analizator.application.dto.WeeklyBudgetDto;
 
@@ -13,16 +17,19 @@ import pl.strava.analizator.application.dto.WeeklyBudgetDto;
  * and event proximity.
  */
 @Service
+@RequiredArgsConstructor
 public class WeeklyBudgetService {
+
+    private final Clock clock;
 
     private static final double TSS_PER_CTL_POINT = 7.0;
 
     public WeeklyBudgetDto getWeeklyBudget(double currentCtl, LocalDate eventDate) {
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(clock);
         LocalDate weekStart = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
         LocalDate weekEnd = weekStart.plusDays(6);
 
-        long daysToEvent = eventDate != null ? today.until(eventDate).getDays() : Long.MAX_VALUE;
+        long daysToEvent = eventDate != null ? ChronoUnit.DAYS.between(today, eventDate) : Long.MAX_VALUE;
 
         // Optimal TSS based on current CTL (weekly TSS ≈ CTL × 7)
         double optimalWeeklyTss = currentCtl * TSS_PER_CTL_POINT;

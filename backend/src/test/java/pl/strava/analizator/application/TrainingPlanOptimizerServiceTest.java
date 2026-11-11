@@ -217,6 +217,22 @@ class TrainingPlanOptimizerServiceTest {
             var response = service.optimize(request);
             assertThat(response.getStrategy().getFocus()).isEqualTo("BUILD");
         }
+
+        @Test
+        void shouldBuildWhenEventIsMoreThanAMonthAway() {
+            // 45 days = 1 month + ~15 days; Period.getDays() would say ~15 → MAINTAIN
+            var request = OptimizePlanRequest.builder()
+                    .weeks(6)
+                    .trainingDaysPerWeek(4)
+                    .targetWeeklyTss(BigDecimal.valueOf(450))
+                    .currentCtl(BigDecimal.valueOf(55))
+                    .currentAtl(BigDecimal.valueOf(50))
+                    .ftp(260)
+                    .eventDate(LocalDate.now(clock).plusDays(45))
+                    .build();
+
+            assertThat(service.optimize(request).getStrategy().getFocus()).isEqualTo("BUILD");
+        }
     }
 
     @Nested

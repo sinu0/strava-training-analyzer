@@ -1,0 +1,56 @@
+# Audit fixes (2026-11-10 audit, 20 findings)
+
+Branch `fix/audit` (on top of `chore/remove-legacy-backend`). One commit per finding: `fix: ... (#N)`.
+TDD; end of each stage: tests green → `docker compose up -d --build` → STATUS → stop and report to the user.
+Full original plan (Polish, with file:line refs): `~/.claude/plans/ultra-sparkling-crown.md` (local only).
+
+Corrections found while planning: `ftp_history` exists but is empty (stage 6 needs dated FTP from the user);
+the user's encryption key is 32 hex chars (AES-128) — validation must accept 32/48/64; #18 (memory on
+recalculation) postponed until a container memory limit or > 5000 rides; of the legacy tables only
+`journal_entries` has data (1 row).
+
+## Stage 1 — quick and safe
+- [ ] #6 `a.until(b).getDays()` → `ChronoUnit.DAYS.between` (`WeeklyBudgetService` + `Clock`, `TrainingPlanOptimizerService` ×6)
+- [ ] #4 `RestTemplateConfig`: connect 10 s / read 5 min (check LLM adapters)
+- [ ] #8 `features/workout/devices/trainerSession.ts`: reset `lastErg`/`lastResistance` on write failure
+- [ ] #9 `useWorkoutExecution.ts`: re-acquire wake lock when `!sentinel || sentinel.released`
+- [ ] #20 `docker-compose.yml`: `APP_FRONTEND_URL` for the backend (check `docker-compose.https.yml`)
+- [ ] 8.0 `AI_BATCH_ENABLED=false` in `.env`
+
+## Stage 2 — import and sync
+- [ ] #2 RECENT sync does not lose rides: cursor = newest ride − 7 days; transient errors → RETRYABLE (also `syncFull`, `ImportJobRunner`)
+- [ ] #3 status does not hang during import: no `synchronized` on `getLastSyncStatus`; auto-sync tick → `ProcessingJobRetryScheduler` via `newActivitiesDue()`
+- [ ] #15 token refresh does not revert the profile: reload profile, save only token fields, `synchronized`
+
+## Stage 3 — workout execution (frontend `features/workout/`)
+- [ ] #7 offline queue: 5xx queued (`isRetryableApiError`), 4xx dropped in flush, flush before `GET /executions/active`
+- [ ] #16 recording storage errors visible: fall back to memory storage, upload failure → `'failed'`, commit on `oncomplete`
+- [ ] #17 no orphaned BLE connection: reconnect only with an execution, disconnect after cleanup
+- [ ] user: Suito hardware test (`docs/WORKOUT_EXECUTION_PWA.md` + backend restart, tab switch, BT off 10 s)
+
+## Stage 4 — security
+- [ ] #10 remove AI SQL tools (`McpToolService`, `AiSqlQueryPort`, `AiSqlQueryAdapter` + tests); `/api/mcp` already removed
+- [ ] #11 `EncryptionUtil`: fail start on non-hex / wrong length (32/48/64) / repo default key; no default in yml; fix `.env.example`
+
+## Stage 5 — metrics (changes stored numbers → new calculator versions + one RECALCULATION)
+- [ ] #5 `DailyMetricsService.recalculateAll` deletes derived rows first (`deleteByNames`), transactional
+- [ ] #12 NP and power curve on 1 Hz time base (share the resampling step with `HrSeriesBuilder`)
+- [ ] #13 time in zones vs FTP and HRmax from profile
+- [ ] #14 training effect: `null` instead of invented 200 W / TSS 30 / IF 0.70; use stored `normalized_power`
+- [ ] compare 3 rides before/after (auto-pause, HR only, sprint)
+
+## Stage 6 — FTP over time (#1) — needs the user's decision (dated FTP entries in `ftp_history`)
+
+## Stage 7 — dead code (#19)
+- [x] legacy controllers/services (done on `chore/remove-legacy-backend`)
+- [ ] rest of 7a: `domain/coach/**`, `evaluate()` in `WorkoutEvaluationService`, `/api/training/adapt`, unused FE hooks/utils, 6 npm packages (`canvas-confetti`, `@types/canvas-confetti`, `@geoman-io/leaflet-geoman-free`, `react-markdown`, `react-querybuilder`, `@react-querybuilder/material`)
+- [ ] 7b (user decision): journal + challenges + migration dropping empty tables
+
+## Stage 8 — AI rebuilt narrowly (day explanation + ride comment, local model only)
+- [ ] user: make the NVIDIA GPU visible (`nvidia-smi` fails today)
+- [ ] 8.1 offline evaluation of 3 models on 20 real cases (≥ 80 % good/acceptable, else drop AI)
+- [ ] 8.2 build on `feat/ai-explain` (facts builder → prompt → JSON schema → number validator)
+- [ ] 8.3 remove predictions, V1/V2 stacks, tool calling, RAG, custom prompts, AI tables
+
+## Outside the plan
+#18 postponed; ~24 minor findings — review after stage 5.
