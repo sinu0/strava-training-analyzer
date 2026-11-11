@@ -5,8 +5,8 @@ import ActivityMetricGrid from './ActivityMetricGrid';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 /**
- * Grid of computed per-activity metrics (TSS, NP, IF, VI, EF, decoupling…) with an info tooltip
- * explaining each. Shows at most 8 metrics that have a numeric value. Used by
+ * Computed per-activity metrics (TSS, NP, IF, VI, EF, decoupling…) as a `StatusList`: label, one-line
+ * explanation, value on the right. Shows at most 8 metrics that have a numeric value. Used by
  * `features/history/ActivityDetailV2Page.tsx`.
  *
  * Props: `metrics` — `ActivityMetricValue[]` straight from the activity detail.

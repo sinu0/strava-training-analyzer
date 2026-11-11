@@ -1,15 +1,7 @@
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
-import InsightsOutlinedIcon from '@mui/icons-material/InsightsOutlined';
 import NotesOutlinedIcon from '@mui/icons-material/NotesOutlined';
 import ShowChartOutlinedIcon from '@mui/icons-material/ShowChartOutlined';
-import {
-  Box,
-  Button,
-  Grid,
-  Tab,
-  Tabs,
-  Typography,
-} from '@mui/material';
+import { Box, Button, Grid, Stack, Typography } from '@mui/material';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 
 import ActivityMetricGrid from '@/components/activity/ActivityMetricGrid';
@@ -23,21 +15,33 @@ import RideCardiacCostCard from '@/features/fitness/RideCardiacCostCard';
 import ActivityFormCard from '@/features/form/ActivityFormCard';
 import ActivitySensorCard from '@/features/sensors/ActivitySensorCard';
 import { getLocale } from '@/i18n';
-import { EmptyState, ErrorState, LoadingState, Metric, Page, StatusPill, Surface, Widget } from '@/ui';
+import {
+  EmptyState, EmptyValue, ErrorState, LoadingState, Metric, Page, PageHeader, ProfileBand, SegmentedTabs, StatusPill, Surface,
+  useTokens, Widget,
+} from '@/ui';
 
 import { historyMessages } from './messages';
 import { useActivityLaps, useActivityStreams, useV2Activity } from './useHistory';
 
 type DetailTab = 'overview' | 'analysis' | 'laps' | 'segments';
 
-function metric(value?: number | null, suffix = '') {
-  return value == null ? '—' : `${Math.round(value * 10) / 10}${suffix}`;
+function formatNumber(value?: number | null, digits = 0) {
+  return value == null ? null : value.toLocaleString(getLocale(), { maximumFractionDigits: digits, minimumFractionDigits: digits });
+}
+
+function formatDuration(totalSec: number) {
+  const h = Math.floor(totalSec / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const sec = Math.floor(totalSec % 60);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return h > 0 ? `${h}:${pad(m)}:${pad(sec)}` : `${m}:${pad(sec)}`;
 }
 
 export default function ActivityDetailV2Page() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const t = historyMessages.useT();
+  const tokens = useTokens();
   const [params, setParams] = useSearchParams();
   const requestedTab = params.get('tab');
   const tab: DetailTab = requestedTab === 'analysis' || requestedTab === 'laps' || requestedTab === 'segments' ? requestedTab : 'overview';
@@ -60,49 +64,63 @@ export default function ActivityDetailV2Page() {
   const powerLabel = data.deviceWatts === true ? t('detail.powerMeasured')
     : data.deviceWatts === false ? t('detail.powerEstimated') : t('detail.powerUnknown');
 
+  const keyNumbers: Array<{ label: string; value: string | null; unit?: string; isPower?: boolean }> = [
+    { label: t('detail.distance'), value: data.distanceM != null ? formatNumber(data.distanceM / 1000, 1) : null, unit: 'km' },
+    { label: t('detail.time'), value: data.movingTimeSec != null ? formatDuration(data.movingTimeSec) : null },
+    { label: powerLabel, value: formatNumber(data.avgPowerW), unit: 'W', isPower: true },
+    { label: t('detail.heartRate'), value: formatNumber(data.avgHeartrate), unit: 'bpm' },
+    { label: t('detail.elevationGain'), value: formatNumber(data.elevationGainM), unit: 'm' },
+    { label: t('detail.cadence'), value: formatNumber(data.avgCadence), unit: 'rpm' },
+  ];
+  const altitude = (streamData?.altitude ?? []).filter((value): value is number => value != null);
+  const altitudeRange = altitude.length > 1
+    ? { min: Math.round(Math.min(...altitude)), max: Math.round(Math.max(...altitude)) }
+    : { min: 0, max: 0 };
+
   return (
     <Page
-      title={data.name}
-      subtitle={`${new Date(data.startedAt).toLocaleString(getLocale())} · ${data.sportType}`}
       maxWidth={1200}
       breadcrumbs={[{ label: t('detail.history'), href: '/activities' }, { label: data.name }]}
-      actions={<Button startIcon={<ArrowBackIcon />} onClick={() => navigate('/activities')}>{t('detail.history')}</Button>}
     >
-      <Surface padding="none" variant="accent">
-        <Box sx={{ p: { xs: 2, md: 3 } }}>
-          <Grid container spacing={2}>
-            {[
-              { label: t('detail.distance'), value: data.distanceM != null ? `${(data.distanceM / 1000).toFixed(1)} km` : '—', isPower: false },
-              { label: t('detail.time'), value: data.movingTimeSec != null ? `${Math.round(data.movingTimeSec / 60)} min` : '—', isPower: false },
-              { label: powerLabel, value: metric(data.avgPowerW, ' W'), isPower: true },
-              { label: t('detail.heartRate'), value: metric(data.avgHeartrate, ' bpm'), isPower: false },
-              { label: t('detail.elevationGain'), value: metric(data.elevationGainM, ' m'), isPower: false },
-              { label: t('detail.cadence'), value: metric(data.avgCadence, ' rpm'), isPower: false },
-            ].map(({ label, value, isPower }) => (
-              <Grid
-                key={label}
-                size={{
-                  xs: 6,
-                  sm: 4,
-                  md: 2
-                }}>
-                <Metric label={label} value={value} tone={isPower ? 'primary' : undefined} />
-              </Grid>
-            ))}
-          </Grid>
-        </Box>
-        <Tabs value={tab} onChange={(_, value: DetailTab) => changeTab(value)} variant="fullWidth" aria-label={t('detail.sectionsAriaLabel')}>
-          <Tab value="overview" label={t('detail.tabOverview')} />
-          <Tab value="analysis" label={t('detail.tabAnalysis')} />
-          <Tab value="laps" label={t('detail.tabLaps')} />
-          <Tab value="segments" label={t('detail.tabSegments')} />
-        </Tabs>
+      <PageHeader
+        title={<Box component="span" sx={tokens.type.display}>{data.name}</Box>}
+        description={`${new Date(data.startedAt).toLocaleString(getLocale())} · ${data.sportType}`}
+        actions={<Button startIcon={<ArrowBackIcon />} onClick={() => navigate('/activities')}>{t('detail.history')}</Button>}
+      />
+      <Surface variant="accent" padding="none">
+        <Grid container spacing={2} sx={{ p: { xs: 2, md: 2.5 } }}>
+          {keyNumbers.map(({ label, value, unit, isPower }) => (
+            <Grid key={label} size={{ xs: 6, sm: 4, md: 2 }}>
+              <Metric
+                variant="stat"
+                size="lg"
+                label={label}
+                value={value ?? <EmptyValue label={t('detail.noData')} />}
+                unit={value != null ? unit : undefined}
+                tone={isPower && value != null ? 'primary' : undefined}
+              />
+            </Grid>
+          ))}
+        </Grid>
       </Surface>
+      <Box sx={{ mt: 2.5 }}>
+        <SegmentedTabs
+          value={tab}
+          onChange={(value) => changeTab(value as DetailTab)}
+          ariaLabel={t('detail.sectionsAriaLabel')}
+          items={[
+            { value: 'overview', label: t('detail.tabOverview') },
+            { value: 'analysis', label: t('detail.tabAnalysis') },
+            { value: 'laps', label: t('detail.tabLaps') },
+            { value: 'segments', label: t('detail.tabSegments') },
+          ]}
+        />
+      </Box>
       <Box sx={{ mt: 2.5 }}>
         {tab === 'overview' && (
           <Grid container spacing={2}>
-            <Grid size={12}>
-              <Surface padding="none">
+            <Grid size={{ xs: 12, md: 7 }}>
+              <Surface padding="none" sx={{ height: '100%' }}>
                 <ActivityRoutePreview
                   activityName={data.name}
                   summaryPolyline={data.summaryPolyline}
@@ -111,31 +129,19 @@ export default function ActivityDetailV2Page() {
                 />
               </Surface>
             </Grid>
+            <Grid size={{ xs: 12, md: 5 }}>
+              <Widget title={t('detail.summaryTitle')} icon={<NotesOutlinedIcon />}>
+                <Typography variant="body2" sx={{ color: 'text.secondary', whiteSpace: 'pre-wrap', mb: 1.5 }}>
+                  {data.description || t('detail.noDescription')}
+                </Typography>
+                <ActivityMetricGrid metrics={data.metrics} ariaLabel={t('detail.metricsTitle')} />
+              </Widget>
+            </Grid>
             <Grid size={12}><MatchedRideCard activityId={data.id} /></Grid>
             <Grid size={12}><ActivityFeedbackCard activityId={data.id} /></Grid>
             <Grid size={12}><ActivityFormCard activityId={data.id} /></Grid>
             <Grid size={12}><RideCardiacCostCard activityId={data.id} /></Grid>
             <Grid size={12}><ActivitySensorCard activityId={data.id} /></Grid>
-            <Grid
-              size={{
-                xs: 12,
-                md: 7
-              }}>
-              <Widget title={t('detail.summaryTitle')} icon={<NotesOutlinedIcon />}>
-                <Typography variant="body2" sx={{ color: 'text.secondary', whiteSpace: 'pre-wrap' }}>
-                  {data.description || t('detail.noDescription')}
-                </Typography>
-              </Widget>
-            </Grid>
-            <Grid
-              size={{
-                xs: 12,
-                md: 5
-              }}>
-              <Widget title={t('detail.metricsTitle')} icon={<InsightsOutlinedIcon />}>
-                <ActivityMetricGrid metrics={data.metrics} />
-              </Widget>
-            </Grid>
           </Grid>
         )}
 
@@ -149,6 +155,21 @@ export default function ActivityDetailV2Page() {
             {streams.isError ? <ErrorState message={t('detail.streamsError')} onRetry={() => void streams.refetch()} /> : null}
             {streamData != null && streamData.returnedPoints > 0 ? (
               <>
+                {altitude.length > 1 ? (
+                  <Box sx={{ mb: 2.5 }}>
+                    <Stack direction="row" spacing={1} sx={{ alignItems: 'baseline', justifyContent: 'space-between', mb: 1 }}>
+                      <Typography variant="subtitle2" component="h3">{t('detail.elevationProfile')}</Typography>
+                      <Typography variant="body2" sx={{ color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }}>
+                        {t('detail.elevationRange', altitudeRange)}
+                      </Typography>
+                    </Stack>
+                    <ProfileBand
+                      values={altitude}
+                      height={64}
+                      ariaLabel={t('detail.elevationProfileAriaLabel', altitudeRange)}
+                    />
+                  </Box>
+                ) : null}
                 <ActivityStreamsChart
                   timeStream={streamData.time ?? null}
                   powerStream={streamData.power ?? null}

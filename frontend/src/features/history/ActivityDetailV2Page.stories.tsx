@@ -13,19 +13,20 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 const id = DEMO_ACTIVITY_ID;
 
 /**
- * Activity detail `/activities/:id` — headline metrics and four tabs (`?tab=`): overview (route map,
- * matched ride, RPE, day form, cardiac cost, sensor trust, description, metric grid), analysis
- * (power/HR/cadence/altitude streams), laps and segments.
+ * Activity detail `/activities/:id` — display-italic title, a row of key numbers and four `SegmentedTabs` (`?tab=`):
+ * overview (route map, description + metrics as a `StatusList`, then matched ride, RPE, day form, cardiac cost,
+ * sensor trust), analysis (elevation `ProfileBand` over the detailed power/HR/cadence/altitude chart), laps and segments.
  *
  * Data: `useV2Activity` → `GET /v2/activities/{id}` (`['v2','activity',id]`); `useActivityStreams` →
  * `/v2/activities/{id}/streams` (`['v2','activity',id,'streams','analysis',1000]`); `useActivityLaps` →
  * `/laps` (`['v2','activity',id,'laps']`); cards: `useMatchedRide`, `useActivityFeedback`, `useActivityForm`,
  * `useRideCardiacCost`, `useActivitySensorQuality`, `useActivitySegments` (`['v2','activity',id,'segments']`).
- * Built from `@/ui` `Page`, `Surface`, `Widget`, `Metric`, `StatusPill`, `LoadingState`/`ErrorState`/`EmptyState`;
+ * Built from `@/ui` `Page`, `PageHeader`, `Surface`, `Widget`, `Metric`, `EmptyValue`, `SegmentedTabs`, `ProfileBand`, `StatusPill`, `LoadingState`/`ErrorState`/`EmptyState`;
  * `components/activity/{ActivityRoutePreview,ActivityMetricGrid,LapsTab}`, `components/ActivityStreamsChart`,
  * `components/matched-rides/MatchedRideCard`, `components/segments/ActivitySegmentsPanel` and the feature cards.
  *
- * Do: let each overview card hide itself when it has no data. Don't: fetch streams/laps before their tab opens.
+ * Do: let each overview card hide itself when it has no data; show a missing key number as `EmptyValue`.
+ * Don't: fetch streams/laps before their tab opens.
  */
 const meta = {
   title: 'Screens/ActivityDetailPage',
@@ -72,5 +73,26 @@ export const Minimal: Story = {
     ],
   },
 };
+
+/** Ride without a power meter or HR strap: power, heart rate and cadence fall back to a calm dash. */
+export const NoPowerNoHeartRate: Story = {
+  parameters: {
+    queryData: [
+      [['v2', 'activity', id], {
+        ...activityDetail, deviceWatts: null, avgPowerW: null, maxPowerW: null, avgHeartrate: null, maxHeartrate: null,
+        avgCadence: null, maxCadence: null, metrics: [],
+      }],
+      ...meta.parameters.queryData.slice(1),
+    ],
+  },
+};
+
+export const Mobile: Story = { globals: { viewport: { value: 'mobile1', isRotated: false } } };
+export const MobileAnalysis: Story = {
+  parameters: { route: `/activities/${id}?tab=analysis` },
+  globals: { viewport: { value: 'mobile1', isRotated: false } },
+};
+export const Light: Story = { globals: { theme: 'light' } };
+export const LightAnalysis: Story = { parameters: { route: `/activities/${id}?tab=analysis` }, globals: { theme: 'light' } };
 
 export const Loading: Story = { parameters: { queryData: [] } };
