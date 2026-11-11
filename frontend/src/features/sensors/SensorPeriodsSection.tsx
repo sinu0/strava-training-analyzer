@@ -1,12 +1,12 @@
-import SensorsOutlinedIcon from '@mui/icons-material/SensorsOutlined';
 import {
-  Alert, Box, Button, Checkbox, FormControlLabel, MenuItem, Stack, TextField, Typography,
+  Box, Button, Checkbox, FormControlLabel, MenuItem, Stack, TextField, Typography,
 } from '@mui/material';
 import { useState } from 'react';
 
 import PolishDateField from '@/components/common/PolishDateField';
+import SettingsSection, { SettingsStack } from '@/components/settings/SettingsSection';
 import { getLocale } from '@/i18n';
-import { ErrorState, LoadingState, StatusPill, Widget } from '@/ui';
+import { ErrorState, LoadingState, StatusPill } from '@/ui';
 
 import { sensorMessages } from './messages';
 import { trustTone, type SensorKey, type StatusKey, type TrustKey } from './sensorFormat';
@@ -28,23 +28,23 @@ function PeriodRow({ period }: { period: SensorPeriod }) {
     <Stack
       direction={{ xs: 'column', sm: 'row' }}
       spacing={1}
-      sx={{ py: 1.25, borderTop: '1px solid', borderColor: 'divider', alignItems: { sm: 'center' }, justifyContent: 'space-between' }}
+      sx={{ py: 1.5, px: 1, borderBottom: '1px solid', borderColor: 'divider', alignItems: { sm: 'center' }, justifyContent: 'space-between' }}
     >
       <Box sx={{ minWidth: 0 }}>
         <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 0.5 }}>
           <Typography variant="subtitle2">{t(`sensor.${period.sensor}` as SensorKey)}</Typography>
           <Typography variant="body2">{formatDate(period.from)} – {period.to ? formatDate(period.to) : t('periods.open')}</Typography>
-          <StatusPill size="sm" tone={trustTone(period.trust)} label={t(`trust.${period.trust}` as TrustKey)} />
-          {period.strict ? <StatusPill size="sm" tone="warning" label={t('periods.strict')} /> : null}
-          {period.status !== 'ACTIVE' ? <StatusPill size="sm" label={t(`status.${period.status}` as StatusKey)} /> : null}
-          {period.source === 'DETECTED' ? <StatusPill size="sm" tone="info" label={t('periods.detected')} /> : null}
+          <StatusPill size="sm" variant="outline" dot tone={trustTone(period.trust)} label={t(`trust.${period.trust}` as TrustKey)} />
+          {period.strict ? <StatusPill size="sm" variant="outline" label={t('periods.strict')} /> : null}
+          {period.status !== 'ACTIVE' ? <StatusPill size="sm" variant="outline" label={t(`status.${period.status}` as StatusKey)} /> : null}
+          {period.source === 'DETECTED' ? <StatusPill size="sm" variant="outline" label={t('periods.detected')} /> : null}
         </Stack>
-        {period.note ? <Typography variant="caption" sx={{ color: 'text.secondary' }}>{period.note}</Typography> : null}
+        {period.note ? <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.25 }}>{period.note}</Typography> : null}
       </Box>
       <Stack direction="row" spacing={0.75}>
         {proposed ? (
           <>
-            <Button size="small" variant="contained" disabled={busy}
+            <Button size="small" variant="outlined" disabled={busy}
               onClick={() => updateStatus.mutate({ id: period.id as string, status: 'ACTIVE' })}>{t('periods.confirm')}</Button>
             <Button size="small" disabled={busy}
               onClick={() => updateStatus.mutate({ id: period.id as string, status: 'REJECTED' })}>{t('periods.reject')}</Button>
@@ -70,8 +70,8 @@ function AddPeriodForm() {
   const [note, setNote] = useState('');
 
   return (
-    <Stack spacing={1.5} sx={{ mt: 2 }}>
-      <Typography variant="subtitle2">{t('form.title')}</Typography>
+    <SettingsSection title={t('form.title')}>
+      <Stack spacing={1.5} sx={{ mt: 0.5 }}>
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.25}>
         <TextField select size="small" label={t('form.sensor')} value={sensor} onChange={e => setSensor(e.target.value as SensorKind)} sx={{ minWidth: 120 }}>
           <MenuItem value="POWER">{t('sensor.POWER')}</MenuItem>
@@ -87,7 +87,7 @@ function AddPeriodForm() {
       </Stack>
       <TextField size="small" label={t('form.note')} value={note} onChange={e => setNote(e.target.value)} />
       <FormControlLabel control={<Checkbox checked={strict} onChange={(_, checked) => setStrict(checked)} />} label={t('form.strict')} />
-      {create.isError ? <Alert severity="error">{t('form.error')}</Alert> : null}
+      {create.isError ? <Typography role="alert" variant="body2" sx={{ color: 'error.main' }}>{t('form.error')}</Typography> : null}
       <Box>
         <Button
           variant="outlined"
@@ -100,7 +100,8 @@ function AddPeriodForm() {
           {t('form.add')}
         </Button>
       </Box>
-    </Stack>
+      </Stack>
+    </SettingsSection>
   );
 }
 
@@ -112,21 +113,21 @@ export default function SensorPeriodsSection() {
   const rest = all.filter(period => period.status !== 'PROPOSED');
 
   return (
-    <Stack spacing={2.5}>
+    <SettingsStack>
       {proposals.length > 0 ? (
-        <Widget title={t('periods.proposalsTitle')} subtitle={t('periods.proposalsDescription')} icon={<SensorsOutlinedIcon />}>
+        <SettingsSection title={t('periods.proposalsTitle')} description={t('periods.proposalsDescription')}>
           {proposals.map(period => <PeriodRow key={period.id} period={period} />)}
-        </Widget>
+        </SettingsSection>
       ) : null}
-      <Widget title={t('periods.title')} subtitle={t('periods.description')} icon={<SensorsOutlinedIcon />}>
+      <SettingsSection title={t('periods.title')} description={t('periods.description')}>
         {periods.isLoading ? <LoadingState /> : null}
         {periods.isError ? <ErrorState message={t('activity.loadError')} onRetry={() => void periods.refetch()} /> : null}
         {periods.data && rest.length === 0 ? (
           <Typography variant="body2" sx={{ color: 'text.secondary' }}>{t('periods.empty')}</Typography>
         ) : null}
         {rest.map(period => <PeriodRow key={period.id} period={period} />)}
-        <AddPeriodForm />
-      </Widget>
-    </Stack>
+      </SettingsSection>
+      <AddPeriodForm />
+    </SettingsStack>
   );
 }

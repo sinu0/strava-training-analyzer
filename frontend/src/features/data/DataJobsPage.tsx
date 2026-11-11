@@ -1,21 +1,19 @@
+import BoltIcon from '@mui/icons-material/BoltOutlined';
+import CalculateIcon from '@mui/icons-material/CalculateOutlined';
 import DataObjectOutlinedIcon from '@mui/icons-material/DataObjectOutlined';
+import HelpOutlineIcon from '@mui/icons-material/HelpOutlineOutlined';
+import HistoryIcon from '@mui/icons-material/HistoryOutlined';
 import RefreshOutlinedIcon from '@mui/icons-material/RefreshOutlined';
 import SyncOutlinedIcon from '@mui/icons-material/SyncOutlined';
-import {
-  Alert,
-  Box,
-  Button,
-  Chip,
-  Grid,
-  LinearProgress,
-  Stack,
-  Typography,
-} from '@mui/material';
+import { Box, Button, Divider, Stack, Typography } from '@mui/material';
 import { useEffect, useState } from 'react';
 
+import SettingsSection, { ActionRow, SettingsStack } from '@/components/settings/SettingsSection';
 import FormModelSection from '@/features/form/FormModelCard';
 import { getLocale } from '@/i18n';
-import { EmptyState, ErrorState, LoadingState, Metric, Page, Surface } from '@/ui';
+import {
+  EmptyValue, ErrorState, LoadingState, Metric, Page, ProgressTrack, StatusList, StatusPill, StatusRow, type Tone,
+} from '@/ui';
 
 import { dataJobsMessages } from './messages';
 import {
@@ -64,115 +62,94 @@ export default function DataJobsPage() {
     }
   }, [activeJob?.status, activeJob?.updatedAt, refetchQuality]);
 
+  const statusTone: Tone = activeJob?.status === 'COMPLETED' ? 'success' : activeJob?.status === 'FAILED' ? 'error' : 'primary';
+  const q = quality.data;
+
   return (
-    <Page title={t('title')} subtitle={t('subtitle')} maxWidth={1180}>
-      <Grid container spacing={2.5}>
-        <Grid
-          size={{
-            xs: 12,
-            md: 5
-          }}>
-          <Surface variant="accent" sx={{ height: '100%' }}>
-            <Stack direction="row" spacing={1} sx={{
-              alignItems: "center"
-            }}><DataObjectOutlinedIcon color="primary" /><Typography variant="h6">{t('quality.title')}</Typography></Stack>
-            {quality.isLoading ? <LoadingState message={t('quality.loading')} /> : null}
-            {quality.isError ? <ErrorState message={t('quality.error')} onRetry={() => void quality.refetch()} /> : null}
-            {quality.data ? (
-              <Grid container spacing={2} sx={{ mt: 0.5 }}>
-                <Grid size={6}><Metric label={t('quality.assessed')} value={`${quality.data.assessedActivities}/${quality.data.totalActivities}`} tone="primary" /></Grid>
-                <Grid size={6}><Metric label={t('quality.available')} value={quality.data.available} tone="success" /></Grid>
-                <Grid size={6}><Metric label={t('quality.partial')} value={quality.data.partial} tone="warning" /></Grid>
-                <Grid size={6}><Metric label={t('quality.unknown')} value={quality.data.unknown} /></Grid>
-                <Grid size={4}><Metric label={t('quality.measuredPower')} value={quality.data.measuredPowerActivities} tone="success" /></Grid>
-                <Grid size={4}><Metric label={t('quality.estimatedPower')} value={quality.data.estimatedPowerActivities} tone="warning" /></Grid>
-                <Grid size={4}><Metric label={t('quality.unknownPowerProvenance')} value={quality.data.unknownPowerProvenanceActivities} /></Grid>
-                {quality.data.unassessed > 0 ? (
-                  <Grid size={12}>
-                    <Alert severity="info">{t('quality.unassessed', { count: quality.data.unassessed })}</Alert>
-                  </Grid>
-                ) : null}
-              </Grid>
-            ) : null}
-          </Surface>
-        </Grid>
-
-        <Grid
-          size={{
-            xs: 12,
-            md: 7
-          }}>
-          <Surface sx={{ height: '100%' }}>
-            <Stack direction="row" spacing={1} sx={{
-              alignItems: "center"
-            }}><SyncOutlinedIcon color="primary" /><Typography variant="h6">{t('run.title')}</Typography></Stack>
-            <Typography
-              variant="body2"
-              sx={{
-                color: "text.secondary",
-                mt: 1
-              }}>{t('run.description')}</Typography>
-            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.25} sx={{ mt: 2.5 }}>
-              <Button variant="contained" disabled={busy} onClick={() => startImport('RECENT')}>{t('run.importRecent')}</Button>
-              <Button variant="outlined" disabled={busy} onClick={() => startImport('FULL')}>{t('run.importFull')}</Button>
-              <Button variant="outlined" disabled={busy} onClick={() => startImport('POWER_PROVENANCE')}>{t('run.importPowerProvenance')}</Button>
-              <Button variant="outlined" startIcon={<RefreshOutlinedIcon />} disabled={busy} onClick={startRecalculation}>{t('run.recalculate')}</Button>
-            </Stack>
-            <Typography
-              variant="caption"
-              sx={{
-                color: "text.secondary",
-                display: 'block',
-                mt: 1.5
-              }}>
-              {t('run.powerProvenanceCaption')}
-            </Typography>
-          </Surface>
-        </Grid>
-
-        <Grid size={12}>
-          <FormModelSection />
-        </Grid>
-
-        {activeJob ? (
-          <Grid size={12}>
-            <Surface>
-              <Stack
-                direction="row"
-                spacing={2}
-                sx={{
-                  justifyContent: "space-between",
-                  alignItems: "center"
-                }}>
-                <Box><Typography variant="overline" sx={{
-                  color: "text.secondary"
-                }}>{t('job.attempt', { jobType: activeJob.jobType, attempt: activeJob.attempt })}</Typography><Typography variant="h6">{activeJob.stage}</Typography></Box>
-                <Chip label={activeJob.status} color={activeJob.status === 'COMPLETED' ? 'success' : activeJob.status === 'FAILED' ? 'error' : 'primary'} variant="outlined" />
+    <Page title={t('title')} subtitle={t('subtitle')} maxWidth={1080}>
+      <SettingsStack>
+        <Box>
+          {quality.isLoading ? <LoadingState message={t('quality.loading')} /> : null}
+          {quality.isError ? <ErrorState message={t('quality.error')} onRetry={() => void quality.refetch()} /> : null}
+          {q ? (
+            <>
+              <Typography variant="overline" sx={{ color: 'text.secondary', display: 'block', mb: 1 }}>{t('quality.title')}</Typography>
+              <Stack direction="row" useFlexGap divider={<Divider orientation="vertical" flexItem />} sx={{ flexWrap: 'wrap', gap: { xs: 2.5, md: 4 } }}>
+                <Metric variant="hero" size="xl" label={t('quality.assessed')} value={q.assessedActivities} unit={`/ ${q.totalActivities}`} />
+                <Metric variant="hero" size="lg" label={t('quality.available')} value={q.available} />
+                <Metric variant="hero" size="lg" label={t('quality.partial')} value={q.partial} />
+                <Metric variant="hero" size="lg" label={t('quality.unknown')} value={q.unknown} />
               </Stack>
-              <LinearProgress variant="determinate" value={progress} aria-label={activeJob.stage} sx={{ mt: 2, height: 8, borderRadius: 4 }} />
-              {activeJob.status === 'RETRYABLE' && activeJob.retryAt ? (
-                <Alert severity="info" sx={{ mt: 2 }}>
-                  {t('job.retryInfo', { time: new Date(activeJob.retryAt).toLocaleString(getLocale()) })}
-                </Alert>
+              {q.unassessed > 0 ? (
+                <Typography variant="body2" sx={{ color: 'text.secondary', mt: 1.5 }}>{t('quality.unassessed', { count: q.unassessed })}</Typography>
               ) : null}
-              {activeJob.errorMessage ? <Alert severity="error" sx={{ mt: 2 }}>{activeJob.errorMessage}</Alert> : null}
-              {activeJob.jobType === 'IMPORT' && (activeJob.status === 'FAILED' || activeJob.status === 'RETRYABLE') ? (
-                <Button sx={{ mt: 2 }} disabled={retry.isPending || waitingForAutomaticRetry} onClick={() => retry.mutate(activeJob.id, { onSuccess: updated => setJobId(updated.id) })}>{t('job.retry')}</Button>
-              ) : null}
-            </Surface>
-          </Grid>
-        ) : (
-          <Grid size={12}>
-            <Surface padding="none">
-              <EmptyState
+            </>
+          ) : null}
+        </Box>
+
+        {q ? (
+          <SettingsSection level="h2" title={t('quality.powerTitle')} description={t('quality.powerDescription')}>
+            <StatusList ariaLabel={t('quality.powerTitle')}>
+              <StatusRow icon={<BoltIcon />} label={t('quality.measuredPower')}><Count value={q.measuredPowerActivities} /></StatusRow>
+              <StatusRow icon={<CalculateIcon />} label={t('quality.estimatedPower')}><Count value={q.estimatedPowerActivities} /></StatusRow>
+              <StatusRow icon={<HelpOutlineIcon />} label={t('quality.unknownPowerProvenance')}><Count value={q.unknownPowerProvenanceActivities} /></StatusRow>
+            </StatusList>
+          </SettingsSection>
+        ) : null}
+
+        <SettingsSection level="h2" title={t('run.title')} description={t('run.description')}>
+          <Button variant="contained" startIcon={<SyncOutlinedIcon />} disabled={busy} onClick={() => startImport('RECENT')} sx={{ mb: 1.5 }}>
+            {t('run.importRecent')}
+          </Button>
+          <StatusList ariaLabel={t('run.title')}>
+            <ActionRow icon={<HistoryIcon />} label={t('run.fullTitle')} description={t('run.fullDescription')}
+              actionLabel={t('run.importFull')} nameWithLabel={false} disabled={busy} onClick={() => startImport('FULL')} />
+            <ActionRow icon={<BoltIcon />} label={t('run.powerTitle')} description={t('run.powerDescription')}
+              actionLabel={t('run.importPowerProvenance')} nameWithLabel={false} disabled={busy} onClick={() => startImport('POWER_PROVENANCE')} />
+            <ActionRow icon={<RefreshOutlinedIcon />} label={t('run.recalcTitle')} description={t('run.recalcDescription')}
+              actionLabel={t('run.recalculate')} nameWithLabel={false} disabled={busy} onClick={startRecalculation} />
+          </StatusList>
+          <Typography variant="body2" sx={{ color: 'text.secondary', mt: 1.5 }}>{t('run.powerProvenanceCaption')}</Typography>
+        </SettingsSection>
+
+        <SettingsSection level="h2" title={t('job.title')}>
+          <StatusList ariaLabel={t('job.title')}>
+            {activeJob ? (
+              <StatusRow
                 icon={<DataObjectOutlinedIcon />}
-                title={t('empty.title')}
-                description={t('empty.description')}
-              />
-            </Surface>
-          </Grid>
-        )}
-      </Grid>
+                label={t('job.attempt', { jobType: activeJob.jobType, attempt: activeJob.attempt })}
+                description={t('job.stage', { stage: activeJob.stage })}
+              >
+                <StatusPill label={t(`job.status.${activeJob.status}`)} tone={statusTone} variant="outline" size="sm" dot />
+              </StatusRow>
+            ) : (
+              <StatusRow icon={<DataObjectOutlinedIcon />} label={t('empty.title')} description={t('empty.description')}>
+                <EmptyValue label={t('empty.title')} />
+              </StatusRow>
+            )}
+          </StatusList>
+          {activeJob && activeJob.status !== 'COMPLETED' ? (
+            <Box sx={{ mt: 1.5 }}>
+              <ProgressTrack value={progress} size="xs" tone={activeJob.status === 'FAILED' ? 'error' : 'primary'} ariaLabel={activeJob.stage} />
+            </Box>
+          ) : null}
+          {activeJob?.status === 'RETRYABLE' && activeJob.retryAt ? (
+            <Typography variant="body2" sx={{ color: 'text.secondary', mt: 1.5 }}>
+              {t('job.retryInfo', { time: new Date(activeJob.retryAt).toLocaleString(getLocale()) })}
+            </Typography>
+          ) : null}
+          {activeJob?.errorMessage ? <Typography role="alert" variant="body2" sx={{ color: 'error.main', mt: 1.5 }}>{activeJob.errorMessage}</Typography> : null}
+          {activeJob && activeJob.jobType === 'IMPORT' && (activeJob.status === 'FAILED' || activeJob.status === 'RETRYABLE') ? (
+            <Button variant="outlined" sx={{ mt: 1.5 }} disabled={retry.isPending || waitingForAutomaticRetry} onClick={() => retry.mutate(activeJob.id, { onSuccess: updated => setJobId(updated.id) })}>{t('job.retry')}</Button>
+          ) : null}
+        </SettingsSection>
+
+        <FormModelSection />
+      </SettingsStack>
     </Page>
   );
+}
+
+function Count({ value }: { value: number }) {
+  return <Typography variant="body1" sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{value.toLocaleString(getLocale())}</Typography>;
 }

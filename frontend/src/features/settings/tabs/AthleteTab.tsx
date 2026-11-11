@@ -1,10 +1,10 @@
 import MonitorWeightIcon from '@mui/icons-material/MonitorWeightOutlined';
-import SaveOutlinedIcon from '@mui/icons-material/SaveOutlined';
-import { Alert, Box, Button, CircularProgress, Grid, Stack, TextField, Typography } from '@mui/material';
+import { Box, Button, CircularProgress, Divider, Grid, Stack, TextField, Typography } from '@mui/material';
 import { useEffect, useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 
 import PolishDateField from '@/components/common/PolishDateField';
+import SettingsSection, { SettingsStack } from '@/components/settings/SettingsSection';
 import {
   buildProfileUpdate,
   PROFILE_LIMITS,
@@ -16,15 +16,16 @@ import {
 import { settingsMessages } from '@/features/settings/messages';
 import { useProfile, useUpdateProfile } from '@/hooks/useAnalytics';
 import { getLocale } from '@/i18n';
-import { SkeletonCard, Widget } from '@/ui';
+import { EmptyValue, Metric, SkeletonCard, StatusList, StatusRow } from '@/ui';
 
-const NUMERIC_FIELDS: { field: NumericProfileField; label: 'ftp' | 'lthr' | 'maxHr' | 'restingHr' }[] = [
-  { field: 'ftpWatts', label: 'ftp' },
-  { field: 'lthrBpm', label: 'lthr' },
-  { field: 'maxHrBpm', label: 'maxHr' },
-  { field: 'restingHrBpm', label: 'restingHr' },
+const NUMERIC_FIELDS: { field: NumericProfileField; label: 'ftp' | 'lthr' | 'maxHr' | 'restingHr'; unit: string }[] = [
+  { field: 'ftpWatts', label: 'ftp', unit: 'W' },
+  { field: 'lthrBpm', label: 'lthr', unit: 'bpm' },
+  { field: 'maxHrBpm', label: 'maxHr', unit: 'bpm' },
+  { field: 'restingHrBpm', label: 'restingHr', unit: 'bpm' },
 ];
 
+/** Saved thresholds as a hero row, then one form (personal + thresholds) with a single primary save. */
 export default function AthleteTab() {
   const t = settingsMessages.useT();
   const profileQuery = useProfile();
@@ -41,7 +42,7 @@ export default function AthleteTab() {
   }, [profileVersion]);
 
   if (profileQuery.isLoading || (profile && !form)) return <SkeletonCard height={360} />;
-  if (!profile || !form) return <Alert severity="warning">{t('athlete.loadError')}</Alert>;
+  if (!profile || !form) return <Typography variant="body2" sx={{ color: 'text.secondary' }}>{t('athlete.loadError')}</Typography>;
 
   const errors = validateProfileForm(form);
   const hasErrors = Object.keys(errors).length > 0;
@@ -59,33 +60,22 @@ export default function AthleteTab() {
     updateProfile.mutate(update, { onSuccess: () => setStatus('saved') });
   };
 
-  return (
-    <Stack spacing={2.5}>
-      <Widget title={t('athlete.personalTitle')}>
-        <Grid container spacing={2}>
-          <Grid size={{ xs: 12, sm: 7 }}>
-            <TextField
-              label={t('athlete.fields.name')}
-              fullWidth
-              size="small"
-              value={form.name}
-              onChange={(event) => change({ name: event.target.value })}
-            />
-          </Grid>
-          <Grid size={{ xs: 12, sm: 5 }}>
-            <PolishDateField
-              label={t('athlete.fields.dateOfBirth')}
-              fullWidth
-              size="small"
-              value={form.dateOfBirth}
-              onChange={(dateOfBirth) => change({ dateOfBirth })}
-            />
-          </Grid>
-        </Grid>
-      </Widget>
+  const savedValue = (field: NumericProfileField) => profile[field] ?? null;
 
-      <Widget title={t('athlete.thresholdsTitle')} subtitle={t('athlete.description')}>
-        <Grid container spacing={2}>
+  return (
+    <SettingsStack>
+      <Stack direction="row" useFlexGap divider={<Divider orientation="vertical" flexItem />} sx={{ flexWrap: 'wrap', gap: { xs: 2.5, md: 4 } }}>
+        {NUMERIC_FIELDS.map(({ field, label, unit }) => {
+          const value = savedValue(field);
+          return (
+            <Metric key={field} variant="hero" size="lg" label={t(`athlete.short.${label}`)}
+              value={value != null ? value : <EmptyValue label={t('athlete.noValue')} />} unit={value != null ? unit : undefined} />
+          );
+        })}
+      </Stack>
+
+      <SettingsSection title={t('athlete.thresholdsTitle')} description={t('athlete.description')}>
+        <Grid container spacing={2} sx={{ mt: 0.5 }}>
           {NUMERIC_FIELDS.map(({ field, label }) => {
             const { min, max } = PROFILE_LIMITS[field];
             const error = errors[field];
@@ -106,37 +96,62 @@ export default function AthleteTab() {
             );
           })}
         </Grid>
-      </Widget>
+      </SettingsSection>
 
-      <Widget title={t('athlete.weightTitle')} icon={<MonitorWeightIcon />}>
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, alignItems: 'center', justifyContent: 'space-between' }}>
-          <Box>
-            <Typography variant="body1" sx={{ fontWeight: 700 }}>
-              {profile.weightKg != null
-                ? t('athlete.weightValue', { weight: Number(profile.weightKg).toLocaleString(getLocale(), { maximumFractionDigits: 1 }) })
-                : t('athlete.weightMissing')}
-            </Typography>
-            <Typography variant="body2" sx={{ color: 'text.secondary' }}>{t('athlete.weightHint')}</Typography>
-          </Box>
-          <Button component={RouterLink} to="/weight" variant="outlined" size="small">
-            {t('athlete.openWeight')}
-          </Button>
+      <SettingsSection title={t('athlete.personalTitle')}>
+        <Grid container spacing={2} sx={{ mt: 0.5 }}>
+          <Grid size={{ xs: 12, sm: 7 }}>
+            <TextField
+              label={t('athlete.fields.name')}
+              fullWidth
+              size="small"
+              value={form.name}
+              onChange={(event) => change({ name: event.target.value })}
+            />
+          </Grid>
+          <Grid size={{ xs: 12, sm: 5 }}>
+            <PolishDateField
+              label={t('athlete.fields.dateOfBirth')}
+              fullWidth
+              size="small"
+              value={form.dateOfBirth}
+              onChange={(dateOfBirth) => change({ dateOfBirth })}
+            />
+          </Grid>
+        </Grid>
+        <Box sx={{ mt: 2 }}>
+          <StatusList ariaLabel={t('athlete.weightTitle')}>
+            <StatusRow
+              icon={<MonitorWeightIcon />}
+              label={t('athlete.weightTitle')}
+              description={t('athlete.weightHint')}
+            >
+              <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+                <Typography variant="body1" sx={{ fontWeight: 700, display: { xs: 'none', sm: 'block' } }}>
+                  {profile.weightKg != null
+                    ? `${Number(profile.weightKg).toLocaleString(getLocale(), { maximumFractionDigits: 1 })} kg`
+                    : <EmptyValue label={t('athlete.weightMissing')} showLabel />}
+                </Typography>
+                <Button component={RouterLink} to="/weight" size="small">{t('athlete.openWeight')}</Button>
+              </Stack>
+            </StatusRow>
+          </StatusList>
         </Box>
-      </Widget>
+      </SettingsSection>
 
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, alignItems: 'center', justifyContent: 'flex-end' }}>
-        {status === 'saved' && <Typography variant="body2" sx={{ color: 'success.main' }}>{t('athlete.saved')}</Typography>}
+      <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1.5, alignItems: 'center', justifyContent: 'flex-end' }}>
+        {status === 'saved' && <Typography variant="body2" sx={{ color: 'text.secondary' }}>{t('athlete.saved')}</Typography>}
         {status === 'noChanges' && <Typography variant="body2" sx={{ color: 'text.secondary' }}>{t('athlete.noChanges')}</Typography>}
-        {!!updateProfile.isError && <Typography variant="body2" sx={{ color: 'error.main' }}>{t('athlete.saveError')}</Typography>}
+        {!!updateProfile.isError && <Typography role="alert" variant="body2" sx={{ color: 'error.main' }}>{t('athlete.saveError')}</Typography>}
         <Button
           variant="contained"
-          startIcon={updateProfile.isPending ? <CircularProgress size={16} color="inherit" /> : <SaveOutlinedIcon />}
+          startIcon={updateProfile.isPending ? <CircularProgress size={16} color="inherit" /> : null}
           disabled={hasErrors || updateProfile.isPending}
           onClick={save}
         >
           {updateProfile.isPending ? t('athlete.saving') : t('athlete.save')}
         </Button>
-      </Box>
-    </Stack>
+      </Stack>
+    </SettingsStack>
   );
 }

@@ -1,11 +1,12 @@
-import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutlineOutlined';
+import CheckIcon from '@mui/icons-material/Check';
 import PushPinOutlinedIcon from '@mui/icons-material/PushPinOutlined';
-import { Alert, Button, Chip, Menu, MenuItem, Stack } from '@mui/material';
+import { Button, Menu, MenuItem, Stack, Typography } from '@mui/material';
 import { useState } from 'react';
 
 import { useI18n } from '@/i18n';
 import { PRIMARY_NAVIGATION_BY_PATH } from '@/navigation/appNavigation';
 import type { UiPreferences } from '@/types/uiPreferences';
+import { StatusPill } from '@/ui';
 
 interface MobileShortcutPinButtonProps {
   label: string;
@@ -45,7 +46,7 @@ export default function MobileShortcutPinButton({
   };
 
   if (isPinned) {
-    return <Chip icon={<CheckCircleOutlineIcon />} label={t('shortcutPin.pinned', { label })} color="success" variant="outlined" />;
+    return <StatusPill icon={<CheckIcon />} label={t('shortcutPin.pinned', { label })} variant="outline" />;
   }
 
   return (
@@ -67,7 +68,7 @@ export default function MobileShortcutPinButton({
           </MenuItem>
         ))}
       </Menu>
-      {saveError ? <Alert severity="error">{t('shortcutPin.saveError')}</Alert> : null}
+      {saveError ? <Typography role="alert" variant="body2" sx={{ color: 'error.main' }}>{t('shortcutPin.saveError')}</Typography> : null}
     </Stack>
   );
 }

@@ -5,7 +5,6 @@ export const settingsMessages = defineMessages({
     page: {
       title: 'Ustawienia',
       subtitle: 'Preferencje, profil sportowca, integracje i dane — pogrupowane w zakładkach.',
-      breadcrumbDashboard: 'Dashboard',
       navAriaLabel: 'Sekcje ustawień',
     },
     tabs: {
@@ -39,9 +38,10 @@ export const settingsMessages = defineMessages({
         restingHr: 'Tętno spoczynkowe (bpm)',
         restingHrHelper: 'Poranny pomiar — zakres {min}–{max}',
       },
+      short: { ftp: 'FTP', lthr: 'Tętno progowe', maxHr: 'Tętno maks.', restingHr: 'Tętno spoczynkowe' },
+      noValue: 'Brak wartości',
       outOfRange: 'Poza zakresem {min}–{max}',
       weightTitle: 'Masa ciała',
-      weightValue: 'Aktualnie: {weight} kg',
       weightMissing: 'Brak pomiaru wagi',
       weightHint: 'Wagę prowadzisz w dzienniku — tam jest historia i trend.',
       openWeight: 'Otwórz dziennik wagi',
@@ -57,7 +57,6 @@ export const settingsMessages = defineMessages({
     page: {
       title: 'Settings',
       subtitle: 'Preferences, athlete profile, integrations and data — grouped into tabs.',
-      breadcrumbDashboard: 'Dashboard',
       navAriaLabel: 'Settings sections',
     },
     tabs: {
@@ -91,9 +90,10 @@ export const settingsMessages = defineMessages({
         restingHr: 'Resting heart rate (bpm)',
         restingHrHelper: 'Morning measurement — range {min}–{max}',
       },
+      short: { ftp: 'FTP', lthr: 'Threshold HR', maxHr: 'Max HR', restingHr: 'Resting HR' },
+      noValue: 'No value',
       outOfRange: 'Outside {min}–{max}',
       weightTitle: 'Body weight',
-      weightValue: 'Current: {weight} kg',
       weightMissing: 'No weight measurement',
       weightHint: 'Weight is kept in the weight log — with history and trend.',
       openWeight: 'Open weight log',

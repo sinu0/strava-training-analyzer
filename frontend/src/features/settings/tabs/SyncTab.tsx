@@ -1,8 +1,7 @@
-import { Stack } from '@mui/material';
-
 import BackgroundJobsInfo from '@/components/admin/BackgroundJobsInfo';
 import { adminMessages } from '@/components/admin/messages';
 import SyncStatusSection from '@/components/admin/SyncStatusSection';
+import { SettingsStack } from '@/components/settings/SettingsSection';
 import {
   useAutoSyncConfig,
   useClearSyncData,
@@ -51,7 +50,7 @@ export default function SyncTab() {
     ?? mutationError(syncFull, t('page.syncErrorGeneric'));
 
   return (
-    <Stack spacing={2.5}>
+    <SettingsStack>
       <SyncStatusSection
         syncStatus={syncStatus} syncLoading={syncLoading} isSyncing={isSyncing}
         isRateLimited={isRateLimited} rateLimitCountdown={rateLimitCountdown.label}
@@ -68,6 +67,6 @@ export default function SyncTab() {
         onUpdateAutoSyncInterval={(minutes) => updateAutoSyncConfig.mutate(minutes)}
       />
       <BackgroundJobsInfo />
-    </Stack>
+    </SettingsStack>
   );
 }

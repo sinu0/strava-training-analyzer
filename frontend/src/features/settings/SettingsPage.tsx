@@ -1,10 +1,10 @@
-import { Box } from '@mui/material';
+import { Box, Typography } from '@mui/material';
 import { useSearchParams } from 'react-router-dom';
 
 import SensorsTab from '@/features/sensors/SensorsTab';
 import { settingsMessages } from '@/features/settings/messages';
 import SettingsNav, { settingsPanelId, settingsTabId } from '@/features/settings/SettingsNav';
-import { DEFAULT_SETTINGS_TAB, parseSettingsTab, SETTINGS_TAB_ICONS, type SettingsTab } from '@/features/settings/settingsTabs';
+import { DEFAULT_SETTINGS_TAB, parseSettingsTab, type SettingsTab } from '@/features/settings/settingsTabs';
 import AiTab from '@/features/settings/tabs/AiTab';
 import AthleteTab from '@/features/settings/tabs/AthleteTab';
 import EquipmentTab from '@/features/settings/tabs/EquipmentTab';
@@ -13,7 +13,7 @@ import IntegrationsTab from '@/features/settings/tabs/IntegrationsTab';
 import MaintenanceTab from '@/features/settings/tabs/MaintenanceTab';
 import SyncTab from '@/features/settings/tabs/SyncTab';
 import WeatherTab from '@/features/settings/tabs/WeatherTab';
-import { Page, SectionHeader } from '@/ui';
+import { Page, useTokens } from '@/ui';
 
 import type { ComponentType } from 'react';
 
@@ -34,6 +34,7 @@ const TAB_CONTENT: Record<SettingsTab, ComponentType> = {
  */
 export default function SettingsPage() {
   const t = settingsMessages.useT();
+  const tokens = useTokens();
   const [params, setParams] = useSearchParams();
   const tab = parseSettingsTab(params.get('tab'));
   const Content = TAB_CONTENT[tab];
@@ -45,9 +46,7 @@ export default function SettingsPage() {
   };
 
   return (
-    <Page
-      maxWidth={1320}
-      breadcrumbs={[{ label: t('page.breadcrumbDashboard'), href: '/' }, { label: t('page.title') }]} title={t('page.title')} subtitle={t('page.subtitle')}>
+    <Page maxWidth={1320} title={t('page.title')} subtitle={t('page.subtitle')}>
       <Box
         sx={{
           display: 'grid',
@@ -58,11 +57,10 @@ export default function SettingsPage() {
       >
         <SettingsNav value={tab} onChange={changeTab} />
         <Box component="section" role="tabpanel" id={settingsPanelId(tab)} aria-labelledby={settingsTabId(tab)} sx={{ minWidth: 0 }}>
-          <SectionHeader
-            icon={SETTINGS_TAB_ICONS[tab]}
-            title={t(`tabs.${tab}.label`)}
-            description={t(`tabs.${tab}.description`)}
-          />
+          <Box sx={{ mb: { xs: 2.5, md: 3.5 } }}>
+            <Typography component="h2" variant="h4" sx={tokens.type.display}>{t(`tabs.${tab}.label`)}</Typography>
+            <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>{t(`tabs.${tab}.description`)}</Typography>
+          </Box>
           <Content />
         </Box>
       </Box>

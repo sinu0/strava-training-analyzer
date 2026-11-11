@@ -7,12 +7,7 @@ import { alpha } from '@mui/material/styles';
 import { Surface } from '@/ui';
 
 import { routePlannerControlsMessages } from './messages';
-import { getAppThemeTokens } from '../../theme/theme';
-import {
-  COMMON_COLORS,
-  ROUTE_COLORS,
-  alphaColor,
-} from '../../utils/colors';
+import { getAppThemeTokens, tokens } from '../../theme/theme';
 import RouteDrawingMap, { type RouteWeatherMarker } from '../route/RouteDrawingMap';
 
 
@@ -116,9 +111,9 @@ export default function RouteMap({
             p: 1.25,
             borderRadius: 3,
             bgcolor: (theme) => alpha(theme.palette.background.paper, 0.92),
-            border: `1px solid ${alphaColor(COMMON_COLORS.white, 0.14)}`,
+            border: `1px solid ${alpha(tokens.map.endpoint, 0.14)}`,
             backdropFilter: 'blur(12px)',
-            boxShadow: `0 20px 40px ${alphaColor(COMMON_COLORS.black, 0.35)}`,
+            boxShadow: `0 20px 40px ${alpha(tokens.map.pathShadow, 0.35)}`,
           }}
         >
           <Stack spacing={1}>
@@ -210,7 +205,7 @@ export default function RouteMap({
                      p: 0,
                      cursor: 'pointer',
                      bgcolor: index === selectedAlternativeIndex
-                       ? ROUTE_COLORS.alternative
+                       ? tokens.chart.primary
                        : (theme) => alpha(theme.palette.text.primary, 0.28),
                    }}
                  />
@@ -225,7 +220,7 @@ export default function RouteMap({
               }}>
               <Button
                 size="small"
-                variant="contained"
+                variant="outlined"
                 startIcon={<SaveIcon />}
                 onClick={() => {
                   const suggestion = generatedAlternatives[selectedAlternativeIndex];

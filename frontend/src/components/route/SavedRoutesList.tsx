@@ -1,9 +1,9 @@
-import DeleteIcon from '@mui/icons-material/Delete';
-import DownloadIcon from '@mui/icons-material/Download';
-import { Box, List, ListItem, ListItemButton, ListItemText, IconButton, Stack } from '@mui/material';
+import DeleteIcon from '@mui/icons-material/DeleteOutlined';
+import DownloadIcon from '@mui/icons-material/DownloadOutlined';
+import { Box, IconButton, List, ListItem, ListItemButton, ListItemText, Stack, Typography } from '@mui/material';
 
 import { routePlannerControlsMessages } from '@/components/route-planner/messages';
-import { EmptyState, useTokens } from '@/ui';
+import { useTokens } from '@/ui';
 
 import type { PlannedRoute } from '../../types/route';
 
@@ -37,10 +37,10 @@ export default function SavedRoutesList({
   const tokens = useTokens();
   if (routes.length === 0) {
     return (
-      <EmptyState
-        title={t('savedRoutes.emptyTitle')}
-        description={t('savedRoutes.emptyDescription')}
-      />
+      <Box sx={{ py: 1 }}>
+        <Typography variant="body2" sx={{ fontWeight: tokens.type.weight.label }}>{t('savedRoutes.emptyTitle')}</Typography>
+        <Typography variant="body2" sx={{ color: 'text.secondary' }}>{t('savedRoutes.emptyDescription')}</Typography>
+      </Box>
     );
   }
 

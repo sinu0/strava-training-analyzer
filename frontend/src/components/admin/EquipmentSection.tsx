@@ -1,15 +1,16 @@
 
 import AddIcon from '@mui/icons-material/Add';
-import DeleteIcon from '@mui/icons-material/Delete';
-import WarningAmberIcon from '@mui/icons-material/WarningAmber';
-import { Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Grid, LinearProgress, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import BuildIcon from '@mui/icons-material/BuildOutlined';
+import DeleteIcon from '@mui/icons-material/DeleteOutlined';
+import DirectionsBikeIcon from '@mui/icons-material/DirectionsBikeOutlined';
+import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Divider, IconButton, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { useState } from 'react';
 
 import { adminMessages } from '@/components/admin/messages';
+import SettingsSection, { SettingsStack } from '@/components/settings/SettingsSection';
 import { useCreateEquipment, useDeleteEquipment, useEquipment, type Equipment } from '@/hooks/useEquipment';
-import { localized } from '@/i18n';
-import { Surface } from '@/ui';
-import { STATUS_COLORS } from '@/utils/colors';
+import { getLocale, localized } from '@/i18n';
+import { Metric, ProgressTrack, StatusList, StatusPill, StatusRow } from '@/ui';
 
 const TYPE_LABELS = localized({
   pl: {
@@ -48,36 +49,31 @@ export default function EquipmentList() {
 
   if (isLoading) return null;
 
+  const toReplace = equipment?.filter((item) => item.usagePercent > 80).length ?? 0;
+
   return (
-    <Box>
-      <Stack
-        direction="row"
-        sx={{
-          justifyContent: "space-between",
-          alignItems: "center",
-          mb: 2
-        }}>
-        <Typography variant="subtitle2" sx={{
-          fontWeight: 700
-        }}>{t('equipment.title')}</Typography>
-        <Button size="small" variant="outlined" startIcon={<AddIcon />} onClick={() => setDialogOpen(true)}>
-          {t('equipment.add')}
-        </Button>
-      </Stack>
+    <SettingsStack>
+      {equipment && equipment.length > 0 ? (
+        <Stack direction="row" useFlexGap divider={<Divider orientation="vertical" flexItem />} sx={{ flexWrap: 'wrap', gap: { xs: 2.5, md: 4 } }}>
+          <Metric variant="hero" size="lg" label={t('equipment.count')} value={equipment.length} />
+          <Metric variant="hero" size="lg" label={t('equipment.toReplace')} value={toReplace} />
+        </Stack>
+      ) : null}
 
-      <Grid container spacing={1.5}>
-        {equipment?.map((item) => (
-          <Grid size={{ xs: 12, sm: 6 }} key={item.id}>
-            <EquipmentCard item={item} onDelete={() => deleteMutation.mutate(item.id)} />
-          </Grid>
-        ))}
-      </Grid>
-
-      {(!equipment || equipment.length === 0) && (
-        <Typography variant="body2" sx={{
-          color: "text.secondary"
-        }}>{t('equipment.empty')}</Typography>
-      )}
+      <SettingsSection
+        title={t('equipment.title')}
+        action={<Button size="small" variant="outlined" startIcon={<AddIcon />} onClick={() => setDialogOpen(true)}>{t('equipment.add')}</Button>}
+      >
+        {equipment && equipment.length > 0 ? (
+          <StatusList ariaLabel={t('equipment.title')}>
+            {equipment.map((item) => (
+              <EquipmentRow key={item.id} item={item} onDelete={() => deleteMutation.mutate(item.id)} />
+            ))}
+          </StatusList>
+        ) : (
+          <Typography variant="body2" sx={{ color: 'text.secondary' }}>{t('equipment.empty')}</Typography>
+        )}
+      </SettingsSection>
 
       <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} maxWidth="xs" fullWidth>
         <DialogTitle>{t('equipment.dialogTitle')}</DialogTitle>
@@ -97,81 +93,37 @@ export default function EquipmentList() {
           <Button onClick={handleCreate} variant="contained" disabled={!form.name}>{t('equipment.add')}</Button>
         </DialogActions>
       </Dialog>
-    </Box>
+    </SettingsStack>
   );
 }
 
-function EquipmentCard({ item, onDelete }: { item: Equipment; onDelete: () => void }) {
+function EquipmentRow({ item, onDelete }: { item: Equipment; onDelete: () => void }) {
   const t = adminMessages.useT();
   const pct = item.usagePercent;
   const needsReplace = pct > 80;
+  const details = [
+    TYPE_LABELS[item.type] ?? item.type,
+    [item.brand, item.model].filter(Boolean).join(' '),
+    `${Math.round(item.totalKm).toLocaleString(getLocale())} km`,
+    item.replacementIntervalKm ? t('equipment.limitLabel', { km: item.replacementIntervalKm.toLocaleString(getLocale()) }) : '',
+  ].filter(Boolean).join(' · ');
 
   return (
-    <Surface variant="outlined" padding="none" radius="panel" sx={{ p: 2 }}>
-        <Stack
-          direction="row"
-          sx={{
-            justifyContent: "space-between",
-            alignItems: "center",
-            mb: 1
-          }}>
-          <Stack direction="row" spacing={1} sx={{
-            alignItems: "center"
-          }}>
-            <Typography variant="body2" sx={{
-              fontWeight: 700
-            }}>{item.name}</Typography>
-            <Chip label={TYPE_LABELS[item.type] ?? item.type} size="small" variant="outlined" sx={{ fontSize: '0.6rem' }} />
-          </Stack>
-          <Button size="small" color="error" onClick={onDelete} aria-label={t('equipment.deleteItem', { name: item.name })} sx={{ minWidth: 30, p: 0.5 }}>
-            <DeleteIcon fontSize="small" />
-          </Button>
-        </Stack>
-
-        {!!item.brand && (
-          <Typography variant="caption" sx={{
-            color: "text.secondary"
-          }}>
-            {item.brand} {item.model}
-          </Typography>
-        )}
-
-        <Box sx={{ mt: 1 }}>
-          <Stack
-            direction="row"
-            sx={{
-              justifyContent: "space-between",
-              mb: 0.5
-            }}>
-            <Typography variant="caption" sx={{
-              color: "text.secondary"
-            }}>
-              {item.totalKm.toFixed(0)} km
-            </Typography>
-            {!!item.replacementIntervalKm && (
-              <Typography variant="caption" color={needsReplace ? 'error.main' : 'text.secondary'}>
-                {t('equipment.limitLabel', { km: item.replacementIntervalKm })}
-              </Typography>
-            )}
-          </Stack>
-          <LinearProgress
-            variant="determinate"
-            value={Math.min(pct, 100)}
-            aria-label={item.name}
-            sx={{
-              height: 6, borderRadius: 3,
-              '& .MuiLinearProgress-bar': {
-                bgcolor: needsReplace ? STATUS_COLORS.error : pct > 50 ? STATUS_COLORS.warning : STATUS_COLORS.success,
-              },
-            }}
-          />
-        </Box>
-
-        {!!needsReplace && (
-          <Alert severity="warning" icon={<WarningAmberIcon />} sx={{ mt: 1, py: 0.5, '& .MuiAlert-message': { py: 0 } }}>
-            <Typography variant="caption">{t('equipment.needsReplace', { percent: pct.toFixed(0) })}</Typography>
-          </Alert>
-        )}
-    </Surface>
+    <StatusRow icon={item.type === 'BIKE' ? <DirectionsBikeIcon /> : <BuildIcon />} label={item.name} description={details}>
+      <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+        {needsReplace ? (
+          <StatusPill label={t('equipment.needsReplace', { percent: pct.toFixed(0) })} tone="warning" variant="outline" size="sm" />
+        ) : null}
+        {item.replacementIntervalKm ? (
+          <Box sx={{ width: 96, display: { xs: 'none', sm: 'block' } }}>
+            <ProgressTrack value={Math.min(pct, 100)} size="xs" tone={needsReplace ? 'warning' : 'primary'}
+              ariaLabel={t('equipment.usageAria', { name: item.name, percent: pct.toFixed(0) })} />
+          </Box>
+        ) : null}
+        <IconButton size="small" onClick={onDelete} aria-label={t('equipment.deleteItem', { name: item.name })} sx={{ color: 'text.secondary' }}>
+          <DeleteIcon fontSize="small" />
+        </IconButton>
+      </Stack>
+    </StatusRow>
   );
 }

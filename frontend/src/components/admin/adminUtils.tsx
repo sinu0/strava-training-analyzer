@@ -1,12 +1,6 @@
-import CheckCircleIcon from '@mui/icons-material/CheckCircle';
-import ErrorIcon from '@mui/icons-material/Error';
-import HourglassEmptyIcon from '@mui/icons-material/HourglassEmpty';
-import ScheduleIcon from '@mui/icons-material/Schedule';
-import TimerIcon from '@mui/icons-material/Timer';
-import { Chip } from '@mui/material';
-
 import { adminMessages } from '@/components/admin/messages';
 import { getLocale } from '@/i18n';
+import { StatusPill, type Tone } from '@/ui';
 
 export function formatTimestamp(ts: string | null): string {
   if (!ts) return adminMessages.t('utils.never');
@@ -21,26 +15,18 @@ export function formatTimestamp(ts: string | null): string {
   });
 }
 
+/** Job status as a quiet outline pill (dot + tone); unknown statuses read as idle. */
 export function StatusChip({ status }: { status: string }) {
   const t = adminMessages.t;
-  const config: Record<string, { color: 'success' | 'warning' | 'error' | 'default'; icon: React.ReactElement; label: string }> = {
-    completed: { color: 'success', icon: <CheckCircleIcon sx={{ fontSize: 16 }} />, label: t('utils.status.completed') },
-    success: { color: 'success', icon: <CheckCircleIcon sx={{ fontSize: 16 }} />, label: t('utils.status.success') },
-    in_progress: { color: 'warning', icon: <HourglassEmptyIcon sx={{ fontSize: 16 }} />, label: t('utils.status.inProgress') },
-    rate_limited: { color: 'error', icon: <TimerIcon sx={{ fontSize: 16 }} />, label: t('utils.status.rateLimited') },
-    failed: { color: 'error', icon: <ErrorIcon sx={{ fontSize: 16 }} />, label: t('utils.status.failed') },
-    partial_failure: { color: 'warning', icon: <ErrorIcon sx={{ fontSize: 16 }} />, label: t('utils.status.partialFailure') },
-    idle: { color: 'default', icon: <ScheduleIcon sx={{ fontSize: 16 }} />, label: t('utils.status.idle') },
+  const config: Record<string, { tone: Tone; label: string }> = {
+    completed: { tone: 'success', label: t('utils.status.completed') },
+    success: { tone: 'success', label: t('utils.status.success') },
+    in_progress: { tone: 'primary', label: t('utils.status.inProgress') },
+    rate_limited: { tone: 'warning', label: t('utils.status.rateLimited') },
+    failed: { tone: 'error', label: t('utils.status.failed') },
+    partial_failure: { tone: 'warning', label: t('utils.status.partialFailure') },
+    idle: { tone: 'neutral', label: t('utils.status.idle') },
   };
-  const c = config[status] ?? config.idle;
-  return (
-    <Chip
-      icon={c!.icon}
-      label={c!.label}
-      color={c!.color}
-      size="small"
-      variant="outlined"
-      sx={{ fontWeight: 600 }}
-    />
-  );
+  const c = config[status.toLowerCase()] ?? config.idle!;
+  return <StatusPill label={c.label} tone={c.tone} variant="outline" size="sm" dot />;
 }

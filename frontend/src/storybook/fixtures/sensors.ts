@@ -5,10 +5,10 @@ import { sensorQueryKeys } from '@/features/sensors/useSensors';
 export const sensorPeriods: SensorPeriod[] = [
   {
     id: 'p-proposed', sensor: 'POWER', from: '2026-10-21', trust: 'SUSPECT', status: 'PROPOSED', source: 'DETECTED',
-    note: 'Climb calibration ratio 1.11 on 5 of the last 6 rides',
+    note: 'Stosunek kalibracji na podjazdach 1,11 w 5 z ostatnich 6 jazd',
   },
-  { id: 'p-1', sensor: 'POWER', from: '2026-03-02', to: '2026-03-28', trust: 'UNTRUSTED', status: 'ACTIVE', source: 'MANUAL', strict: true, note: 'Left crank battery dying' },
-  { id: 'p-2', sensor: 'HR', from: '2026-06-10', to: '2026-06-24', trust: 'SUSPECT', status: 'ACTIVE', source: 'MANUAL', note: 'Wrist HR while chest strap was lost' },
+  { id: 'p-1', sensor: 'POWER', from: '2026-03-02', to: '2026-03-28', trust: 'UNTRUSTED', status: 'ACTIVE', source: 'MANUAL', strict: true, note: 'Słabnąca bateria lewej korby' },
+  { id: 'p-2', sensor: 'HR', from: '2026-06-10', to: '2026-06-24', trust: 'SUSPECT', status: 'ACTIVE', source: 'MANUAL', note: 'Tętno z nadgarstka po zgubieniu paska' },
   { id: 'p-3', sensor: 'POWER', from: '2025-11-01', to: '2025-11-15', trust: 'SUSPECT', status: 'REJECTED', source: 'DETECTED' },
 ];
 

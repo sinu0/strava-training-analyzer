@@ -1,6 +1,6 @@
 import { ThemeProvider } from '@mui/material/styles';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { AxiosError } from 'axios';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -220,7 +220,7 @@ describe('SettingsPage', () => {
 
     fireEvent.click(screen.getByRole('tab', { name: 'Integracje' }));
 
-    await waitFor(() => expect(screen.getByText('Konto Strava:')).toBeDefined());
+    await waitFor(() => expect(screen.getByText('Konto Strava')).toBeDefined());
     expect(screen.getByRole('tab', { name: 'Integracje' }).getAttribute('aria-selected')).toBe('true');
   });
 
@@ -234,7 +234,7 @@ describe('SettingsPage', () => {
     renderSettings('integrations');
 
     expect(screen.getByText('Połączone')).toBeDefined();
-    expect(screen.getByText('Konto Strava:')).toBeDefined();
+    expect(screen.getByText('Konto Strava')).toBeDefined();
   });
 
   it('renders disconnected Strava account status', () => {
@@ -303,8 +303,8 @@ describe('SettingsPage', () => {
     renderSettings('ai');
 
     expect(screen.getByText('AI wyłączone')).toBeDefined();
-    expect(screen.getByText('Baza wiedzy: wyłączona')).toBeDefined();
-    expect(screen.getByText('Walidacja zaleceń: brak danych')).toBeDefined();
+    expect(within(screen.getByText('Baza wiedzy').closest('li')!).getByText('Wyłączona')).toBeDefined();
+    expect(within(screen.getByText('Walidacja zaleceń').closest('li')!).getByText('Brak danych')).toBeDefined();
     expect((screen.getByRole('button', { name: 'Generuj wszystkie predykcje' }) as HTMLButtonElement).disabled)
       .toBe(true);
     expect((screen.getByRole('button', { name: 'Generuj brakujące (pomiń dzisiejsze)' }) as HTMLButtonElement).disabled)
@@ -322,7 +322,7 @@ describe('SettingsPage', () => {
 
     renderSettings('ai');
 
-    expect(screen.getByText('Baza wiedzy: gotowa (27, v 01234567)')).toBeDefined();
+    expect(screen.getByText('Gotowa (27, v 01234567)')).toBeDefined();
   });
 
   it('saves the AI coaching style', () => {
