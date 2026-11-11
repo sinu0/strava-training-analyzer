@@ -1,13 +1,13 @@
 import FavoriteBorderOutlinedIcon from '@mui/icons-material/FavoriteBorderOutlined';
 import MonitorHeartOutlinedIcon from '@mui/icons-material/MonitorHeartOutlined';
-import { Alert, Grid, Stack, Typography } from '@mui/material';
+import { Grid, Stack, Typography } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import {
   CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Scatter, ComposedChart, Tooltip, XAxis, YAxis,
 } from 'recharts';
 
 import { getLocale } from '@/i18n';
-import { ChartFrame, ErrorState, LoadingState, Metric, StatusPill, Widget, useChartVisuals } from '@/ui';
+import { ChartFrame, EmptyValue, ErrorState, LoadingState, StatusList, StatusPill, StatusRow, Widget, useChartVisuals } from '@/ui';
 
 import ForecastCard from './ForecastCard';
 import { fitnessMessages } from './messages';
@@ -24,6 +24,11 @@ function formatNumber(value: number | null | undefined, digits = 0) {
 function signedPct(value: number | null) {
   if (value == null || !Number.isFinite(value)) return '—';
   return `${new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 1, minimumFractionDigits: 1, signDisplay: 'exceptZero' }).format(value)}%`;
+}
+
+function LatestValue({ value, unit, emptyLabel }: { value: number | null | undefined; unit: string; emptyLabel: string }) {
+  if (value == null) return <EmptyValue label={emptyLabel} />;
+  return <Typography variant="h6" component="span">{`${formatNumber(value)} ${unit}`}</Typography>;
 }
 
 /** Analysis → Fitness: heart-rate model markers against a fixed reference period. */
@@ -64,22 +69,21 @@ export default function FitnessPanel({ from, to }: { from: string; to: string })
       <Grid size={12}>
         <Widget title={t('panel.latest')} icon={<FavoriteBorderOutlinedIcon />}
           action={history.data.hrMax != null ? <StatusPill size="sm" label={t('panel.hrMax', { value: formatNumber(history.data.hrMax) })} /> : undefined}>
-          <Grid container spacing={2}>
-            <Grid size={{ xs: 6, md: 3 }}>
-              <Metric label={t('panel.title')} value={`${formatNumber(latest?.powerAt80HrMax)} W`}
-                hint={reference ? t('panel.vsReference', { value: signedPct(powerChange) }) : undefined}
-                tone={powerChange == null ? undefined : powerChange >= 0 ? 'success' : 'warning'} />
-            </Grid>
-            <Grid size={{ xs: 6, md: 3 }}>
-              <Metric label={t('panel.tau')} value={`${formatNumber(latest?.tauSec)} s`} hint={t('panel.tauHint')} />
-            </Grid>
-            <Grid size={{ xs: 6, md: 3 }}>
-              <Metric label={t('panel.lt1')} value={`${formatNumber(latest?.powerLt1)} W`} />
-            </Grid>
-            <Grid size={{ xs: 6, md: 3 }}>
-              <Metric label={t('panel.lt2')} value={`${formatNumber(latest?.powerLt2)} W`} />
-            </Grid>
-          </Grid>
+          <StatusList ariaLabel={t('panel.latest')}>
+            <StatusRow label={t('panel.title')}
+              description={reference ? t('panel.vsReference', { value: signedPct(powerChange) }) : undefined}>
+              <LatestValue value={latest?.powerAt80HrMax} unit="W" emptyLabel={t('panel.noValue')} />
+            </StatusRow>
+            <StatusRow label={t('panel.tau')} description={t('panel.tauHint')}>
+              <LatestValue value={latest?.tauSec} unit="s" emptyLabel={t('panel.noValue')} />
+            </StatusRow>
+            <StatusRow label={t('panel.lt1')}>
+              <LatestValue value={latest?.powerLt1} unit="W" emptyLabel={t('panel.noValue')} />
+            </StatusRow>
+            <StatusRow label={t('panel.lt2')}>
+              <LatestValue value={latest?.powerLt2} unit="W" emptyLabel={t('panel.noValue')} />
+            </StatusRow>
+          </StatusList>
           <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 1.5 }}>
             {reference ? t('panel.reference', { from: formatDay(reference.from), to: formatDay(reference.to) }) : t('panel.noReference')}
           </Typography>
@@ -126,7 +130,7 @@ export default function FitnessPanel({ from, to }: { from: string; to: string })
         </ChartFrame>
       </Grid>
       <Grid size={12}>
-        <Alert severity="info">{t('panel.interpretation')}</Alert>
+        <Typography variant="body2" sx={{ color: 'text.secondary' }}>{t('panel.interpretation')}</Typography>
       </Grid>
       <Grid size={{ xs: 12, lg: 5 }}><ForecastCard /></Grid>
       <Grid size={{ xs: 12, lg: 7 }}><TrainingBlocksCard /></Grid>

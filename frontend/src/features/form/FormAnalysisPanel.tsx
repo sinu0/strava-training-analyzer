@@ -1,11 +1,11 @@
 import InsightsOutlinedIcon from '@mui/icons-material/InsightsOutlined';
 import TrendingDownOutlinedIcon from '@mui/icons-material/TrendingDownOutlined';
 import TrendingUpOutlinedIcon from '@mui/icons-material/TrendingUpOutlined';
-import { Box, Grid, Link, Stack, Typography } from '@mui/material';
+import { Grid, Link, Stack, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
 
 import { getLocale } from '@/i18n';
-import { ChartFrame, EmptyState, ErrorState, LoadingState, StatusPill, Surface, Widget } from '@/ui';
+import { ChartFrame, EmptyState, ErrorState, LoadingState, StatusList, StatusPill, StatusRow, Surface, Widget } from '@/ui';
 
 import { formatSignedPct, formTone, toFormClass } from './formFormat';
 import FormHistoryChart from './FormHistoryChart';
@@ -24,21 +24,19 @@ function RideList({ title, icon, rides }: { title: string; icon: ReactNode; ride
       {rides.length === 0 ? (
         <Typography variant="body2" sx={{ color: 'text.secondary' }}>{t('panel.noHighlights')}</Typography>
       ) : (
-        <Stack spacing={1.25}>
+        <StatusList ariaLabel={title}>
           {rides.map(ride => (
-            <Stack key={ride.activityId} direction="row" spacing={1.5} sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
-              <Box sx={{ minWidth: 0 }}>
+            <StatusRow key={ride.activityId}
+              label={
                 <Link component={RouterLink} to={`/activities/${ride.activityId}`} underline="hover" noWrap sx={{ display: 'block' }}>
                   {ride.activityName ?? ride.activityId}
                 </Link>
-                <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                  {ride.date ? new Date(`${ride.date}T12:00:00Z`).toLocaleDateString(getLocale()) : ''}
-                </Typography>
-              </Box>
+              }
+              description={ride.date ? new Date(`${ride.date}T12:00:00Z`).toLocaleDateString(getLocale()) : undefined}>
               <StatusPill size="sm" tone={formTone(ride.formClass)} label={t('panel.vsNorm', { value: formatSignedPct(ride.deviationPct) })} />
-            </Stack>
+            </StatusRow>
           ))}
-        </Stack>
+        </StatusList>
       )}
     </Widget>
   );
