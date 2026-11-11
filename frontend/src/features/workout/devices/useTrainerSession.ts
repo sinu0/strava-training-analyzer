@@ -58,9 +58,6 @@ export function useTrainerSession(
     // Exposed for end-to-end tests and manual demo checks (e.g. simulating a dropped link).
     if (source.simulation) (window as Window & { __trainerSim?: unknown }).__trainerSim = source.simulation;
     void source.isAvailable().then((available) => { if (active) setBluetoothAvailable(available); });
-    (['trainer', 'heartRate'] as const).forEach((kind) => {
-      void source.reconnectKnown(kind).then((device) => { if (active && device) session.attach(device); });
-    });
     return () => {
       active = false;
       (['trainer', 'heartRate'] as const).forEach((kind) => {
@@ -71,6 +68,20 @@ export function useTrainerSession(
       source.dispose();
     };
   }, [session, source]);
+
+  const hasExecution = execution != null;
+  useEffect(() => {
+    if (!hasExecution) return;
+    let active = true;
+    (['trainer', 'heartRate'] as const).forEach((kind) => {
+      void source.reconnectKnown(kind).then((device) => {
+        if (!device) return;
+        if (active) session.attach(device);
+        else void device.disconnect(); // player closed while reconnecting: do not leave the trainer held
+      });
+    });
+    return () => { active = false; };
+  }, [hasExecution, session, source]);
 
   const running = execution?.status === 'RUNNING';
   useEffect(() => {
