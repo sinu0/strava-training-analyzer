@@ -21,7 +21,8 @@
     "quality": "npm run lint && npm run typecheck && npm run test && npm run build && npm run budget",
     "storybook": "storybook dev -p 6006 --no-open",
     "storybook:build": "storybook build -o storybook-static --quiet",
-    "test:stories": "vitest run --project storybook"
+    "test:stories": "vitest run --project storybook",
+    "test:visual": "npm run storybook:build && playwright test --config=e2e/playwright.storybook.config.ts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
