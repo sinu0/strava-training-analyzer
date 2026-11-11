@@ -126,6 +126,48 @@ class SyncServiceTest {
     }
 
     @Test
+    void syncRecentLooksAWeekBackSoAnEarlierFailedRideIsFetchedAgain() {
+        AthleteProfile profile = AthleteProfile.builder().id(UUID.randomUUID()).stravaAthleteId(123L).build();
+        OffsetDateTime latest = OffsetDateTime.parse("2026-11-10T08:00:00Z");
+        when(profileRepository.findFirst()).thenReturn(Optional.of(profile));
+        when(activityRepository.findLatestStartedAtBySource("strava")).thenReturn(Optional.of(latest));
+        when(syncDataSource.fetchActivitiesPage(any(), anyInt(), any())).thenReturn(List.of());
+
+        syncService.syncRecent();
+
+        verify(syncDataSource).fetchActivitiesPage(profile, 1, latest.minusDays(7).toEpochSecond());
+    }
+
+    @Test
+    void transientDetailFailureFailsTheSyncInsteadOfCompletingIt() {
+        AthleteProfile profile = AthleteProfile.builder().id(UUID.randomUUID()).stravaAthleteId(123L).build();
+        Activity summary = Activity.builder().externalId("A").source("strava").sportType("cycling").build();
+        when(profileRepository.findFirst()).thenReturn(Optional.of(profile));
+        when(syncDataSource.fetchActivitiesPage(any(), anyInt(), any())).thenReturn(List.of(summary));
+        when(activityRepository.existsByExternalIdAndSource("A", "strava")).thenReturn(false);
+        when(syncDataSource.fetchActivityWithStreams(any(), anyString()))
+                .thenThrow(new TransientSourceException("Strava 503", null));
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> syncService.syncRecent())
+                .isInstanceOf(TransientSourceException.class);
+        assertThat(syncService.getLastSyncStatus().status()).isEqualTo("failed");
+    }
+
+    @Test
+    void transientDetailFailureStopsFullSyncToo() {
+        AthleteProfile profile = AthleteProfile.builder().id(UUID.randomUUID()).stravaAthleteId(123L).build();
+        Activity summary = Activity.builder().externalId("A").source("strava").sportType("cycling").build();
+        when(profileRepository.findFirst()).thenReturn(Optional.of(profile));
+        when(syncDataSource.fetchActivitiesPage(any(), anyInt(), any())).thenReturn(List.of(summary));
+        when(activityRepository.existsByExternalIdAndSource("A", "strava")).thenReturn(false);
+        when(syncDataSource.fetchActivityWithStreams(any(), anyString()))
+                .thenThrow(new TransientSourceException("Strava 503", null));
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> syncService.syncFull())
+                .isInstanceOf(TransientSourceException.class);
+    }
+
+    @Test
     void syncSkipsDuplicates() {
         AthleteProfile profile = AthleteProfile.builder()
                 .id(UUID.randomUUID())

@@ -107,6 +107,7 @@ public class SyncService {
         this.workoutActivityMatchingService = workoutActivityMatchingService;
     }
 
+    private static final int RECENT_LOOKBACK_DAYS = 7;
     private volatile SyncStatus lastSyncStatus = new SyncStatus("idle", null, 0, 0, null);
     private volatile Instant lastAutoSyncCheckAt;
 
@@ -187,7 +188,7 @@ public class SyncService {
                         } else {
                             totalSkipped++;
                         }
-                    } catch (RateLimitException e) {
+                    } catch (RateLimitException | TransientSourceException e) {
                         throw e;
                     } catch (Exception e) {
                         log.error("Error importing activity {}: {}", activity.getExternalId(), e.getMessage());
@@ -235,7 +236,10 @@ public class SyncService {
 
         OffsetDateTime thirtyDaysAgo = OffsetDateTime.now(ZoneOffset.UTC).minusDays(30);
         OffsetDateTime latestActivity = activityRepository.findLatestStartedAtBySource("strava").orElse(null);
-        long afterEpoch = latestActivity != null ? latestActivity.toEpochSecond() : thirtyDaysAgo.toEpochSecond();
+        // look a week back: a ride that failed earlier is retried; complete rides are skipped without API calls
+        long afterEpoch = latestActivity != null
+                ? latestActivity.minusDays(RECENT_LOOKBACK_DAYS).toEpochSecond()
+                : thirtyDaysAgo.toEpochSecond();
 
         int totalImported = 0;
         int totalSkipped = 0;
@@ -251,7 +255,7 @@ public class SyncService {
                     } else {
                         totalSkipped++;
                     }
-                } catch (RateLimitException e) {
+                } catch (RateLimitException | TransientSourceException e) {
                     throw e;
                 } catch (Exception e) {
                     log.error("Error importing recent activity {}: {}", activity.getExternalId(), e.getMessage());

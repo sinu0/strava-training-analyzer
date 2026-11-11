@@ -58,6 +58,8 @@ public class ImportJobRunner {
             if (result.imported() > 0) {
                 refreshFormModel();
             }
+        } catch (TransientSourceException exception) {
+            updateTerminal(jobId, "RETRYABLE", abbreviate(exception.getMessage()), Instant.now().plusSeconds(900));
         } catch (Exception exception) {
             updateTerminal(jobId, "FAILED", abbreviate(exception.getMessage()), null);
         }

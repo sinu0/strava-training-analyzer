@@ -124,4 +124,15 @@ class ImportJobRunnerTest {
 
         assertThat(current.getStatus()).isEqualTo("COMPLETED");
     }
+
+    @Test
+    void transientSourceFailureIsRetriedInsteadOfFailingTheJob() {
+        when(syncService.syncRecent(any())).thenThrow(new TransientSourceException("Strava 503", null));
+
+        runner.start(current.getId());
+
+        assertThat(current.getStatus()).isEqualTo("RETRYABLE");
+        assertThat(current.getRetryAt()).isAfter(Instant.now());
+        assertThat(current.getErrorMessage()).contains("Strava 503");
+    }
 }
