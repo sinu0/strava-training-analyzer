@@ -1,12 +1,10 @@
-import DeleteSweepIcon from '@mui/icons-material/DeleteSweep';
-import DirectionsBikeOutlinedIcon from '@mui/icons-material/DirectionsBikeOutlined';
-import LayersOutlinedIcon from '@mui/icons-material/LayersOutlined';
-import SaveIcon from '@mui/icons-material/Save';
+import AutoAwesomeOutlinedIcon from '@mui/icons-material/AutoAwesomeOutlined';
+import DeleteSweepIcon from '@mui/icons-material/DeleteSweepOutlined';
+import SaveOutlinedIcon from '@mui/icons-material/SaveOutlined';
 import UndoIcon from '@mui/icons-material/Undo';
-import WbSunnyOutlinedIcon from '@mui/icons-material/WbSunnyOutlined';
-import { Typography, Button, TextField, Stack, Divider, CircularProgress, Alert, Chip, FormControlLabel, MenuItem, Switch } from '@mui/material';
+import { Box, Button, CircularProgress, FormControlLabel, MenuItem, Stack, Switch, TextField, Typography } from '@mui/material';
 
-import { Surface } from '@/ui';
+import SettingsSection from '@/components/settings/SettingsSection';
 
 import { routePlannerControlsMessages } from './messages';
 
@@ -96,243 +94,124 @@ export default function RouteControls({
   onSave,
 }: RouteControlsProps) {
   const t = routePlannerControlsMessages.useT();
+  const select = (label: string, value: string, onChange: (value: string) => void, options: Array<[string, string]>) => (
+    <TextField select size="small" label={label} value={value} onChange={(event) => onChange(event.target.value)} fullWidth>
+      {options.map(([optionValue, optionLabel]) => <MenuItem key={optionValue} value={optionValue}>{optionLabel}</MenuItem>)}
+    </TextField>
+  );
+  const setPreference = <K extends keyof RoutePlanningPreferences>(key: K) => (value: string) =>
+    onRoutingPreferencesChange((current) => ({ ...current, [key]: value as RoutePlanningPreferences[K] }));
+  const plannerCaption = [
+    t('controls.cyclingPlannerChip'),
+    mapVariant === 'cycling' ? t('controls.cyclingLayerChip') : t('controls.osmLayerChip'),
+    routePreview?.profile ? formatRoutingProfile(routePreview.profile, t) : null,
+  ].filter(Boolean).join(' · ');
+  const grid = { display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.5, mt: 2 } as const;
+
   return (
-    <Surface>
-      <Typography variant="subtitle2" gutterBottom>
-        {t('controls.newRouteTitle')}
-      </Typography>
-      <Stack spacing={1.5}>
-        <TextField
-          size="small"
-          label={t('controls.routeNameLabel')}
-          value={routeName}
-          onChange={(e) => onRouteNameChange(e.target.value)}
-          fullWidth
-        />
-        <TextField
-          size="small"
-          label={t('controls.routeDescLabel')}
-          value={routeDesc}
-          onChange={(e) => onRouteDescChange(e.target.value)}
-          fullWidth
-          multiline
-          maxRows={2}
-        />
-        <Stack direction="row" spacing={1} useFlexGap sx={{
-          flexWrap: "wrap"
-        }}>
-          <Chip
+    <Stack spacing={3.5}>
+      <SettingsSection level="h2" title={t('controls.generatorTitle')} description={t('controls.generatorHint')}>
+        <Box sx={grid}>
+          <TextField
             size="small"
-            icon={<DirectionsBikeOutlinedIcon />}
-            label={t('controls.cyclingPlannerChip')}
-            color="success"
-            variant="outlined"
+            type="number"
+            label={t('controls.generatorDistanceLabel')}
+            value={generatorDistanceKm}
+            onChange={(event) => onGeneratorDistanceKmChange(Number(event.target.value) || defaultGeneratorDistanceKm)}
+            slotProps={{ htmlInput: { min: 20, max: 220, step: 5 } }}
           />
-          <Chip
+          {select(t('controls.generatorStyleLabel'), generatorStyle, (value) => onGeneratorStyleChange(value as GeneratedRouteStyle), [
+            ['balanced', t('controls.styleBalanced')], ['longer', t('controls.styleLonger')],
+            ['harder', t('controls.styleHarder')], ['easier', t('controls.styleEasier')],
+          ])}
+          <TextField
             size="small"
-            icon={<LayersOutlinedIcon />}
-            label={mapVariant === 'cycling' ? t('controls.cyclingLayerChip') : t('controls.osmLayerChip')}
-            variant="outlined"
+            type="number"
+            label={t('controls.generatorVariationLabel')}
+            value={generatorVariationLevel}
+            onChange={(event) => onGeneratorVariationLevelChange(Number(event.target.value) || defaultGeneratorVariation)}
+            slotProps={{ htmlInput: { min: 5, max: 95, step: 5 } }}
           />
-          {routePreview?.profile ? (
-            <Chip
-              size="small"
-              label={formatRoutingProfile(routePreview.profile, t)}
-              variant="outlined"
-            />
-          ) : null}
-        </Stack>
-        <Stack direction="row" spacing={1} useFlexGap sx={{
-          flexWrap: "wrap"
-        }}>
-          <TextField
-            select
-            size="small"
-            label={t('controls.mapLayerLabel')}
-            value={mapVariant}
-            onChange={(event) => onMapVariantChange(event.target.value as MapTileVariant)}
-            sx={{ minWidth: 160, flex: 1 }}
-          >
-            <MenuItem value="standard">{t('controls.mapLayerStandard')}</MenuItem>
-            <MenuItem value="cycling">{t('controls.mapLayerCycling')}</MenuItem>
-          </TextField>
-          <TextField
-            select
-            size="small"
-            label={t('controls.trafficLabel')}
-            value={routingPreferences.trafficPreference}
-            onChange={(event) =>
-              onRoutingPreferencesChange((current) => ({
-                ...current,
-                trafficPreference: event.target.value as RoutePlanningPreferences['trafficPreference'],
-              }))
-            }
-            sx={{ minWidth: 140, flex: 1 }}
-          >
-            <MenuItem value="quieter">{t('controls.trafficQuieter')}</MenuItem>
-            <MenuItem value="balanced">{t('controls.trafficBalanced')}</MenuItem>
-            <MenuItem value="direct">{t('controls.trafficDirect')}</MenuItem>
-          </TextField>
-          <TextField
-            select
-            size="small"
-            label={t('controls.surfaceLabel')}
-            value={routingPreferences.surfacePreference}
-            onChange={(event) =>
-              onRoutingPreferencesChange((current) => ({
-                ...current,
-                surfacePreference: event.target.value as RoutePlanningPreferences['surfacePreference'],
-              }))
-            }
-            sx={{ minWidth: 150, flex: 1 }}
-          >
-            <MenuItem value="asphalt">{t('controls.surfaceAsphalt')}</MenuItem>
-            <MenuItem value="balanced">{t('controls.surfaceBalanced')}</MenuItem>
-            <MenuItem value="gravel">{t('controls.surfaceGravel')}</MenuItem>
-          </TextField>
-          <TextField
-            select
-            size="small"
-            label={t('controls.distanceLabel')}
-            value={routingPreferences.distancePreference}
-            onChange={(event) =>
-              onRoutingPreferencesChange((current) => ({
-                ...current,
-                distancePreference: event.target.value as RoutePlanningPreferences['distancePreference'],
-              }))
-            }
-            sx={{ minWidth: 150, flex: 1 }}
-          >
-            <MenuItem value="shortest">{t('controls.distanceShortest')}</MenuItem>
-            <MenuItem value="balanced">{t('controls.distanceBalanced')}</MenuItem>
-            <MenuItem value="longer">{t('controls.distanceLonger')}</MenuItem>
-          </TextField>
-          <TextField
-            select
-            size="small"
-            label={t('controls.climbLabel')}
-            value={routingPreferences.climbPreference}
-            onChange={(event) =>
-              onRoutingPreferencesChange((current) => ({
-                ...current,
-                climbPreference: event.target.value as RoutePlanningPreferences['climbPreference'],
-              }))
-            }
-            sx={{ minWidth: 150, flex: 1 }}
-          >
-            <MenuItem value="flatter">{t('controls.climbFlatter')}</MenuItem>
-            <MenuItem value="balanced">{t('controls.climbBalanced')}</MenuItem>
-            <MenuItem value="hillier">{t('controls.climbHillier')}</MenuItem>
-          </TextField>
-        </Stack>
+        </Box>
+        <Button
+          variant="contained"
+          startIcon={isGenerating ? <CircularProgress size={14} color="inherit" /> : <AutoAwesomeOutlinedIcon />}
+          onClick={onGenerateFromHistory}
+          disabled={isGenerating}
+          sx={{ mt: 2 }}
+        >
+          {isGenerating ? t('controls.generating') : t('controls.generateButton')}
+        </Button>
+        {generationInfo ? (
+          <Typography variant="body2" sx={{ color: 'text.secondary', mt: 1.5 }}>{generationInfo.strategy}</Typography>
+        ) : null}
+        {generationError ? (
+          <Typography role="alert" variant="body2" sx={{ color: 'error.main', mt: 1.5 }}>{generationError}</Typography>
+        ) : null}
+      </SettingsSection>
+
+      <SettingsSection level="h2" title={t('controls.preferencesTitle')} description={plannerCaption}>
+        <Box sx={grid}>
+          {select(t('controls.mapLayerLabel'), mapVariant, (value) => onMapVariantChange(value as MapTileVariant), [
+            ['standard', t('controls.mapLayerStandard')], ['cycling', t('controls.mapLayerCycling')],
+          ])}
+          {select(t('controls.trafficLabel'), routingPreferences.trafficPreference, setPreference('trafficPreference'), [
+            ['quieter', t('controls.trafficQuieter')], ['balanced', t('controls.trafficBalanced')], ['direct', t('controls.trafficDirect')],
+          ])}
+          {select(t('controls.surfaceLabel'), routingPreferences.surfacePreference, setPreference('surfacePreference'), [
+            ['asphalt', t('controls.surfaceAsphalt')], ['balanced', t('controls.surfaceBalanced')], ['gravel', t('controls.surfaceGravel')],
+          ])}
+          {select(t('controls.distanceLabel'), routingPreferences.distancePreference, setPreference('distancePreference'), [
+            ['shortest', t('controls.distanceShortest')], ['balanced', t('controls.distanceBalanced')], ['longer', t('controls.distanceLonger')],
+          ])}
+          {select(t('controls.climbLabel'), routingPreferences.climbPreference, setPreference('climbPreference'), [
+            ['flatter', t('controls.climbFlatter')], ['balanced', t('controls.climbBalanced')], ['hillier', t('controls.climbHillier')],
+          ])}
+        </Box>
         <FormControlLabel
-          control={(
-            <Switch
-              checked={showWeather}
-              onChange={(event) => onShowWeatherChange(event.target.checked)}
-              color="primary"
-            />
-          )}
-          label={(
-            <Stack direction="row" spacing={1} sx={{
-              alignItems: "center"
-            }}>
-              <WbSunnyOutlinedIcon fontSize="small" />
-              <Typography variant="body2">{t('controls.showWeatherLabel')}</Typography>
-            </Stack>
-          )}
+          sx={{ mt: 1 }}
+          control={<Switch checked={showWeather} onChange={(event) => onShowWeatherChange(event.target.checked)} />}
+          label={<Typography variant="body2">{t('controls.showWeatherLabel')}</Typography>}
         />
-        <Typography variant="caption" sx={{
-          color: "text.secondary"
-        }}>
-          {t('controls.clickHint')}
-        </Typography>
-        <Divider />
-        <Stack spacing={1.2}>
-          <Typography variant="subtitle2">
-            {t('controls.generatorTitle')}
-          </Typography>
-          <Stack direction="row" spacing={1} useFlexGap sx={{
-            flexWrap: "wrap"
-          }}>
-            <TextField
-              size="small"
-              type="number"
-              label={t('controls.generatorDistanceLabel')}
-              value={generatorDistanceKm}
-              onChange={(event) => onGeneratorDistanceKmChange(Number(event.target.value) || defaultGeneratorDistanceKm)}
-              sx={{ minWidth: 150, flex: 1 }}
-              slotProps={{
-                htmlInput: { min: 20, max: 220, step: 5 }
-              }}
-            />
-            <TextField
-              select
-              size="small"
-              label={t('controls.generatorStyleLabel')}
-              value={generatorStyle}
-              onChange={(event) => onGeneratorStyleChange(event.target.value as GeneratedRouteStyle)}
-              sx={{ minWidth: 150, flex: 1 }}
-            >
-              <MenuItem value="balanced">{t('controls.styleBalanced')}</MenuItem>
-              <MenuItem value="longer">{t('controls.styleLonger')}</MenuItem>
-              <MenuItem value="harder">{t('controls.styleHarder')}</MenuItem>
-              <MenuItem value="easier">{t('controls.styleEasier')}</MenuItem>
-            </TextField>
-            <TextField
-              size="small"
-              type="number"
-              label={t('controls.generatorVariationLabel')}
-              value={generatorVariationLevel}
-              onChange={(event) => onGeneratorVariationLevelChange(Number(event.target.value) || defaultGeneratorVariation)}
-              sx={{ minWidth: 140, flex: 1 }}
-              slotProps={{
-                htmlInput: { min: 5, max: 95, step: 5 }
-              }}
-            />
-          </Stack>
-          <Button
+      </SettingsSection>
+
+      <SettingsSection level="h2" title={t('controls.newRouteTitle')} description={t('controls.clickHint')}>
+        <Stack spacing={1.5}>
+          <TextField
             size="small"
-            variant="outlined"
-            onClick={onGenerateFromHistory}
-            disabled={isGenerating}
-          >
-            {isGenerating ? t('controls.generating') : t('controls.generateButton')}
-          </Button>
-          <Typography variant="caption" sx={{
-            color: "text.secondary"
-          }}>
-            {t('controls.generatorHint')}
-          </Typography>
-          {generationInfo ? (
-            <Alert severity="success" icon={false}>
-              {generationInfo.strategy}
-            </Alert>
-          ) : null}
-          {generationError ? (
-            <Alert severity="error">
-              {generationError}
-            </Alert>
-          ) : null}
+            label={t('controls.routeNameLabel')}
+            value={routeName}
+            onChange={(e) => onRouteNameChange(e.target.value)}
+            fullWidth
+          />
+          <TextField
+            size="small"
+            label={t('controls.routeDescLabel')}
+            value={routeDesc}
+            onChange={(e) => onRouteDescChange(e.target.value)}
+            fullWidth
+            multiline
+            maxRows={2}
+          />
         </Stack>
-        <Stack direction="row" spacing={1}>
+        <Stack direction="row" spacing={1} sx={{ mt: 1.5, alignItems: 'center' }}>
           <Button size="small" startIcon={<UndoIcon />} onClick={onUndo} disabled={waypointCount === 0}>
             {t('controls.undo')}
           </Button>
           <Button size="small" startIcon={<DeleteSweepIcon />} onClick={onClear} disabled={waypointCount === 0}>
             {t('controls.clear')}
           </Button>
+          <Box sx={{ flex: 1 }} />
           <Button
-            size="small"
-            variant="contained"
-            startIcon={isRouting ? <CircularProgress size={14} /> : <SaveIcon />}
+            variant="outlined"
+            startIcon={isRouting ? <CircularProgress size={14} color="inherit" /> : <SaveOutlinedIcon />}
             onClick={onSave}
             disabled={!routeName.trim() || waypointCount < 2 || createRoutePending}
           >
             {t('controls.save')}
           </Button>
         </Stack>
-      </Stack>
-    </Surface>
+      </SettingsSection>
+    </Stack>
   );
 }

@@ -1,12 +1,9 @@
 import { Box, Typography } from '@mui/material';
-import { useTheme } from '@mui/material/styles';
 import { useMemo } from 'react';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 
 import { routePlannerControlsMessages } from '@/components/route-planner/messages';
-
-import { getChartVisuals } from '../../utils/chartStyles';
-import { ROUTE_COLORS } from '../../utils/colors';
+import { useChartVisuals, useTokens } from '@/ui';
 
 import type { ElevationPoint } from '../../types/route';
 
@@ -22,9 +19,9 @@ function formatDistance(meters: number): string {
 }
 
 export default function ElevationProfile({ points, onHover }: ElevationProfileProps) {
-  const theme = useTheme();
   const t = routePlannerControlsMessages.useT();
-  const chart = getChartVisuals(theme);
+  const chart = useChartVisuals();
+  const color = useTokens().chart.primary;
   const data = useMemo(
     () =>
       points.map((p) => ({
@@ -36,13 +33,9 @@ export default function ElevationProfile({ points, onHover }: ElevationProfilePr
 
   if (points.length === 0) {
     return (
-      <Box sx={{ p: 2, textAlign: 'center' }}>
-        <Typography variant="body2" sx={{
-          color: "text.secondary"
-        }}>
-          {t('elevationProfile.emptyHint')}
-        </Typography>
-      </Box>
+      <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+        {t('elevationProfile.emptyHint')}
+      </Typography>
     );
   }
 
@@ -61,8 +54,8 @@ export default function ElevationProfile({ points, onHover }: ElevationProfilePr
         >
           <defs>
             <linearGradient id="elevGradient" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor={ROUTE_COLORS.elevation} stopOpacity={0.6} />
-              <stop offset="95%" stopColor={ROUTE_COLORS.elevation} stopOpacity={0.05} />
+              <stop offset="5%" stopColor={color} stopOpacity={0.6} />
+              <stop offset="95%" stopColor={color} stopOpacity={0.05} />
             </linearGradient>
           </defs>
           <XAxis
@@ -86,7 +79,7 @@ export default function ElevationProfile({ points, onHover }: ElevationProfilePr
           <Area
             type="monotone"
             dataKey="elevation"
-            stroke={ROUTE_COLORS.elevation}
+            stroke={color}
             fill="url(#elevGradient)"
             strokeWidth={2}
           />

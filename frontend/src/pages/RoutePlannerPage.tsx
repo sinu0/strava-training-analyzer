@@ -1,4 +1,4 @@
-import Grid from '@mui/material/Grid';
+import { Box, Grid } from '@mui/material';
 
 import { routePlannerControlsMessages } from '@/components/route-planner/messages';
 import RouteElevationChart from '@/components/route-planner/RouteElevationChart';
@@ -19,7 +19,7 @@ export default function RoutePlannerPage() {
 
   return (
     <Page
-      maxWidth={1440}
+      maxWidth={1320}
       eyebrow={tr('page.eyebrow')}
       title={tr('page.title')}
       subtitle={tr('page.description')}
@@ -35,7 +35,7 @@ export default function RoutePlannerPage() {
         />
       ) : null}
     >
-      <Grid container spacing={2} sx={{ flex: 1, minHeight: 0 }}>
+      <Grid container spacing={{ xs: 3, md: 4 }} sx={{ flex: 1, minHeight: 0 }}>
         <Grid size={{ xs: 12, md: 8 }} sx={{ minHeight: 400 }}>
           <RouteMap
             waypoints={planner.waypoints}
@@ -61,10 +61,12 @@ export default function RoutePlannerPage() {
         </Grid>
       </Grid>
 
-      <RouteElevationChart
-        elevationPoints={planner.elevationPoints}
-        onHover={planner.setHighlightIdx}
-      />
+      <Box sx={{ mt: { xs: 3.5, md: 4.5 } }}>
+        <RouteElevationChart
+          elevationPoints={planner.elevationPoints}
+          onHover={planner.setHighlightIdx}
+        />
+      </Box>
     </Page>
   );
 }

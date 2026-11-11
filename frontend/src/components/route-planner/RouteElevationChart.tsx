@@ -1,11 +1,7 @@
-import { Box, Typography, Divider } from '@mui/material';
-
-import { Surface } from '@/ui';
+import SettingsSection from '@/components/settings/SettingsSection';
 
 import { routePlannerControlsMessages } from './messages';
-import { getAppThemeTokens } from '../../theme/theme';
 import ElevationProfile from '../route/ElevationProfile';
-
 
 import type { ElevationPoint } from '../../types/route';
 
@@ -14,15 +10,12 @@ export interface RouteElevationChartProps {
   onHover: (index: number | null) => void;
 }
 
+/** Elevation profile under the map: display heading, then the area chart (or one calm hint line). */
 export default function RouteElevationChart({ elevationPoints, onHover }: RouteElevationChartProps) {
   const t = routePlannerControlsMessages.useT();
   return (
-    <Surface padding="none" sx={{ flexShrink: 0 }}>
-      <Box sx={{ px: (theme) => getAppThemeTokens(theme).space.card, pt: 2 }}>
-        <Typography variant="subtitle2">{t('elevation.title')}</Typography>
-      </Box>
-      <Divider />
+    <SettingsSection level="h2" title={t('elevation.title')}>
       <ElevationProfile points={elevationPoints} onHover={onHover} />
-    </Surface>
+    </SettingsSection>
   );
 }

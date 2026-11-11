@@ -18,6 +18,7 @@ export const routePlannerControlsMessages = defineMessages({
     },
     controls: {
       newRouteTitle: 'Nowa trasa',
+      preferencesTitle: 'Preferencje trasy',
       routeNameLabel: 'Nazwa trasy',
       routeDescLabel: 'Opis',
       cyclingPlannerChip: 'Planner rowerowy',
@@ -74,6 +75,7 @@ export const routePlannerControlsMessages = defineMessages({
       elevationGain: 'Przewyższenie',
       estimatedTime: 'Czas (est.)',
       estimatedTss: 'TSS (est.)',
+      noTss: 'Brak szacunku TSS',
       routingChip: 'Routing: {label}',
       profileChip: 'Profil: {label}',
       pavedChip: 'Asfalt {value}',
@@ -149,6 +151,7 @@ export const routePlannerControlsMessages = defineMessages({
     },
     controls: {
       newRouteTitle: 'New route',
+      preferencesTitle: 'Route preferences',
       routeNameLabel: 'Route name',
       routeDescLabel: 'Description',
       cyclingPlannerChip: 'Cycling planner',
@@ -205,6 +208,7 @@ export const routePlannerControlsMessages = defineMessages({
       elevationGain: 'Elevation gain',
       estimatedTime: 'Time (est.)',
       estimatedTss: 'TSS (est.)',
+      noTss: 'No TSS estimate',
       routingChip: 'Routing: {label}',
       profileChip: 'Profile: {label}',
       pavedChip: 'Asphalt {value}',

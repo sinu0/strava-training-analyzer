@@ -1,10 +1,8 @@
-import { Box, Typography, Stack, Chip, Alert } from '@mui/material';
+import { Box, Divider, Stack, Typography } from '@mui/material';
 
-import { Surface } from '@/ui';
+import { EmptyValue, Metric } from '@/ui';
 
 import { routePlannerControlsMessages } from './messages';
-import { getAppThemeTokens } from '../../theme/theme';
-
 
 import type { RoutePreview } from '../../types/route';
 
@@ -43,21 +41,6 @@ function formatRoutingProfile(profile: string, t: Translator): string {
   }
 }
 
-function StatBox({ label, value }: { label: string; value: string }) {
-  return (
-    <Box>
-      <Typography variant="caption" sx={{
-        color: "text.secondary"
-      }}>
-        {label}
-      </Typography>
-      <Typography variant="body2" sx={{ fontWeight: (theme) => getAppThemeTokens(theme).type.weight.label }}>
-        {value}
-      </Typography>
-    </Box>
-  );
-}
-
 export interface RouteStatsProps {
   totalDistance: number;
   totalGain: number;
@@ -84,88 +67,32 @@ export default function RouteStats({
   isRouting,
 }: RouteStatsProps) {
   const t = routePlannerControlsMessages.useT();
+  const details = routePreview ? [
+    routeProviderLabel ? t('stats.routingChip', { label: routeProviderLabel }) : null,
+    routePreview.profile ? t('stats.profileChip', { label: formatRoutingProfile(routePreview.profile, t) }) : null,
+    t('stats.pavedChip', { value: formatCoverage(routePreview.pavedDistanceM, totalDistance) }),
+    t('stats.unpavedChip', { value: formatCoverage(routePreview.unpavedDistanceM, totalDistance) }),
+    t('stats.cyclewayChip', { value: formatCoverage(routePreview.cyclewayDistanceM, totalDistance) }),
+    t('stats.quietChip', { value: formatCoverage(routePreview.quietDistanceM, totalDistance) }),
+    generationInfo ? t('stats.inspirationChip', { name: generationInfo.sourceName }) : null,
+  ].filter(Boolean).join(' · ') : null;
+  const caption = (text: string, key?: string) => (
+    <Typography key={key} variant="body2" sx={{ color: 'text.secondary', mt: 1 }}>{text}</Typography>
+  );
+
   return (
-    <Surface>
-      <Typography variant="subtitle2" gutterBottom>
-        {t('stats.title')}
-      </Typography>
-      <Stack direction="row" spacing={2} sx={{
-        flexWrap: "wrap"
-      }}>
-        <StatBox label={t('stats.distance')} value={`${(totalDistance / 1000).toFixed(1)} km`} />
-        <StatBox label={t('stats.elevationGain')} value={`${Math.round(totalGain)} m`} />
-        <StatBox label={t('stats.estimatedTime')} value={formatDuration(estimatedTimeSec)} />
-        <StatBox label={t('stats.estimatedTss')} value={estimatedTss > 0 ? estimatedTss.toString() : '—'} />
+    <Box component="section" aria-label={t('stats.title')}>
+      <Stack direction="row" useFlexGap divider={<Divider orientation="vertical" flexItem />} sx={{ flexWrap: 'wrap', gap: { xs: 2, md: 3 } }}>
+        <Metric variant="hero" size="lg" label={t('stats.distance')} value={(totalDistance / 1000).toFixed(1)} unit="km" />
+        <Metric variant="hero" size="lg" label={t('stats.elevationGain')} value={Math.round(totalGain)} unit="m" />
+        <Metric variant="hero" size="lg" label={t('stats.estimatedTime')} value={formatDuration(estimatedTimeSec)} />
+        <Metric variant="hero" size="lg" label={t('stats.estimatedTss')}
+          value={estimatedTss > 0 ? estimatedTss : <EmptyValue label={t('stats.noTss')} />} />
       </Stack>
-      {routePreview ? (
-        <Stack
-          direction="row"
-          spacing={1}
-          useFlexGap
-          sx={{
-            flexWrap: "wrap",
-            mt: 1.5
-          }}>
-          {routeProviderLabel ? (
-            <Chip size="small" label={t('stats.routingChip', { label: routeProviderLabel })} variant="outlined" />
-          ) : null}
-          {routePreview.profile ? (
-            <Chip
-              size="small"
-              label={t('stats.profileChip', { label: formatRoutingProfile(routePreview.profile, t) })}
-              variant="outlined"
-            />
-          ) : null}
-          <Chip
-            size="small"
-            label={t('stats.pavedChip', { value: formatCoverage(routePreview.pavedDistanceM, totalDistance) })}
-            variant="outlined"
-          />
-          <Chip
-            size="small"
-            label={t('stats.unpavedChip', { value: formatCoverage(routePreview.unpavedDistanceM, totalDistance) })}
-            variant="outlined"
-          />
-          <Chip
-            size="small"
-            label={t('stats.cyclewayChip', { value: formatCoverage(routePreview.cyclewayDistanceM, totalDistance) })}
-            variant="outlined"
-          />
-          <Chip
-            size="small"
-            label={t('stats.quietChip', { value: formatCoverage(routePreview.quietDistanceM, totalDistance) })}
-            variant="outlined"
-          />
-          {generationInfo ? (
-            <Chip
-              size="small"
-              label={t('stats.inspirationChip', { name: generationInfo.sourceName })}
-              variant="outlined"
-            />
-          ) : null}
-        </Stack>
-      ) : null}
-      {!!showWeather && weatherStopCount > 0 && (
-        <Typography
-          variant="caption"
-          sx={{
-            color: "text.secondary",
-            mt: 1,
-            display: 'block'
-          }}>
-          {t('stats.weatherHint')}
-        </Typography>
-      )}
-      {routePreview?.notices?.map((notice) => (
-        <Alert key={notice} severity="warning" sx={{ mt: 1 }}>
-          {notice}
-        </Alert>
-      ))}
-      {!!isRouting && (
-        <Alert severity="info" sx={{ mt: 1 }} icon={false}>
-          {t('stats.calculating')}
-        </Alert>
-      )}
-    </Surface>
+      {details ? caption(details) : null}
+      {showWeather && weatherStopCount > 0 ? caption(t('stats.weatherHint')) : null}
+      {routePreview?.notices?.map((notice) => caption(notice, notice))}
+      {isRouting ? caption(t('stats.calculating')) : null}
+    </Box>
   );
 }

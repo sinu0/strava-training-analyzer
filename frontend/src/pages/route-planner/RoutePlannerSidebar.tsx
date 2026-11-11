@@ -1,9 +1,10 @@
-import { Box, CircularProgress, Stack, Typography } from '@mui/material';
+import { CircularProgress, Stack } from '@mui/material';
 
 import SavedRoutesList from '@/components/route/SavedRoutesList';
 import { routePlannerControlsMessages } from '@/components/route-planner/messages';
 import RouteControls from '@/components/route-planner/RouteControls';
 import RouteStats from '@/components/route-planner/RouteStats';
+import SettingsSection from '@/components/settings/SettingsSection';
 import type { useRoutePlannerState } from '@/pages/route-planner/useRoutePlannerState';
 
 interface RoutePlannerSidebarProps {
@@ -13,7 +14,22 @@ interface RoutePlannerSidebarProps {
 export default function RoutePlannerSidebar({ planner }: RoutePlannerSidebarProps) {
   const t = routePlannerControlsMessages.useT();
   return (
-    <Stack spacing={2} sx={{ height: '100%', minHeight: 0 }}>
+    <Stack spacing={3.5} sx={{ height: '100%', minHeight: 0 }}>
+      {planner.waypoints.length >= 2 && (
+        <RouteStats
+          totalDistance={planner.totalDistance}
+          totalGain={planner.totalGain}
+          estimatedTimeSec={planner.estimatedTimeSec}
+          estimatedTss={planner.estimatedTss}
+          routePreview={planner.routePreview}
+          routeProviderLabel={planner.routeProviderLabel}
+          generationInfo={planner.generationInfo}
+          showWeather={planner.showWeather}
+          weatherStopCount={planner.routeWeatherStops.length}
+          isRouting={planner.isRouting}
+        />
+      )}
+
       <RouteControls
         routeName={planner.routeName}
         routeDesc={planner.routeDesc}
@@ -46,25 +62,7 @@ export default function RoutePlannerSidebar({ planner }: RoutePlannerSidebarProp
         onSave={planner.handleSave}
       />
 
-      {planner.waypoints.length >= 2 && (
-        <RouteStats
-          totalDistance={planner.totalDistance}
-          totalGain={planner.totalGain}
-          estimatedTimeSec={planner.estimatedTimeSec}
-          estimatedTss={planner.estimatedTss}
-          routePreview={planner.routePreview}
-          routeProviderLabel={planner.routeProviderLabel}
-          generationInfo={planner.generationInfo}
-          showWeather={planner.showWeather}
-          weatherStopCount={planner.routeWeatherStops.length}
-          isRouting={planner.isRouting}
-        />
-      )}
-
-      <Box component="section" aria-label={t('page.savedRoutesTitle')} sx={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
-        <Typography variant="overline" component="h2" sx={{ color: 'text.secondary', display: 'block' }}>
-          {t('page.savedRoutesTitle')}
-        </Typography>
+      <SettingsSection level="h2" title={t('page.savedRoutesTitle')}>
         {planner.routesLoading ? (
           <CircularProgress size={20} />
         ) : (
@@ -76,7 +74,7 @@ export default function RoutePlannerSidebar({ planner }: RoutePlannerSidebarProp
             onExportGpx={planner.handleExportGpx}
           />
         )}
-      </Box>
+      </SettingsSection>
     </Stack>
   );
 }

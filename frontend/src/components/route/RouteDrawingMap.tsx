@@ -21,11 +21,6 @@ import { tokens } from '@/theme/theme';
 import { MAP_TILE_CONFIG, type MapTileVariant } from '../../constants/mapTiles';
 import { getWeatherIconConfig } from '../../constants/weatherIcons';
 import { getAppThemeTokens } from '../../theme/theme';
-import {
-  COMMON_COLORS,
-  ROUTE_COLORS,
-  alphaColor,
-} from '../../utils/colors';
 import { getWeatherUiIconPath } from '../../utils/illustrationAssets';
 import { findRouteInsertionIndex } from '../../utils/routePlannerMap';
 
@@ -61,10 +56,10 @@ function createWaypointIcon(index: number, total: number): L.DivIcon {
   const isStart = index === 0;
   const isEnd = index === total - 1;
   const background = isStart
-    ? ROUTE_COLORS.waypointStart
+    ? tokens.map.waypointStart
     : isEnd
-      ? ROUTE_COLORS.waypointEnd
-      : ROUTE_COLORS.path;
+      ? tokens.map.waypointEnd
+      : tokens.chart.primary;
 
   return L.divIcon({
     className: 'route-waypoint-marker',
@@ -73,9 +68,9 @@ function createWaypointIcon(index: number, total: number): L.DivIcon {
       height: 34px;
       border-radius: 999px;
       background: ${background};
-      color: ${COMMON_COLORS.white};
-      border: 2px solid ${alphaColor(COMMON_COLORS.white, 0.92)};
-      box-shadow: 0 10px 24px ${alphaColor(COMMON_COLORS.black, 0.28)};
+      color: ${tokens.map.endpoint};
+      border: 2px solid ${alpha(tokens.map.endpoint, 0.92)};
+      box-shadow: 0 10px 24px ${alpha(tokens.map.pathShadow, 0.28)};
       display: flex;
       align-items: center;
       justify-content: center;
@@ -108,8 +103,8 @@ function createWeatherBubbleIcon(
       padding: 8px 10px;
       border-radius: 16px;
       background: ${alpha(theme?.palette.background.paper ?? tokens.surfaceElevated, 0.94)};
-      border: 1px solid ${alphaColor(COMMON_COLORS.white, 0.12)};
-      box-shadow: 0 14px 32px ${alphaColor(COMMON_COLORS.black, 0.24)};
+      border: 1px solid ${alpha(tokens.map.endpoint, 0.12)};
+      box-shadow: 0 14px 32px ${alpha(tokens.map.pathShadow, 0.24)};
       color: ${theme?.palette.text.primary ?? tokens.chart.tooltipText};
       transform: translateY(-36px);
       backdrop-filter: blur(10px);
@@ -202,8 +197,8 @@ function HighlightMarker({
       center={position}
       radius={6}
       pathOptions={{
-        color: ROUTE_COLORS.highlight,
-        fillColor: ROUTE_COLORS.highlight,
+        color: tokens.map.pathHighlight,
+        fillColor: tokens.map.pathHighlight,
         fillOpacity: 1,
         weight: 2,
       }}
@@ -368,7 +363,7 @@ export default function RouteDrawingMap({
             <Polyline
               positions={polyline}
               pathOptions={{
-                color: alphaColor(ROUTE_COLORS.pathShadow, 0.45),
+                color: alpha(tokens.map.pathShadow, 0.45),
                 weight: 10,
                 opacity: 0.7,
                 lineCap: 'round',
@@ -378,7 +373,7 @@ export default function RouteDrawingMap({
             <Polyline
               positions={polyline}
               pathOptions={{
-                color: ROUTE_COLORS.path,
+                color: tokens.chart.primary,
                 weight: 5,
                 opacity: 0.98,
                 lineCap: 'round',
@@ -454,7 +449,7 @@ export default function RouteDrawingMap({
           py: 0.75,
           borderRadius: 999,
           bgcolor: (currentTheme) => alpha(currentTheme.palette.background.paper, 0.88),
-          border: `1px solid ${alphaColor(COMMON_COLORS.white, 0.12)}`,
+          border: `1px solid ${alpha(tokens.map.endpoint, 0.12)}`,
           backdropFilter: 'blur(10px)',
         }}
       >
