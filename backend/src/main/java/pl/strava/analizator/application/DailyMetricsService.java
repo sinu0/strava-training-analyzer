@@ -17,6 +17,7 @@ import java.util.stream.Collectors;
 
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -42,6 +43,11 @@ public class DailyMetricsService {
     private static final String HR_TSS_METRIC = "hr_training_stress_score";
     private static final String EF_METRIC = "efficiency_factor";
     private static final String NP_METRIC = "normalized_power";
+    /** Everything recalculateAll derives; FTP history and session-RPE load are kept. */
+    private static final List<String> DERIVED_DAILY_METRICS = List.of(
+            "daily_tss", "ctl", "atl", "tsb", "readiness",
+            "training_monotony", "training_strain", "training_monotony_warning",
+            "training_load_coverage", "training_load_provenance", EF_METRIC, NP_METRIC);
     private static final String POWER_CURVE_METRIC = "power_curve";
     // Correction factors for estimating FTP from TRAINING-RIDE best efforts.
     // These differ from the Coggan 20-min TEST protocol (0.95) because training-ride
@@ -72,7 +78,13 @@ public class DailyMetricsService {
         }
     }
 
-    public void recalculateAll() {
+    /**
+     * Full rebuild in one transaction: derived rows are deleted first, so a day that is no longer
+     * computed (e.g. became incomplete) does not keep a stale CTL/TSB. Synchronized: the nightly
+     * rollup, a sync and a recalculation job can overlap.
+     */
+    @Transactional
+    public synchronized void recalculateAll() {
         List<Activity> activities = activityRepository.findByStartedAtBetween(
                 OffsetDateTime.now(clock).minusYears(20),
                 OffsetDateTime.now(clock).plusDays(1));
@@ -81,6 +93,7 @@ public class DailyMetricsService {
         }
 
         AthleteProfile profile = athleteProfileRepository.findFirst().orElse(null);
+        dailyMetricRepository.deleteByNames(DERIVED_DAILY_METRICS);
 
         // Always estimate FTP from activity power curves so the history reflects real progression.
         double estimatedFtp = estimateFtpFromPowerCurves(activities);

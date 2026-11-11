@@ -28,4 +28,7 @@ public interface DailyMetricRepository {
     List<MetricResult> findAllByDate(LocalDate date);
 
     void deleteAll();
+
+    /** Removes every row of the given metrics (all dates); used before a full rebuild. */
+    void deleteByNames(java.util.Collection<String> metricNames);
 }

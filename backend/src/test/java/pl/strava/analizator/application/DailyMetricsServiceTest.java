@@ -81,6 +81,28 @@ class DailyMetricsServiceTest {
         verify(dailyMetricRepository, atLeastOnce()).saveAll(any(), any());
     }
 
+    @Test
+    void recalculateAll_dropsStaleDerivedRowsBeforeWritingThemAgain() {
+        // a day that became incomplete is skipped by the rebuild; its old tsb must not survive
+        UUID activityId = UUID.randomUUID();
+        Activity activity = Activity.builder().deviceWatts(true).id(activityId)
+                .startedAt(OffsetDateTime.of(2024, 6, 1, 8, 0, 0, 0, ZoneOffset.UTC)).build();
+        when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(List.of(activity));
+        when(activityMetricRepository.findNumericValues(List.of(activityId), "training_stress_score"))
+                .thenReturn(Map.of(activityId, BigDecimal.valueOf(75)));
+
+        service.recalculateAll();
+
+        org.mockito.InOrder order = org.mockito.Mockito.inOrder(dailyMetricRepository);
+        @SuppressWarnings("unchecked")
+        org.mockito.ArgumentCaptor<java.util.Collection<String>> names = org.mockito.ArgumentCaptor.forClass(java.util.Collection.class);
+        order.verify(dailyMetricRepository).deleteByNames(names.capture());
+        order.verify(dailyMetricRepository, atLeastOnce()).save(any(), any());
+        org.assertj.core.api.Assertions.assertThat(names.getValue())
+                .contains("daily_tss", "ctl", "atl", "tsb", "readiness", "training_monotony", "training_load_coverage")
+                .doesNotContain("ftp", "srpe_load");
+    }
+
     /**
      * KEY FTP BUG: When profile has ftpWatts set (e.g. imported from Strava),
      * FTP estimation from activity power curves must still run and its result saved to

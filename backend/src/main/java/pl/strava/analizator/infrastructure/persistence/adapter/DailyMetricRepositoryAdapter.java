@@ -92,4 +92,10 @@ public class DailyMetricRepositoryAdapter implements DailyMetricRepository {
     public void deleteAll() {
         jpaRepository.deleteAllInBatch();
     }
+
+    @Override
+    @Transactional
+    public void deleteByNames(java.util.Collection<String> metricNames) {
+        if (!metricNames.isEmpty()) jpaRepository.deleteByMetricNameIn(metricNames);
+    }
 }
