@@ -12,7 +12,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  * integrations `['profile']`, `['stravaConfig']`; sync `['syncStatus']`, `['autoSyncConfig']`; ai
  * `['v2','ai-settings']`, `['aiStatus']`, `['aiValidationReport']`; weather `['weatherJobStatus']`,
  * `['weatherLocations']`; equipment `['equipment']`; sensors `['v2','sensors','periods'|'calibration']`.
- * Built from `@/ui` `Page`, `SectionHeader` + `SettingsNav` + `tabs/*Tab`.
+ * Built from `@/ui` `Page`, `PageHeader` (display title), `SectionHeader` + `SettingsNav` + `tabs/*Tab`.
  *
  * Do: add new settings as a tab in `settingsTabs.tsx`. Don't: mount inactive tabs.
  */
@@ -48,3 +48,8 @@ export const Sensors: Story = {
 export const Loading: Story = {
   parameters: { route: '/settings?tab=athlete', queryData: [] },
 };
+
+export const Phone: Story = { globals: { viewport: { value: 'mobile1' } } };
+
+/** Light theme on the athlete tab: the general tab's toggle groups fail light contrast in the theme (open issue). */
+export const LightAthlete: Story = { ...Athlete, globals: { theme: 'light' } };

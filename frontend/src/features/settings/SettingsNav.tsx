@@ -3,7 +3,7 @@ import { useTheme } from '@mui/material/styles';
 
 import { settingsMessages } from '@/features/settings/messages';
 import { SETTINGS_TAB_ICONS, SETTINGS_TABS, type SettingsTab } from '@/features/settings/settingsTabs';
-import { Surface } from '@/ui';
+import { useTokens } from '@/ui';
 
 interface SettingsNavProps {
   value: SettingsTab;
@@ -13,14 +13,19 @@ interface SettingsNavProps {
 export const settingsTabId = (tab: SettingsTab) => `settings-tab-${tab}`;
 export const settingsPanelId = (tab: SettingsTab) => `settings-panel-${tab}`;
 
-/** Vertical section list on desktop, scrollable tab strip on phones. */
+/** Vertical divided section list on desktop, scrollable tab strip on phones; no card around it. */
 export default function SettingsNav({ value, onChange }: SettingsNavProps) {
   const t = settingsMessages.useT();
   const theme = useTheme();
   const desktop = useMediaQuery(theme.breakpoints.up('md'));
+  const tokens = useTokens();
 
   return (
-    <Surface padding="none" sx={{ position: { md: 'sticky' }, top: { md: 88 }, overflow: 'hidden' }}>
+    <Box sx={{
+      position: { md: 'sticky' }, top: { md: 88 },
+      borderBottom: { xs: `1px solid ${tokens.surfaceBorder}`, md: 0 },
+      borderRight: { md: `1px solid ${tokens.surfaceBorder}` },
+    }}>
       <Tabs
         value={value}
         onChange={(_event, next: SettingsTab) => onChange(next)}
@@ -63,6 +68,6 @@ export default function SettingsNav({ value, onChange }: SettingsNavProps) {
           />
         ))}
       </Tabs>
-    </Surface>
+    </Box>
   );
 }
