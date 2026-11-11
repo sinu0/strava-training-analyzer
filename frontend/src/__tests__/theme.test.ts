@@ -1,12 +1,15 @@
 import { getContrastRatio } from '@mui/material/styles';
 import { describe, expect, it } from 'vitest';
 
-import theme, { createAppTheme, getThemeTokens } from '@/theme/theme';
+import defaultTheme, { createAppTheme, getThemeTokens } from '@/theme/theme';
+
+// light-mode expectations below; the app default is dark (mockups are dark only)
+const theme = createAppTheme('light');
 
 describe('theme', () => {
-  it('uses the light reference palette as the default', () => {
-    expect(theme.palette.mode).toBe('light');
-    expect(theme.tokens.mode).toBe('light');
+  it('uses the dark reference palette as the default', () => {
+    expect(defaultTheme.palette.mode).toBe('dark');
+    expect(defaultTheme.tokens.mode).toBe('dark');
   });
 
   it('uses an accessible action orange without changing the visual brand accent', () => {

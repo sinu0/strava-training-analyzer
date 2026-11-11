@@ -1,3 +1,5 @@
+import { existsSync, readFileSync } from 'node:fs';
+
 import importPlugin from 'eslint-plugin-import';
 import jsxA11yPlugin from 'eslint-plugin-jsx-a11y';
 import reactPlugin from 'eslint-plugin-react';
@@ -11,6 +13,21 @@ const leakedRenderRule = ['error', { validStrategies: ['coerce', 'ternary'] }];
 // (docs/DESIGN_SYSTEM.md). DS_GUARD=off disables it for an emergency local run only.
 const designSystemGuard = process.env.DS_GUARD ?? 'error';
 const colorLiteral = String.raw`/(#[0-9A-Fa-f]{3,8}\b|rgba?\()/`;
+const colorMessage = 'Kolory tylko z tokenów motywu (theme.tokens / useTokens) — nie wpisuj hex ani rgba.';
+const colorRules = [
+  { selector: `Literal[value=${colorLiteral}]`, message: colorMessage },
+  { selector: `TemplateElement[value.raw=${colorLiteral}]`, message: colorMessage },
+];
+// Visual guard (docs/plans/ui-redesign-v2.md): the look lives only in `@/ui`; screens set layout, never visuals.
+const visualSxRule = {
+  selector: 'JSXAttribute[name.name=/^(sx|style)$/] Property[key.name=/^(fontSize|fontWeight|fontStyle|letterSpacing|color|bgcolor|background.*|border.*|boxShadow)$/]',
+  message: 'Wygląd tylko w @/ui — poza src/ui sx/style ustawia układ, nie kolor, typografię, tło, ramkę ani cień.',
+};
+// Files that still style locally; each screen task removes its own entries until the list is empty.
+const legacySx = JSON.parse(readFileSync(new URL('./eslint.legacy-sx.json', import.meta.url), 'utf8'));
+for (const file of legacySx) {
+  if (!existsSync(new URL(file, import.meta.url))) throw new Error(`eslint.legacy-sx.json lists a missing file: ${file} — remove the entry`);
+}
 
 export default [
   {
@@ -81,10 +98,7 @@ export default [
     files: ['src/**/*.{ts,tsx}'],
     ignores: ['src/theme/**', 'src/**/__tests__/**', 'src/**/*.test.{ts,tsx}'],
     rules: {
-      'no-restricted-syntax': [designSystemGuard,
-        { selector: `Literal[value=${colorLiteral}]`, message: 'Kolory tylko z tokenów motywu (theme.tokens / useTokens) — nie wpisuj hex ani rgba.' },
-        { selector: `TemplateElement[value.raw=${colorLiteral}]`, message: 'Kolory tylko z tokenów motywu (theme.tokens / useTokens) — nie wpisuj hex ani rgba.' },
-      ],
+      'no-restricted-syntax': [designSystemGuard, ...colorRules, visualSxRule],
       'no-restricted-imports': [designSystemGuard, {
         paths: [
           { name: '@mui/material', importNames: ['Card', 'CardContent', 'CardHeader', 'Paper'], message: 'Użyj Surface / Widget z @/ui.' },
@@ -98,10 +112,13 @@ export default [
     },
   },
   {
-    // The component library itself is the one place allowed to build on MUI surfaces.
+    // The component library itself is the one place allowed to build on MUI surfaces and to style.
     files: ['src/ui/**/*.{ts,tsx}'],
-    rules: { 'no-restricted-imports': 'off' },
+    ignores: ['src/**/__tests__/**', 'src/**/*.test.{ts,tsx}'],
+    rules: { 'no-restricted-imports': 'off', 'no-restricted-syntax': [designSystemGuard, ...colorRules] },
   },
+  // overrides replace rule arrays, so the legacy block repeats the colour rules without the visual one
+  ...(legacySx.length ? [{ files: legacySx, rules: { 'no-restricted-syntax': [designSystemGuard, ...colorRules] } }] : []),
   // Story files: Storybook's own rules (CSF structure, no default-export mistakes)
   ...storybook.configs['flat/recommended'],
 ];

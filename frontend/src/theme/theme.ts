@@ -284,7 +284,7 @@ export function getAppThemeTokens(theme: Theme): AppThemeTokens {
   return candidate ?? getThemeTokens(theme.palette.mode === 'dark' ? 'dark' : 'light');
 }
 
-export function createAppTheme(mode: AppColorMode = 'light', loadingLabel = 'Loading…'): Theme {
+export function createAppTheme(mode: AppColorMode = 'dark', loadingLabel = 'Loading…'): Theme {
   const tokens = getThemeTokens(mode);
   const isLight = mode === 'light';
   const actionAccent = tokens.action.primary;
@@ -843,7 +843,7 @@ export function createAppTheme(mode: AppColorMode = 'light', loadingLabel = 'Loa
 }
 
 /** Backwards-compatible palette for non-react helpers. Matches the app default mode. */
-export const tokens = getThemeTokens('light');
+export const tokens = getThemeTokens('dark');
 
 declare module '@mui/material/styles' {
   interface Theme { tokens: AppThemeTokens; }

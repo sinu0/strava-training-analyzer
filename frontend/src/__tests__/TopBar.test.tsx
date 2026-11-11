@@ -45,7 +45,7 @@ describe('TopBar', () => {
 
     expect(await screen.findByPlaceholderText('Search activities…')).toBeDefined();
     expect(screen.getByRole('button', { name: 'Switch language to Polish' }).textContent).toBe('EN');
-    expect(screen.getByRole('button', { name: 'Switch to dark theme' })).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Switch to light theme' })).toBeDefined();
   });
 
   it('shows only global application context on root route', () => {

@@ -14,18 +14,18 @@ interface ThemeModeContextValue {
 
 const ThemeModeContext = createContext<ThemeModeContextValue | null>(null);
 const FALLBACK_THEME_MODE: ThemeModeContextValue = {
-  mode: 'light',
+  mode: 'dark',
   setMode: () => undefined,
   toggleMode: () => undefined,
 };
 
 function getInitialMode(): AppColorMode {
-  if (typeof window === 'undefined') return 'light';
+  if (typeof window === 'undefined') return 'dark';
   try {
     const stored = window.localStorage.getItem(STORAGE_KEY);
-    return stored === 'light' || stored === 'dark' ? stored : 'light';
+    return stored === 'light' || stored === 'dark' ? stored : 'dark';
   } catch {
-    return 'light';
+    return 'dark';
   }
 }
 

@@ -2,11 +2,13 @@ import { CssBaseline } from '@mui/material';
 import type { Decorator, Preview } from '@storybook/react-vite';
 import { useEffect, type ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
+import { MINIMAL_VIEWPORTS } from 'storybook/viewport';
 
 import { AppUiProvider } from '@/context/AppUiContext';
 import { ThemeModeProvider, useColorMode } from '@/context/ThemeModeContext';
 import { I18nProvider, useI18n, type Language } from '@/i18n';
 import { apiResponds } from '@/storybook/api';
+import { withMockup } from '@/storybook/reference/withMockup';
 import { SeededQueries } from '@/storybook/SeededQueries';
 import type { AppColorMode } from '@/theme/theme';
 import type { QueryKey } from '@tanstack/react-query';
@@ -46,7 +48,8 @@ const withApp: Decorator = (Story, context) => {
 };
 
 const preview: Preview = {
-  decorators: [withApp],
+  // withApp is listed last so it wraps the compare frame too
+  decorators: [withMockup, withApp],
   // no backend in Storybook: unseeded requests stay loading; a story opts into errors with apiResponds('error')
   beforeEach: apiResponds('pending'),
   globalTypes: {
@@ -58,12 +61,22 @@ const preview: Preview = {
       description: 'UI language',
       toolbar: { icon: 'globe', items: [{ value: 'pl', title: 'Polski' }, { value: 'en', title: 'English' }], dynamicTitle: true },
     },
+    compare: {
+      description: 'Compare with the mockup crop (parameters.mockup)',
+      toolbar: {
+        icon: 'contrast',
+        items: [{ value: 'off', title: 'Compare: off' }, { value: 'side', title: 'Side by side' }, { value: 'overlay', title: 'Overlay' }],
+        dynamicTitle: true,
+      },
+    },
   },
-  initialGlobals: { theme: 'dark', language: 'pl' },
+  initialGlobals: { theme: 'dark', language: 'pl', compare: 'off' },
   parameters: {
     layout: 'padded',
     controls: { expanded: true, matchers: { color: /(background|color)$/i } },
     a11y: { test: 'error' },
+    // `mockup`: one mockup px = one CSS px (the sheets and screen mockups are 1585/1586×992)
+    viewport: { options: { ...MINIMAL_VIEWPORTS, mockup: { name: 'Mockup 1586×992', styles: { width: '1586px', height: '992px' }, type: 'desktop' } } },
   },
   tags: ['autodocs'],
 };

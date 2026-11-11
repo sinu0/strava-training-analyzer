@@ -1,3 +1,6 @@
 
 # Storybook static build
 storybook-static/
+
+# design review screenshots (scripts/shot.mjs)
+.shots/

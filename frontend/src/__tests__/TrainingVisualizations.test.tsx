@@ -3,7 +3,10 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { LoadDotMatrix, RecoveryFormGauge } from '@/components/today/TrainingVisualizations';
-import theme from '@/theme/theme';
+import { createAppTheme } from '@/theme/theme';
+
+// the track colour assertions below are the light palette
+const theme = createAppTheme('light');
 
 describe('training visualizations', () => {
   it('describes the load matrix using the supplied live metrics', () => {
