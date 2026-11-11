@@ -11,12 +11,13 @@ import SegmentRouteMap from '@/components/segments/SegmentRouteMap';
 import { segmentsMessages } from '@/features/segments/messages';
 import { useSegment, useSegmentComparison } from '@/hooks/useSegments';
 import { getLocale } from '@/i18n';
-import { EmptyState, ErrorState, LoadingState, Metric, Page, Surface } from '@/ui';
+import { EmptyState, ErrorState, LoadingState, Metric, Page, PageHeader, Surface, useTokens } from '@/ui';
 
 function duration(seconds?: number | null) { return seconds == null ? '—' : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`; }
 
 export default function SegmentDetailPage() {
   const t = segmentsMessages.useT();
+  const tokens = useTokens();
   const { id } = useParams<{ id: string }>();
   const [params] = useSearchParams();
   const navigate = useNavigate();
@@ -48,9 +49,12 @@ export default function SegmentDetailPage() {
   if (detail.isError || !detail.data) return <ErrorState title={t('detail.notFoundTitle')} message={t('detail.notFoundMessage')} />;
   const { segment, efforts } = detail.data;
   return (
-    <Page title={segment.name} subtitle={[segment.city, segment.country].filter(Boolean).join(' · ') || t('detail.defaultSubtitle')} maxWidth={1200}
-      breadcrumbs={[{ label: t('detail.breadcrumbCatalog'), href: '/segments' }, { label: segment.name }]}
-      actions={<Button startIcon={<ArrowBackRoundedIcon />} onClick={() => navigate(backPath)}>{fromActivity ? t('detail.backToActivity') : t('detail.backToCatalog')}</Button>}>
+    <Page maxWidth={1200} breadcrumbs={[{ label: t('detail.breadcrumbCatalog'), href: '/segments' }, { label: segment.name }]}>
+      <PageHeader
+        title={<Box component="span" sx={tokens.type.display}>{segment.name}</Box>}
+        description={[segment.city, segment.country].filter(Boolean).join(' · ') || t('detail.defaultSubtitle')}
+        actions={<Button startIcon={<ArrowBackRoundedIcon />} onClick={() => navigate(backPath)}>{fromActivity ? t('detail.backToActivity') : t('detail.backToCatalog')}</Button>}
+      />
       {!detail.data.personalBestConfirmed && <Alert severity="warning" sx={{ mb: 2 }}>{t('detail.backfillWarning')}</Alert>}
       <Surface variant="accent" sx={{ mb: 2 }}>
         <Grid container spacing={2}><Grid size={{ xs: 6, md: 2.4 }}><Metric label={t('detail.metricDistance')} value={segment.distanceM != null ? `${(segment.distanceM / 1000).toFixed(2)} km` : '—'} /></Grid>
