@@ -52,6 +52,10 @@ function Probe() {
   );
 }
 
+// The switch to English waits for an async catalog load plus a re-render; on a loaded machine (full
+// suite next to other jobs) that can outlast waitFor's 1 s default.
+const SWITCH_TIMEOUT = { timeout: 5_000 };
+
 describe('I18nProvider', () => {
   afterEach(() => {
     window.localStorage.clear();
@@ -67,7 +71,7 @@ describe('I18nProvider', () => {
   it('switches to English and persists the choice', async () => {
     render(<I18nProvider><Probe /></I18nProvider>);
     fireEvent.click(screen.getByRole('button', { name: 'toggle' }));
-    await waitFor(() => expect(screen.getByTestId('probe').textContent).toBe('en:en-GB:Today'));
+    await waitFor(() => expect(screen.getByTestId('probe').textContent).toBe('en:en-GB:Today'), SWITCH_TIMEOUT);
     expect(document.documentElement.lang).toBe('en');
     expect(window.localStorage.getItem('strava-analizator.language')).toBe('en');
   });
@@ -75,7 +79,7 @@ describe('I18nProvider', () => {
   it('restores the stored language', async () => {
     window.localStorage.setItem('strava-analizator.language', 'en');
     render(<I18nProvider><Probe /></I18nProvider>);
-    await waitFor(() => expect(screen.getByTestId('probe').textContent).toBe('en:en-GB:Today'));
+    await waitFor(() => expect(screen.getByTestId('probe').textContent).toBe('en:en-GB:Today'), SWITCH_TIMEOUT);
   });
 
   it('falls back to Polish without a provider', () => {
@@ -107,7 +111,7 @@ describe('defineMessages', () => {
     render(<I18nProvider><FeatureProbe /></I18nProvider>);
     expect(screen.getByTestId('feature').textContent).toBe('Cześć Ola · 5 treningów · Cześć X');
     fireEvent.click(screen.getByRole('button', { name: 'toggle' }));
-    await waitFor(() => expect(screen.getByTestId('feature').textContent).toBe('Hi Ola · 5 workouts · Hi X'));
+    await waitFor(() => expect(screen.getByTestId('feature').textContent).toBe('Hi Ola · 5 workouts · Hi X'), SWITCH_TIMEOUT);
   });
 });
 
