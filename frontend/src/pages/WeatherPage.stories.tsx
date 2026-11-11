@@ -5,19 +5,19 @@ import WeatherPage from './WeatherPage';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 /**
- * Weather studio (`/weather`, from More): display-italic header (no illustration), a ride decision for the selected point, location
- * menu, Leaflet map to pick a point, today/week forecast views with best ride windows, comparison with
- * the saved location and the scoring-profile panel (temperature, wind, rain weights); links to `/routes`.
+ * Weather studio (`/weather`, from More), one axis: display-italic title with the ride decision as the verdict line,
+ * hero (condition, temperature in display italic, wind / rain / score stats | "Najlepsze okno 10:00–12:00" and tomorrow's
+ * window, the one contained action "Otwórz planer z pogodą"), today hour by hour (`HourlyForecast`), a calm map panel
+ * (Leaflet, click to pick a point; save it as a location) next to the week as a `StatusList` (`WeekForecast`), and the
+ * scoring profile (`WeatherAlgorithmPanel`) collapsed at the end. Location management and refresh are outline `RoundAction`s.
  *
  * Data (`hooks/useAnalytics`): `useWeatherLocations` → `GET /weather/locations` (`['weatherLocations']`),
  * `useWeatherGradient(name)` → `/weather/gradient` (`['weatherGradient',name]`), `useWeatherPointGradient`
  * → `/weather/gradient/point` (`['weatherPointGradient',lat,lon,label]`); mutations add/activate/delete
- * location and refresh cache. Scoring profile, point and view live in localStorage.
- * Built from `@/ui` `Page`, `PageHeader`, `Widget` and `components/weather/*` (`WeatherWidgetHeader`, `WeatherStudioMap`,
- * `WeatherForecastViews`, `WeatherAlgorithmPanel`, `WeatherLocationMenu`), scoring in `utils/weatherScoring`.
+ * location and refresh cache. Scoring profile and point live in localStorage.
  *
- * Do: rescore on the client with the profile. Don't: add colours outside tokens (the page still uses
- * legacy `utils/colors`). Map tiles need network and may stay blank in Storybook.
+ * Do: rescore on the client with the profile; orange is the only accent (score bars, best window). Don't: bring back
+ * score-band gradients or coloured cards. Map tiles need network and may stay blank in Storybook.
  */
 const meta = {
   title: 'Screens/WeatherPage',

@@ -107,11 +107,11 @@ function renderPage() {
 }
 
 describe('WeatherPage', () => {
-  it('renders the full weather studio with visible algorithm controls', () => {
+  it('renders the weather studio with the algorithm controls collapsed', () => {
     renderPage();
 
     expect(screen.getAllByText('Studio pogody').length).toBeGreaterThan(0);
-    expect(screen.getByText('Sterowanie algorytmem')).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Sterowanie algorytmem' }).getAttribute('aria-expanded')).toBe('false');
     expect(screen.getAllByText('Decyzja treningowa').length).toBeGreaterThan(0);
     expect(screen.getByText('Weather map')).toBeDefined();
     expect(screen.getByRole('button', { name: 'Zapisz punkt jako lokalizację' })).toBeDefined();

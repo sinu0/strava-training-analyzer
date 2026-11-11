@@ -24,11 +24,6 @@ import { searchGeocodingLocations, type GeocodingResult } from '@/api/externalAp
 import { weatherMessages } from '@/components/weather/messages';
 import { useDebounce } from '@/hooks/useDebounce';
 import type { WeatherLocation } from '@/types/analytics';
-import {
-  CHART_COLORS,
-  STATUS_COLORS,
-  alphaColor,
-} from '@/utils/colors';
 
 interface WeatherLocationMenuProps {
   anchorEl: HTMLElement | null;
@@ -152,7 +147,7 @@ export default function WeatherLocationMenu({
         >
           <ListItemIcon>
             {location.active ? (
-              <CheckIcon sx={{ color: STATUS_COLORS.success, fontSize: 18 }} />
+              <CheckIcon sx={{ color: 'primary.main', fontSize: 18 }} />
             ) : (
               <LocationOnIcon sx={{ color: 'text.secondary', fontSize: 18 }} />
             )}
@@ -170,7 +165,7 @@ export default function WeatherLocationMenu({
               event.stopPropagation();
               onDeleteLocation(location.name);
             }}
-            sx={{ color: 'text.secondary', '&:hover': { color: STATUS_COLORS.error } }}
+            sx={{ color: 'text.secondary', '&:hover': { color: 'error.main' } }}
           >
             <DeleteIcon sx={{ fontSize: 16 }} />
           </IconButton>
@@ -182,7 +177,7 @@ export default function WeatherLocationMenu({
       {!showAddForm ? (
         <MenuItem onClick={() => setShowAddForm(true)}>
           <ListItemIcon>
-            <LocationOnIcon sx={{ color: CHART_COLORS.primary, fontSize: 18 }} />
+            <LocationOnIcon sx={{ color: 'primary.main', fontSize: 18 }} />
           </ListItemIcon>
           <ListItemText
             primary={t('locationMenu.addLocation')}
@@ -215,11 +210,11 @@ export default function WeatherLocationMenu({
                   sx={{
                     borderRadius: 1,
                     py: 0.5,
-                    '&:hover': { bgcolor: alphaColor(CHART_COLORS.primary, 0.1) },
+                    '&:hover': { bgcolor: 'action.hover' },
                   }}
                 >
                   <ListItemIcon sx={{ minWidth: 28 }}>
-                    <LocationOnIcon sx={{ fontSize: 16, color: CHART_COLORS.secondary }} />
+                    <LocationOnIcon sx={{ fontSize: 16, color: 'text.secondary' }} />
                   </ListItemIcon>
                   <ListItemText
                     primary={result.name}
@@ -268,7 +263,7 @@ export default function WeatherLocationMenu({
         }}
       >
         <ListItemIcon>
-          <RefreshIcon sx={{ color: STATUS_COLORS.info, fontSize: 18 }} />
+          <RefreshIcon sx={{ color: 'text.secondary', fontSize: 18 }} />
         </ListItemIcon>
         <ListItemText primary={t('locationMenu.refreshData')} slotProps={{
           primary: { variant: 'body2' }

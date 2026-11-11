@@ -3,7 +3,6 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import WeatherConditionIcon from '@/components/weather/WeatherConditionIcon';
-import WeatherWidgetHeader from '@/components/weather/WeatherWidgetHeader';
 import { getWeatherIllustrationPath, getWeatherUiIconPath } from '@/utils/illustrationAssets';
 
 import theme from '../theme/theme';
@@ -34,26 +33,6 @@ describe('illustration assets', () => {
       '/illustrations/weather-partly-cloudy.png',
     );
     expect(getWeatherIllustrationPath('hot')).toBe('/illustrations/weather-hot.png');
-  });
-
-  it('renders weather hero with matching weather illustration', () => {
-    renderWithTheme(
-      <WeatherWidgetHeader
-        locationName="Kraków"
-        weatherDescription="Słonecznie"
-        temperature={19}
-        weatherCode={1}
-        windSpeed={14}
-        precipitation={0}
-        outdoorScore={86}
-        cyclistType="sunny"
-        onOpenSettings={() => {}}
-      />,
-    );
-
-    expect(screen.getByRole('img', { name: 'Pogoda: sunny' }).getAttribute('src')).toBe(
-      '/illustrations/weather-sunny.png',
-    );
   });
 
   it('renders weather condition icon with matching ui asset', () => {
