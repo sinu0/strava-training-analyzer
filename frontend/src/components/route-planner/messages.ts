@@ -85,7 +85,6 @@ export const routePlannerControlsMessages = defineMessages({
       calculating: 'Obliczanie trasy…',
     },
     page: {
-      heroAlt: 'Górska droga z zakrętami',
       eyebrow: 'Trasy · planowanie',
       title: 'Trasy',
       description: 'Zaprojektuj kolejny przejazd: ułóż trasę, porównaj warianty i sprawdź pogodę zanim rozpoczniesz jazdę.',
@@ -217,7 +216,6 @@ export const routePlannerControlsMessages = defineMessages({
       calculating: 'Calculating route…',
     },
     page: {
-      heroAlt: 'Winding mountain road',
       eyebrow: 'Routes · planning',
       title: 'Routes',
       description: 'Design your next ride: lay out a route, compare variants and check the weather before you set off.',

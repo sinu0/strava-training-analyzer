@@ -1,12 +1,9 @@
 import DeleteIcon from '@mui/icons-material/Delete';
 import DownloadIcon from '@mui/icons-material/Download';
-import { List, ListItem, ListItemButton, ListItemText, IconButton, Chip, Stack } from '@mui/material';
-
+import { Box, List, ListItem, ListItemButton, ListItemText, IconButton, Stack } from '@mui/material';
 
 import { routePlannerControlsMessages } from '@/components/route-planner/messages';
-import { EmptyState } from '@/ui';
-
-import { STATUS_COLORS, alphaColor } from '../../utils/colors';
+import { EmptyState, useTokens } from '@/ui';
 
 import type { PlannedRoute } from '../../types/route';
 
@@ -37,6 +34,7 @@ export default function SavedRoutesList({
   onExportGpx,
 }: SavedRoutesListProps) {
   const t = routePlannerControlsMessages.useT();
+  const tokens = useTokens();
   if (routes.length === 0) {
     return (
       <EmptyState
@@ -47,12 +45,11 @@ export default function SavedRoutesList({
   }
 
   return (
-    <List dense sx={{ maxHeight: 300, overflow: 'auto' }}>
+    <List dense disablePadding sx={{ maxHeight: 300, overflow: 'auto', '& > li + li': { borderTop: `1px solid ${tokens.surfaceBorder}` } }}>
       {routes.map((route) => (
         <ListItem
           key={route.id}
           disablePadding
-          sx={{ mb: 0.5 }}
           secondaryAction={
             <Stack direction="row">
               <IconButton size="small" onClick={() => onExportGpx(route.id)} aria-label={t('savedRoutes.downloadGpx')} title={t('savedRoutes.downloadGpx')}>
@@ -68,19 +65,18 @@ export default function SavedRoutesList({
             selected={route.id === selectedId}
             onClick={() => onSelect(route)}
             sx={{
-              borderRadius: 1,
+              borderRadius: `${tokens.radius.control}px`,
               pr: 10, // room for the two secondary actions
-              '&.Mui-selected': { backgroundColor: alphaColor(STATUS_COLORS.info, 0.12) },
             }}
           >
             <ListItemText
               primary={route.name}
               secondary={
-                <Stack direction="row" spacing={1} sx={{ mt: 0.5 }}>
-                  <Chip label={formatDistance(route.totalDistanceM)} size="small" variant="outlined" />
-                  <Chip label={`↑ ${Math.round(route.totalElevationGainM)} m`} size="small" variant="outlined" />
-                  <Chip label={formatDuration(route.estimatedTimeSec)} size="small" variant="outlined" />
-                  <Chip label={`TSS ${route.estimatedTss}`} size="small" variant="outlined" />
+                <Stack direction="row" spacing={1} useFlexGap sx={{ mt: 0.25, flexWrap: 'wrap', color: 'text.secondary', '& > span + span::before': { content: '"· "' } }}>
+                  <Box component="span">{formatDistance(route.totalDistanceM)}</Box>
+                  <Box component="span">{`↑ ${Math.round(route.totalElevationGainM)} m`}</Box>
+                  <Box component="span">{formatDuration(route.estimatedTimeSec)}</Box>
+                  <Box component="span">{`TSS ${route.estimatedTss}`}</Box>
                 </Stack>
               }
               slotProps={{
