@@ -1,24 +1,16 @@
-
-import BatteryChargingFullIcon from '@mui/icons-material/BatteryChargingFull';
-import FavoriteIcon from '@mui/icons-material/Favorite';
-import HotelIcon from '@mui/icons-material/Hotel';
-import MonitorHeartIcon from '@mui/icons-material/MonitorHeart';
+import BatteryChargingFullIcon from '@mui/icons-material/BatteryChargingFullOutlined';
+import EditNoteIcon from '@mui/icons-material/EditNote';
+import ExpandLessIcon from '@mui/icons-material/ExpandLess';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import FavoriteIcon from '@mui/icons-material/FavoriteBorder';
+import HotelIcon from '@mui/icons-material/HotelOutlined';
+import MonitorHeartIcon from '@mui/icons-material/MonitorHeartOutlined';
 import SelfImprovementIcon from '@mui/icons-material/SelfImprovement';
 import TrendingDownIcon from '@mui/icons-material/TrendingDown';
 import TrendingFlatIcon from '@mui/icons-material/TrendingFlat';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
-import WarningAmberIcon from '@mui/icons-material/WarningAmber';
-import {
-  Alert,
-  Box,
-  Button,
-  CircularProgress,
-  Grid,
-  Stack,
-  TextField,
-  Typography,
-} from '@mui/material';
-import { useTheme } from '@mui/material/styles';
+import { Alert, Box, Button, CircularProgress, Collapse, Divider, Stack, TextField, Typography } from '@mui/material';
+import { alpha } from '@mui/material/styles';
 import { useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import {
@@ -41,66 +33,54 @@ import SwipeableContent from '@/components/common/SwipeableContent';
 import { useHealthOverview, useHealthTimeline, useRecoveryStatus } from '@/hooks/useHealth';
 import { getLocale } from '@/i18n';
 import { healthMessages } from '@/pages/HealthPage.messages';
-import { EmptyState, EmptyValue, Page, SegmentedTabs, SkeletonCard, StatusList, StatusRow, Widget } from '@/ui';
-import { CHART_ACTIVE_DOT, getChartVisuals } from '@/utils/chartStyles';
 import {
-  HEALTH_COLORS,
-  STATUS_COLORS,
-} from '@/utils/colors';
+  EmptyState, EmptyValue, Page, ReadinessGauge, SegmentedTabs, SkeletonCard, StatusList, StatusPill, StatusRow,
+  Widget, WidgetCell, WidgetGrid, useChartVisuals, useTokens,
+} from '@/ui';
 import { localDate } from '@/utils/localDate';
 
 function TrendIcon({ direction }: { direction: string }) {
-  if (direction === 'rosnący') {
-    return <TrendingUpIcon sx={{ fontSize: 16, color: STATUS_COLORS.success }} />;
-  }
-  if (direction === 'malejący') {
-    return <TrendingDownIcon sx={{ fontSize: 16, color: STATUS_COLORS.error }} />;
-  }
-  return <TrendingFlatIcon sx={{ fontSize: 16, color: STATUS_COLORS.neutral }} />;
+  const sx = { fontSize: 16, color: 'text.secondary' };
+  if (direction === 'rosnący') return <TrendingUpIcon sx={sx} />;
+  if (direction === 'malejący') return <TrendingDownIcon sx={sx} />;
+  return <TrendingFlatIcon sx={sx} />;
 }
 
-function RecoveryGauge({ score }: { score: number }) {
-  const t = healthMessages.useT();
-  const color =
-    score >= 80
-      ? STATUS_COLORS.success
-      : score >= 60
-        ? STATUS_COLORS.info
-        : score >= 40
-          ? STATUS_COLORS.warning
-          : STATUS_COLORS.error;
+interface SeriesChartProps {
+  title: string;
+  data: object[];
+  dataKey: string;
+  name: string;
+  reference?: number | null;
+  domain?: [number | string, number | string];
+}
 
+/** One 30-day series in the accent colour with a dashed neutral reference line. */
+function SeriesChart({ title, data, dataKey, name, reference, domain }: SeriesChartProps) {
+  const tokens = useTokens();
+  const chart = useChartVisuals();
+  const gradientId = `health-${dataKey}`;
   return (
-    <Box sx={{ position: 'relative', display: 'inline-flex' }}>
-      <CircularProgress
-        variant="determinate"
-        value={score}
-        aria-label={t('recoveryLevel')}
-        size={150}
-        thickness={5}
-        sx={{ color, '& .MuiCircularProgress-circle': { strokeLinecap: 'round' } }}
-      />
-      <Box
-        sx={{
-          position: 'absolute',
-          inset: 0,
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <Typography variant="h3" sx={{ color, lineHeight: 1 }}>
-          {score}
-        </Typography>
-        <Typography
-          variant="caption"
-          sx={{
-            color: "text.secondary",
-            mt: 0.5
-          }}>
-          {t('recoveryLevel')}
-        </Typography>
+    <Box sx={{ minWidth: 0 }}>
+      <Typography variant="subtitle2" component="h3" sx={{ color: 'text.secondary', mb: 1 }}>{title}</Typography>
+      <Box sx={{ width: '100%', height: 200 }}>
+        <ResponsiveContainer width="100%" height="100%">
+          <AreaChart data={data}>
+            <defs>
+              <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="5%" stopColor={tokens.chart.primary} stopOpacity={0.28} />
+                <stop offset="95%" stopColor={tokens.chart.primary} stopOpacity={0} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid {...chart.grid} />
+            <XAxis dataKey="date" {...chart.axis} />
+            <YAxis {...chart.axis} domain={domain} />
+            <RechartsTooltip {...chart.tooltip} />
+            {reference != null ? <ReferenceLine y={reference} stroke={tokens.chart.tick} strokeDasharray="5 5" /> : null}
+            <Area type="monotone" dataKey={dataKey} stroke={tokens.chart.primary} strokeWidth={2.5} fill={`url(#${gradientId})`}
+              name={name} connectNulls activeDot={{ r: 5, strokeWidth: 2, fill: tokens.chart.tooltip }} />
+          </AreaChart>
+        </ResponsiveContainer>
       </Box>
     </Box>
   );
@@ -123,9 +103,11 @@ function formatSleepHours(seconds: number | null): string | null {
 
 export default function HealthPage() {
   const t = healthMessages.useT();
-  const chart = getChartVisuals(useTheme());
+  const tokens = useTokens();
+  const chart = useChartVisuals();
   const queryClient = useQueryClient();
   const [tab, setTab] = useState(0);
+  const [formOpen, setFormOpen] = useState(false);
 
   const today = new Date();
   const from30 = new Date(today);
@@ -240,368 +222,155 @@ export default function HealthPage() {
           <Box sx={{ display: 'flex', justifyContent: 'center', py: 1 }}>
             <CircularProgress />
           </Box>
-          <Grid container spacing={2.5}>
-            <Grid size={12}>
-              <SkeletonCard height={240} />
-            </Grid>
-            <Grid
-              size={{
-                xs: 12,
-                md: 4
-              }}>
-              <SkeletonCard height={220} />
-            </Grid>
-            <Grid
-              size={{
-                xs: 12,
-                md: 4
-              }}>
-              <SkeletonCard height={220} />
-            </Grid>
-            <Grid
-              size={{
-                xs: 12,
-                md: 4
-              }}>
-              <SkeletonCard height={220} />
-            </Grid>
-            <Grid size={12}>
-              <SkeletonCard height={360} />
-            </Grid>
-          </Grid>
+          <SkeletonCard height={220} />
+          <SkeletonCard height={360} />
         </Stack>
       </Page>
     );
   }
 
+  const stageFill = (opacity: number) => alpha(tokens.chart.primary, opacity);
+  const fields = [
+    { label: t('form.hrv'), value: hrvVal, set: setHrvVal },
+    { label: t('form.restingHr'), value: rhrVal, set: setRhrVal },
+    { label: t('form.sleep'), value: sleepVal, set: setSleepVal },
+    { label: 'Body Battery', value: bodyBatteryVal, set: setBodyBatteryVal },
+    { label: t('form.stress'), value: stressVal, set: setStressVal },
+  ];
+
   return (
-    <Page title={t('title')} subtitle={t('subtitle')}>
+    <Page title={t('title')} subtitle={recovery?.description ?? t('subtitle')}>
       <PullToRefreshPanel
         onRefresh={async () => {
           await queryClient.refetchQueries();
         }}
       >
-        <Stack spacing={2.5}>
-          <Widget
-            title={t('recovery.title')}
-            subtitle={t('recovery.subtitle')}
-          >
-            <Box
-              sx={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                gap: 3,
-                alignItems: 'center',
-                justifyContent: 'space-between',
-              }}
-            >
-              <Box sx={{ display: 'flex', justifyContent: 'center', flex: '0 0 auto', width: { xs: '100%', md: 'auto' } }}>
-                {recovery?.score != null ? (
-                  <RecoveryGauge score={recovery.score} />
-                ) : (
-                  <Box sx={{ minWidth: 150, textAlign: 'center', p: 2 }}>
-                    <Typography variant="h6">{t('recovery.noScoreTitle')}</Typography>
-                    <Typography variant="body2" sx={{
-                      color: "text.secondary"
-                    }}>{t('recovery.noScoreDescription')}</Typography>
-                  </Box>
-                )}
-              </Box>
-              <Stack spacing={1.25} sx={{ flex: 1, minWidth: 240 }}>
-                <Typography variant="h5">
-                  {recovery?.level ?? t('recovery.noLevel')}
-                </Typography>
-                <Typography variant="body1" sx={{
-                  color: "text.secondary"
-                }}>
-                  {recovery?.description ?? t('recovery.noDescription')}
-                </Typography>
-                <Typography variant="caption" sx={{
-                  color: "text.secondary"
-                }}>
-                  {t('recovery.pullHint')}
-                </Typography>
-              </Stack>
+        <Stack spacing={{ xs: 4, md: 5 }}>
+          <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: { xs: 2, sm: 4 }, alignItems: { xs: 'flex-start', sm: 'center' } }}>
+            <Box sx={{ alignSelf: { xs: 'center', sm: 'auto' } }}>
+              <ReadinessGauge value={recovery?.score ?? null} label={t('recoveryLevel')} emptyLabel={t('recovery.noScoreTitle')} size={220} />
             </Box>
-          </Widget>
+            <Divider orientation="vertical" flexItem sx={{ display: { xs: 'none', sm: 'block' } }} />
+            <Box sx={{ flex: 1, minWidth: 0 }}>
+              <Typography variant="overline" sx={{ color: tokens.action.primaryInk, display: 'block' }}>{t('recovery.title')}</Typography>
+              <Typography component="h2" variant="h3" sx={{ ...tokens.type.display, '&::first-letter': { textTransform: 'uppercase' } }}>
+                {recovery?.level ?? t('recovery.noLevel')}
+              </Typography>
+              <Typography variant="body1" sx={{ color: 'text.secondary', mt: 0.75, maxWidth: 620 }}>
+                {recovery?.score == null ? t('recovery.noScoreDescription') : t('recovery.subtitle')}
+              </Typography>
+              {recovery?.alerts.length ? (
+                <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 1, mt: 2 }}>
+                  {recovery.alerts.map((alert) => <StatusPill key={alert} label={alert} tone="warning" variant="outline" size="sm" />)}
+                </Stack>
+              ) : null}
+              <Typography variant="caption" sx={{ color: 'text.secondary', display: { xs: 'block', md: 'none' }, mt: 2 }}>
+                {t('recovery.pullHint')}
+              </Typography>
+            </Box>
+          </Stack>
 
-          {recovery?.alerts.length ? (
-            <Stack spacing={1}>
-              {saveError ? <Alert severity="error">{saveError}</Alert> : null}
-              {recovery.alerts.map((alert) => (
-                <Alert key={alert} severity="warning" icon={<WarningAmberIcon />}>
-                  {alert}
-                </Alert>
-              ))}
-            </Stack>
-          ) : null}
+          <WidgetGrid>
+            <WidgetCell span={5} tablet={12}>
+              <Typography component="h2" variant="h5" sx={{ ...tokens.type.display, mb: 1 }}>{t('metricsListLabel')}</Typography>
+              {metricRows.length ? (
+                <StatusList ariaLabel={t('metricsListLabel')}>
+                  {metricRows.map((row) => (
+                    <StatusRow key={row.key} icon={row.icon} label={row.label} description={row.description}>
+                      {row.value != null
+                        ? <Typography variant="h6" component="span" sx={{ fontVariantNumeric: 'tabular-nums' }}>{row.value}</Typography>
+                        : <EmptyValue label={t('noData')} showLabel />}
+                      {row.trend && row.value != null ? <Box sx={{ ml: 1, display: 'flex' }}><TrendIcon direction={row.trend} /></Box> : null}
+                    </StatusRow>
+                  ))}
+                </StatusList>
+              ) : <EmptyValue label={t('noData')} showLabel />}
+            </WidgetCell>
 
-          <Widget title={t('form.title')} subtitle={t('form.subtitle')}>
-            <Stack spacing={1.5}>
-              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
-                <TextField label={t('form.hrv')} size="small" type="number" value={hrvVal} onChange={e => setHrvVal(e.target.value)} sx={{ flex: 1 }} />
-                <TextField label={t('form.restingHr')} size="small" type="number" value={rhrVal} onChange={e => setRhrVal(e.target.value)} sx={{ flex: 1 }} />
-                <TextField label={t('form.sleep')} size="small" type="number" value={sleepVal} onChange={e => setSleepVal(e.target.value)} sx={{ flex: 1 }} />
-              </Stack>
-              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
-                <TextField label="Body Battery" size="small" type="number" value={bodyBatteryVal} onChange={e => setBodyBatteryVal(e.target.value)} sx={{ flex: 1 }} />
-                <TextField label={t('form.stress')} size="small" type="number" value={stressVal} onChange={e => setStressVal(e.target.value)} sx={{ flex: 1 }} />
-                <Box sx={{ flex: 1, display: 'flex', alignItems: 'center' }}>
-                  <Button variant="outlined" disabled={saving} onClick={handleSaveMetrics} fullWidth size="small">
-                    {saving ? <CircularProgress size={14} /> : t('form.save')}
-                  </Button>
+            <WidgetCell span={7} tablet={12}>
+              <Widget title={t('chartsTabsLabel')}>
+                <SegmentedTabs
+                  ariaLabel={t('chartsTabsLabel')}
+                  items={tabs.map((item) => ({ ...item, value: String(item.value) }))}
+                  value={String(tab)}
+                  onChange={(value) => setTab(Number(value))}
+                />
+                <Box sx={{ mt: 2 }}>
+                  {!selectedTabHasData ? (
+                    <EmptyState title={t('empty.title')} description={t('empty.description')} />
+                  ) : (
+                    <SwipeableContent onSwipeLeft={nextTab} onSwipeRight={prevTab}>
+                      <Stack spacing={3}>
+                        {tab === 0 && (
+                          <>
+                            <SeriesChart title={t('charts.hrv')} data={chartData} dataKey="hrv" name="HRV (ms)"
+                              reference={overview?.hrvTrend.periodAvg != null ? Math.round(overview.hrvTrend.periodAvg) : null} />
+                            <SeriesChart title={t('charts.restingHr')} data={chartData} dataKey="restingHr" name="HR (bpm)" domain={['dataMin - 2', 'dataMax + 2']}
+                              reference={overview?.restingHrTrend.avg != null ? Math.round(overview.restingHrTrend.avg) : null} />
+                          </>
+                        )}
+                        {tab === 1 && (
+                          <>
+                            <SeriesChart title={t('charts.sleepScore')} data={chartData} dataKey="sleepScore" name={t('metrics.sleepScore')} domain={[0, 100]} reference={80} />
+                            <Box sx={{ minWidth: 0 }}>
+                              <Typography variant="subtitle2" component="h3" sx={{ color: 'text.secondary', mb: 1 }}>{t('charts.sleepStages')}</Typography>
+                              <Box sx={{ width: '100%', height: 220 }}>
+                                <ResponsiveContainer width="100%" height="100%">
+                                  <BarChart data={sleepStageData}>
+                                    <CartesianGrid {...chart.grid} />
+                                    <XAxis dataKey="date" {...chart.axis} />
+                                    <YAxis {...chart.axis} unit="h" />
+                                    <RechartsTooltip {...chart.tooltip} />
+                                    <Legend {...chart.legend} />
+                                    <Bar dataKey="deep" stackId="sleep" fill={stageFill(1)} name={t('stages.deep')} />
+                                    <Bar dataKey="light" stackId="sleep" fill={stageFill(0.55)} name={t('stages.light')} />
+                                    <Bar dataKey="rem" stackId="sleep" fill={stageFill(0.3)} name={t('stages.rem')} />
+                                    <Bar dataKey="awake" stackId="sleep" fill={tokens.chart.tick} radius={chart.barRadius} name={t('stages.awake')} />
+                                  </BarChart>
+                                </ResponsiveContainer>
+                              </Box>
+                            </Box>
+                          </>
+                        )}
+                        {tab === 2 && (
+                          <>
+                            <SeriesChart title={t('charts.bodyBattery')} data={chartData} dataKey="bodyBattery" name="Body Battery" domain={[0, 100]} reference={70} />
+                            <SeriesChart title={t('charts.stress')} data={chartData} dataKey="stress" name={t('metrics.stress')} domain={[0, 100]} reference={40} />
+                          </>
+                        )}
+                      </Stack>
+                    </SwipeableContent>
+                  )}
                 </Box>
-              </Stack>
-            </Stack>
-          </Widget>
+              </Widget>
+            </WidgetCell>
+          </WidgetGrid>
 
-          {metricRows.length ? (
-            <StatusList ariaLabel={t('metricsListLabel')}>
-              {metricRows.map((row) => (
-                <StatusRow key={row.key} icon={row.icon} label={row.label} description={row.description}>
-                  {row.value != null
-                    ? <Typography variant="h6" component="span">{row.value}</Typography>
-                    : <EmptyValue label={t('noData')} showLabel />}
-                  {row.trend && row.value != null ? <Box sx={{ ml: 1, display: 'flex' }}><TrendIcon direction={row.trend} /></Box> : null}
-                </StatusRow>
-              ))}
-            </StatusList>
-          ) : null}
-
-          <SegmentedTabs
-            ariaLabel={t('chartsTabsLabel')}
-            items={tabs.map((item) => ({ ...item, value: String(item.value) }))}
-            value={String(tab)}
-            onChange={(value) => setTab(Number(value))}
-          />
-
-          {!selectedTabHasData ? (
-            <Widget title={t('empty.widgetTitle')} subtitle={t('empty.widgetSubtitle')}>
-              <EmptyState
-                title={t('empty.title')}
-                description={t('empty.description')}
-              />
-            </Widget>
-          ) : (
-          <SwipeableContent onSwipeLeft={nextTab} onSwipeRight={prevTab}>
-            {tab === 0 && (
-              <Grid container spacing={2.5}>
-                <Grid
-                  size={{
-                    xs: 12,
-                    md: 6
-                  }}>
-                  <Widget title={t('charts.hrv')}>
-                    <Box sx={{ width: '100%', height: 280 }}>
-                      <ResponsiveContainer width="100%" height="100%">
-                        <AreaChart data={chartData}>
-                          <defs>
-                            <linearGradient id="hrvGrad" x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="5%" stopColor={HEALTH_COLORS.hrv} stopOpacity={0.3} />
-                              <stop offset="95%" stopColor={HEALTH_COLORS.hrv} stopOpacity={0} />
-                            </linearGradient>
-                          </defs>
-                          <CartesianGrid {...chart.grid} />
-                          <XAxis dataKey="date" {...chart.axis} />
-                          <YAxis {...chart.axis} />
-                          <RechartsTooltip {...chart.tooltip} />
-                          {overview?.hrvTrend.periodAvg != null && (
-                            <ReferenceLine y={Math.round(overview.hrvTrend.periodAvg)} stroke={STATUS_COLORS.success} strokeDasharray="5 5" />
-                          )}
-                          <Area
-                            type="monotone"
-                            dataKey="hrv"
-                            stroke={STATUS_COLORS.successLight}
-                            strokeWidth={2.5}
-                            fill="url(#hrvGrad)"
-                            name="HRV (ms)"
-                            connectNulls
-                            activeDot={CHART_ACTIVE_DOT}
-                          />
-                        </AreaChart>
-                      </ResponsiveContainer>
-                    </Box>
-                  </Widget>
-                </Grid>
-                <Grid
-                  size={{
-                    xs: 12,
-                    md: 6
-                  }}>
-                  <Widget title={t('charts.restingHr')}>
-                    <Box sx={{ width: '100%', height: 280 }}>
-                      <ResponsiveContainer width="100%" height="100%">
-                        <AreaChart data={chartData}>
-                          <defs>
-                            <linearGradient id="hrGrad" x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="5%" stopColor={HEALTH_COLORS.restingHeartRate} stopOpacity={0.3} />
-                              <stop offset="95%" stopColor={HEALTH_COLORS.restingHeartRate} stopOpacity={0} />
-                            </linearGradient>
-                          </defs>
-                          <CartesianGrid {...chart.grid} />
-                          <XAxis dataKey="date" {...chart.axis} />
-                          <YAxis {...chart.axis} domain={['dataMin - 2', 'dataMax + 2']} />
-                          <RechartsTooltip {...chart.tooltip} />
-                          {overview?.restingHrTrend.avg != null && (
-                            <ReferenceLine y={Math.round(overview.restingHrTrend.avg)} stroke={STATUS_COLORS.error} strokeDasharray="5 5" />
-                          )}
-                          <Area
-                            type="monotone"
-                            dataKey="restingHr"
-                            stroke={STATUS_COLORS.error}
-                            strokeWidth={2.5}
-                            fill="url(#hrGrad)"
-                            name="HR (bpm)"
-                            connectNulls
-                            activeDot={CHART_ACTIVE_DOT}
-                          />
-                        </AreaChart>
-                      </ResponsiveContainer>
-                    </Box>
-                  </Widget>
-                </Grid>
-              </Grid>
-            )}
-
-            {tab === 1 && (
-              <Grid container spacing={2.5}>
-                <Grid
-                  size={{
-                    xs: 12,
-                    md: 6
-                  }}>
-                  <Widget title={t('charts.sleepScore')}>
-                    <Box sx={{ width: '100%', height: 280 }}>
-                      <ResponsiveContainer width="100%" height="100%">
-                        <AreaChart data={chartData}>
-                          <defs>
-                            <linearGradient id="sleepGrad" x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="5%" stopColor={HEALTH_COLORS.sleepScore} stopOpacity={0.3} />
-                              <stop offset="95%" stopColor={HEALTH_COLORS.sleepScore} stopOpacity={0} />
-                            </linearGradient>
-                          </defs>
-                          <CartesianGrid {...chart.grid} />
-                          <XAxis dataKey="date" {...chart.axis} />
-                          <YAxis {...chart.axis} domain={[0, 100]} />
-                          <RechartsTooltip {...chart.tooltip} />
-                          <ReferenceLine y={80} stroke={STATUS_COLORS.info} strokeDasharray="5 5" />
-                          <Area
-                            type="monotone"
-                            dataKey="sleepScore"
-                            stroke={STATUS_COLORS.info}
-                            strokeWidth={2.5}
-                            fill="url(#sleepGrad)"
-                            name={t('metrics.sleepScore')}
-                            connectNulls
-                            activeDot={CHART_ACTIVE_DOT}
-                          />
-                        </AreaChart>
-                      </ResponsiveContainer>
-                    </Box>
-                  </Widget>
-                </Grid>
-                <Grid
-                  size={{
-                    xs: 12,
-                    md: 6
-                  }}>
-                  <Widget title={t('charts.sleepStages')}>
-                    <Box sx={{ width: '100%', height: 280 }}>
-                      <ResponsiveContainer width="100%" height="100%">
-                        <BarChart data={sleepStageData}>
-                          <CartesianGrid {...chart.grid} />
-                          <XAxis dataKey="date" {...chart.axis} />
-                          <YAxis {...chart.axis} unit="h" />
-                          <RechartsTooltip {...chart.tooltip} />
-                          <Legend {...chart.legend} />
-                          <Bar dataKey="deep" stackId="sleep" fill={STATUS_COLORS.highlight} radius={[0, 0, 0, 0]} name={t('stages.deep')} />
-                          <Bar dataKey="light" stackId="sleep" fill={STATUS_COLORS.info} radius={[0, 0, 0, 0]} name={t('stages.light')} />
-                          <Bar dataKey="rem" stackId="sleep" fill={STATUS_COLORS.secondary} radius={[0, 0, 0, 0]} name={t('stages.rem')} />
-                          <Bar dataKey="awake" stackId="sleep" fill={STATUS_COLORS.warning} radius={chart.barRadius} name={t('stages.awake')} />
-                        </BarChart>
-                      </ResponsiveContainer>
-                    </Box>
-                  </Widget>
-                </Grid>
-              </Grid>
-            )}
-
-            {tab === 2 && (
-              <Grid container spacing={2.5}>
-                <Grid
-                  size={{
-                    xs: 12,
-                    md: 6
-                  }}>
-                  <Widget title={t('charts.bodyBattery')}>
-                    <Box sx={{ width: '100%', height: 280 }}>
-                      <ResponsiveContainer width="100%" height="100%">
-                        <AreaChart data={chartData}>
-                          <defs>
-                            <linearGradient id="batteryGrad" x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="5%" stopColor={HEALTH_COLORS.bodyBattery} stopOpacity={0.3} />
-                              <stop offset="95%" stopColor={HEALTH_COLORS.bodyBattery} stopOpacity={0} />
-                            </linearGradient>
-                          </defs>
-                          <CartesianGrid {...chart.grid} />
-                          <XAxis dataKey="date" {...chart.axis} />
-                          <YAxis {...chart.axis} domain={[0, 100]} />
-                          <RechartsTooltip {...chart.tooltip} />
-                          <ReferenceLine y={70} stroke={STATUS_COLORS.warningStrong} strokeDasharray="5 5" />
-                          <Area
-                            type="monotone"
-                            dataKey="bodyBattery"
-                            stroke={STATUS_COLORS.warningStrong}
-                            strokeWidth={2.5}
-                            fill="url(#batteryGrad)"
-                            name="Body Battery"
-                            connectNulls
-                            activeDot={CHART_ACTIVE_DOT}
-                          />
-                        </AreaChart>
-                      </ResponsiveContainer>
-                    </Box>
-                  </Widget>
-                </Grid>
-                <Grid
-                  size={{
-                    xs: 12,
-                    md: 6
-                  }}>
-                  <Widget title={t('charts.stress')}>
-                    <Box sx={{ width: '100%', height: 280 }}>
-                      <ResponsiveContainer width="100%" height="100%">
-                        <AreaChart data={chartData}>
-                          <defs>
-                            <linearGradient id="stressGrad" x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="5%" stopColor={STATUS_COLORS.warning} stopOpacity={0.3} />
-                              <stop offset="95%" stopColor={STATUS_COLORS.warning} stopOpacity={0} />
-                            </linearGradient>
-                          </defs>
-                          <CartesianGrid {...chart.grid} />
-                          <XAxis dataKey="date" {...chart.axis} />
-                          <YAxis {...chart.axis} domain={[0, 100]} />
-                          <RechartsTooltip {...chart.tooltip} />
-                          <ReferenceLine y={40} stroke={STATUS_COLORS.warning} strokeDasharray="5 5" />
-                          <Area
-                            type="monotone"
-                            dataKey="stress"
-                            stroke={STATUS_COLORS.warning}
-                            strokeWidth={2.5}
-                            fill="url(#stressGrad)"
-                            name={t('metrics.stress')}
-                            connectNulls
-                            activeDot={CHART_ACTIVE_DOT}
-                          />
-                        </AreaChart>
-                      </ResponsiveContainer>
-                    </Box>
-                  </Widget>
-                </Grid>
-              </Grid>
-            )}
-          </SwipeableContent>
-          )}
+          <Box>
+            <Button
+              variant="text"
+              startIcon={<EditNoteIcon />}
+              endIcon={formOpen ? <ExpandLessIcon /> : <ExpandMoreIcon />}
+              aria-expanded={formOpen}
+              aria-controls="health-manual-entry"
+              onClick={() => setFormOpen((open) => !open)}
+            >
+              {t('form.title')}
+            </Button>
+            <Typography variant="body2" sx={{ color: 'text.secondary', ml: 1 }}>{t('form.subtitle')}</Typography>
+            <Collapse in={formOpen} id="health-manual-entry">
+              <Box sx={{ display: 'grid', gap: 1.5, mt: 2, gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, minmax(0, 1fr))' }, maxWidth: 900 }}>
+                {fields.map((field) => (
+                  <TextField key={field.label} label={field.label} size="small" type="number" value={field.value}
+                    onChange={(event) => field.set(event.target.value)} />
+                ))}
+                <Button variant="outlined" disabled={saving} onClick={handleSaveMetrics}>
+                  {saving ? <CircularProgress size={14} /> : t('form.save')}
+                </Button>
+              </Box>
+              {saveError ? <Alert severity="error" sx={{ mt: 1.5 }}>{saveError}</Alert> : null}
+            </Collapse>
+          </Box>
         </Stack>
       </PullToRefreshPanel>
     </Page>

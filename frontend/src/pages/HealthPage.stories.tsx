@@ -5,17 +5,17 @@ import HealthPage from './HealthPage';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 /**
- * Health (`/health`, from More): recovery score with alerts, a divided `StatusList` of wellness indicators
- * (HRV, resting HR, sleep, body battery, stress) with trend arrows, 30-day charts on swipeable `SegmentedTabs` and a manual
- * entry form.
+ * Health (`/health`, from More), one axis: display-italic title with the recovery description as the verdict line,
+ * hero (`ReadinessGauge` with the recovery score | level in display italic, alerts as outline pills), a divided
+ * `StatusList` of wellness indicators (HRV, resting HR, sleep, body battery, stress) with neutral trend arrows next to
+ * one chart panel (30-day series on swipeable `SegmentedTabs`, accent colour only, neutral reference lines) and the
+ * manual-entry form collapsed at the end.
  *
  * Data: `useHealthOverview(30)` → `GET /health/overview` (key `['healthOverview',30]`),
  * `useHealthTimeline(from,to)` → `GET /health/timeline` (key `['healthTimeline',from,to]`, last 30 days
  * from the real today), `useRecoveryStatus` → `GET /health/recovery` (key `['recoveryStatus']`).
- * Built from `@/ui` `Page`, `PageHeader`, `StatusList`, `EmptyValue`, `SegmentedTabs`, `Widget`, `EmptyState`,
- * `SkeletonCard`, `components/common` `SwipeableContent`, `PullToRefreshPanel` and Recharts with `getChartVisuals`.
  *
- * Do: show missing values with `EmptyValue`, never zeros. Don't: colour trends outside the theme tokens.
+ * Do: show missing values with `EmptyValue`, never zeros. Don't: colour series or trends outside `tokens.chart`.
  */
 const meta = {
   title: 'Screens/HealthPage',

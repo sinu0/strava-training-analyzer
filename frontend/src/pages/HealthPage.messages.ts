@@ -4,7 +4,7 @@ export const healthMessages = defineMessages({
   pl: {
     title: 'Zdrowie',
     subtitle: 'Regeneracja, sen i energia są rozdzielone na krótsze sekcje z szybszym odczytem trendów.',
-    recoveryLevel: 'Poziom regeneracji',
+    recoveryLevel: 'Regeneracja',
     metricsListLabel: 'Wskaźniki zdrowia',
     chartsTabsLabel: 'Wykresy 30 dni',
     noData: 'Brak danych',
@@ -48,7 +48,7 @@ export const healthMessages = defineMessages({
       widgetTitle: 'Brak danych trendu',
       widgetSubtitle: 'Wykres pojawi się, gdy dostępne będą pomiary z co najmniej jednego dnia.',
       title: 'Uzupełnij pierwsze pomiary',
-      description: 'Dodaj dane ręcznie powyżej albo podłącz źródło zdrowotne. Obsługiwane są HRV, tętno spoczynkowe, sen, Body Battery i stres.',
+      description: 'Dodaj dane ręcznie poniżej albo podłącz źródło zdrowotne. Obsługiwane są HRV, tętno spoczynkowe, sen, Body Battery i stres.',
     },
     charts: {
       hrv: 'HRV (RMSSD) — 30 dni',
@@ -59,16 +59,16 @@ export const healthMessages = defineMessages({
       stress: 'Stres — 30 dni',
     },
     stages: {
-      deep: 'Deep',
-      light: 'Light',
+      deep: 'Głęboki',
+      light: 'Płytki',
       rem: 'REM',
-      awake: 'Awake',
+      awake: 'Wybudzenia',
     },
   },
   en: {
     title: 'Health',
     subtitle: 'Recovery, sleep and energy are split into shorter sections for quicker trend reading.',
-    recoveryLevel: 'Recovery level',
+    recoveryLevel: 'Recovery',
     metricsListLabel: 'Health indicators',
     chartsTabsLabel: '30-day charts',
     noData: 'No data',
@@ -112,7 +112,7 @@ export const healthMessages = defineMessages({
       widgetTitle: 'No trend data',
       widgetSubtitle: 'The chart will appear once measurements from at least one day are available.',
       title: 'Add your first measurements',
-      description: 'Enter data manually above or connect a health source. Supported: HRV, resting heart rate, sleep, Body Battery and stress.',
+      description: 'Enter data manually below or connect a health source. Supported: HRV, resting heart rate, sleep, Body Battery and stress.',
     },
     charts: {
       hrv: 'HRV (RMSSD) — 30 days',
