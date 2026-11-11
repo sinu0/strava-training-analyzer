@@ -51,6 +51,6 @@ Overview (streams load lazily on the Analysis tab); workout dock unchanged; inne
 route controls and segment detail keep the old styling.
 
 ### 4. Finish
-- [ ] Showcase stories rebuilt in the new look; axe passes on all stories; `npm run quality`.
+- [x] Showcase stories rebuilt in the new look; axe passes on all stories; `npm run quality`.
 - [ ] Side-by-side check: each screen's story next to its mockup.
 - [ ] Update `docs/DESIGN_SYSTEM.md`, FEATURE_MAP, STATUS; delete this plan.
