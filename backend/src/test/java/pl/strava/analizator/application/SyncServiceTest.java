@@ -480,6 +480,22 @@ class SyncServiceTest {
     }
 
     @Test
+    void recalculateAllActivityMetricsAlsoRefreshesTheTrainingEffect() {
+        AthleteProfile profile = AthleteProfile.builder().id(UUID.randomUUID()).ftpWatts((short) 250).build();
+        Activity activity = Activity.builder().id(UUID.randomUUID()).externalId("701").source("strava")
+                .startedAt(OffsetDateTime.parse("2026-09-01T08:00:00Z")).build();
+        var effect = pl.strava.analizator.domain.model.ActivityTrainingEffect.builder().activityId(activity.getId()).build();
+        when(profileRepository.findFirst()).thenReturn(Optional.of(profile));
+        when(activityRepository.findAll()).thenReturn(List.of(activity));
+        when(metricRegistry.calculateAllActivityMetrics(any(), any())).thenReturn(Map.of());
+        when(workoutEvaluationService.calculateTrainingEffect(any(), any(), any())).thenReturn(effect);
+
+        syncService.recalculateAllActivityMetrics();
+
+        verify(trainingEffectRepository).save(effect);
+    }
+
+    @Test
     void loadSyncStateFromDbMarksInterruptedSyncAsFailed() {
         Instant interruptedAt = Instant.parse("2026-08-16T02:49:18Z");
         SyncState interrupted = SyncState.builder()

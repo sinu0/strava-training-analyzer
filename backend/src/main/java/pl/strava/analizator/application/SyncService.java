@@ -517,6 +517,8 @@ public class SyncService {
                 if (!metrics.isEmpty()) {
                     metricPersistenceService.saveActivityMetrics(activity.getId(), metrics);
                 }
+                // derived from the same streams and profile, so it must follow a recalculation too
+                calculateTrainingEffect(activity, profile);
                 success++;
             } catch (Exception e) {
                 log.warn("Failed to recalculate metrics for activity {}: {}", activity.getId(), e.getMessage());
