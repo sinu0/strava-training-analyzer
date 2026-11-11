@@ -3,6 +3,7 @@ import jsxA11yPlugin from 'eslint-plugin-jsx-a11y';
 import reactPlugin from 'eslint-plugin-react';
 import reactHooksPlugin from 'eslint-plugin-react-hooks';
 import tsParser from '@typescript-eslint/parser';
+import storybook from 'eslint-plugin-storybook';
 
 const leakedRenderRule = ['error', { validStrategies: ['coerce', 'ternary'] }];
 
@@ -13,7 +14,7 @@ const colorLiteral = String.raw`/(#[0-9A-Fa-f]{3,8}\b|rgba?\()/`;
 
 export default [
   {
-    ignores: ['dist', 'coverage', 'node_modules'],
+    ignores: ['dist', 'coverage', 'node_modules', 'storybook-static'],
   },
   {
     files: ['src/**/*.{ts,tsx}', 'vite.config.ts'],
@@ -101,4 +102,6 @@ export default [
     files: ['src/ui/**/*.{ts,tsx}'],
     rules: { 'no-restricted-imports': 'off' },
   },
+  // Story files: Storybook's own rules (CSF structure, no default-export mistakes)
+  ...storybook.configs['flat/recommended'],
 ];
