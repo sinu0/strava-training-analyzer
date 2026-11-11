@@ -4,7 +4,7 @@ Auto-loaded every Claude session — keep ≤ 25 lines. History is in `git log`.
 
 ## Now
 
-- Branch `fix/audit` (on `chore/remove-legacy-backend` → `feat/form-monitoring` → `feat/ml-day-form`, none merged). Plan + checklist: `docs/plans/audit-fixes.md`.
+- All work merged into local `master` 2026-11-11 (not pushed). Plan + checklist: `docs/plans/audit-fixes.md`.
 - Done: stage 1 (#6, #4, #8, #9, #20, 8.0), stage 2 (#2, #3, #15), stage 3 code (#7, #16, #17), stage 4 (#10, #11; key rotated), stage 5 (#5, #12, #13, #14 + history recalculated), stage 6 skipped, stage 7 (a, b, c). Next: user's Suito test; stage 8 (AI) needs the GPU visible.
 - Gradle needs JDK 21 (`JAVA_HOME=/usr/lib/jvm/java-21-openjdk`; the sdkman default 25 breaks the Kotlin DSL). `docker compose up` fails on `ollama` (no NVIDIA CDI) — start the other services by name.
 
