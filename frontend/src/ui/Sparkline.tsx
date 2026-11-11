@@ -1,6 +1,7 @@
 import { Box } from '@mui/material';
 import { useId } from 'react';
 
+import { smoothPath, sparkPoints } from './sparkPath';
 import { useTokens } from './tokens';
 
 export interface SparklineProps {
@@ -22,20 +23,8 @@ export default function Sparkline({ values, color, height = 96, markerIndex, gri
   const width = 300;
   if (values.length < 2) return <Box role="img" aria-label={ariaLabel} sx={{ height }} />;
 
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-  const span = max - min || 1;
-  const pad = 8;
-  const points = values.map((value, position) => ({
-    x: (position / (values.length - 1)) * width,
-    y: pad + (1 - (value - min) / span) * (height - pad * 2),
-  }));
-  const path = points.reduce((d, point, position) => {
-    const previous = points[position - 1];
-    if (!previous) return `M${point.x},${point.y}`;
-    const mid = (previous.x + point.x) / 2;
-    return `${d} C${mid},${previous.y} ${mid},${point.y} ${point.x},${point.y}`;
-  }, '');
+  const points = sparkPoints(values, width, height);
+  const path = smoothPath(points);
   const marker = points[markerIndex === undefined ? points.length - 1 : markerIndex ?? -1];
 
   return (

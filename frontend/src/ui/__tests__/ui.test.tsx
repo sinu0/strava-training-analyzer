@@ -2,12 +2,14 @@ import BoltIcon from '@mui/icons-material/Bolt';
 import '@testing-library/jest-dom/vitest';
 import { ThemeProvider } from '@mui/material/styles';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 
 import { createAppTheme, getThemeTokens, type AppColorMode } from '@/theme/theme';
 import {
-  ChartFrame, DotMatrixChart, DotMatrixRow, HeroCard, LegendStat, Metric, PageHeader, ProgressTrack,
-  RoundAction, Sparkline, StatRow, StatusPill, Surface, Widget, WidgetGrid, WidgetCell,
+  ChartFrame, CheckInScale, DotMatrixChart, DotMatrixRow, EmptyValue, HeroCard, IconRail, LegendStat, Metric, PageHeader,
+  PowerProfileThumb, ProfileBand, ProgressTrack, ReadinessGauge, RoundAction, SegmentedTabs, Sparkline, StatRow, StatusList,
+  StatusPill, StatusRow, Surface, Widget, WidgetGrid, WidgetCell,
 } from '@/ui';
 
 function renderIn(mode: AppColorMode, ui: React.ReactElement) {
@@ -121,9 +123,105 @@ describe.each<AppColorMode>(['light', 'dark'])('@/ui in %s mode', (mode) => {
     expect(screen.getByText('63.71')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Start' })).toBeInTheDocument();
   });
+  it('ReadinessGauge shows the value or the calm empty label', () => {
+    const { rerender } = renderIn(mode, <ReadinessGauge value={78} label="Gotowość" emptyLabel="Brak oceny" />);
+    expect(screen.getByText('78%')).toBeInTheDocument();
+    expect(screen.getByText('Gotowość')).toBeInTheDocument();
+    rerender(<ThemeProvider theme={createAppTheme(mode)}><ReadinessGauge value={null} label="Gotowość" emptyLabel="Brak oceny" /></ThemeProvider>);
+    expect(screen.getByText('Brak oceny')).toBeInTheDocument();
+    expect(screen.queryByText('78%')).not.toBeInTheDocument();
+  });
+
+  it('ProfileBand draws a path and survives a single point', () => {
+    const { container, rerender } = renderIn(mode, <ProfileBand values={[3, 5, 4, 8]} ariaLabel="Trend formy" />);
+    expect(screen.getByRole('img', { name: 'Trend formy' })).toBeInTheDocument();
+    expect(container.querySelector('path')?.getAttribute('d')).toMatch(/^M/);
+    rerender(<ThemeProvider theme={createAppTheme(mode)}><ProfileBand values={[3]} /></ThemeProvider>);
+    expect(container.querySelector('path')?.getAttribute('d')).toMatch(/^M/);
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
+  });
+
+  it('StatusList renders list items and a row with `to` is a link', () => {
+    render(
+      <MemoryRouter>
+        <ThemeProvider theme={createAppTheme(mode)}>
+          <StatusList ariaLabel="Stan">
+            <StatusRow label="CTL"><EmptyValue label="Brak danych" /></StatusRow>
+            <StatusRow label="Morning Ride" description="34,4 km" to="/activities/1" />
+          </StatusList>
+        </ThemeProvider>
+      </MemoryRouter>,
+    );
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    expect(screen.getByRole('link', { name: /Morning Ride/ })).toHaveAttribute('href', '/activities/1');
+  });
+
+  it('PowerProfileThumb draws one rect per segment', () => {
+    const { container } = renderIn(mode, (
+      <PowerProfileThumb ariaLabel="Tempo 2×20" segments={[
+        { durationSec: 600, level: 0.5, zone: 'Z1' }, { durationSec: 1200, level: 0.85, zone: 'Z3' }, { durationSec: 300, level: 0.4, zone: 'Z1' },
+      ]} />
+    ));
+    expect(screen.getByRole('img', { name: 'Tempo 2×20' })).toBeInTheDocument();
+    expect(container.querySelectorAll('rect')).toHaveLength(3);
+  });
+
+  it('CheckInScale is a radiogroup that reports the picked value', () => {
+    const onChange = vi.fn();
+    const { rerender } = renderIn(mode, <CheckInScale label="Sen" value={null} onChange={onChange} />);
+    expect(screen.getByRole('radiogroup', { name: 'Sen' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: 'Sen 4' }));
+    expect(onChange).toHaveBeenCalledWith(4);
+    rerender(<ThemeProvider theme={createAppTheme(mode)}><CheckInScale label="Sen" value={4} onChange={onChange} /></ThemeProvider>);
+    expect(screen.getByRole('radio', { name: 'Sen 4' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('radio', { name: 'Sen 3' })).toHaveAttribute('aria-checked', 'false');
+  });
+
+  it('SegmentedTabs reports the clicked tab value', () => {
+    const onChange = vi.fn();
+    renderIn(mode, (
+      <SegmentedTabs ariaLabel="Analiza" value="compare" onChange={onChange}
+        items={[{ value: 'compare', label: 'Porównaj' }, { value: 'load', label: 'Obciążenie' }]} />
+    ));
+    expect(screen.getByRole('tab', { name: 'Porównaj' })).toHaveAttribute('aria-selected', 'true');
+    fireEvent.click(screen.getByRole('tab', { name: 'Obciążenie' }));
+    expect(onChange).toHaveBeenCalledWith('load');
+  });
+
+  it('EmptyValue hides the dash from assistive tech but keeps the label', () => {
+    const { container } = renderIn(mode, <EmptyValue label="Brak oceny" />);
+    expect(screen.getByText('Brak oceny')).toBeInTheDocument();
+    expect(container.querySelector('[aria-hidden="true"]')?.textContent).toBe('–');
+  });
+
+  it('IconRail marks only the current section', () => {
+    render(
+      <MemoryRouter initialEntries={['/analytics']}>
+        <ThemeProvider theme={createAppTheme(mode)}>
+          <IconRail ariaLabel="Nawigacja" groups={[[
+            { key: 'today', label: 'Dzisiaj', to: '/', icon: <BoltIcon /> },
+            { key: 'analytics', label: 'Analiza', to: '/analytics', icon: <BoltIcon /> },
+          ]]} />
+        </ThemeProvider>
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('navigation', { name: 'Nawigacja' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Analiza' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Dzisiaj' })).not.toHaveAttribute('aria-current');
+  });
 });
 
 it('ui components tolerate MUI base theme without app tokens', () => {
   render(<Widget title="Bez tokenów"><ProgressTrack value={50} ariaLabel="p" /></Widget>);
   expect(screen.getByText('Bez tokenów')).toBeInTheDocument();
+  render(
+    <>
+      <ReadinessGauge value={50} label="g" emptyLabel="-" />
+      <ProfileBand values={[1, 2]} />
+      <PowerProfileThumb ariaLabel="t" segments={[{ durationSec: 60, level: 1, zone: 'Z4' }]} />
+      <CheckInScale label="s" value={2} onChange={() => {}} />
+      <EmptyValue label="e" showLabel />
+    </>,
+  );
+  expect(screen.getByText('50%')).toBeInTheDocument();
 });

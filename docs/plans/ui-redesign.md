@@ -18,14 +18,14 @@ Missing data is a calm state (dash, "Brak oceny", thin empty bar), never a warni
       has a long break (last ride 2026-09-06). Empty states are the everyday case, not an edge case.
 - [ ] "Back after a break" state: when the last ride is weeks old, Today says so (e.g. „9 tygodni przerwy — zacznij
       spokojnie") instead of a row of "Brak oceny"; Scenario offers a start from zero / an estimated CTL.
-- [ ] Display font with a real italic (Manrope has none) — pick one free variable font (`@fontsource-variable/*`),
+- [x] Display font with a real italic (Manrope has none) — pick one free variable font (`@fontsource-variable/*`),
       decision row in `DECISIONS.md`.
 
 ### 1. Foundations (`theme.ts`, `@/ui`)
-- [ ] Tokens from `components-sheet.webp`: palette roles (accent, accent-soft, success, info, warning, critical,
+- [x] Tokens from `components-sheet.webp`: palette roles (accent, accent-soft, success, info, warning, critical,
       canvas/surface/surface+/border, text/text-muted), both themes (`today-light.webp`).
-- [ ] Type scale H1–Caption + display italic for screen titles and hero values.
-- [ ] New parts with stories: `IconRail`, `ReadinessGauge` (value / no score), `ProfileBand`, `StatusList` +
+- [x] Type scale H1–Caption + display italic for screen titles and hero values.
+- [x] New parts with stories: `IconRail`, `ReadinessGauge` (value / no score), `ProfileBand`, `StatusList` +
       `StatusRow`, `PowerProfileThumb` (zone colours), `CheckInScale`, `SegmentedTabs`, `EmptyValue`.
 - [ ] Restyle existing: buttons (primary / outline / icon), `StatusPill` → chips, `PageHeader` (eyebrow + display title).
 
