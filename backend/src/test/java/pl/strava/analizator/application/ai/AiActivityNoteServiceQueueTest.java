@@ -18,7 +18,6 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import pl.strava.analizator.application.JournalService;
 import pl.strava.analizator.application.dto.AiNoteAskRequest;
 import pl.strava.analizator.domain.ai.AiNoteJob;
 import pl.strava.analizator.domain.model.Activity;
@@ -40,7 +39,6 @@ class AiActivityNoteServiceQueueTest {
     @Mock private AiNoteJobRepository jobRepository;
     @Mock private LlmProviderRegistry providerRegistry;
     @Mock private ToolCallingLoop toolCallingLoop;
-    @Mock private JournalService journalService;
     @Mock private AiPromptDirectives aiPromptDirectives;
     @Mock private pl.strava.analizator.domain.ai.LlmPort provider;
 
@@ -50,7 +48,7 @@ class AiActivityNoteServiceQueueTest {
     void setUp() {
         service = new AiActivityNoteService(activityRepository, activityMetricRepository,
                 athleteProfileRepository, dailyMetricRepository, noteRepository, jobRepository,
-                providerRegistry, toolCallingLoop, journalService, aiPromptDirectives, "ollama", "model", true);
+                providerRegistry, toolCallingLoop, aiPromptDirectives, "ollama", "model", true);
         org.mockito.Mockito.lenient().when(aiPromptDirectives.systemSuffix()).thenReturn("SUFFIX-PL");
     }
 

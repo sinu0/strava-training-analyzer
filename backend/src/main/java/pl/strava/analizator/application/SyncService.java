@@ -55,7 +55,6 @@ public class SyncService {
     private final AutoSyncConfigPort autoSyncConfigPort;
     private final ActivityDataQualityService dataQualityService;
     private final PersonalRecordService personalRecordService;
-    private final ChallengeService challengeService;
     private final SegmentAnalysisService segmentAnalysisService;
     private final RouteMatchingService routeMatchingService;
     private final WorkoutActivityMatchingService workoutActivityMatchingService;
@@ -78,7 +77,6 @@ public class SyncService {
                        AutoSyncConfigPort autoSyncConfigPort,
                        @org.springframework.lang.Nullable ActivityDataQualityService dataQualityService,
                        PersonalRecordService personalRecordService,
-                       ChallengeService challengeService,
                        @org.springframework.lang.Nullable SegmentAnalysisService segmentAnalysisService,
                        @org.springframework.lang.Nullable RouteMatchingService routeMatchingService,
                        @org.springframework.lang.Nullable WorkoutActivityMatchingService workoutActivityMatchingService) {
@@ -100,7 +98,6 @@ public class SyncService {
         this.autoSyncConfigPort = autoSyncConfigPort;
         this.dataQualityService = dataQualityService;
         this.personalRecordService = personalRecordService;
-        this.challengeService = challengeService;
         this.segmentAnalysisService = segmentAnalysisService;
         this.routeMatchingService = routeMatchingService;
         this.workoutActivityMatchingService = workoutActivityMatchingService;
@@ -872,11 +869,6 @@ public class SyncService {
             personalRecordService.detectNewRecords();
         } catch (Exception e) {
             log.warn("Personal record detection failed (non-critical): {}", e.getMessage());
-        }
-        try {
-            challengeService.updateAllProgress();
-        } catch (Exception e) {
-            log.warn("Challenge progress update failed (non-critical): {}", e.getMessage());
         }
     }
 
