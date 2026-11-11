@@ -81,14 +81,14 @@ export function FormModelCard({ model, training, onTrain, trainPending = false, 
       ) : null}
       {trained ? (
         <Grid container spacing={2} sx={{ mb: 1.5 }}>
-          <Grid size={4}><Metric label={t('model.version')} value={model.modelVersion ?? '—'} /></Grid>
-          <Grid size={4}>
+          <Grid size={{ xs: 12, sm: 4 }}><Metric label={t('model.version')} value={model.modelVersion ?? '—'} /></Grid>
+          <Grid size={{ xs: 6, sm: 4 }}>
             <Metric
               label={t('model.trainedAt')}
               value={model.trainedAt ? new Date(model.trainedAt).toLocaleDateString(getLocale()) : '—'}
             />
           </Grid>
-          <Grid size={4}><Metric label={t('model.rows')} value={model.rowCount ?? '—'} tone="primary" /></Grid>
+          <Grid size={{ xs: 6, sm: 4 }}><Metric label={t('model.rows')} value={model.rowCount ?? '—'} /></Grid>
         </Grid>
       ) : null}
       {(model.targets ?? []).map(target => <TargetRow key={target.target} target={target} t={t} />)}

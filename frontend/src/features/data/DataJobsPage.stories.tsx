@@ -17,8 +17,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  * `useLatestProcessingJob` → `GET /v2/jobs/latest` (key `['v2','jobs','latest']`), `useProcessingJob(id)` →
  * `GET /v2/jobs/{id}` after starting a job, `FormModelSection` → `GET /v2/form/model`; mutations
  * `POST /v2/import-jobs`, `POST /v2/recalculation-jobs`, `POST /v2/jobs/{id}/retry`.
- * Built from `@/ui` `Page`, `Surface` (accent), `Metric`, `LoadingState`, `ErrorState`, `EmptyState` + `FormModelCard`;
- * MUI `LinearProgress`, `Chip`, `Alert`.
+ * One axis: quality hero numbers (`Metric`), power-source `StatusList`, one primary import + `ActionRow`s,
+ * latest job row with `StatusPill` / `ProgressTrack`, then the `FormModelCard` panel (`SettingsSection` headings).
  *
  * Do: disable every action while a job is queued/running/awaiting retry. Don't: start two jobs at once.
  */
