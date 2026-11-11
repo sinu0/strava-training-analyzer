@@ -3,7 +3,7 @@ import { defineMessages } from '@/i18n';
 export const checkInMessages = defineMessages({
   pl: {
     title: 'Poranny check-in',
-    subtitle: '20 sekund. Subiektywne odczucia wcześnie wychwytują zmęczenie (Saw i in. 2016).',
+    subtitle: 'Jak się dziś czujesz? 20 sekund, cztery pytania.',
     doneTitle: 'Check-in zapisany',
     edit: 'Zmień',
     save: 'Zapisz check-in',
@@ -19,7 +19,7 @@ export const checkInMessages = defineMessages({
   },
   en: {
     title: 'Morning check-in',
-    subtitle: '20 seconds. Subjective ratings pick up fatigue early (Saw et al. 2016).',
+    subtitle: 'How do you feel today? 20 seconds, four questions.',
     doneTitle: 'Check-in saved',
     edit: 'Change',
     save: 'Save check-in',

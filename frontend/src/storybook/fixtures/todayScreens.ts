@@ -4,6 +4,7 @@ import { DEFAULT_UI_PREFERENCES } from '@/utils/uiPreferences';
 
 import { trainingState } from './fitness';
 import { DEMO_ACTIVITY_ID, DEMO_POLYLINE } from './history';
+import { weeklyLoad } from './today';
 import { sweetSpotSteps, trainingPlan } from './training';
 
 /** Today redesign stories (Polish text): a workout planned for today, and the user back after a break. */
@@ -80,6 +81,7 @@ export const todayScreenQueries = (
   [['v2', 'today'], data],
   [['v2', 'ui-preferences'], DEFAULT_UI_PREFERENCES],
   [['readiness'], readiness],
+  [['weeklySummaries', 8], state ? weeklyLoad : []],
   [['v2', 'fitness', 'state', 'latest'], state],
   [['scheduled-workout', WORKOUT_ID], trainingPlan({ id: WORKOUT_ID, date: '2026-11-11', workoutStepsSnapshot: sweetSpotSteps })],
 ];

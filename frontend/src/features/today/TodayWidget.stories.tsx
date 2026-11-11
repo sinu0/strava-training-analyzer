@@ -5,6 +5,7 @@ import { toProfileSegments } from '@/components/training/workoutChartUtils';
 import { emptyToday, today } from '@/storybook/fixtures/today';
 import { sweetSpotSteps } from '@/storybook/fixtures/training';
 import type { DashboardWidget, DashboardWidgetType } from '@/types/uiPreferences';
+import { StatusList } from '@/ui';
 import { DEFAULT_UI_PREFERENCES } from '@/utils/uiPreferences';
 
 import TodayWidget from './TodayWidget';
@@ -15,25 +16,23 @@ const widget = (type: DashboardWidgetType): DashboardWidget =>
   DEFAULT_UI_PREFERENCES.dashboard.widgets.find(item => item.type === type) ?? { id: type, type, order: 0, span: 4, settings: {} };
 
 /**
- * One tile of the Today dashboard, chosen by `widget.type`: `decision` (why the hero recommends what it does:
- * evidence + data caveats as a `StatusList`), `recovery` (form gauge, or the break when the last ride is old),
- * `load` (CTL/ATL/TSB + dot matrix), `lastActivity` (route preview), `nextWorkout` (with its power profile),
- * `weather`, `weeklyVolume`, `goal`. The recommendation itself lives in `TodayHero`, above the dashboard.
+ * One item of the Today dashboard, chosen by `widget.type`: `lastActivity` is a section (display-italic ride
+ * name, three numbers, route preview, „Zobacz szczegóły”); every other type is one `StatusRow` — `decision`
+ * (why the hero recommends what it does: evidence + data caveats, data-basis pill), `recovery`, `load`,
+ * `nextWorkout` (with its power profile, links to the workout), `weather`, `weeklyVolume`, `goal`.
  *
  * Data: props only — `data` is the `GET /v2/today` response (`useToday`), `widget` comes from
  * `useUiPreferences`; `navigate` is the router's navigate function; `breakWeeks` and `nextProfile` come from
  * TodayPage (`breakWeeks`, `useNextWorkoutProfile`).
- * Built from `@/ui` `Widget`, `Metric`, `StatusList`, `EmptyValue`, `PowerProfileThumb`;
- * `components/today/TrainingVisualizations` (`LoadDotMatrix`, `RecoveryFormGauge`),
+ * Built from `@/ui` `StatusRow`, `Metric`, `EmptyValue`, `StatusPill`, `PowerProfileThumb`;
  * `components/activity/LightweightRoutePreview`.
  *
- * Do: keep every tile readable at span 4 on a phone. Don't: fetch data inside a tile — extend `/v2/today` instead.
- */
-const meta = {
+ * Do: render rows inside a `StatusList` (TodayPage does). Don't: fetch data inside an item — extend `/v2/today` instead.
+ */const meta = {
   title: 'Features/today/TodayWidget',
   component: TodayWidget,
   args: { widget: widget('decision'), data: today, navigate: fn() },
-  decorators: [Story => <Box sx={{ maxWidth: 720 }}><Story /></Box>],
+  decorators: [(Story, { args }) => <Box sx={{ maxWidth: 720 }}>{args.widget.type === 'lastActivity' ? <Story /> : <StatusList><Story /></StatusList>}</Box>],
 } satisfies Meta<typeof TodayWidget>;
 
 export default meta;

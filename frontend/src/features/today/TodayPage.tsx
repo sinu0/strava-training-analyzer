@@ -1,19 +1,21 @@
 import { Box, Stack } from '@mui/material';
+import { Fragment } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import EditableDashboard from '@/components/dashboard/EditableDashboard';
 import PwaCapabilityBanner from '@/components/PwaCapabilityBanner';
 import MorningCheckInCard from '@/features/checkin/MorningCheckInCard';
-import TrainingStateCard from '@/features/fitness/TrainingStateCard';
 import { useReadiness } from '@/hooks/useAnalytics';
 import { useSaveUiPreferences, useUiPreferences } from '@/hooks/useUiPreferences';
 import { getLocale, useI18n } from '@/i18n';
-import { ErrorState, LoadingState, Page, StatusPill } from '@/ui';
+import type { DashboardWidget } from '@/types/uiPreferences';
+import { ErrorState, LoadingState, Page, PageHeader, StatusList, WidgetCell, WidgetGrid } from '@/ui';
 
 import { todayMessages } from './messages';
 import TodayHero from './TodayHero';
 import { breakWeeks, readinessBand } from './todayState';
-import TodayWidget from './TodayWidget';
+import TodayTrainingState from './TodayTrainingState';
+import TodayWidget, { isTodaySection } from './TodayWidget';
 import { useNextWorkoutProfile } from './useNextWorkoutProfile';
 import { useToday } from './useToday';
 
@@ -58,48 +60,56 @@ export default function TodayPage() {
   // Noon keeps the calendar day stable regardless of the runtime timezone.
   const dateCaption = new Date(`${data.asOf}T12:00:00`).toLocaleDateString(getLocale(), { weekday: 'long', day: 'numeric', month: 'long' });
 
+  const renderWidget = (widget: DashboardWidget) => (
+    <TodayWidget widget={widget} data={data} navigate={navigate} breakWeeks={weeksOff} nextProfile={nextProfile} />
+  );
+
   return (
-    <Page
-      eyebrow={dateCaption}
-      title={common('nav.today.label')}
-      subtitle={verdict}
-      maxWidth={1440}
-      meta={(
-        <>
-          <StatusPill
-            size="sm"
-            variant="outline"
-            label={t(`status.${data.dataStatus}`)}
-            tone={data.dataStatus === 'AVAILABLE' ? 'success' : 'neutral'}
-          />
-          <StatusPill size="sm" variant="outline" label={t(`confidence.${data.confidence.level}`)} />
-        </>
-      )}
-    >
+    <Page maxWidth={1440}>
       <PwaCapabilityBanner />
-      <Box sx={{
-        display: 'grid',
-        gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'minmax(0, 2fr) minmax(0, 1fr)' },
-        gap: 3,
-        mb: 3,
-        alignItems: 'start',
-      }}>
-        <TodayHero data={data} readinessScore={score} breakWeeks={weeksOff} nextProfile={nextProfile} navigate={navigate} />
-        <Stack spacing={3} sx={{ minWidth: 0 }}>
-          <MorningCheckInCard />
-          <TrainingStateCard />
-        </Stack>
-      </Box>
-      <EditableDashboard
-        preferences={preferences.data}
-        saving={savePreferences.isPending}
-        onSave={async (nextPreferences) => {
-          await savePreferences.mutateAsync(nextPreferences);
-        }}
-        renderWidget={(widget) => (
-          <TodayWidget widget={widget} data={data} navigate={navigate} breakWeeks={weeksOff} nextProfile={nextProfile} />
-        )}
-      />
+      <Stack spacing={{ xs: 4, md: 5 }}>
+        <WidgetGrid>
+          <WidgetCell span={8} tablet={12}>
+            <PageHeader eyebrow={dateCaption} title={common('nav.today.label')} description={verdict} />
+            <TodayHero data={data} readinessScore={score} breakWeeks={weeksOff} nextProfile={nextProfile} navigate={navigate} />
+          </WidgetCell>
+          <WidgetCell span={4} tablet={12}>
+            <MorningCheckInCard />
+          </WidgetCell>
+        </WidgetGrid>
+        <TodayTrainingState />
+        <EditableDashboard
+          preferences={preferences.data}
+          saving={savePreferences.isPending}
+          resizable={false}
+          onSave={async (nextPreferences) => {
+            await savePreferences.mutateAsync(nextPreferences);
+          }}
+          // Editing uses the sortable grid; each row widget sits in its own list there.
+          renderWidget={(widget) => (isTodaySection(widget.type) ? renderWidget(widget)
+            : <StatusList ariaLabel={widget.settings.title || t(`widgetTitles.${widget.type}`)}>{renderWidget(widget)}</StatusList>)}
+          renderView={(widgets) => {
+            const sections = widgets.filter(widget => isTodaySection(widget.type));
+            const rows = widgets.filter(widget => !isTodaySection(widget.type));
+            return (
+              <WidgetGrid>
+                {sections.length > 0 ? (
+                  <WidgetCell span={rows.length > 0 ? 6 : 12} tablet={12}>
+                    <Stack spacing={4}>{sections.map(widget => <Box key={widget.id}>{renderWidget(widget)}</Box>)}</Stack>
+                  </WidgetCell>
+                ) : null}
+                {rows.length > 0 ? (
+                  <WidgetCell span={sections.length > 0 ? 6 : 12} tablet={12}>
+                    <StatusList ariaLabel={t('todayList')}>
+                      {rows.map(widget => <Fragment key={widget.id}>{renderWidget(widget)}</Fragment>)}
+                    </StatusList>
+                  </WidgetCell>
+                ) : null}
+              </WidgetGrid>
+            );
+          }}
+        />
+      </Stack>
     </Page>
   );
 }
