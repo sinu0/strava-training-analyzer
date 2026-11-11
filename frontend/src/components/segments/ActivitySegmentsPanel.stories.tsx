@@ -1,23 +1,12 @@
-import { useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
 
+import { apiResponds } from '@/storybook/api';
 import { activitySegments } from '@/storybook/fixtures/segments';
 
 import ActivitySegmentsPanel from './ActivitySegmentsPanel';
 
-import type { Decorator, Meta, StoryObj } from '@storybook/react-vite';
+import type { Meta, StoryObj } from '@storybook/react-vite';
 
 const segmentsKey = ['v2', 'activity', 'activity-1', 'segments'];
-
-/** Puts the segments query in flight before the panel mounts, so it renders loading or error deterministically. */
-const inFlight = (outcome: 'pending' | 'error'): Decorator => function InFlight(Story) {
-  const client = useQueryClient();
-  useState(() => client.prefetchQuery({
-    queryKey: segmentsKey,
-    queryFn: () => (outcome === 'pending' ? new Promise(() => {}) : Promise.reject(new Error('503'))),
-  }));
-  return <Story />;
-};
 
 /**
  * "Segments" tab of an activity: map of the ride with every matched Strava segment, then one row
@@ -74,6 +63,6 @@ export const EmptyUnavailable: Story = {
 };
 
 // Component defect (@/ui LoadingState): its LinearProgress has no accessible name (axe `aria-progressbar-name`).
-export const Loading: Story = { parameters: { queryData: [], a11y: { test: 'todo' } }, decorators: [inFlight('pending')] };
+export const Loading: Story = { parameters: { queryData: [], a11y: { test: 'todo' } } };
 
-export const LoadError: Story = { parameters: { queryData: [], a11y: { test: 'error' } }, decorators: [inFlight('error')] };
+export const LoadError: Story = { parameters: { queryData: [], a11y: { test: 'error' } }, beforeEach: apiResponds('error') };

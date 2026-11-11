@@ -1,4 +1,3 @@
-import { pendingApi } from '@/storybook/fixtures/pendingApi';
 import { profileQueries } from '@/storybook/fixtures/profileScreens';
 
 import ProfilePage from './ProfilePage';
@@ -39,4 +38,4 @@ export const Default: Story = {};
 export const Empty: Story = { parameters: { queryData: profileQueries(true) } };
 
 /** Unseeded queries: sections without data stay empty / loading. */
-export const Loading: Story = { parameters: { queryData: [] }, beforeEach: pendingApi };
+export const Loading: Story = { parameters: { queryData: [] } };

@@ -3,7 +3,6 @@ import {
   dataJobsQueries, dataQualityKey, emptyDataQualitySummary, failedImportJob, latestJobKey, retryableImportJob,
 } from '@/storybook/fixtures/data';
 import { untrainedFormModel } from '@/storybook/fixtures/form';
-import { pendingApi } from '@/storybook/fixtures/pendingApi';
 
 import DataJobsPage from './DataJobsPage';
 
@@ -46,8 +45,7 @@ export const Empty: Story = {
   },
 };
 
-/** The queries never settle (`pendingApi`). */
+/** The queries never settle (default in preview.tsx). */
 export const Loading: Story = {
   parameters: { queryData: [] },
-  beforeEach: pendingApi,
 };

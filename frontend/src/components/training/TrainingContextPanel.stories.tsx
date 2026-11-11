@@ -1,8 +1,9 @@
+import { apiResponds } from '@/storybook/api';
 import { trainingContext } from '@/storybook/fixtures/training';
-import { withQueryState } from '@/storybook/queryStates';
 import type { TrainingContext } from '@/types/trainingContext';
 
 import TrainingContextPanel from './TrainingContextPanel';
+
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
@@ -33,7 +34,7 @@ export const Empty: Story = { parameters: { queryData: [[key, emptyContext]] } }
 
 /** Request in flight. */
 // a11y todo: aria-progressbar-name — LoadingState's LinearProgress has no accessible name (@/ui defect)
-export const Loading: Story = { parameters: { queryData: [], a11y: { test: 'todo' } }, decorators: [withQueryState(key, 'loading')] };
+export const Loading: Story = { parameters: { queryData: [], a11y: { test: 'todo' } } };
 
 /** Backend unavailable: error with retry. */
-export const LoadError: Story = { parameters: { queryData: [] }, decorators: [withQueryState(key, 'error')] };
+export const LoadError: Story = { parameters: { queryData: [] }, beforeEach: apiResponds('error') };

@@ -1,7 +1,6 @@
 import { Route, Routes } from 'react-router-dom';
 
 import { DEMO_ROUTE_GROUP_ID, routeGroupDetail } from '@/storybook/fixtures/matchedRides';
-import { pendingApi } from '@/storybook/fixtures/pendingApi';
 
 import MatchedRidesPage from './MatchedRidesPage';
 
@@ -22,7 +21,6 @@ const meta = {
   title: 'Screens/MatchedRidesPage',
   component: MatchedRidesPage,
   // Unseeded requests stay pending (loading) instead of resolving with the dev server's index.html.
-  beforeEach: pendingApi,
   render: () => <Routes><Route path="/matched-rides/:routeGroupId" element={<MatchedRidesPage />} /></Routes>,
   // a11y todo (component defects): aria-prohibited-attr — the chart Box has aria-label without a role; heading-order — h6
   // section titles after the page h1; Loading: aria-progressbar-name — @/ui LoadingState has no accessible name.

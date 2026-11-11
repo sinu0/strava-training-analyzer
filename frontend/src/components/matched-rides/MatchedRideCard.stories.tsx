@@ -1,6 +1,5 @@
 import { Box } from '@mui/material';
 
-import { pendingQuery } from '@/storybook/fixtures/layout';
 import { matchedRide, matchedRideMissingSpeeds, matchedRideReverseSlower } from '@/storybook/fixtures/matched-rides';
 
 import MatchedRideCard from './MatchedRideCard';
@@ -42,7 +41,6 @@ export const MissingSpeeds: Story = { parameters: { queryData: [[key(), matchedR
 export const NoMatch: Story = { parameters: { queryData: [[key(), null]], a11y: { test: 'error' } } };
 
 export const Loading: Story = {
-  decorators: [pendingQuery(key())],
   // a11y todo: the global fetch indicator in AppUiContext (LinearProgress) has no accessible name (aria-progressbar-name).
   parameters: { queryData: [], a11y: { test: 'todo' } },
 };

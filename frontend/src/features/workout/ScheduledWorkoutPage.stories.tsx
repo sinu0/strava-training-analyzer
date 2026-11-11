@@ -1,6 +1,5 @@
 import { Route, Routes } from 'react-router-dom';
 
-import { pendingApi } from '@/storybook/fixtures/pendingApi';
 import { deliveryCapabilities, scheduledWorkout, workoutExecution } from '@/storybook/fixtures/workout';
 
 import ScheduledWorkoutPage from './ScheduledWorkoutPage';
@@ -69,4 +68,4 @@ export const AnotherActive: Story = {
 };
 
 /** Unseeded workout query: stays loading (no backend in Storybook). */
-export const Loading: Story = { parameters: { queryData: [] }, beforeEach: pendingApi };
+export const Loading: Story = { parameters: { queryData: [] } };

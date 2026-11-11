@@ -1,27 +1,7 @@
-import { AxiosError } from 'axios';
 
-import apiClient from '@/api/client';
 import type { SeasonWrappedData } from '@/hooks/useSeasonWrapped';
 import type { ActivityHeatmapData } from '@/types/activity';
 import type { PmcData, PowerCurve } from '@/types/analytics';
-
-/**
- * Story `beforeEach` for states seeding cannot express: every API request of the story either
- * never answers (`pending`) or fails at once (`error`). Leave the key out of `queryData`.
- */
-export function apiResponds(state: 'pending' | 'error') {
-  return () => {
-    const previous = apiClient.defaults.adapter;
-    // the failure skips the global error toast: its fade-in trips axe colour contrast mid-animation
-    apiClient.defaults.adapter = (config) =>
-      state === 'pending'
-        ? new Promise(() => {})
-        : Promise.reject(new AxiosError('Network Error', 'ERR_NETWORK', Object.assign(config, { skipErrorNotification: true })));
-    return () => {
-      apiClient.defaults.adapter = previous;
-    };
-  };
-}
 
 /** 12 weeks of build: fitness climbs, a rest week on day 56–62, fresh at the end. */
 export const demoPmc: PmcData[] = Array.from({ length: 84 }, (_, i) => {

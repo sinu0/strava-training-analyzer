@@ -1,6 +1,5 @@
 import { Route, Routes } from 'react-router-dom';
 
-import { pendingApi } from '@/storybook/fixtures/pendingApi';
 import { DEMO_SEGMENT_ID, segmentComparison, segmentDetail } from '@/storybook/fixtures/segmentsScreens';
 
 import SegmentDetailPage from './SegmentDetailPage';
@@ -24,7 +23,6 @@ const meta = {
   title: 'Screens/SegmentDetailPage',
   component: SegmentDetailPage,
   // Unseeded requests stay pending (loading) instead of resolving with the dev server's index.html.
-  beforeEach: pendingApi,
   render: () => <Routes><Route path="/segments/:id" element={<SegmentDetailPage />} /></Routes>,
   // a11y todo (component defects): aria-prohibited-attr — chart Boxes in SegmentProgressChart/SegmentComparisonVisual have
   // aria-label without a role; nested-interactive — SegmentRouteMap (role=img) contains focusable map controls; heading-order — h6.

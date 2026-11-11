@@ -1,5 +1,4 @@
 import { emptyHrModelHistory, FITNESS_RANGE, fitnessQueries } from '@/storybook/fixtures/fitness';
-import { pendingApi } from '@/storybook/fixtures/pendingApi';
 
 import FitnessPanel from './FitnessPanel';
 
@@ -33,5 +32,5 @@ export const Empty: Story = {
   parameters: { queryData: [[['v2', 'fitness', 'hr-model', FITNESS_RANGE.from, FITNESS_RANGE.to], emptyHrModelHistory]] },
 };
 
-/** Requests never resolve (`pendingApi`), so the panel stays loading. */
-export const Loading: Story = { parameters: { queryData: [] }, beforeEach: pendingApi };
+/** Requests never resolve (default in preview.tsx), so the panel stays loading. */
+export const Loading: Story = { parameters: { queryData: [] } };

@@ -1,7 +1,9 @@
+import { apiResponds } from '@/storybook/api';
 import { AI_SETTINGS_QUERY_KEY, aiSettings } from '@/storybook/fixtures/settings';
 import { Surface } from '@/ui';
 
 import AiLanguageSettings from './AiLanguageSettings';
+
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
@@ -34,4 +36,4 @@ export const MissingValue: Story = { parameters: { queryData: [[AI_SETTINGS_QUER
 
 /** No seeded data: loading (disabled), then the request fails without a backend → load error alert. */
 // a11y todo: AppUiContext's global fetching LinearProgress has no accessible name (aria-progressbar-name) — app-shell defect.
-export const LoadError: Story = { parameters: { queryData: [], a11y: { test: 'todo' } } };
+export const LoadError: Story = { parameters: { queryData: [], a11y: { test: 'todo' } }, beforeEach: apiResponds('error') };

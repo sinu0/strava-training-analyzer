@@ -1,4 +1,3 @@
-import { pendingApi } from '@/storybook/fixtures/pendingApi';
 import { routeQueries } from '@/storybook/fixtures/routes';
 
 import RoutePlannerPage from './RoutePlannerPage';
@@ -36,4 +35,4 @@ export const Default: Story = {};
 export const Empty: Story = { parameters: { queryData: routeQueries([]) } };
 
 /** Unseeded queries: saved routes loading, no shortcut button. */
-export const Loading: Story = { parameters: { queryData: [] }, beforeEach: pendingApi };
+export const Loading: Story = { parameters: { queryData: [] } };

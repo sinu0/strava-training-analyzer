@@ -6,6 +6,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { AppUiProvider } from '@/context/AppUiContext';
 import { ThemeModeProvider, useColorMode } from '@/context/ThemeModeContext';
 import { I18nProvider, useI18n, type Language } from '@/i18n';
+import { apiResponds } from '@/storybook/api';
 import { SeededQueries } from '@/storybook/SeededQueries';
 import type { AppColorMode } from '@/theme/theme';
 import type { QueryKey } from '@tanstack/react-query';
@@ -45,6 +46,8 @@ const withApp: Decorator = (Story, context) => {
 
 const preview: Preview = {
   decorators: [withApp],
+  // no backend in Storybook: unseeded requests stay loading; a story opts into errors with apiResponds('error')
+  beforeEach: apiResponds('pending'),
   globalTypes: {
     theme: {
       description: 'Colour mode',

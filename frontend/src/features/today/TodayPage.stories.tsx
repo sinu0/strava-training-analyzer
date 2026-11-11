@@ -1,5 +1,4 @@
 import { trainingState } from '@/storybook/fixtures/fitness';
-import { pendingApi } from '@/storybook/fixtures/pendingApi';
 import { emptyToday, todayQueries } from '@/storybook/fixtures/today';
 
 import TodayPage from './TodayPage';
@@ -23,7 +22,6 @@ const meta = {
   title: 'Screens/TodayPage',
   component: TodayPage,
   // Unseeded requests stay pending (loading) instead of resolving with the dev server's index.html.
-  beforeEach: pendingApi,
   // a11y todo (component defects): heading-order — MorningCheckInCard question labels (subtitle2 → h6) and h5/h6 tile
   // bodies skip heading levels; Loading: aria-progressbar-name — @/ui LoadingState progress bar has no accessible name.
   parameters: {

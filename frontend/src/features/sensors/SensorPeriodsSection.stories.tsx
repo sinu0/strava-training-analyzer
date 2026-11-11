@@ -1,5 +1,4 @@
 import { sensorQueryKeys } from '@/features/sensors/useSensors';
-import { pendingApi } from '@/storybook/fixtures/pendingApi';
 import { sensorPeriods } from '@/storybook/fixtures/sensors';
 
 import SensorPeriodsSection from './SensorPeriodsSection';
@@ -35,9 +34,8 @@ export const Empty: Story = {
   parameters: { a11y: { test: 'todo' }, queryData: [[sensorQueryKeys.periods, []]] },
 };
 
-/** The query never settles (`pendingApi`). */
+/** The query never settles (default in preview.tsx). */
 export const Loading: Story = {
   // a11y todo (component defect): aria-progressbar-name — the @/ui LoadingState / SkeletonCard progress bar has no accessible name.
   parameters: { a11y: { test: 'todo' }, queryData: [] },
-  beforeEach: pendingApi,
 };

@@ -1,5 +1,4 @@
 import {emptyHistoryPage, historyFilters, historyPage} from '@/storybook/fixtures/history';
-import { pendingApi } from '@/storybook/fixtures/pendingApi';
 
 import HistoryPage from './HistoryPage';
 
@@ -20,7 +19,6 @@ const meta = {
   title: 'Screens/HistoryPage',
   component: HistoryPage,
   // Unseeded requests stay pending (loading) instead of resolving with the dev server's index.html.
-  beforeEach: pendingApi,
   // a11y todo (component defect): heading-order — a `subtitle2` filter label renders as <h6> under the page h1.
   parameters: {
     a11y: { test: 'todo' },

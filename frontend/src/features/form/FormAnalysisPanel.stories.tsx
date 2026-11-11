@@ -1,6 +1,5 @@
 import { formQueryKeys } from '@/features/form/useForm';
 import { disabledFormModel, FORM_RANGE, formQueries, untrainedFormModel } from '@/storybook/fixtures/form';
-import { pendingApi } from '@/storybook/fixtures/pendingApi';
 
 import FormAnalysisPanel from './FormAnalysisPanel';
 
@@ -35,8 +34,7 @@ export const NotTrained: Story = { parameters: { queryData: [[formQueryKeys.mode
 
 export const Disabled: Story = { parameters: { queryData: [[formQueryKeys.model, disabledFormModel]] } };
 
-/** The query never settles (`pendingApi`). */
+/** The query never settles (default in preview.tsx). */
 export const Loading: Story = {
   parameters: { queryData: [] },
-  beforeEach: pendingApi,
 };

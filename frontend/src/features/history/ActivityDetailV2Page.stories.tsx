@@ -4,7 +4,6 @@ import { fitnessQueries } from '@/storybook/fixtures/fitness';
 import { formQueries } from '@/storybook/fixtures/form';
 import {activityDetail, activityExtrasQueries, activityLaps, activityStreams, DEMO_ACTIVITY_ID,} from '@/storybook/fixtures/history';
 import { matchedRideQueries } from '@/storybook/fixtures/matchedRides';
-import { pendingApi } from '@/storybook/fixtures/pendingApi';
 import { activitySegments } from '@/storybook/fixtures/segmentsScreens';
 
 import ActivityDetailV2Page from './ActivityDetailV2Page';
@@ -32,7 +31,6 @@ const meta = {
   title: 'Screens/ActivityDetailPage',
   component: ActivityDetailV2Page,
   // Unseeded requests stay pending (loading) instead of resolving with the dev server's index.html.
-  beforeEach: pendingApi,
   render: () => <Routes><Route path="/activities/:id" element={<ActivityDetailV2Page />} /></Routes>,
   parameters: {
     layout: 'fullscreen',

@@ -1,4 +1,5 @@
-import { apiResponds, demoHeatmap } from '@/storybook/fixtures/charts';
+import { apiResponds } from '@/storybook/api';
+import { demoHeatmap } from '@/storybook/fixtures/charts';
 
 import RouteHeatmap from './RouteHeatmap';
 
@@ -32,7 +33,6 @@ export const Default: Story = { parameters: { a11y: { test: 'todo' } } };
 // (LinearProgress in context/AppUiContext.tsx) have no accessible name.
 export const Loading: Story = {
   parameters: { queryData: [], a11y: { test: 'todo' } },
-  beforeEach: apiResponds('pending'),
 };
 
 /** First import: the backend is still building the heatmap. */

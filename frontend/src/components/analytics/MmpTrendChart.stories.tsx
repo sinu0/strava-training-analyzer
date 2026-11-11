@@ -1,5 +1,5 @@
+import { apiResponds } from '@/storybook/api';
 import { demoMmpRange, demoWeeklyMmp, weeklyMmpKey } from '@/storybook/fixtures/analytics';
-import { apiResponds } from '@/storybook/fixtures/charts';
 
 import MmpTrendChart from './MmpTrendChart';
 
@@ -27,7 +27,7 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 
 // a11y todo: the app-wide fetch bar (LinearProgress in context/AppUiContext.tsx) has no accessible name (aria-progressbar-name)
-export const Loading: Story = { parameters: { queryData: [], a11y: { test: 'todo' } }, beforeEach: apiResponds('pending') };
+export const Loading: Story = { parameters: { queryData: [], a11y: { test: 'todo' } } };
 
 export const LoadError: Story = { parameters: { queryData: [] }, beforeEach: apiResponds('error') };
 

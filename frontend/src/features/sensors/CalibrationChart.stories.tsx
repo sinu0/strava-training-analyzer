@@ -1,5 +1,4 @@
 import { sensorQueryKeys } from '@/features/sensors/useSensors';
-import { pendingApi } from '@/storybook/fixtures/pendingApi';
 import { calibrationPoints } from '@/storybook/fixtures/sensors';
 
 import CalibrationChart from './CalibrationChart';
@@ -31,9 +30,8 @@ export const Empty: Story = {
   parameters: { a11y: { test: 'todo' }, queryData: [[sensorQueryKeys.calibration, []]] },
 };
 
-/** The query never settles (`pendingApi`). */
+/** The query never settles (default in preview.tsx). */
 export const Loading: Story = {
   // a11y todo (component defect): aria-progressbar-name — the @/ui LoadingState / MUI LinearProgress bar has no accessible name.
   parameters: { a11y: { test: 'todo' }, queryData: [] },
-  beforeEach: pendingApi,
 };

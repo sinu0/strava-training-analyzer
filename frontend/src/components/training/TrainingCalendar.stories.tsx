@@ -1,7 +1,8 @@
+import { apiResponds } from '@/storybook/api';
 import { calendarDays, currentMonthRange } from '@/storybook/fixtures/training';
-import { withQueryState } from '@/storybook/queryStates';
 
 import TrainingCalendar from './TrainingCalendar';
+
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
@@ -35,8 +36,7 @@ export const Empty: Story = { parameters: { queryData: [[['training-calendar', f
 // a11y todo: aria-progressbar-name — LoadingState's LinearProgress has no accessible name (@/ui defect)
 export const Loading: Story = {
   parameters: { queryData: [], a11y: { test: 'todo' } },
-  decorators: [withQueryState(['training-calendar', from, to], 'loading')],
 };
 
 /** Request failed: the grid still renders, without days or projection. */
-export const LoadError: Story = { parameters: { queryData: [] }, decorators: [withQueryState(['training-calendar', from, to], 'error')] };
+export const LoadError: Story = { parameters: { queryData: [] }, beforeEach: apiResponds('error') };

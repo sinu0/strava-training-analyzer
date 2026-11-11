@@ -1,4 +1,3 @@
-import { pendingApi } from '@/storybook/fixtures/pendingApi';
 import { emptyWeightOverview, weightQueries } from '@/storybook/fixtures/weightScreens';
 
 import WeightPage from './WeightPage';
@@ -34,4 +33,4 @@ export const Default: Story = {};
 export const Empty: Story = { parameters: { queryData: weightQueries(emptyWeightOverview) } };
 
 /** Unseeded query: skeleton cards. */
-export const Loading: Story = { parameters: { queryData: [] }, beforeEach: pendingApi };
+export const Loading: Story = { parameters: { queryData: [] } };

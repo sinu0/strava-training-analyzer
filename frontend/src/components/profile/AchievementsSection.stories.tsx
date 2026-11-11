@@ -1,4 +1,3 @@
-import { pendingQuery } from '@/storybook/fixtures/layout';
 import { achievements } from '@/storybook/fixtures/profile';
 
 import AchievementsSection from './AchievementsSection';
@@ -33,7 +32,6 @@ export const AllLocked: Story = {
 export const Empty: Story = { parameters: { queryData: [[['achievements'], []]] } };
 
 export const Loading: Story = {
-  decorators: [pendingQuery(['achievements'])],
   // a11y todo: the spinner (and the global fetch LinearProgress in AppUiContext) have no accessible name (aria-progressbar-name).
   parameters: { queryData: [], a11y: { test: 'todo' } },
 };

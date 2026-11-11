@@ -1,4 +1,3 @@
-import { pendingApi } from '@/storybook/fixtures/pendingApi';
 import { settingsQueries } from '@/storybook/fixtures/settingsScreens';
 
 import AthleteTab from './AthleteTab';
@@ -28,5 +27,4 @@ export const Default: Story = {};
 export const Loading: Story = {
   // a11y todo (component defect): aria-progressbar-name — the @/ui LoadingState / MUI LinearProgress bar has no accessible name.
   parameters: { a11y: { test: 'todo' }, queryData: [] },
-  beforeEach: pendingApi,
 };

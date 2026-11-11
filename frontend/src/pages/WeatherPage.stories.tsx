@@ -1,4 +1,3 @@
-import { pendingApi } from '@/storybook/fixtures/pendingApi';
 import { weatherQueries } from '@/storybook/fixtures/weatherScreens';
 
 import WeatherPage from './WeatherPage';
@@ -34,4 +33,4 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 
 /** Unseeded queries: no locations and the forecast still loading. */
-export const Loading: Story = { parameters: { queryData: [] }, beforeEach: pendingApi };
+export const Loading: Story = { parameters: { queryData: [] } };

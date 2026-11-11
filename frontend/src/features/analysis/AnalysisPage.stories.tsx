@@ -1,7 +1,6 @@
 import { ANALYSIS_RANGE, analysisQueries, comparisonParams, emptyComparison } from '@/storybook/fixtures/analysis';
 import { FITNESS_RANGE, fitnessQueries } from '@/storybook/fixtures/fitness';
 import { FORM_RANGE, formQueries } from '@/storybook/fixtures/form';
-import { pendingApi } from '@/storybook/fixtures/pendingApi';
 
 import AnalysisPage from './AnalysisPage';
 
@@ -28,7 +27,6 @@ const meta = {
   title: 'Screens/AnalysisPage',
   component: AnalysisPage,
   // Unseeded requests stay pending (loading) instead of resolving with the dev server's index.html.
-  beforeEach: pendingApi,
   // a11y todo (component defects): heading-order — the period card date range (h6) and subtitle1/subtitle2 labels in the
   // form/fitness panels render as <h6> after an h2; Loading: aria-progressbar-name — @/ui LoadingState has no accessible name.
   parameters: {

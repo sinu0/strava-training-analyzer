@@ -1,5 +1,4 @@
 import { healthQueries } from '@/storybook/fixtures/health';
-import { pendingApi } from '@/storybook/fixtures/pendingApi';
 
 import HealthPage from './HealthPage';
 
@@ -35,4 +34,4 @@ export const Default: Story = {};
 export const Empty: Story = { parameters: { queryData: healthQueries(true) } };
 
 /** Unseeded queries: skeletons. */
-export const Loading: Story = { parameters: { queryData: [] }, beforeEach: pendingApi };
+export const Loading: Story = { parameters: { queryData: [] } };

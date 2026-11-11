@@ -1,4 +1,3 @@
-import { pendingApi } from '@/storybook/fixtures/pendingApi';
 import { backfillQueries, emptySegmentPage, segmentFilters, segmentPage } from '@/storybook/fixtures/segmentsScreens';
 
 import SegmentsPage from './SegmentsPage';
@@ -20,7 +19,6 @@ const meta = {
   title: 'Screens/SegmentsPage',
   component: SegmentsPage,
   // Unseeded requests stay pending (loading) instead of resolving with the dev server's index.html.
-  beforeEach: pendingApi,
   parameters: {
     layout: 'fullscreen',
     route: '/segments',
@@ -39,7 +37,7 @@ export const Empty: Story = {
   parameters: { a11y: { test: 'todo' }, queryData: [[['v2', 'segments', segmentFilters], emptySegmentPage], ...backfillQueries] },
 };
 
-/** Requests never resolve (`pendingApi` in meta), so the list stays loading. */
+/** Requests never resolve (default in preview.tsx), so the list stays loading. */
 export const Loading: Story = {
   // a11y todo (component defect): aria-progressbar-name — the @/ui LoadingState progress bar has no accessible name.
   parameters: { a11y: { test: 'todo' }, queryData: [] },

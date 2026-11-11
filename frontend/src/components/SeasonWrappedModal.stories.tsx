@@ -1,6 +1,6 @@
 import { fn } from 'storybook/test';
 
-import { apiResponds, demoSeasonWrapped } from '@/storybook/fixtures/charts';
+import { demoSeasonWrapped } from '@/storybook/fixtures/charts';
 
 import SeasonWrappedModal from './SeasonWrappedModal';
 
@@ -40,4 +40,4 @@ export const MissingRecords: Story = {
 
 /** While loading the modal renders nothing. */
 // a11y todo: the app-wide fetch bar (LinearProgress in context/AppUiContext.tsx) has no accessible name (aria-progressbar-name)
-export const Loading: Story = { parameters: { queryData: [], a11y: { test: 'todo' } }, beforeEach: apiResponds('pending') };
+export const Loading: Story = { parameters: { queryData: [], a11y: { test: 'todo' } } };

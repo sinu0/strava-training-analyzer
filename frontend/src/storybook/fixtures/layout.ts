@@ -1,10 +1,8 @@
-import { useQueryClient, type QueryKey } from '@tanstack/react-query';
+import { type QueryKey } from '@tanstack/react-query';
 
 import type { NewActivitiesCheck, StravaConfig, SyncStatus } from '@/types/admin';
 import type { UiPreferences } from '@/types/uiPreferences';
 import { DEFAULT_UI_PREFERENCES } from '@/utils/uiPreferences';
-
-import type { Decorator } from '@storybook/react-vite';
 
 /** Demo data for the app shell (top bar sync button, mobile navigation, RPE gate). */
 export const stravaConfigured: StravaConfig = {
@@ -53,10 +51,3 @@ export function shellQueries({
   ];
 }
 
-/** Story decorator: keeps one query in flight forever, so a component shows its loading state. */
-export function pendingQuery(queryKey: QueryKey): Decorator {
-  return (Story) => {
-    void useQueryClient().prefetchQuery({ queryKey, queryFn: () => new Promise<never>(() => undefined) });
-    return Story();
-  };
-}
