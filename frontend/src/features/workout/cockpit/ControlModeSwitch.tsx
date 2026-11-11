@@ -38,8 +38,6 @@ export default function ControlModeSwitch({ mode, resistancePct, trainer, target
         value={mode}
         onChange={(_, value: ControlMode | null) => value && onMode(value)}
         aria-label={t('controlMode.ariaLabel')}
-        // shortcut: theme's unselected toggle ink (chart.tick) fails AA on trackBg in light mode; drop once the theme fixes it
-        sx={{ '& .MuiToggleButton-root:not(.Mui-selected):not(.Mui-disabled)': { color: 'text.primary' } }}
       >
         <ToggleButton value="erg" disabled={!canErg}>ERG</ToggleButton>
         <ToggleButton value="resistance" disabled={!canResistance}>{t('controlMode.resistance')}</ToggleButton>

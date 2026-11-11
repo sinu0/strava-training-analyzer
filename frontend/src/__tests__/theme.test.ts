@@ -23,7 +23,7 @@ describe('theme', () => {
     expect(light.tokens.action.info).toBe(light.palette.info.main);
     expect(light.palette.background.default).toBe('#FBF6F1');
     expect(light.palette.background.paper).toBe('#FFFFFF');
-    expect(light.palette.text.secondary).toBe('#5F6B7A');
+    expect(light.palette.text.secondary).toBe('#57626F');
     expect(light.tokens.mode).toBe('light');
   });
 
@@ -148,7 +148,7 @@ describe('theme', () => {
 
   it.each(['light', 'dark'] as const)('keeps small muted and accent text at AA on %s surfaces', (mode) => {
     const t = createAppTheme(mode);
-    for (const bg of [t.tokens.canvas, t.tokens.surfaceMuted, t.tokens.surfaceElevated]) {
+    for (const bg of [t.tokens.canvas, t.tokens.surfaceMuted, t.tokens.surfaceElevated, ...(mode === 'light' ? [t.tokens.trackBg] : [])]) {
       expect(getContrastRatio(t.palette.text.secondary, bg)).toBeGreaterThanOrEqual(4.5);
       expect(getContrastRatio(t.tokens.action.primaryInk, bg)).toBeGreaterThanOrEqual(4.5);
     }

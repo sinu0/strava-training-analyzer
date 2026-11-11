@@ -33,7 +33,7 @@ export const getThemeTokens = (mode: AppColorMode) => {
   const elevated = isLight ? '#FFFFFF' : '#121B26';
   const muted = isLight ? '#F6EEE7' : '#182433';
   const ink = isLight ? '#111827' : '#F4F7FB';
-  const quietInk = isLight ? '#5F6B7A' : '#A5B1C2';
+  const quietInk = isLight ? '#57626F' : '#A5B1C2';
   const border = isLight ? 'rgba(62, 43, 26, 0.08)' : 'rgba(255,255,255,0.085)';
   const fastMotion = '160ms cubic-bezier(0.2, 0, 0, 1)';
   const standardMotion = '220ms cubic-bezier(0.2, 0, 0, 1)';
