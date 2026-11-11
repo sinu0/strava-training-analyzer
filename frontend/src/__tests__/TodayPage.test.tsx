@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../features/checkin/MorningCheckInCard', () => ({ default: () => null }));
-vi.mock('../features/fitness/TrainingStateCard', () => ({ default: () => null }));
+vi.mock('../features/today/TodayTrainingState', () => ({ default: () => null }));
 vi.mock('../hooks/useAnalytics', () => ({ useReadiness: () => ({ data: undefined }) }));
 vi.mock('../features/today/useNextWorkoutProfile', () => ({ useNextWorkoutProfile: () => [] }));
 vi.mock('../features/today/useToday', () => ({
@@ -64,7 +64,7 @@ describe('TodayPage', () => {
     expect(screen.getByText('Brak danych')).toBeDefined();
     expect(screen.getByText('Brak historii wymaganej do obliczenia obciążenia.')).toBeDefined();
     expect(screen.queryByText('0.0')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Otwórz pogodę' })).toBeDefined();
+    expect(screen.getByRole('link', { name: /Pogoda treningowa/ })).toBeDefined();
   });
 
   it('shows one recommendation together with its evidence', async () => {

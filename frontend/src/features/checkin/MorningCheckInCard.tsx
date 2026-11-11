@@ -33,7 +33,7 @@ export default function MorningCheckInCard() {
             motivation: existing.motivation, soreness: existing.soreness });
           setEditing(true);
         }}>{t('edit')}</Button>}>
-        <StatusPill tone="success" label={t('summary', {
+        <StatusPill variant="outline" label={t('summary', {
           sleepQuality: existing.sleepQuality, legFreshness: existing.legFreshness,
           motivation: existing.motivation, soreness: existing.soreness,
         })} />
@@ -44,19 +44,19 @@ export default function MorningCheckInCard() {
   const complete = QUESTIONS.every(question => values[question] != null);
   return (
     <Widget title={t('title')} subtitle={t('subtitle')} icon={<WbTwilightOutlinedIcon />}>
-      <Stack spacing={1.5}>
+      <Stack spacing={1.25}>
         {QUESTIONS.map(question => (
           <Box key={question}>
             <CheckInScale label={t(`questions.${question}.label`)} value={values[question] ?? null}
               onChange={value => setValues(current => ({ ...current, [question]: value }))} />
-            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.5 }}>
+            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.25 }}>
               1 = {t(`questions.${question}.low`)} · 5 = {t(`questions.${question}.high`)}
             </Typography>
           </Box>
         ))}
         {save.isError ? <Alert severity="error">{t('error')}</Alert> : null}
         <Box>
-          <Button variant="contained" disabled={!complete || save.isPending}
+          <Button variant="outlined" disabled={!complete || save.isPending}
             onClick={() => save.mutate(values as SaveReadinessCheckInInput, { onSuccess: () => setEditing(false) })}>
             {save.isPending ? t('saving') : t('save')}
           </Button>

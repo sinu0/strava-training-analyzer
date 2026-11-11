@@ -26,6 +26,7 @@ export const todayMessages = defineMessages({
     evidence: {
       empty: 'Uzasadnienie pojawi się razem z rekomendacją po synchronizacji danych.',
     },
+    todayList: 'Stan na dziś',
     buildingCockpit: 'Buduję dzisiejszy kokpit…',
     todayErrorTitle: 'Nie udało się przygotować widoku Dzisiaj',
     todayErrorMessage: 'Sprawdź synchronizację danych i spróbuj ponownie.',
@@ -67,17 +68,19 @@ export const todayMessages = defineMessages({
       freshness: 'Świeżość',
       balance: 'Równowaga',
       recovering: 'Regeneracja',
-      readinessLabel: 'Ocena gotowości',
       missingHistory: 'Brakuje historii do oceny gotowości.',
       formSummary: 'Forma {form} · ocena na podstawie obciążenia treningowego.',
       breakDescription: 'Zacznij od spokojnych jazd — ocena wróci po kilku treningach.',
     },
     load: {
-      form: 'Forma (TSB)',
+      summary: 'CTL {ctl} · ATL {atl}',
+      formValue: 'Forma {form}',
+      noValue: 'Brak danych',
       noHistory: 'Brak historii wymaganej do obliczenia obciążenia.',
     },
     lastActivity: {
-      details: 'Szczegóły',
+      seeDetails: 'Zobacz szczegóły',
+      noValue: 'Brak danych',
       distance: 'Dystans',
       elevationGain: 'Przewyższenie',
       rideTime: 'Czas jazdy',
@@ -86,20 +89,20 @@ export const todayMessages = defineMessages({
       openRoutes: 'Otwórz trasy',
     },
     nextWorkout: {
-      openWorkout: 'Otwórz trening',
       noSession: 'Brak zaplanowanej sesji.',
     },
     weather: {
       description: 'Sprawdź okno pogodowe, wiatr i opady przed wyborem godziny wyjazdu.',
-      open: 'Otwórz pogodę',
     },
     weeklyVolume: {
       description: 'Szczegółowa objętość tygodnia jest dostępna w analizie obciążenia.',
-      open: 'Otwórz analizę',
     },
     goal: {
       description: 'Ustaw priorytet sezonu i monitoruj drogę do celu w widoku planu.',
-      open: 'Otwórz plan',
+    },
+    trainingState: {
+      noValue: 'Brak danych',
+      weeklyLoad: 'Obciążenie tygodniowe (TSS) z {count} tygodni: od {from} do {to}',
     },
   },
   en: {
@@ -125,6 +128,7 @@ export const todayMessages = defineMessages({
     evidence: {
       empty: 'The reasoning will appear with the recommendation once your data syncs.',
     },
+    todayList: 'Today at a glance',
     buildingCockpit: 'Building today’s cockpit…',
     todayErrorTitle: 'Could not prepare the Today view',
     todayErrorMessage: 'Check the data sync and try again.',
@@ -166,17 +170,19 @@ export const todayMessages = defineMessages({
       freshness: 'Freshness',
       balance: 'Balance',
       recovering: 'Recovery',
-      readinessLabel: 'Readiness assessment',
       missingHistory: 'Not enough history to assess readiness.',
       formSummary: 'Form {form} · assessed from your training load.',
       breakDescription: 'Start with easy rides — the assessment returns after a few sessions.',
     },
     load: {
-      form: 'Form (TSB)',
+      summary: 'CTL {ctl} · ATL {atl}',
+      formValue: 'Form {form}',
+      noValue: 'No data',
       noHistory: 'Not enough history to calculate load.',
     },
     lastActivity: {
-      details: 'Details',
+      seeDetails: 'See details',
+      noValue: 'No data',
       distance: 'Distance',
       elevationGain: 'Elevation gain',
       rideTime: 'Ride time',
@@ -185,20 +191,20 @@ export const todayMessages = defineMessages({
       openRoutes: 'Open routes',
     },
     nextWorkout: {
-      openWorkout: 'Open workout',
       noSession: 'No session planned.',
     },
     weather: {
       description: 'Check the weather window, wind and precipitation before choosing a departure time.',
-      open: 'Open weather',
     },
     weeklyVolume: {
       description: 'Detailed weekly volume is available in the load analysis.',
-      open: 'Open analysis',
     },
     goal: {
       description: 'Set your season priority and track your progress towards it in the plan view.',
-      open: 'Open plan',
+    },
+    trainingState: {
+      noValue: 'No data',
+      weeklyLoad: 'Weekly load (TSS) over {count} weeks: from {from} to {to}',
     },
   },
 });
