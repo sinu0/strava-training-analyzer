@@ -36,9 +36,8 @@ import {
 } from '@/hooks/useAnalytics';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { getAppThemeTokens } from '@/theme/theme';
-import { Page, Widget } from '@/ui';
-import { alphaColor, CHART_COLORS, STATUS_COLORS } from '@/utils/colors';
-import { getWeatherIllustrationPath } from '@/utils/illustrationAssets';
+import { Page, PageHeader, Widget } from '@/ui';
+import { alphaColor, STATUS_COLORS } from '@/utils/colors';
 import {
   buildWeatherComparison,
   buildWeatherDecision,
@@ -128,88 +127,13 @@ export default function WeatherPage() {
   };
 
   return (
-    <Page
-      title={t('page.title')}
-      subtitle={t('page.subtitle')}
-      breadcrumbs={[{ label: t('page.breadcrumbHome') }, { label: t('page.title') }]}
-    >
+    <Page breadcrumbs={[{ label: t('page.breadcrumbHome') }, { label: t('page.title') }]}>
+      <PageHeader
+        eyebrow={t('page.overline')}
+        title={<Box component="span" sx={themeTokens.type.display}>{t('page.title')}</Box>}
+        description={t('page.subtitle')}
+      />
       <Stack spacing={2.5}>
-        {/* Compact header — instead of the full EditorialHero */}
-        <Box
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 2,
-            p: (currentTheme) => getAppThemeTokens(currentTheme).space.card,
-            borderRadius: (currentTheme) => `${getAppThemeTokens(currentTheme).radius.card}px`,
-            border: '1px solid',
-            borderColor: alphaColor(CHART_COLORS.secondary, 0.18),
-            bgcolor: 'background.paper',
-          }}
-        >
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography
-              variant="overline"
-              sx={{ color: 'text.secondary', fontSize: '0.68rem' }}
-            >
-              {t('page.overline')}
-            </Typography>
-            <Typography variant="h6" sx={{ lineHeight: 1.15, mt: 0.25 }}>
-              {t('page.heroTitle')}
-            </Typography>
-            <Typography
-              variant="caption"
-              sx={{
-                color: "text.secondary",
-                mt: 0.5,
-                display: 'block'
-              }}>
-              {t('page.heroSubtitle')}
-            </Typography>
-            <Stack
-              direction="row"
-              spacing={0.5}
-              useFlexGap
-              sx={{
-                flexWrap: "wrap",
-                mt: 0.75
-              }}>
-              {[t('page.tagMap'), t('page.tagLiveScoring'), t('page.tagDecision')].map((tag) => (
-                <Box
-                  key={tag}
-                  sx={{
-                    px: 1,
-                    py: 0.3,
-                    borderRadius: 999,
-                    border: '1px solid',
-                    borderColor: alphaColor(CHART_COLORS.secondary, 0.2),
-                    bgcolor: alphaColor(theme.palette.background.default, 0.28),
-                  }}
-                >
-                  <Typography variant="caption" sx={{ color: 'text.primary', fontWeight: (currentTheme) => getAppThemeTokens(currentTheme).type.weight.label, fontSize: '0.68rem' }}>
-                    {tag}
-                  </Typography>
-                </Box>
-              ))}
-            </Stack>
-          </Box>
-          <Box
-            component="img"
-            src={getWeatherIllustrationPath(cyclistType)}
-            alt={t('page.heroAlt')}
-            sx={{
-              width: { xs: 72, md: 90 },
-              height: { xs: 54, md: 68 },
-              borderRadius: 2,
-              objectFit: 'cover',
-              objectPosition: 'center',
-              flexShrink: 0,
-              border: `1px solid ${alphaColor(CHART_COLORS.secondary, 0.14)}`,
-              filter: 'saturate(0.88) contrast(1.03)',
-            }}
-          />
-        </Box>
-
         <Grid container spacing={2.5}>
           {/* Main column — map and forecast */}
           <Grid
@@ -280,12 +204,6 @@ export default function WeatherPage() {
                       size="small"
                       onClick={handleRefresh}
                       disabled={refreshCache.isPending}
-                      sx={{
-                        color: themeTokens.status.accent,
-                        bgcolor: alphaColor(themeTokens.status.accent, 0.08),
-                        border: `1px solid ${alphaColor(themeTokens.status.accent, 0.25)}`,
-                        '&:hover': { bgcolor: alphaColor(themeTokens.status.accent, 0.16) },
-                      }}
                     >
                       <RefreshIcon sx={{ fontSize: 18 }} />
                     </IconButton>

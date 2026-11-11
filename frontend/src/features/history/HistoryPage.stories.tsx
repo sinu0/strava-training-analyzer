@@ -10,7 +10,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  *
  * Data: `useHistoryActivities(filters)` → `GET /v2/activities` (key `['v2','activities',filters]`,
  * size 20 for the list, 100 for the calendar); map view → `useRouteHeatmap` → `/activities/heatmap`.
- * Built from `@/ui` `Page`, `Surface`, `LoadingState`, `ErrorState`, `EmptyState`;
+ * Built from `@/ui` `Page`, `PageHeader` (display title), `SegmentedTabs` (view), `StatusList` (calendar days),`LoadingState`, `ErrorState`, `EmptyState`;
  * `components/activity/ActivityListCardV2`, `components/common/PolishDateField`, lazy `components/RouteHeatmap`.
  *
  * Do: keep filters in the URL (shareable, back button works). Don't: load the heatmap unless the map view is open.
@@ -41,3 +41,9 @@ export const Empty: Story = {
 };
 
 export const Loading: Story = { parameters: { queryData: [] } };
+
+export const Phone: Story = { globals: { viewport: { value: 'mobile1' } } };
+
+export const PhoneCalendar: Story = { ...Calendar, globals: { viewport: { value: 'mobile1' } } };
+
+export const Light: Story = { globals: { theme: 'light' } };

@@ -9,9 +9,7 @@ import { useSaveUiPreferences, useUiPreferences } from '@/hooks/useUiPreferences
 import { useI18n } from '@/i18n';
 import RoutePlannerSidebar from '@/pages/route-planner/RoutePlannerSidebar';
 import { useRoutePlannerState } from '@/pages/route-planner/useRoutePlannerState';
-import { getAppThemeTokens } from '@/theme/theme';
-import { HeroCard, Page } from '@/ui';
-import { getCyclingHeroIllustrationPath } from '@/utils/illustrationAssets';
+import { Page, PageHeader, useTokens } from '@/ui';
 
 export default function RoutePlannerPage() {
   const planner = useRoutePlannerState();
@@ -19,43 +17,28 @@ export default function RoutePlannerPage() {
   const savePreferences = useSaveUiPreferences();
   const { t } = useI18n();
   const tr = routePlannerControlsMessages.useT();
+  const tokens = useTokens();
 
   return (
     <Page
       maxWidth={1440}
     >
-      <Box sx={{ mb: 2.5 }}>
-        <HeroCard
-          image={{ src: getCyclingHeroIllustrationPath('routes'), alt: tr('page.heroAlt') }}
-          eyebrow={tr('page.eyebrow')}
-          title={tr('page.title')}
-          headingComponent="h1"
-          description={tr('page.description')}
-          minHeight={{ xs: 260, md: 290 }}
-        >
-          {preferences.data ? (
-            <Box
-              sx={(theme) => {
-                const tokens = getAppThemeTokens(theme);
-                return {
-                  pt: 1.5,
-                  '& .MuiButton-root': { color: tokens.media.ink, bgcolor: tokens.glass.bg, border: `1px solid ${tokens.glass.border}`, backdropFilter: tokens.glass.blur },
-                };
-              }}
-            >
-              <MobileShortcutPinButton
-                label={t('nav.routes.label')}
-                path="/routes"
-                preferences={preferences.data}
-                saving={savePreferences.isPending}
-                onSave={async (nextPreferences) => {
-                  await savePreferences.mutateAsync(nextPreferences);
-                }}
-              />
-            </Box>
-          ) : null}
-        </HeroCard>
-      </Box>
+      <PageHeader
+        eyebrow={tr('page.eyebrow')}
+        title={<Box component="span" sx={tokens.type.display}>{tr('page.title')}</Box>}
+        description={tr('page.description')}
+        actions={preferences.data ? (
+          <MobileShortcutPinButton
+            label={t('nav.routes.label')}
+            path="/routes"
+            preferences={preferences.data}
+            saving={savePreferences.isPending}
+            onSave={async (nextPreferences) => {
+              await savePreferences.mutateAsync(nextPreferences);
+            }}
+          />
+        ) : null}
+      />
       <Grid container spacing={2} sx={{ flex: 1, minHeight: 0 }}>
         <Grid size={{ xs: 12, md: 8 }} sx={{ minHeight: 400 }}>
           <RouteMap

@@ -13,7 +13,7 @@ import IntegrationsTab from '@/features/settings/tabs/IntegrationsTab';
 import MaintenanceTab from '@/features/settings/tabs/MaintenanceTab';
 import SyncTab from '@/features/settings/tabs/SyncTab';
 import WeatherTab from '@/features/settings/tabs/WeatherTab';
-import { Page, SectionHeader } from '@/ui';
+import { Page, PageHeader, SectionHeader, useTokens } from '@/ui';
 
 import type { ComponentType } from 'react';
 
@@ -34,6 +34,7 @@ const TAB_CONTENT: Record<SettingsTab, ComponentType> = {
  */
 export default function SettingsPage() {
   const t = settingsMessages.useT();
+  const tokens = useTokens();
   const [params, setParams] = useSearchParams();
   const tab = parseSettingsTab(params.get('tab'));
   const Content = TAB_CONTENT[tab];
@@ -46,11 +47,10 @@ export default function SettingsPage() {
 
   return (
     <Page
-      title={t('page.title')}
-      subtitle={t('page.subtitle')}
       maxWidth={1320}
       breadcrumbs={[{ label: t('page.breadcrumbDashboard'), href: '/' }, { label: t('page.title') }]}
     >
+      <PageHeader title={<Box component="span" sx={tokens.type.display}>{t('page.title')}</Box>} description={t('page.subtitle')} />
       <Box
         sx={{
           display: 'grid',

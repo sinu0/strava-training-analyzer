@@ -144,7 +144,8 @@ const WeeklyKmBarChart = memo(function WeeklyKmBarChart() {
           exclusive
           onChange={(_, v) => v && setMetric(v)}
           size="small"
-          sx={{ '& .MuiToggleButton-root': { py: 0.3, px: 1, fontSize: '0.72rem' } }}
+          // theme tick ink on trackBg is 4.3:1 in the light theme; primary ink keeps the small labels readable
+          sx={{ '& .MuiToggleButton-root': { py: 0.3, px: 1, fontSize: '0.72rem', '&:not(.Mui-selected)': { color: 'text.primary' } } }}
         >
           {METRICS.map((m) => (
             <ToggleButton key={m.key} value={m.key}>

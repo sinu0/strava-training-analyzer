@@ -1,14 +1,14 @@
-
 import BarChartIcon from '@mui/icons-material/BarChart';
-import BoltIcon from '@mui/icons-material/Bolt';
-import DirectionsBikeIcon from '@mui/icons-material/DirectionsBike';
-import FavoriteIcon from '@mui/icons-material/Favorite';
-import FitnessCenterIcon from '@mui/icons-material/FitnessCenter';
-import MonitorHeartIcon from '@mui/icons-material/MonitorHeart';
-import TrendingUpIcon from '@mui/icons-material/TrendingUp';
-import WhatshotIcon from '@mui/icons-material/Whatshot';
+import BoltIcon from '@mui/icons-material/BoltOutlined';
+import DirectionsBikeIcon from '@mui/icons-material/DirectionsBikeOutlined';
+import EditIcon from '@mui/icons-material/EditOutlined';
+import FavoriteIcon from '@mui/icons-material/FavoriteBorderOutlined';
+import FitnessCenterIcon from '@mui/icons-material/FitnessCenterOutlined';
+import MonitorHeartIcon from '@mui/icons-material/MonitorHeartOutlined';
+import TrendingUpIcon from '@mui/icons-material/TrendingUpOutlined';
+import WhatshotIcon from '@mui/icons-material/WhatshotOutlined';
 import {
-  Box, Typography, Avatar, Button, Chip, Divider, Tooltip,
+  Box, Typography, Avatar, Button, IconButton,
   Dialog, DialogTitle, DialogContent, DialogActions, TextField, CircularProgress,
 } from '@mui/material';
 import { useMemo, lazy, Suspense, useState } from 'react';
@@ -17,7 +17,7 @@ import { useNavigate } from 'react-router-dom';
 import { profileMessages } from '@/components/profile/messages';
 import { PROFILE_LIMITS } from '@/features/settings/athleteProfileForm';
 import { useI18n } from '@/i18n';
-import { Page, Widget } from '@/ui';
+import { EmptyValue, Page, PageHeader, StatusList, StatusPill, StatusRow, useTokens, Widget } from '@/ui';
 import { localDate } from '@/utils/localDate';
 
 import ErrorBoundary from '../components/common/ErrorBoundary';
@@ -30,68 +30,13 @@ import SummaryStoryModal from '../components/profile/SummaryStoryModal';
 import WeeklyKmBarChart from '../components/profile/WeeklyKmBarChart';
 import SeasonWrappedModal from '../components/SeasonWrappedModal';
 import { useProfile, useUpdateProfile, useWeeklySummaries, useFtpProgress, useReadiness } from '../hooks/useAnalytics';
-import { getAppThemeTokens } from '../theme/theme';
-import {
-  BRAND_COLORS,
-  CHART_COLORS,
-  GRADIENTS,
-  PROFILE_GRADIENTS,
-  STATUS_COLORS,
-  SURFACE_COLORS,
-  alphaColor,
-} from '../utils/colors';
 import { formatDistance } from '../utils/formatters';
 
 const MmpTrendChart = lazy(() => import('../components/analytics/MmpTrendChart'));
 
-function StatPill({
-  icon,
-  label,
-  value,
-  tooltip,
-  color,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: string | number;
-  tooltip?: string;
-  color?: string;
-}) {
-  const pill = (
-    <Box
-      sx={{
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        px: { xs: 1.5, sm: 2.5 },
-        py: 1.5,
-        minWidth: 72,
-      }}
-    >
-      <Box sx={{ color: color ?? 'primary.main', mb: 0.25 }}>{icon}</Box>
-      <Typography sx={{ fontSize: '1.1rem', fontWeight: 650, color: 'white', lineHeight: 1.2 }}>
-        {value}
-      </Typography>
-      <Typography
-        sx={{
-          fontSize: '0.78rem',
-          color: (theme) => getAppThemeTokens(theme).media.inkQuiet,
-          mt: 0.25,
-          textAlign: 'center',
-        }}
-      >
-        {label}
-      </Typography>
-    </Box>
-  );
-  if (tooltip) {
-    return <Tooltip title={tooltip} placement="top">{pill}</Tooltip>;
-  }
-  return pill;
-}
-
 export default function ProfilePage() {
   const t = profileMessages.useT();
+  const tokens = useTokens();
   const { t: tc } = useI18n();
   const { data: profile } = useProfile();
   const { data: ftpProgress } = useFtpProgress();
@@ -131,240 +76,86 @@ export default function ProfilePage() {
     ? profile.name.split(' ').map((p: string) => p[0]).slice(0, 2).join('').toUpperCase()
     : 'KP';
 
+  const noData = <EmptyValue label={t('stats.noData')} showLabel />;
+  const value = (text: string | number | null | undefined) =>
+    text == null || text === '' ? noData : <Typography variant="h6" component="span">{text}</Typography>;
+  const editButton = (label: string, onClick: () => void) => (
+    <IconButton aria-label={label} onClick={onClick} size="small" sx={{ ml: 1 }}><EditIcon fontSize="small" /></IconButton>
+  );
+  const ftp = profile?.ftpWatts ?? ftpProgress?.currentFtp;
+
   return (
     <Page
-      title={t('page.title')}
-      subtitle={t('page.subtitle')}
       breadcrumbs={[
         { label: t('page.breadcrumbDashboard'), href: '/' },
         { label: t('page.title') },
       ]}
       maxWidth={900}
     >
-      <Box sx={{ px: { xs: 1, sm: 2 }, pb: 4, display: 'flex', flexDirection: 'column', gap: { xs: 2, md: 3 } }}>
-
-      {/* ── Hero ─────────────────────────────────────── */}
-      <Box
-        sx={{
-          position: 'relative',
-          borderRadius: (theme) => `${getAppThemeTokens(theme).radius.hero}px`,
-          overflow: 'hidden',
-          background: PROFILE_GRADIENTS.hero,
-          border: `1px solid ${SURFACE_COLORS.strongBorder}`,
-        }}
-      >
-        {/* Decorative background pattern */}
-        <Box
-          sx={{
-            position: 'absolute',
-            inset: 0,
-            background:
-              `radial-gradient(ellipse at 80% 20%, ${alphaColor(STATUS_COLORS.accent, 0.12)} 0%, transparent 55%), radial-gradient(ellipse at 20% 80%, ${alphaColor(STATUS_COLORS.info, 0.1)} 0%, transparent 55%)`,
-            pointerEvents: 'none',
-          }}
-        />
-
-        <Box sx={{ position: 'relative', p: { xs: 2.5, sm: 3 } }}>
-          {/* Keep identity and actions separate so actions never squeeze the profile labels. */}
-          <Box
-            sx={{
-              display: 'flex',
-              alignItems: 'flex-start',
-              gap: 2.5,
-              flexDirection: { xs: 'column', lg: 'row' },
-            }}
-          >
-            <Box
-              data-testid="profile-hero-identity"
-              sx={{
-                display: 'flex',
-                alignItems: 'flex-start',
-                gap: 2.5,
-                flex: 1,
-                minWidth: 0,
-                width: { xs: '100%', lg: 'auto' },
-              }}
-            >
-              <Avatar
-                sx={{
-                  width: { xs: 72, sm: 88 },
-                  height: { xs: 72, sm: 88 },
-                  fontSize: { xs: 26, sm: 32 },
-                  fontWeight: 700,
-                  background: GRADIENTS.strava,
-                  border: `3px solid ${alphaColor(BRAND_COLORS.strava, 0.4)}`,
-                  boxShadow: `0 0 24px ${alphaColor(BRAND_COLORS.strava, 0.25)}`,
-                  flexShrink: 0,
-                }}
-              >
-                {initials}
-              </Avatar>
-
-              <Box sx={{ flex: 1, minWidth: 0 }}>
-                <Typography
-                  variant="h5"
-                  sx={{ color: 'white', lineHeight: 1.2, mb: 0.5 }}
-                >
-                  {profile?.name ?? t('page.defaultName')}
-                </Typography>
-                <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center', mt: 0.5 }}>
-                  <Chip
-                    size="small"
-                    label={profile?.stravaConnected ? t('page.stravaConnected') : t('page.stravaDisconnected')}
-                    sx={{
-                      bgcolor: profile?.stravaConnected
-                        ? alphaColor(STATUS_COLORS.success, 0.15)
-                        : alphaColor(STATUS_COLORS.neutral, 0.12),
-                      color: profile?.stravaConnected ? STATUS_COLORS.success : STATUS_COLORS.neutral,
-                      border: `1px solid ${
-                        profile?.stravaConnected
-                          ? alphaColor(STATUS_COLORS.success, 0.3)
-                          : alphaColor(STATUS_COLORS.neutral, 0.2)
-                      }`,
-                      fontSize: '0.7rem',
-                      height: 22,
-                    }}
-                  />
-                  {!!profile?.createdAt && (
-                    <Chip
-                      size="small"
-                      label={t('page.since', { year: new Date(profile.createdAt).getFullYear() })}
-                      sx={{
-                        bgcolor: SURFACE_COLORS.subtle,
-                        color: CHART_COLORS.tickText,
-                        border: `1px solid ${alphaColor(CHART_COLORS.tooltipText, 0.08)}`,
-                        fontSize: '0.7rem',
-                        height: 22,
-                      }}
-                    />
-                  )}
-                </Box>
-              </Box>
-            </Box>
-
-            <Box
-              role="group"
-              aria-label={t('page.actionsLabel')}
-              sx={{
-                display: 'flex',
-                alignItems: 'flex-start',
-                flexWrap: 'wrap',
-                gap: 1,
-                width: { xs: '100%', lg: 'auto' },
-                justifyContent: { xs: 'flex-start', lg: 'flex-end' },
-              }}
-            >
-              <Button
-                variant="outlined"
-                size="small"
-                startIcon={<BarChartIcon />}
-                onClick={() => navigate('/analytics')}
-                sx={{ flexShrink: 0 }}
-              >
-                {t('page.fullAnalysis')}
-              </Button>
-              <Button
-                variant="contained"
-                size="small"
-                onClick={() => setStoryOpen(true)}
-                sx={{ flexShrink: 0 }}
-              >
-                {t('page.weekSummary')}
-              </Button>
-              <Button
-                variant="outlined"
-                size="small"
-                onClick={() => setWrappedYear(new Date().getFullYear())}
-                sx={{ flexShrink: 0 }}
-              >
-                {t('page.seasonWrapped')}
-              </Button>
-            </Box>
+      <PageHeader
+        title={<Box component="span" sx={tokens.type.display}>{t('page.title')}</Box>}
+        description={t('page.subtitle')}
+        actions={(
+          <Box role="group" aria-label={t('page.actionsLabel')} sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+            <Button variant="contained" size="small" onClick={() => setStoryOpen(true)}>{t('page.weekSummary')}</Button>
+            <Button variant="outlined" size="small" startIcon={<BarChartIcon />} onClick={() => navigate('/analytics')}>
+              {t('page.fullAnalysis')}
+            </Button>
+            <Button variant="outlined" size="small" onClick={() => setWrappedYear(new Date().getFullYear())}>
+              {t('page.seasonWrapped')}
+            </Button>
           </Box>
+        )}
+      />
+      <Box sx={{ pb: 4, display: 'flex', flexDirection: 'column', gap: { xs: 3, md: 4 } }}>
 
-          {/* Stats band */}
-          <Divider sx={{ my: 2.5, borderColor: alphaColor(CHART_COLORS.tooltipText, 0.08) }} />
-          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0, justifyContent: 'space-around' }}>
-            <Box sx={{ cursor: 'pointer' }} onClick={() => {
-              setFtpInput(String(profile?.ftpWatts ?? ftpProgress?.currentFtp ?? ''));
-              setFtpDialogOpen(true);
-            }}>
-              <StatPill
-                icon={<BoltIcon fontSize="small" />}
-                label="FTP"
-                tooltip={t('stats.clickToEdit')}
-                value={
-                  profile?.ftpWatts != null
-                    ? `${profile.ftpWatts} W`
-                    : ftpProgress?.currentFtp != null
-                    ? `${ftpProgress.currentFtp} W`
-                    : '—'
-                }
+      <Box component="section" aria-label={t('stats.listLabel')}>
+        <Box data-testid="profile-hero-identity" sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2 }}>
+          <Avatar sx={{ width: 64, height: 64, fontSize: 24, fontWeight: tokens.type.weight.display, bgcolor: 'primary.main', color: 'primary.contrastText' }}>
+            {initials}
+          </Avatar>
+          <Box sx={{ minWidth: 0 }}>
+            <Typography variant="h5" component="h2">{profile?.name ?? t('page.defaultName')}</Typography>
+            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 0.75 }}>
+              <StatusPill
+                size="sm"
+                variant="outline"
+                tone={profile?.stravaConnected ? 'success' : 'neutral'}
+                label={profile?.stravaConnected ? t('page.stravaConnected') : t('page.stravaDisconnected')}
               />
+              {profile?.createdAt ? (
+                <StatusPill size="sm" variant="outline" tone="neutral" label={t('page.since', { year: new Date(profile.createdAt).getFullYear() })} />
+              ) : null}
             </Box>
-            <Divider orientation="vertical" flexItem sx={{ borderColor: alphaColor(CHART_COLORS.tooltipText, 0.08) }} />
-            <StatPill
-              icon={<FitnessCenterIcon fontSize="small" />}
-              label={t('stats.weight')}
-              value={profile?.weightKg ? `${profile.weightKg} kg` : '—'}
-            />
-            <Divider orientation="vertical" flexItem sx={{ borderColor: alphaColor(CHART_COLORS.tooltipText, 0.08) }} />
-            <Box sx={{ cursor: 'pointer' }} onClick={() => {
-              setLthrInput(String(profile?.lthrBpm ?? ''));
-              setLthrDialogOpen(true);
-            }}>
-              <StatPill
-                icon={<MonitorHeartIcon fontSize="small" />}
-                label="LTHR"
-                tooltip={t('stats.lthrTooltip')}
-                value={profile?.lthrBpm != null ? `${profile.lthrBpm} bpm` : '—'}
-              />
-            </Box>
-            <Divider orientation="vertical" flexItem sx={{ borderColor: alphaColor(CHART_COLORS.tooltipText, 0.08) }} />
-            <Box sx={{ cursor: 'pointer' }} onClick={() => {
-              setHrMaxInput(String(profile?.maxHrBpm ?? ''));
-              setHrMaxDialogOpen(true);
-            }}>
-              <StatPill
-                icon={<FavoriteIcon fontSize="small" />}
-                label="HRmax"
-                tooltip={t('stats.hrMaxTooltip')}
-                value={profile?.maxHrBpm != null ? `${profile.maxHrBpm} bpm` : '—'}
-                color={STATUS_COLORS.error}
-              />
-            </Box>
-            {readiness?.ctl != null && <>
-              <Divider orientation="vertical" flexItem sx={{ borderColor: alphaColor(CHART_COLORS.tooltipText, 0.08) }} />
-              <StatPill
-                icon={<TrendingUpIcon fontSize="small" />}
-                label="CTL"
-                tooltip={t('stats.ctlTooltip')}
-                value={Math.round(readiness.ctl)}
-                color={STATUS_COLORS.info}
-              />
-            </>}
-            {!!latestWeek && <>
-                <Divider orientation="vertical" flexItem sx={{ borderColor: alphaColor(CHART_COLORS.tooltipText, 0.08) }} />
-                <StatPill
-                  icon={<DirectionsBikeIcon fontSize="small" />}
-                  label={t('stats.weekDistance')}
-                  value={formatDistance(latestWeek.totalDistanceM)}
-                />
-              </>}
-            {streak > 0 && (
-              <>
-                <Divider orientation="vertical" flexItem sx={{ borderColor: alphaColor(CHART_COLORS.tooltipText, 0.08) }} />
-                <StatPill
-                  icon={<WhatshotIcon fontSize="small" />}
-                  label={t('stats.streak')}
-                  tooltip={t('stats.streakTooltip')}
-                  value={`${streak} 🔥`}
-                  color={STATUS_COLORS.accent}
-                />
-              </>
-            )}
           </Box>
         </Box>
+
+        <StatusList ariaLabel={t('stats.listLabel')}>
+          <StatusRow icon={<BoltIcon />} label="FTP" description={t('stats.ftpDescription')}>
+            {value(ftp != null ? `${ftp} W` : null)}
+            {editButton(t('dialogs.editFtp'), () => { setFtpInput(String(ftp ?? '')); setFtpDialogOpen(true); })}
+          </StatusRow>
+          <StatusRow icon={<FitnessCenterIcon />} label={t('stats.weight')} description={t('stats.weightDescription')}>
+            {value(profile?.weightKg ? `${profile.weightKg} kg` : null)}
+          </StatusRow>
+          <StatusRow icon={<MonitorHeartIcon />} label="LTHR" description={t('stats.lthrDescription')}>
+            {value(profile?.lthrBpm != null ? `${profile.lthrBpm} bpm` : null)}
+            {editButton(t('dialogs.editLthr'), () => { setLthrInput(String(profile?.lthrBpm ?? '')); setLthrDialogOpen(true); })}
+          </StatusRow>
+          <StatusRow icon={<FavoriteIcon />} label="HRmax" description={t('stats.hrMaxDescription')}>
+            {value(profile?.maxHrBpm != null ? `${profile.maxHrBpm} bpm` : null)}
+            {editButton(t('dialogs.editHrMax'), () => { setHrMaxInput(String(profile?.maxHrBpm ?? '')); setHrMaxDialogOpen(true); })}
+          </StatusRow>
+          <StatusRow icon={<TrendingUpIcon />} label="CTL" description={t('stats.ctlDescription')}>
+            {value(readiness?.ctl != null ? Math.round(readiness.ctl) : null)}
+          </StatusRow>
+          <StatusRow icon={<DirectionsBikeIcon />} label={t('stats.weekDistance')} description={t('stats.weekDistanceDescription')}>
+            {value(latestWeek ? formatDistance(latestWeek.totalDistanceM) : null)}
+          </StatusRow>
+          <StatusRow icon={<WhatshotIcon />} label={t('stats.streak')} description={t('stats.streakTooltip')}>
+            {value(weekly.length ? streak : null)}
+          </StatusRow>
+        </StatusList>
       </Box>
 
       {/* ── 4-week cycling summary ────────────────────── */}

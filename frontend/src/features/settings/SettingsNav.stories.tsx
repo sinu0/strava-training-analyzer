@@ -10,7 +10,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  * horizontal tab strip with labels only on phones. Tab ids / icons come from `settingsTabs.tsx`.
  *
  * Data: none — controlled by `SettingsPage` (`?tab=`).
- * Built from `@/ui` `Surface` (sticky on desktop) and MUI `Tabs` / `Tab`.
+ * Built from MUI `Tabs` / `Tab` with a token border (sticky on desktop, no card).
  *
  * The stories render an empty panel for the selected tab, as `SettingsPage` does, so `aria-controls` resolves.
  *
@@ -47,3 +47,5 @@ export const Mobile: Story = {
     </>
   ),
 };
+
+export const Light: Story = { globals: { theme: 'light' } };

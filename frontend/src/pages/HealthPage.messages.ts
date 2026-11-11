@@ -5,6 +5,9 @@ export const healthMessages = defineMessages({
     title: 'Zdrowie',
     subtitle: 'Regeneracja, sen i energia są rozdzielone na krótsze sekcje z szybszym odczytem trendów.',
     recoveryLevel: 'Poziom regeneracji',
+    metricsListLabel: 'Wskaźniki zdrowia',
+    chartsTabsLabel: 'Wykresy 30 dni',
+    noData: 'Brak danych',
     groups: {
       heart: 'Serce',
       sleep: 'Sen',
@@ -66,6 +69,9 @@ export const healthMessages = defineMessages({
     title: 'Health',
     subtitle: 'Recovery, sleep and energy are split into shorter sections for quicker trend reading.',
     recoveryLevel: 'Recovery level',
+    metricsListLabel: 'Health indicators',
+    chartsTabsLabel: '30-day charts',
+    noData: 'No data',
     groups: {
       heart: 'Heart',
       sleep: 'Sleep',

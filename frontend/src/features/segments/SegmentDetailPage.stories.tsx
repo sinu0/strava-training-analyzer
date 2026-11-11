@@ -14,7 +14,7 @@ const id = String(DEMO_SEGMENT_ID);
  *
  * Data: `useSegment` → `GET /v2/segments/{id}` (`['v2','segment',id]`); `useSegmentComparison` →
  * `/v2/segments/{id}/comparison` (`['v2','segment',id,'comparison',effortIds,referenceId]`, first effort preselected).
- * Built from `@/ui` `Page`, `Surface`, `Metric`, `LoadingState`/`ErrorState`/`EmptyState`;
+ * Built from `@/ui` `Page`, `PageHeader` (display title), `Surface`, `Metric`, `LoadingState`/`ErrorState`/`EmptyState`;
  * `components/segments/{SegmentRouteMap,SegmentProgressChart,SegmentComparisonVisual,SegmentRankTrophy}`.
  *
  * Do: cap the comparison at 3 efforts. Don't: lose `?fromActivity=` — it drives the back link.
@@ -50,3 +50,7 @@ export const SingleEffort: Story = {
 };
 
 export const Loading: Story = { parameters: { queryData: [] } };
+
+export const Phone: Story = { globals: { viewport: { value: 'mobile1' } } };
+
+export const Light: Story = { globals: { theme: 'light' } };

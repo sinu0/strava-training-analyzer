@@ -5,14 +5,14 @@ import RoutePlannerPage from './RoutePlannerPage';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 /**
- * Route planner (`/routes`, entered from Weather): hero with the mobile-shortcut pin, Leaflet map for
+ * Route planner (`/routes`, entered from Weather): display-italic header with the mobile-shortcut pin, Leaflet map for
  * waypoints and generated alternatives (with weather stops), sidebar with routing preferences, route
  * generator, stats and saved routes, and the elevation chart linked to the map by hover.
  *
  * Data: `useRoutePlannerState` (`pages/route-planner/`) → `useRoutes` → `GET /routes` (`['routes']`),
  * create/delete/GPX export mutations, `useRouteWeather` → `/weather/current` per stop (only when weather is
  * shown); `useUiPreferences` → `GET /v2/ui-preferences` (`['v2','ui-preferences']`).
- * Built from `@/ui` `Page`, `HeroCard` and `components/route-planner/*` (`RouteMap`, `RouteElevationChart`),
+ * Built from `@/ui` `Page`, `PageHeader` and `components/route-planner/*` (`RouteMap`, `RouteElevationChart`),
  * `pages/route-planner/RoutePlannerSidebar`, `components/settings/MobileShortcutPinButton`.
  *
  * Do: keep planner state in the reducer hook. Don't: fetch inside map children. Map tiles need network and
@@ -34,3 +34,9 @@ export const Empty: Story = { parameters: { queryData: routeQueries([]) } };
 
 /** Unseeded queries: saved routes loading, no shortcut button. */
 export const Loading: Story = { parameters: { queryData: [] } };
+
+export const Phone: Story = { globals: { viewport: { value: 'mobile1' } } };
+
+export const PhoneEmpty: Story = { ...Empty, globals: { viewport: { value: 'mobile1' } } };
+
+export const Light: Story = { globals: { theme: 'light' } };

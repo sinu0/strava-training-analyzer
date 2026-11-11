@@ -1,19 +1,17 @@
 import CalendarMonthOutlinedIcon from '@mui/icons-material/CalendarMonthOutlined';
+import DirectionsBikeOutlinedIcon from '@mui/icons-material/DirectionsBikeOutlined';
 import ListAltOutlinedIcon from '@mui/icons-material/ListAltOutlined';
 import MapOutlinedIcon from '@mui/icons-material/MapOutlined';
 import RestartAltOutlinedIcon from '@mui/icons-material/RestartAltOutlined';
-import TuneOutlinedIcon from '@mui/icons-material/TuneOutlined';
 import {
+  Box,
   Button,
   FormControl,
-  Grid,
   InputLabel,
   MenuItem,
   Pagination,
   Select,
   Stack,
-  ToggleButton,
-  ToggleButtonGroup,
   Typography,
 } from '@mui/material';
 import { lazy, Suspense } from 'react';
@@ -22,7 +20,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import ActivityListCardV2 from '@/components/activity/ActivityListCardV2';
 import PolishDateField from '@/components/common/PolishDateField';
 import { getLocale } from '@/i18n';
-import { EmptyState, ErrorState, LoadingState, Page, Surface } from '@/ui';
+import { EmptyState, ErrorState, LoadingState, Page, PageHeader, SegmentedTabs, StatusList, StatusRow, useTokens } from '@/ui';
 import { getPolishPaginationAriaLabel } from '@/utils/accessibility';
 
 import { historyMessages } from './messages';
@@ -30,6 +28,12 @@ import { useHistoryActivities } from './useHistory';
 
 const RouteHeatmap = lazy(() => import('@/components/RouteHeatmap'));
 type HistoryView = 'list' | 'calendar' | 'map';
+
+function durationLabel(seconds: number) {
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.round((seconds % 3600) / 60);
+  return hours > 0 ? `${hours} h ${minutes} min` : `${minutes} min`;
+}
 
 function dateBoundary(value: string | null, end = false) {
   if (!value) return undefined;
@@ -39,6 +43,8 @@ function dateBoundary(value: string | null, end = false) {
 export default function HistoryPage() {
   const navigate = useNavigate();
   const t = historyMessages.useT();
+  const tokens = useTokens();
+  const distance = new Intl.NumberFormat(getLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const [params, setParams] = useSearchParams();
   const rawView = params.get('view');
   const view: HistoryView = rawView === 'calendar' || rawView === 'map' ? rawView : 'list';
@@ -84,30 +90,27 @@ export default function HistoryPage() {
         return result;
       }, new Map<string, typeof activities.data.items>());
       return (
-        <Grid container spacing={1.5}>
-          {Array.from(grouped.entries()).map(([date, items]) => (
-            <Grid
-              key={date}
-              size={{
-                xs: 12,
-                sm: 6,
-                lg: 4
-              }}>
-              <Surface padding="sm" sx={{ height: '100%' }}>
-                <Typography variant="overline" sx={{
-                  color: "text.secondary"
-                }}>{new Date(date).toLocaleDateString(getLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}</Typography>
-                <Stack spacing={1} sx={{ mt: 1 }}>
+        <Stack spacing={2.5}>
+          {Array.from(grouped.entries()).map(([date, items]) => {
+            const dayLabel = new Date(date).toLocaleDateString(getLocale(), { weekday: 'long', day: 'numeric', month: 'long' });
+            return (
+              <Box key={date} component="section" aria-label={dayLabel}>
+                <Typography variant="overline" component="h2" sx={{ color: 'text.secondary' }}>{dayLabel}</Typography>
+                <StatusList>
                   {items.map(item => (
-                    <Button key={item.id} variant="text" onClick={() => navigate(`/activities/${item.id}`)} sx={{ justifyContent: 'flex-start' }}>
-                      {item.name}
-                    </Button>
+                    <StatusRow
+                      key={item.id}
+                      icon={<DirectionsBikeOutlinedIcon />}
+                      label={item.name}
+                      description={`${distance.format(item.distanceM / 1000)} km · ${durationLabel(item.movingTimeSec)}`}
+                      to={`/activities/${item.id}`}
+                    />
                   ))}
-                </Stack>
-              </Surface>
-            </Grid>
-          ))}
-        </Grid>
+                </StatusList>
+              </Box>
+            );
+          })}
+        </Stack>
       );
     }
 
@@ -151,39 +154,28 @@ export default function HistoryPage() {
   };
 
   return (
-    <Page
-      title={t('page.title')}
-      subtitle={t('page.subtitle')}
-      maxWidth={1320}
-    >
-      <Surface sx={{ mb: 2.5 }}>
+    <Page maxWidth={1320}>
+      <PageHeader
+        title={<Box component="span" sx={tokens.type.display}>{t('page.title')}</Box>}
+        description={t('page.subtitle')}
+      />
+      <Stack spacing={2} sx={{ mb: 3 }}>
+        <SegmentedTabs
+          ariaLabel={t('page.presentationAriaLabel')}
+          value={view}
+          onChange={value => updateParam('view', value)}
+          items={[
+            { value: 'list', label: t('page.viewList'), icon: <ListAltOutlinedIcon /> },
+            { value: 'calendar', label: t('page.viewCalendar'), icon: <CalendarMonthOutlinedIcon /> },
+            { value: 'map', label: t('page.viewMap'), icon: <MapOutlinedIcon /> },
+          ]}
+        />
         {query ? (
-          <Typography variant="body2" sx={{ mb: 1.5, fontWeight: 700 }}>
+          <Typography variant="body2" sx={{ fontWeight: tokens.type.weight.label }}>
             {t('page.resultsFor', { query })}
           </Typography>
         ) : null}
-        <Stack
-          direction="row"
-          spacing={1}
-          sx={{
-            alignItems: "center",
-            mb: 1.5
-          }}>
-          <TuneOutlinedIcon color="primary" fontSize="small" />
-          <Typography variant="subtitle2" sx={{ textTransform: 'uppercase', letterSpacing: '0.08em' }}>{t('page.viewAndFilters')}</Typography>
-        </Stack>
-        <Stack direction={{ xs: 'column', lg: 'row' }} spacing={1.5}>
-          <ToggleButtonGroup
-            exclusive
-            value={view}
-            onChange={(_, value: HistoryView | null) => value && updateParam('view', value)}
-            size="small"
-            aria-label={t('page.presentationAriaLabel')}
-          >
-            <ToggleButton value="list"><ListAltOutlinedIcon sx={{ mr: 0.75 }} />{t('page.viewList')}</ToggleButton>
-            <ToggleButton value="calendar"><CalendarMonthOutlinedIcon sx={{ mr: 0.75 }} />{t('page.viewCalendar')}</ToggleButton>
-            <ToggleButton value="map"><MapOutlinedIcon sx={{ mr: 0.75 }} />{t('page.viewMap')}</ToggleButton>
-          </ToggleButtonGroup>
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} useFlexGap sx={{ flexWrap: 'wrap' }} aria-label={t('page.viewAndFilters')} role="group">
           <FormControl size="small" sx={{ minWidth: 150 }}>
             <InputLabel id="sport-filter-label">{t('page.sport')}</InputLabel>
             <Select labelId="sport-filter-label" label={t('page.sport')} value={sportType} onChange={event => updateParam('sportType', event.target.value)}>
@@ -198,13 +190,13 @@ export default function HistoryPage() {
             <Button
               startIcon={<RestartAltOutlinedIcon />}
               onClick={() => setParams(view === 'list' ? {} : { view })}
-              sx={{ ml: { lg: 'auto' } }}
+              sx={{ ml: { sm: 'auto' } }}
             >
               {t('page.clearFilters')}
             </Button>
           ) : null}
         </Stack>
-      </Surface>
+      </Stack>
       {content()}
     </Page>
   );

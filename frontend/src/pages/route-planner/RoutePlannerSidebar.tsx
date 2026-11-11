@@ -1,11 +1,10 @@
-import { CircularProgress, Stack, Typography } from '@mui/material';
+import { Box, CircularProgress, Stack, Typography } from '@mui/material';
 
 import SavedRoutesList from '@/components/route/SavedRoutesList';
 import { routePlannerControlsMessages } from '@/components/route-planner/messages';
 import RouteControls from '@/components/route-planner/RouteControls';
 import RouteStats from '@/components/route-planner/RouteStats';
 import type { useRoutePlannerState } from '@/pages/route-planner/useRoutePlannerState';
-import { Surface } from '@/ui';
 
 interface RoutePlannerSidebarProps {
   planner: ReturnType<typeof useRoutePlannerState>;
@@ -62,8 +61,8 @@ export default function RoutePlannerSidebar({ planner }: RoutePlannerSidebarProp
         />
       )}
 
-      <Surface sx={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
-        <Typography variant="subtitle2" gutterBottom>
+      <Box component="section" aria-label={t('page.savedRoutesTitle')} sx={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
+        <Typography variant="overline" component="h2" sx={{ color: 'text.secondary', display: 'block' }}>
           {t('page.savedRoutesTitle')}
         </Typography>
         {planner.routesLoading ? (
@@ -77,7 +76,7 @@ export default function RoutePlannerSidebar({ planner }: RoutePlannerSidebarProp
             onExportGpx={planner.handleExportGpx}
           />
         )}
-      </Surface>
+      </Box>
     </Stack>
   );
 }
