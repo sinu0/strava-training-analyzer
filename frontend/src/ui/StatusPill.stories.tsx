@@ -1,7 +1,10 @@
 import BoltIcon from '@mui/icons-material/Bolt';
-import { Stack } from '@mui/material';
+import { Box, Stack } from '@mui/material';
+
+import MediaBackdrop from '@/storybook/fixtures/MediaBackdrop';
 
 import StatusPill from './StatusPill';
+import { useTokens } from './tokens';
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
@@ -48,3 +51,37 @@ export const Variants: Story = {
 };
 
 export const WithIcon: Story = { args: { label: 'ERG', tone: 'primary', icon: <BoltIcon /> } };
+
+export const Sizes: Story = {
+  render: (args) => (
+    <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+      <StatusPill {...args} size="sm" label="sm" />
+      <StatusPill {...args} size="md" label="md" />
+    </Stack>
+  ),
+};
+
+export const Eyebrow: Story = { args: { label: 'Recommendation of the day', eyebrow: true, tone: 'primary' } };
+
+/** `color` for data categories: training zones from `tokens.chart.zone`. */
+export const ZoneColours: Story = {
+  render: function Render(args) {
+    const zones = useTokens().chart.zone;
+    return (
+      <Stack direction="row" useFlexGap sx={{ gap: 1, flexWrap: 'wrap' }}>
+        {Object.entries(zones).map(([zone, color]) => <StatusPill key={zone} {...args} label={zone} color={color} dot />)}
+      </Stack>
+    );
+  },
+};
+
+export const GlassOverPhoto: Story = {
+  args: { label: 'Today’s session', variant: 'glass', eyebrow: true },
+  decorators: [(Story) => <MediaBackdrop><Story /></MediaBackdrop>],
+};
+
+/** Long labels truncate with an ellipsis; `title` keeps the full text available. */
+export const Truncated: Story = {
+  args: { label: 'Synced from Strava 5 minutes ago via webhook', title: 'Synced from Strava 5 minutes ago via webhook' },
+  decorators: [(Story) => <Box sx={{ maxWidth: 160 }}><Story /></Box>],
+};

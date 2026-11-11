@@ -1,0 +1,62 @@
+import MoreHorizIcon from '@mui/icons-material/MoreHoriz';
+import PauseIcon from '@mui/icons-material/Pause';
+import PlayArrowIcon from '@mui/icons-material/PlayArrow';
+import { Stack } from '@mui/material';
+
+import MediaBackdrop from '@/storybook/fixtures/MediaBackdrop';
+
+import RoundAction from './RoundAction';
+
+import type { Meta, StoryObj } from '@storybook/react-vite';
+
+/**
+ * Circular call-to-action: the "↗" disc of hero cards and the play/pause buttons of the trainer cockpit
+ * (`features/workout/cockpit/ControlDock`). Icon-only, so `aria-label` is required.
+ *
+ * - `media`: white disc over photography (hero cards). `accent`: the one primary action of a screen
+ *   (start workout). `bubble`: quiet secondary action (more, skip).
+ * - Do: use `xl` only for the main transport control of the cockpit.
+ * - Don't: put two `accent` discs next to each other — demote the second to `bubble`.
+ * - Don't: use it for text actions; use a `Button`.
+ */
+const meta = {
+  title: 'UI/RoundAction',
+  component: RoundAction,
+  args: { 'aria-label': 'Open the plan', variant: 'accent', size: 'lg', disabled: false },
+  argTypes: {
+    variant: { control: 'inline-radio', options: ['media', 'accent', 'bubble'] },
+    size: { control: 'inline-radio', options: ['md', 'lg', 'xl'] },
+    icon: { control: false },
+    onClick: { action: 'click' },
+  },
+} satisfies Meta<typeof RoundAction>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Playground: Story = {};
+
+export const Sizes: Story = {
+  render: (args) => (
+    <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
+      {(['md', 'lg', 'xl'] as const).map((size) => <RoundAction key={size} {...args} size={size} aria-label={`Start (${size})`} icon={<PlayArrowIcon />} />)}
+    </Stack>
+  ),
+};
+
+export const CockpitControls: Story = {
+  render: () => (
+    <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
+      <RoundAction aria-label="More options" variant="bubble" size="md" icon={<MoreHorizIcon />} />
+      <RoundAction aria-label="Pause workout" variant="accent" size="xl" icon={<PauseIcon />} />
+      <RoundAction aria-label="Skip step" variant="bubble" size="md" />
+    </Stack>
+  ),
+};
+
+export const Media: Story = {
+  args: { variant: 'media' },
+  decorators: [(Story) => <MediaBackdrop><Story /></MediaBackdrop>],
+};
+
+export const Disabled: Story = { args: { disabled: true, 'aria-label': 'Start workout (no trainer connected)', icon: <PlayArrowIcon /> } };
