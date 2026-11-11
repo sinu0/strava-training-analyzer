@@ -72,4 +72,15 @@ class TimeInZonesCalculatorTest {
 
         assertThat(result.totalPowerSeconds()).isEqualTo(10); // 3 + 3 + 3 + last sample 1 s
     }
+
+    @Test
+    void heartRateZonesPreferLthrWhenSet() {
+        int[] hr = new int[100];
+        Arrays.fill(hr, 150); // 88 % of LTHR 171 → Coggan HR Z3 (84–94 %)
+        AthleteProfile lthrOnly = AthleteProfile.builder().lthrBpm((short) 171).build();
+
+        TimeInZones result = calculator.calculate(Activity.builder().heartrateStream(hr).build(), lthrOnly);
+
+        assertThat(result.getHrZoneSeconds().get("Z3")).isEqualTo(100);
+    }
 }

@@ -10,13 +10,14 @@ import pl.strava.analizator.domain.model.AthleteProfile;
 import pl.strava.analizator.domain.vo.TimeInZones;
 
 /**
- * Seconds in each zone: power as % of FTP (Coggan, 7 zones), heart rate as % of HRmax (5 zones).
- * A missing FTP or HRmax leaves that part {@code null} — zones relative to the ride's own maximum are meaningless.
+ * Seconds in each zone: power as % of FTP (Coggan, 7 zones), heart rate as % of LTHR (Coggan, 5 zones) or,
+ * without LTHR, % of HRmax (5 zones). A missing FTP or HR anchor leaves that part {@code null} — zones relative to the ride's own maximum are meaningless.
  */
 public class TimeInZonesCalculator implements ActivityMetricCalculator<TimeInZones> {
 
     private static final double[] POWER_UPPER_PCT = {55, 75, 90, 105, 120, 150}; // Z7 above
-    private static final double[] HR_UPPER_PCT = {60, 70, 80, 90};               // Z5 above
+    private static final double[] HR_MAX_UPPER_PCT = {60, 70, 80, 90};           // Z5 above
+    private static final double[] LTHR_UPPER_PCT = {68, 83, 94, 105};            // Z5 above, same as the training effect
 
     @Override
     public String metricName() {
@@ -25,7 +26,7 @@ public class TimeInZonesCalculator implements ActivityMetricCalculator<TimeInZon
 
     @Override
     public String calculatorVersion() {
-        return "2"; // 2: % of FTP / HRmax instead of % of the ride's max; elapsed seconds
+        return "3"; // 2: % of FTP / HRmax, elapsed seconds; 3: LTHR first
     }
 
     @Override
@@ -37,15 +38,19 @@ public class TimeInZonesCalculator implements ActivityMetricCalculator<TimeInZon
     public TimeInZones calculate(Activity activity, AthleteProfile profile) {
         Integer ftp = profile != null && profile.getFtpWatts() != null && profile.getFtpWatts() > 0
                 ? Integer.valueOf(profile.getFtpWatts()) : null;
+        Integer lthr = profile != null && profile.getLthrBpm() != null && profile.getLthrBpm() > 0
+                ? Integer.valueOf(profile.getLthrBpm()) : null;
         Integer maxHr = profile != null && profile.getMaxHrBpm() != null && profile.getMaxHrBpm() > 0
                 ? Integer.valueOf(profile.getMaxHrBpm()) : null;
+        Integer hrAnchor = lthr != null ? lthr : maxHr;
+        double[] hrUpper = lthr != null ? LTHR_UPPER_PCT : HR_MAX_UPPER_PCT;
         int[] time = activity.getTimeStream();
 
         return TimeInZones.builder()
                 .powerZoneSeconds(activity.hasPowerData() && ftp != null
                         ? zoneSeconds(activity.getPowerStream(), time, ftp, POWER_UPPER_PCT) : null)
-                .hrZoneSeconds(activity.hasHeartrateData() && maxHr != null
-                        ? zoneSeconds(activity.getHeartrateStream(), time, maxHr, HR_UPPER_PCT) : null)
+                .hrZoneSeconds(activity.hasHeartrateData() && hrAnchor != null
+                        ? zoneSeconds(activity.getHeartrateStream(), time, hrAnchor, hrUpper) : null)
                 .build();
     }
 

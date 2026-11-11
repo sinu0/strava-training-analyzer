@@ -39,7 +39,9 @@ public class WorkoutEvaluationService {
         boolean hasHr = activity.hasHeartrateData();
         String dataQuality = hasPower && hasHr ? "BOTH" : (hasPower ? "POWER_ONLY" : (hasHr ? "HR_ONLY" : "ESTIMATED"));
         boolean powerScored = hasPower && ftpWatts != null;
-        boolean loadKnown = ftpWatts != null && (hasPower || activity.getAvgPowerW() != null);
+        // Strava's estimated average power (no meter, deviceWatts=false) is a model, not a measurement
+        boolean measuredAverage = activity.getAvgPowerW() != null && Boolean.TRUE.equals(activity.getDeviceWatts());
+        boolean loadKnown = ftpWatts != null && (hasPower || measuredAverage);
         int hrAnchor = lthr > 0 ? lthr : (hrMax != null ? hrMax : 0);
         boolean hrScored = hasHr && hrAnchor > 0;
 

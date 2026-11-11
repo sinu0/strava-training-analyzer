@@ -76,4 +76,17 @@ class WorkoutEvaluationServiceTest {
         assertThat(effect.getPrimaryBenefit()).isNotNull();
         assertThat(effect.getTrainingScore()).isNull(); // TSS needs power and FTP
     }
+
+    @Test
+    void stravaEstimatedAveragePowerIsNotTreatedAsMeasured() {
+        AthleteProfile profile = AthleteProfile.builder().ftpWatts((short) 230).lthrBpm((short) 171).build();
+        Activity estimated = Activity.builder().id(UUID.randomUUID()).movingTimeSec(3600)
+                .avgPowerW((short) 97).deviceWatts(false).heartrateStream(steady(3600, 150)).build();
+
+        ActivityTrainingEffect effect = service.calculateTrainingEffect(estimated, profile, null);
+
+        assertThat(effect.getTrainingScore()).isNull();
+        assertThat(effect.getRecoveryTimeHours()).isNull();
+        assertThat(effect.getAerobicTe()).isNotNull();
+    }
 }
