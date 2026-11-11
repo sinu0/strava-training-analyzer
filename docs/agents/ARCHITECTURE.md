@@ -24,13 +24,15 @@ domain/        pure POJOs, no Spring/JPA (enforced by ArchUnit: src/test/.../arc
   model/ vo/     domain entities and value objects
   port/          outbound interfaces (repositories, data sources, export, weather…)
   metrics/calculator/  ActivityMetricCalculator<?> — every calculator is a bean
-  coach/ workout/ ai/ gamification/ journal/ equipment/ challenge/  subdomain logic
-application/   services (orchestration, @Service), DTOs in application/dto (classes, not records), ai/ (predictions, RAG, MCP)
+  workout/ form/ hrmodel/ state/ quality/ feedback/ ai/ gamification/ equipment/  subdomain logic
+application/   services (orchestration, @Service), DTOs in application/dto (classes, not records),
+               ai/ (predictions, notes, RAG, MCP tools), form/ fitness/ quality/ feedback/ (monitoring)
 infrastructure/
-  web/           REST controllers (+ web/v2), GlobalExceptionHandler
+  web/           REST controllers, GlobalExceptionHandler
   persistence/   entity/ jpa/ mapper/ adapter/ (port implementations), ai/
   strava/        OAuth, StravaApiClient, StravaSyncAdapter, mapper
   ai/            LLM provider adapters (+ v2)
+  ml/            ML sidecar adapters
   weather/ routing/ export/ (FIT, ZWO) delivery/ config/
 ```
 
@@ -38,9 +40,9 @@ Dependency rules: `web → application → domain(port)`; `infrastructure.*` imp
 
 ## Key flows
 
-- **Strava import**: `SyncController`/`V2JobController` → `ImportJobService` + `ImportJobRunner` (persistent jobs, stages `FETCH_SUMMARY → FETCH_DETAIL → STORE_ACTIVITY → CALCULATE_METRICS → UPDATE_DAILY → DERIVE_INSIGHTS → COMPLETE`) → `SyncService` → `StravaSyncAdapter`. Jobs: retry (`ProcessingJobRetryScheduler`), recovery after restart, no parallel jobs of the same type.
+- **Strava import**: `SyncController`/`V2JobController` → `ImportJobService` + `ImportJobRunner` (persistent jobs, stages `FETCH_SUMMARY → FETCH_DETAIL → REFRESH_PROVENANCE → REFRESH_METADATA → STORE_ACTIVITY → CALCULATE_METRICS → UPDATE_DAILY → DERIVE_INSIGHTS → COMPLETE`) → `SyncService` → `StravaSyncAdapter`. Jobs: retry (`ProcessingJobRetryScheduler`), recovery after restart, no parallel jobs of the same type.
 - **Metrics**: `MetricRegistry` runs every `ActivityMetricCalculator` bean → `MetricResult` (calculator version, fingerprint, `computedAt`, `asOf`) → `MetricPersistenceService`. Daily: `DailyMetricsService`, load: `TrainingLoadService` (CTL/ATL/TSB). Reads (`AnalyticsService`) use stored values, no recalculation. Recalculation: `RecalculationJobService`.
-- **Planning and coaching**: `TrainingPlanService` (calendar, programs, templates), `CoachService` → `AdaptiveCoachService` (deterministic policy over the `AthleteSnapshotService` snapshot), `LoadScenarioService`, `WeeklyReviewService`.
+- **Planning and coaching**: `TrainingPlanService` (plans, calendar, adjustments), `WorkoutTemplateService`, `CoachService` → `AdaptiveCoachService` (deterministic policy over the `AthleteSnapshotService` snapshot), `LoadScenarioService`, `WeeklyReviewService`.
 - **Workout execution**: `WorkoutExecutionService` (event log, offline sync), `WorkoutEvaluationService` + `domain/workout/WorkoutComplianceEvaluator` (`workout-compliance-v3`, timeline reconstruction), `RideRecordingService` + `infrastructure/export/FitActivityEncoder` (trainer recording → FIT).
 - **Day form (ML)**: job `FORM_MODEL` (manual via `/api/v2/form/jobs`, automatic after an import with new rides) → `FormDatasetService` builds one row per cycling segment effort (oldest ride first, streams loaded one ride at a time, Open-Meteo archive weather cached in `activity_weather_history`) → sidecar `POST /v1/form/walk-forward` returns out-of-sample expectations → residuals `log(actual/expected)` → `FormAggregator` (ride = shrunk weighted mean, day, 90-day prior trend, z-score vs prior spread) → tables `segment_effort_form`, `activity_form_scores`, `daily_form_scores`, run log `ml_model_runs`.
 - **Monitoring pipeline** (job `FORM_MODEL`, stages): `ASSESS_QUALITY` (`SensorQualityService`: stream anomalies + climb calibration per ride, once per detector/check version; drift proposals) → `BUILD_FEATURES`/`TRAIN_SCORE`/`PERSIST` (day form, trust-weighted) → `HR_MODEL` (`HrModelService` → sidecar `/v1/hr-model/rolling`) → `TRAINING_STATE` (`TrainingStateService`) → `FORECAST` (`ForecastService` → sidecar `/v1/forecast/walk-forward`). Each later stage fails soft (recorded in `ml_model_runs.metrics`), never discarding earlier results. Validation report of the day form is stored with every run. Science and thresholds: `docs/FORM_MONITORING_SCIENCE.md`.
@@ -48,7 +50,7 @@ Dependency rules: `web → application → domain(port)`; `infrastructure.*` imp
 
 ## API contract (OpenAPI → TS)
 
-`./gradlew integrationTest` writes `backend/build/openapi.json` → `cd frontend && npm run api:generate` → `src/api/generated/schema.ts` (**300 kB, generated — never read it whole, grep by DTO name**). CI checks `npm run api:check`.
+`./gradlew integrationTest` writes `backend/build/openapi.json` → `cd frontend && npm run api:generate` → `src/api/generated/schema.ts` (**208 kB, generated — never read it whole, grep by DTO name**). CI checks `npm run api:check`.
 
 ## Frontend — `frontend/src`
 
@@ -57,7 +59,7 @@ App.tsx          routing (lazy); /workout/:id and /design-system outside the lay
 features/<area>/ NEW code: page + hook + area types (list: `ls frontend/src/features`)
 pages/           older pages (Health, Profile, RoutePlanner, Weather, Weight, NotFound)
 components/<area>/ domain components of older pages
-hooks/           TanStack Query hooks (legacy + shared); useAnalytics.ts is a large aggregate hook
+hooks/           TanStack Query hooks of older screens + shared; useAnalytics.ts aggregates profile/admin/sync/weather
 ui/              design system @/ui (see docs/DESIGN_SYSTEM.md)
 theme/theme.ts   tokens + createAppTheme (33 kB — grep it)
 api/client.ts    axios, baseURL '/api'
@@ -69,7 +71,7 @@ Tests: vitest (`src/__tests__/`, `features/*/__tests__`), Playwright `e2e/tests`
 
 ## Large files — read in ranges (grep + offset)
 
-`AnalyticsService` (87 kB), `TrainingPlanService` (71 kB), `WorkoutEvaluationService`, `SyncService`, `application/ai/*Service`, `WeatherService`, `theme.ts`, `schema.ts`, `hooks/useAnalytics.ts`.
+`schema.ts` (208 kB, grep only), `AnalyticsService` (56 kB), `TrainingPlanService` (52 kB), `SyncService` (40 kB), `application/ai/` `AiActivityNoteService`, `AiPredictionService`, `TrainingDataAdapter` (~35 kB each), `PromptRegistry`, `McpToolService` (27–30 kB), `theme.ts` (33 kB), `HealthPage.tsx` (28 kB), `WeatherService`, `RouteGeneratorService` (27 kB).
 
 ## Optional tooling setup
 
