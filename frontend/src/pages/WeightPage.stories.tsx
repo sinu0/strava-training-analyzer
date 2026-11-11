@@ -18,10 +18,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 const meta = {
   title: 'Screens/WeightPage',
   component: WeightPage,
-  // a11y todo (component defect): heading-order — card `subtitle*` Typography render as <h6>; WeightOverviewCards:
-  // button-name + aria-prohibited-attr — the delete-goal IconButton has no name, its label sits on the Tooltip <span>;
-  // aria-progressbar-name — goal LinearProgress unnamed; scrollable-region-focusable — history table scroller not focusable; Loading: unnamed skeleton progressbar.
-  parameters: { a11y: { test: 'todo' }, layout: 'fullscreen', route: '/weight', queryData: weightQueries() },
+  parameters: { layout: 'fullscreen', route: '/weight', queryData: weightQueries() },
 } satisfies Meta<typeof WeightPage>;
 
 export default meta;

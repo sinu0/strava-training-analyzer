@@ -189,9 +189,9 @@ export default function WeightOverviewCards({
         <Widget
           title={t('overview.weightGoal')}
           action={goal ? (
-            <Tooltip title={t('overview.deleteGoal')}>
+            <Tooltip title={t('overview.deleteGoal')} describeChild>
               <Box component="span">
-                <IconButton size="small" disabled={isDeletingGoal} onClick={onDeleteGoal}>
+                <IconButton size="small" disabled={isDeletingGoal} onClick={onDeleteGoal} aria-label={t('overview.deleteGoal')}>
                   <DeleteOutlineIcon fontSize="small" />
                 </IconButton>
               </Box>
@@ -377,7 +377,7 @@ export default function WeightOverviewCards({
                         {t('overview.targetIntake')}
                       </Typography>
                     </Box>
-                    <Typography variant="h4" sx={{ fontWeight: 700, color: CHART_COLORS.primary }}>
+                    <Typography variant="h4" component="p" sx={{ fontWeight: 700, color: CHART_COLORS.primary }}>
                       {dailyCaloricTarget} kcal
                     </Typography>
                     <Typography variant="caption" sx={{

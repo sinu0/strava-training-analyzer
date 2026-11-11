@@ -22,10 +22,7 @@ const meta = {
   component: MatchedRidesPage,
   // Unseeded requests stay pending (loading) instead of resolving with the dev server's index.html.
   render: () => <Routes><Route path="/matched-rides/:routeGroupId" element={<MatchedRidesPage />} /></Routes>,
-  // a11y todo (component defects): aria-prohibited-attr — the chart Box has aria-label without a role; heading-order — h6
-  // section titles after the page h1; Loading: aria-progressbar-name — @/ui LoadingState has no accessible name.
   parameters: {
-    a11y: { test: 'todo' },
     layout: 'fullscreen',
     route: `/matched-rides/${DEMO_ROUTE_GROUP_ID}`,
     queryData: [[['v2', 'matched-ride', 'group', DEMO_ROUTE_GROUP_ID], routeGroupDetail]],

@@ -1,6 +1,6 @@
 import DeleteIcon from '@mui/icons-material/Delete';
 import DownloadIcon from '@mui/icons-material/Download';
-import { List, ListItemButton, ListItemText, IconButton, Chip, Stack } from '@mui/material';
+import { List, ListItem, ListItemButton, ListItemText, IconButton, Chip, Stack } from '@mui/material';
 
 
 import { routePlannerControlsMessages } from '@/components/route-planner/messages';
@@ -49,37 +49,46 @@ export default function SavedRoutesList({
   return (
     <List dense sx={{ maxHeight: 300, overflow: 'auto' }}>
       {routes.map((route) => (
-        <ListItemButton
+        <ListItem
           key={route.id}
-          selected={route.id === selectedId}
-          onClick={() => onSelect(route)}
-          sx={{
-            borderRadius: 1,
-            mb: 0.5,
-            '&.Mui-selected': { backgroundColor: alphaColor(STATUS_COLORS.info, 0.12) },
-          }}
+          disablePadding
+          sx={{ mb: 0.5 }}
+          secondaryAction={
+            <Stack direction="row">
+              <IconButton size="small" onClick={() => onExportGpx(route.id)} aria-label={t('savedRoutes.downloadGpx')} title={t('savedRoutes.downloadGpx')}>
+                <DownloadIcon fontSize="small" />
+              </IconButton>
+              <IconButton size="small" onClick={() => onDelete(route.id)} aria-label={t('savedRoutes.delete')} title={t('savedRoutes.delete')}>
+                <DeleteIcon fontSize="small" />
+              </IconButton>
+            </Stack>
+          }
         >
-          <ListItemText
-            primary={route.name}
-            secondary={
-              <Stack direction="row" spacing={1} sx={{ mt: 0.5 }}>
-                <Chip label={formatDistance(route.totalDistanceM)} size="small" variant="outlined" />
-                <Chip label={`↑ ${Math.round(route.totalElevationGainM)} m`} size="small" variant="outlined" />
-                <Chip label={formatDuration(route.estimatedTimeSec)} size="small" variant="outlined" />
-                <Chip label={`TSS ${route.estimatedTss}`} size="small" variant="outlined" />
-              </Stack>
-            }
-            slotProps={{
-              secondary: { component: 'div' }
+          <ListItemButton
+            selected={route.id === selectedId}
+            onClick={() => onSelect(route)}
+            sx={{
+              borderRadius: 1,
+              pr: 10, // room for the two secondary actions
+              '&.Mui-selected': { backgroundColor: alphaColor(STATUS_COLORS.info, 0.12) },
             }}
-          />
-          <IconButton size="small" onClick={(e) => { e.stopPropagation(); onExportGpx(route.id); }} title={t('savedRoutes.downloadGpx')}>
-            <DownloadIcon fontSize="small" />
-          </IconButton>
-          <IconButton size="small" onClick={(e) => { e.stopPropagation(); onDelete(route.id); }} title={t('savedRoutes.delete')}>
-            <DeleteIcon fontSize="small" />
-          </IconButton>
-        </ListItemButton>
+          >
+            <ListItemText
+              primary={route.name}
+              secondary={
+                <Stack direction="row" spacing={1} sx={{ mt: 0.5 }}>
+                  <Chip label={formatDistance(route.totalDistanceM)} size="small" variant="outlined" />
+                  <Chip label={`↑ ${Math.round(route.totalElevationGainM)} m`} size="small" variant="outlined" />
+                  <Chip label={formatDuration(route.estimatedTimeSec)} size="small" variant="outlined" />
+                  <Chip label={`TSS ${route.estimatedTss}`} size="small" variant="outlined" />
+                </Stack>
+              }
+              slotProps={{
+                secondary: { component: 'div' }
+              }}
+            />
+          </ListItemButton>
+        </ListItem>
       ))}
     </List>
   );

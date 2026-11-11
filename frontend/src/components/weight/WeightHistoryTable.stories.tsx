@@ -23,8 +23,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** 14 records: two pages. */
-// a11y todo: scrollable-region-focusable — horizontally scrollable table wrapper is not focusable (component defect)
-export const Default: Story = { parameters: { a11y: { test: 'todo' } } };
+export const Default: Story = {};
 export const SinglePage: Story = { args: { history: weightHistory.slice(-4) } };
 /** No records: renders nothing. */
 export const Empty: Story = { args: { history: [] } };

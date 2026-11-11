@@ -27,9 +27,6 @@ const meta = {
   component: ScheduledWorkoutPage,
   render: () => <Routes><Route path="/training/workouts/:id" element={<ScheduledWorkoutPage />} /></Routes>,
   parameters: {
-    // a11y todo (component defects): heading-order — the Garmin `subtitle1` renders as <h6> after the <h4> workout name;
-    // Loading: aria-progressbar-name — the @/ui LoadingState progress bar has no accessible name.
-    a11y: { test: 'todo' },
     layout: 'fullscreen',
     route: ROUTE,
     queryData: [

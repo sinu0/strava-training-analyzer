@@ -20,8 +20,6 @@ const meta = {
   component: SegmentProgressChart,
   args: { efforts: segmentHistory },
   decorators: [(Story) => <Box sx={{ maxWidth: 720 }}><Story /></Box>],
-  // Component defect: aria-label on the chart's plain <div> without a role (axe `aria-prohibited-attr`).
-  parameters: { a11y: { test: 'todo' } },
 } satisfies Meta<typeof SegmentProgressChart>;
 
 export default meta;

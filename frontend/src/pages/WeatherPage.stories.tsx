@@ -22,9 +22,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 const meta = {
   title: 'Screens/WeatherPage',
   component: WeatherPage,
-  // a11y todo (component defect): label — WeatherAlgorithmPanel sliders have no accessible name; heading-order —
-  // `h6`/`subtitle2` skip levels after the page <h1>; aria-progressbar-name — score LinearProgress unnamed.
-  parameters: { a11y: { test: 'todo' }, layout: 'fullscreen', route: '/weather', queryData: weatherQueries() },
+  parameters: { layout: 'fullscreen', route: '/weather', queryData: weatherQueries() },
 } satisfies Meta<typeof WeatherPage>;
 
 export default meta;

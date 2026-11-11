@@ -23,7 +23,7 @@ export default function SegmentProgressChart({ efforts }: { efforts: SegmentEffo
   return (
     <Box>
       <Typography variant="h6" sx={{ mb: 1 }}>{t('progress.title')}</Typography>
-      <Box sx={{ height: 230 }} aria-label={t('progress.chartAriaLabel')}>
+      <Box role="img" sx={{ height: 230 }} aria-label={t('progress.chartAriaLabel')}>
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data}>
             <CartesianGrid strokeDasharray="3 3" />

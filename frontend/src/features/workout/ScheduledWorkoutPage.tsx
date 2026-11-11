@@ -60,7 +60,7 @@ export default function ScheduledWorkoutPage() {
               <Typography variant="overline" sx={{
                 color: "text.secondary"
               }}>{t('scheduled.immutableSnapshot')}</Typography>
-              <Typography variant="h4">{plan.workoutTemplateName ?? plan.plannedType}</Typography>
+              <Typography variant="h4" component="h2">{plan.workoutTemplateName ?? plan.plannedType}</Typography>
               <Typography
                 sx={{
                   color: "text.secondary",

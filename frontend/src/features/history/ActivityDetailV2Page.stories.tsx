@@ -52,16 +52,11 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
-  // a11y todo (component defects): aria-prohibited-attr — MatchedRideCard sparkline Box has aria-label without a role;
-  // heading-order — h6/subtitle2 Typography inside cards skip levels.
-  parameters: { a11y: { test: 'todo' } },
 };
 export const Analysis: Story = { parameters: { route: `/activities/${id}?tab=analysis` } };
-// a11y todo (component defects): button-name — LapsTab icon button without a label; color-contrast — lap intensity Chip label.
-export const Laps: Story = { parameters: { a11y: { test: 'todo' }, route: `/activities/${id}?tab=laps` } };
-// a11y todo (component defects): nested-interactive — ActivitySegmentsPanel map (role=img) contains focusable markers; heading-order — subtitle1 → h6.
+export const Laps: Story = { parameters: { route: `/activities/${id}?tab=laps` } };
 export const Segments: Story = {
-  parameters: { a11y: { test: 'todo' }, route: `/activities/${id}?tab=segments` },
+  parameters: { route: `/activities/${id}?tab=segments` },
 };
 
 /** A bare manual ride: no route, no metrics, no model results, not rated yet (every optional card hides or asks). */
@@ -78,5 +73,4 @@ export const Minimal: Story = {
   },
 };
 
-// a11y todo (component defect): aria-progressbar-name — @/ui LoadingState progress bar has no accessible name.
-export const Loading: Story = { parameters: { a11y: { test: 'todo' }, queryData: [] } };
+export const Loading: Story = { parameters: { queryData: [] } };

@@ -59,7 +59,7 @@ export default function MatchedRidesPage() {
     )}
       <Surface padding="sm" sx={{ mb: 2 }}>
         <Typography variant="h6" sx={{ mb: 1 }}>{t('progressTitle')}</Typography>
-        <Box sx={{ height: 340 }} aria-label={t('chartAriaLabel')}>
+        <Box role="img" sx={{ height: 340 }} aria-label={t('chartAriaLabel')}>
           <ResponsiveContainer><LineChart data={data.rides}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="startedAt" tickFormatter={value => new Date(String(value)).toLocaleDateString(getLocale())} /><YAxis unit=" km/h" domain={chartDomain} allowDataOverflow /><Tooltip labelFormatter={value => new Date(String(value)).toLocaleString(getLocale())} />
             <Line dataKey="averageSpeedKmh" name={t('seriesRide')} stroke={tokens.chart.secondary} strokeWidth={1.5} /><Line dataKey="smoothedSpeedKmh" name={t('seriesSmoothedTrend')} stroke={tokens.chart.primary} strokeWidth={4} dot={false} /></LineChart></ResponsiveContainer>
         </Box>

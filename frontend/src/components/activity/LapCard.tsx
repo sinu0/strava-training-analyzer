@@ -181,7 +181,7 @@ export default function LapCard({
                     fontSize: '0.65rem',
                     fontWeight: 600,
                     bgcolor: `${intensityColor}22`,
-                    color: intensityColor,
+                    color: 'text.primary', // the zone colour on its own tint fails contrast; border + tint carry it
                     border: `1px solid ${intensityColor}44`,
                   }}
                 />
@@ -219,7 +219,13 @@ export default function LapCard({
                 </Box>
               )}
             </Box>
-            <IconButton size="small" onClick={(e) => { e.stopPropagation(); onToggleExpand(); }} sx={{ color: 'text.secondary' }}>
+            <IconButton
+              size="small"
+              aria-label={t(isExpanded ? 'lapCard.collapse' : 'lapCard.expand')}
+              aria-expanded={isExpanded}
+              onClick={(e) => { e.stopPropagation(); onToggleExpand(); }}
+              sx={{ color: 'text.secondary' }}
+            >
               {isExpanded ? <ExpandLessIcon fontSize="small" /> : <ExpandMoreIcon fontSize="small" />}
             </IconButton>
           </Box>

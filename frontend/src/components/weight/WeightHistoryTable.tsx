@@ -31,7 +31,7 @@ export default function WeightHistoryTable({
     <Grid size={12}>
       <Widget title={t('history.title')}>
         <Stack spacing={2}>
-          <Box sx={{ maxHeight: 360, overflowY: 'auto' }}>
+          <Box tabIndex={0} sx={{ maxHeight: 360, overflowY: 'auto' }}>
             {pageItems.map((record) => (
               <Box
                 key={record.id}

@@ -21,8 +21,6 @@ const meta = {
   title: 'Components/weather/WeatherAlgorithmPanel',
   component: WeatherAlgorithmPanel,
   args: { profile: weatherScoringProfile, onChange: fn() },
-  // Component defect: the weight sliders have no accessible label (axe `label`).
-  parameters: { a11y: { test: 'todo' } },
 } satisfies Meta<typeof WeatherAlgorithmPanel>;
 
 export default meta;

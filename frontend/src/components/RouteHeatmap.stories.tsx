@@ -25,20 +25,15 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-// a11y todo: color-contrast is flaky here — the stats overlay is translucent, so the result depends on
-// which (network) map tile has loaded behind it when axe runs.
-export const Default: Story = { parameters: { a11y: { test: 'todo' } } };
+export const Default: Story = {};
 
-// a11y todo: aria-progressbar-name — the CircularProgress here and the app-wide fetch bar
-// (LinearProgress in context/AppUiContext.tsx) have no accessible name.
 export const Loading: Story = {
-  parameters: { queryData: [], a11y: { test: 'todo' } },
+  parameters: { queryData: [] },
 };
 
 /** First import: the backend is still building the heatmap. */
-// a11y todo: aria-progressbar-name — the CircularProgress has no accessible name.
 export const Rebuilding: Story = {
-  parameters: { queryData: [[KEY, { ...demoHeatmap, status: 'rebuilding' }]], a11y: { test: 'todo' } },
+  parameters: { queryData: [[KEY, { ...demoHeatmap, status: 'rebuilding' }]] },
 };
 
 /** No GPS rides yet. */

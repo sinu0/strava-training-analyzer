@@ -31,8 +31,6 @@ const meta = {
     onOpen: fn(),
     height: 300,
   },
-  // Component defect: the role="img" wrapper contains Leaflet's focusable map and zoom buttons (axe `nested-interactive`).
-  parameters: { a11y: { test: 'todo' } },
   // the map's animated fitBounds must finish before unmount, or Leaflet throws _leaflet_pos
 } satisfies Meta<typeof SegmentRouteMap>;
 
@@ -53,5 +51,4 @@ export const WithMarker: Story = {
 /** Segment without stored geometry. */
 export const NoGeometry: Story = {
   args: { routes: [{ id: 'x', label: 'Unknown', polyline: null }] },
-  parameters: { a11y: { test: 'todo' } },
 };

@@ -12,7 +12,6 @@ import { useRouteHeatmap } from '../hooks/useActivities';
 import {
   ROUTE_HEATMAP_COLORS,
   STATUS_COLORS,
-  UI_COLORS,
   alphaColor,
 } from '../utils/colors';
 
@@ -188,7 +187,7 @@ function StatsOverlay({ routeCount, totalDistanceKm, uniqueKm, maxCount }: Stats
         bottom: 20,
         left: 12,
         zIndex: 1000,
-        bgcolor: alphaColor(UI_COLORS.backgroundDefault, 0.88),
+        bgcolor: (t) => alphaColor(t.palette.background.default, 0.88),
         border: `1px solid ${alphaColor(STATUS_COLORS.accent, 0.35)}`,
         borderRadius: 2.5,
         p: 1.5,
@@ -204,7 +203,7 @@ function StatsOverlay({ routeCount, totalDistanceKm, uniqueKm, maxCount }: Stats
             <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.7rem' }}>
               {label}
             </Typography>
-            <Typography variant="caption" sx={{ color: STATUS_COLORS.accent, fontWeight: 600, fontSize: '0.7rem' }}>
+            <Typography variant="caption" sx={{ color: 'primary.main', fontWeight: 600, fontSize: '0.7rem' }}>
               {value}
             </Typography>
           </Stack>
@@ -223,7 +222,7 @@ function LegendOverlay() {
         top: 12,
         right: 12,
         zIndex: 1000,
-        bgcolor: alphaColor(UI_COLORS.backgroundDefault, 0.88),
+        bgcolor: (t) => alphaColor(t.palette.background.default, 0.88),
         border: `1px solid ${alphaColor(STATUS_COLORS.accent, 0.2)}`,
         borderRadius: 2.5,
         p: 1.5,

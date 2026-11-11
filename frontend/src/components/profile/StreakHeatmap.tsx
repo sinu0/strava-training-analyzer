@@ -84,7 +84,7 @@ export default function StreakHeatmap() {
         </Box>
       </Stack>
 
-      <Box sx={{ overflowX: 'auto', pb: 1 }}>
+      <Box tabIndex={0} sx={{ overflowX: 'auto', pb: 1 }}>
         <svg width={svgWidth} height={svgHeight} style={{ minWidth: svgWidth }}>
           {/* Month labels */}
           {(() => {

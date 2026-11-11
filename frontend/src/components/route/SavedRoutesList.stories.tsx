@@ -26,12 +26,8 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-// Component defect: ListItemButton rows (role=button) contain the export/delete IconButtons
-// (axe `nested-interactive`) and sit directly in <ul> without <li> (axe `list`).
-const knownA11yDefect = { a11y: { test: 'todo' } } as const;
+export const Default: Story = {};
 
-export const Default: Story = { parameters: knownA11yDefect };
-
-export const Selected: Story = { args: { selectedId: 'route-1' }, parameters: knownA11yDefect };
+export const Selected: Story = { args: { selectedId: 'route-1' } };
 
 export const Empty: Story = { args: { routes: [] } };

@@ -25,8 +25,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 const meta = {
   title: 'Features/workout/cockpit/TrainerCockpit',
   component: TrainerCockpit,
-  // a11y todo (component defect): scrollable-region-focusable — IntervalList's scrolling <ol> (maxHeight + overflowY) is not keyboard-focusable.
-  parameters: { layout: 'fullscreen', a11y: { test: 'todo' } },
+  parameters: { layout: 'fullscreen' },
   args: {
     execution: workoutExecution, api: fakeSessionApi(), online: true, saving: false, wakeMode: 'ACTIVE',
     actualPower, recording: true, recordingLocked: false,

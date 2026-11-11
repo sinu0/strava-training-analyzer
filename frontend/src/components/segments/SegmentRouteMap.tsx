@@ -64,7 +64,7 @@ export default function SegmentRouteMap({
   }
 
   return (
-    <Box role="img" aria-label={resolvedAriaLabel} sx={{ height, '.leaflet-container': { height: '100%', borderRadius: 2 } }}>
+    <Box role="region" aria-label={resolvedAriaLabel} sx={{ height, '.leaflet-container': { height: '100%', borderRadius: 2 } }}>
       <MapContainer center={allPositions[0]} zoom={14} style={{ height: '100%', width: '100%' }}>
         <TileLayer {...MAP_TILE_CONFIG[DEFAULT_MAP_TILE_VARIANT]} />
         {decoded.map((route, index) => {

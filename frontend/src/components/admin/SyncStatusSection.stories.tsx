@@ -46,9 +46,6 @@ const meta = {
     onRecalculateActivityMetrics: fn(),
     onUpdateAutoSyncInterval: fn(),
   },
-  // a11y todo: the auto-sync interval number input has no label (label), and pending buttons' CircularProgress
-  // spinners have no accessible name (aria-progressbar-name) — component defects.
-  parameters: { a11y: { test: 'todo' } },
 } satisfies Meta<typeof SyncStatusSection>;
 
 export default meta;

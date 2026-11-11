@@ -207,7 +207,7 @@ export default function ProfileGallery() {
                 <Box
                   component="img"
                   src={photo.url}
-                  alt={photo.title}
+                  alt="" // the tile caption below already names the photo
                   loading="lazy"
                   sx={{
                     width: '100%',

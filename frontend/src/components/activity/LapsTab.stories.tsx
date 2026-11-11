@@ -26,9 +26,6 @@ const meta = {
     onHoverIndex: fn(),
     onSelectRange: fn(),
   },
-  // a11y todo: LapCard's expand IconButton has no accessible name (button-name), and the small
-  // intensity Chip labels miss 4.5:1 contrast in dark mode (color-contrast).
-  parameters: { a11y: { test: 'todo' } },
 } satisfies Meta<typeof LapsTab>;
 
 export default meta;

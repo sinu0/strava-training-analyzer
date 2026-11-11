@@ -20,9 +20,6 @@ const meta = {
   title: 'Components/weight/WeightOverviewCards',
   component: WeightOverviewCards,
   args: { overview: weightOverview, isDeletingGoal: false, onOpenGoalDialog: fn(), onDeleteGoal: fn() },
-  // a11y todo (component defects): heading-order (h6 card titles), aria-progressbar-name (goal LinearProgress unnamed),
-  // aria-prohibited-attr (Tooltip puts aria-label on a plain span around the delete-goal button)
-  parameters: { a11y: { test: 'todo' } },
   decorators: [(Story) => <Grid container spacing={2}><Story /></Grid>],
 } satisfies Meta<typeof WeightOverviewCards>;
 

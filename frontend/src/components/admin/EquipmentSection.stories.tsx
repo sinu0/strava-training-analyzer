@@ -17,9 +17,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 const meta = {
   title: 'Components/admin/EquipmentSection',
   component: EquipmentSection,
-  // a11y todo: usage LinearProgress has no accessible name (aria-progressbar-name) and the icon-only
-  // delete buttons have no label (button-name) — component defects.
-  parameters: { queryData: [[['equipment'], equipment]], a11y: { test: 'todo' } },
+  parameters: { queryData: [[['equipment'], equipment]] },
 } satisfies Meta<typeof EquipmentSection>;
 
 export default meta;
@@ -28,4 +26,4 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 
 /** No equipment yet: empty text, no cards — passes a11y. */
-export const Empty: Story = { parameters: { queryData: [[['equipment'], []]], a11y: { test: 'todo' } } };
+export const Empty: Story = { parameters: { queryData: [[['equipment'], []]] } };

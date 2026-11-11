@@ -24,9 +24,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 const meta = {
   title: 'Screens/ProfilePage',
   component: ProfilePage,
-  // a11y todo (component defect): heading-order — widget `subtitle*`/`h5` Typography skip levels after the page <h1>;
-  // scrollable-region-focusable — the streak heatmap scroller is not keyboard-focusable; Loading: unnamed progress bars.
-  parameters: { a11y: { test: 'todo' }, layout: 'fullscreen', route: '/profile', queryData: profileQueries() },
+  parameters: { layout: 'fullscreen', route: '/profile', queryData: profileQueries() },
 } satisfies Meta<typeof ProfilePage>;
 
 export default meta;

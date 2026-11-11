@@ -2,7 +2,7 @@
 import CloseIcon from '@mui/icons-material/Close';
 import { Box, Button, Chip, Dialog, DialogContent, IconButton, Stack, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useId } from 'react';
 
 import { profileMessages, type ProfileTranslator } from '@/components/profile/messages';
 import { useSeasonWrapped, type SeasonWrappedData } from '@/hooks/useSeasonWrapped';
@@ -148,6 +148,7 @@ export default function SeasonWrappedModal({ year, onClose }: { year: number; on
   const t = profileMessages.useT();
   const { data, isLoading } = useSeasonWrapped(year);
   const [slide, setSlide] = useState(0);
+  const headingId = useId();
 
   const goNext = useCallback(() => {
     if (data && slide < SLIDES.length - 1) setSlide((s) => s + 1);
@@ -160,7 +161,7 @@ export default function SeasonWrappedModal({ year, onClose }: { year: number; on
   if (!current) return null;
 
   return (
-    <Dialog open fullScreen onClose={onClose}>
+    <Dialog open fullScreen onClose={onClose} aria-labelledby={headingId}>
       <DialogContent
         sx={{
           display: 'flex',
@@ -178,6 +179,7 @@ export default function SeasonWrappedModal({ year, onClose }: { year: number; on
         </IconButton>
 
         <Typography
+          id={headingId}
           variant="overline"
           sx={{
             color: "text.secondary",

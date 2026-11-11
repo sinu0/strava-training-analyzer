@@ -21,9 +21,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 const meta = {
   title: 'Screens/RoutePlannerPage',
   component: RoutePlannerPage,
-  // a11y todo (component defect): heading-order — sidebar `gutterBottom` Typography skips a level; SavedRoutesList:
-  // nested-interactive + list — ListItemButton holds action buttons and the List has non-<li> children.
-  parameters: { a11y: { test: 'todo' }, layout: 'fullscreen', route: '/routes', queryData: routeQueries() },
+  parameters: { layout: 'fullscreen', route: '/routes', queryData: routeQueries() },
 } satisfies Meta<typeof RoutePlannerPage>;
 
 export default meta;

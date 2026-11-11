@@ -34,9 +34,6 @@ const meta = {
     onDeleteLocation: fn(),
     onRefresh: fn(),
   },
-  // Component defect: menu paper colour is `CHART_COLORS.tooltip` (static token, not the theme palette);
-  // captions and inactive items fail axe `color-contrast`.
-  parameters: { a11y: { test: 'todo' } },
   // The menu needs a real anchor element: a placeholder box rendered first.
   render: function Render(args) {
     const [anchor, setAnchor] = useState<HTMLElement | null>(null);

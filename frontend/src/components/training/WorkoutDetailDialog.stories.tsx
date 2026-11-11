@@ -17,8 +17,6 @@ const meta = {
   title: 'Components/training/WorkoutDetailDialog',
   component: WorkoutDetailDialog,
   args: { template: sweetSpotTemplate, open: true, onClose: fn(), onDelete: fn() },
-  // a11y todo: button-name — close IconButton has no aria-label; heading-order — h2 title then h6 (component defects)
-  parameters: { a11y: { test: 'todo' } },
 } satisfies Meta<typeof WorkoutDetailDialog>;
 
 export default meta;

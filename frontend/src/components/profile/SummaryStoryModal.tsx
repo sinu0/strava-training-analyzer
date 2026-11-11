@@ -92,6 +92,7 @@ export default function SummaryStoryModal({ open, onClose, weeklySummaries, read
       maxWidth="sm"
       slotProps={{
         paper: {
+          'aria-label': t('story.yourWeek'),
           sx: {
             bgcolor: 'transparent',
             boxShadow: (t) => getAppThemeTokens(t).media.dialogShadow,

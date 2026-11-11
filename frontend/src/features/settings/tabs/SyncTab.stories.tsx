@@ -15,8 +15,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 const meta = {
   title: 'Features/settings/SyncTab',
   component: SyncTab,
-  // a11y todo (component defect): label — a form field in components/admin/SyncStatusSection has no label.
-  parameters: { a11y: { test: 'todo' }, queryData: settingsQueries() },
+  parameters: { queryData: settingsQueries() },
 } satisfies Meta<typeof SyncTab>;
 
 export default meta;

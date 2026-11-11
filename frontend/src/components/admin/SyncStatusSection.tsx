@@ -345,7 +345,7 @@ export default function SyncStatusSection({
                   },
                 }}
                 slotProps={{
-                  htmlInput: { min: 1, max: 1440, style: { textAlign: 'center', width: 60 } }
+                  htmlInput: { min: 1, max: 1440, 'aria-label': t('syncStatus.autoSync.intervalLabel'), style: { textAlign: 'center', width: 60 } }
                 }}
               />
               <Typography variant="caption" sx={{

@@ -21,9 +21,6 @@ const meta = {
   component: SegmentComparisonVisual,
   args: { comparison: segmentComparison },
   decorators: [(Story) => <Box sx={{ maxWidth: 820 }}><Story /></Box>],
-  // Component defects: aria-label on the chart <div>s without a role (axe `aria-prohibited-attr`);
-  // the map's role="img" wrapper contains focusable Leaflet controls (axe `nested-interactive`).
-  parameters: { a11y: { test: 'todo' } },
   // the map's animated fitBounds must finish before unmount, or Leaflet throws _leaflet_pos
 } satisfies Meta<typeof SegmentComparisonVisual>;
 

@@ -26,31 +26,25 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
-  // a11y todo (component defect): heading-order — General tab sections use `h6` titles after the SectionHeader.
-  parameters: { a11y: { test: 'todo' } },
 };
 
 export const Athlete: Story = { parameters: { route: '/settings?tab=athlete' } };
 
 export const Sync: Story = {
-  // a11y todo (component defect): label — a form field in components/admin/SyncStatusSection has no label.
-  parameters: { a11y: { test: 'todo' }, route: '/settings?tab=sync' },
+  parameters: { route: '/settings?tab=sync' },
 };
 
 export const Ai: Story = { parameters: { route: '/settings?tab=ai' } };
 
 export const Equipment: Story = {
-  // a11y todo (component defect): button-name, aria-progressbar-name, heading-order — EquipmentSection icon buttons and usage bars are unlabelled; subtitle2/subtitle1/h6 Typography renders as <h6> after a higher-level title.
-  parameters: { a11y: { test: 'todo' }, route: '/settings?tab=equipment' },
+  parameters: { route: '/settings?tab=equipment' },
 };
 
 export const Sensors: Story = {
-  // a11y todo (component defect): heading-order — subtitle2/subtitle1/h6 Typography renders as <h6> after a higher-level title.
-  parameters: { a11y: { test: 'todo' }, route: '/settings?tab=sensors' },
+  parameters: { route: '/settings?tab=sensors' },
 };
 
 /** Unseeded queries: the athlete tab stays on its skeleton. */
 export const Loading: Story = {
-  // a11y todo (component defect): aria-progressbar-name — the @/ui LoadingState / MUI LinearProgress bar has no accessible name.
-  parameters: { a11y: { test: 'todo' }, route: '/settings?tab=athlete', queryData: [] },
+  parameters: { route: '/settings?tab=athlete', queryData: [] },
 };

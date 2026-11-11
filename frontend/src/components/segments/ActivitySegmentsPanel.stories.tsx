@@ -26,8 +26,6 @@ const meta = {
   args: { activityId: 'activity-1' },
   parameters: {
     queryData: [[segmentsKey, activitySegments]],
-    // Component defect (SegmentRouteMap): role="img" wraps Leaflet's focusable controls (axe `nested-interactive`).
-    a11y: { test: 'todo' },
   },
   // the map's animated fitBounds must finish before unmount, or Leaflet throws _leaflet_pos
 } satisfies Meta<typeof ActivitySegmentsPanel>;
@@ -55,14 +53,13 @@ export const MissingMetrics: Story = {
 };
 
 export const EmptyPending: Story = {
-  parameters: { queryData: [[segmentsKey, { ...activitySegments, availability: 'PENDING', efforts: [] }]], a11y: { test: 'todo' } },
+  parameters: { queryData: [[segmentsKey, { ...activitySegments, availability: 'PENDING', efforts: [] }]] },
 };
 
 export const EmptyUnavailable: Story = {
-  parameters: { queryData: [[segmentsKey, { ...activitySegments, availability: 'UNAVAILABLE', efforts: [] }]], a11y: { test: 'todo' } },
+  parameters: { queryData: [[segmentsKey, { ...activitySegments, availability: 'UNAVAILABLE', efforts: [] }]] },
 };
 
-// Component defect (@/ui LoadingState): its LinearProgress has no accessible name (axe `aria-progressbar-name`).
-export const Loading: Story = { parameters: { queryData: [], a11y: { test: 'todo' } } };
+export const Loading: Story = { parameters: { queryData: [] } };
 
-export const LoadError: Story = { parameters: { queryData: [], a11y: { test: 'todo' } }, beforeEach: apiResponds('error') };
+export const LoadError: Story = { parameters: { queryData: [] }, beforeEach: apiResponds('error') };

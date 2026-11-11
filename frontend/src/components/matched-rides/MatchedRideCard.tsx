@@ -73,7 +73,7 @@ export default function MatchedRideCard({ activityId }: MatchedRideCardProps) {
             }}>{t('newRecord', { change: signed(data.changeFromPreviousBestKmh) })}</Typography>
             : null}
         </Box>
-        <Box sx={{ width: { xs: '100%', md: 220 }, height: 76 }} aria-label={t('miniChartLabel')}>
+        <Box role="img" sx={{ width: { xs: '100%', md: 220 }, height: 76 }} aria-label={t('miniChartLabel')}>
           <ResponsiveContainer><LineChart data={data.trend}><YAxis hide domain={chartDomain} allowDataOverflow /><Line dataKey="averageSpeedKmh" stroke={tokens.chart.secondary} strokeWidth={3} dot={false} /></LineChart></ResponsiveContainer>
         </Box>
       </Stack>

@@ -153,6 +153,7 @@ function WeightSlider({
       </Box>
       <Slider
         size="small"
+        aria-label={label}
         min={0}
         max={3}
         step={0.1}

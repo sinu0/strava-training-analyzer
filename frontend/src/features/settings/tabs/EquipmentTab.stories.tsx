@@ -22,8 +22,6 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
-  // a11y todo (component defect): button-name, aria-progressbar-name — EquipmentSection delete icon buttons and usage bars are unlabelled.
-  parameters: { a11y: { test: 'todo' } },
 };
 
 /** No equipment yet. */

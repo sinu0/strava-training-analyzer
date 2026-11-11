@@ -24,10 +24,7 @@ const meta = {
   component: SegmentDetailPage,
   // Unseeded requests stay pending (loading) instead of resolving with the dev server's index.html.
   render: () => <Routes><Route path="/segments/:id" element={<SegmentDetailPage />} /></Routes>,
-  // a11y todo (component defects): aria-prohibited-attr — chart Boxes in SegmentProgressChart/SegmentComparisonVisual have
-  // aria-label without a role; nested-interactive — SegmentRouteMap (role=img) contains focusable map controls; heading-order — h6.
   parameters: {
-    a11y: { test: 'todo' },
     layout: 'fullscreen',
     route: `/segments/${id}`,
     queryData: [

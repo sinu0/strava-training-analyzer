@@ -17,8 +17,6 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 const meta = {
   title: 'Features/workout/cockpit/IntervalList',
   component: IntervalList,
-  // a11y todo (component defect): scrollable-region-focusable — IntervalList's scrolling <ol> (maxHeight + overflowY) is not keyboard-focusable.
-  parameters: { a11y: { test: 'todo' } },
   args: { execution: workoutExecution },
 } satisfies Meta<typeof IntervalList>;
 

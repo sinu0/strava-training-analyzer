@@ -59,7 +59,7 @@ export default function SegmentComparisonVisual({ comparison }: SegmentCompariso
       <SegmentRouteMap routes={routes} markers={markers} height={360} ariaLabel={t('comparison.mapAriaLabel')} />
       <Box>
         <Typography variant="h6" sx={{ mb: 1 }}>{t('comparison.elevationTitle')}</Typography>
-        <Box sx={{ height: 200 }} aria-label={t('comparison.elevationChartAriaLabel')}>
+        <Box role="img" sx={{ height: 200 }} aria-label={t('comparison.elevationChartAriaLabel')}>
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={chart} onMouseMove={state => { const index = Number(state.activeTooltipIndex); setHoverIndex(Number.isFinite(index) ? index : null); }} onMouseLeave={() => setHoverIndex(null)}>
               <CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="distanceM" unit=" m" /><YAxis unit=" m" domain={['dataMin - 5', 'dataMax + 5']} />
@@ -71,7 +71,7 @@ export default function SegmentComparisonVisual({ comparison }: SegmentCompariso
       </Box>
       <Box>
         <Typography variant="h6" sx={{ mb: 1 }}>{t('comparison.timeDeltaTitle')}</Typography>
-        <Box sx={{ height: 210 }} aria-label={t('comparison.timeDeltaChartAriaLabel')}>
+        <Box role="img" sx={{ height: 210 }} aria-label={t('comparison.timeDeltaChartAriaLabel')}>
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={chart} onMouseMove={state => { const index = Number(state.activeTooltipIndex); setHoverIndex(Number.isFinite(index) ? index : null); }} onMouseLeave={() => setHoverIndex(null)}>
               <CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="distanceM" unit=" m" /><YAxis unit=" s" />
@@ -88,7 +88,7 @@ export default function SegmentComparisonVisual({ comparison }: SegmentCompariso
             {Object.entries(metrics).map(([value, item]) => <MenuItem key={value} value={value}>{item.label}</MenuItem>)}
           </Select>
         </FormControl>
-        <Box sx={{ height: 250 }} aria-label={t('comparison.metricChartAriaLabel', { label: metrics[metric].label })}>
+        <Box role="img" sx={{ height: 250 }} aria-label={t('comparison.metricChartAriaLabel', { label: metrics[metric].label })}>
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={chart} onMouseMove={state => { const index = Number(state.activeTooltipIndex); setHoverIndex(Number.isFinite(index) ? index : null); }} onMouseLeave={() => setHoverIndex(null)}>
               <CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="distanceM" unit=" m" /><YAxis unit={` ${metrics[metric].unit}`} />

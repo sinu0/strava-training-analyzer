@@ -36,8 +36,6 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
-  // a11y todo (component defect): scrollable-region-focusable — IntervalList's scrolling <ol> (maxHeight + overflowY) is not keyboard-focusable.
-  parameters: { a11y: { test: 'todo' } },
 };
 
 export const Summary: Story = {

@@ -19,9 +19,6 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 const meta = {
   title: 'Features/workout/cockpit/DeviceSheet',
   component: DeviceSheet,
-  // a11y todo (component defects): aria-dialog-name — the Drawer has no aria-label/labelledby;
-  // ConnectingWithError also aria-progressbar-name — the connect spinner (CircularProgress) has no accessible name.
-  parameters: { a11y: { test: 'todo' } },
   args: { open: true, onClose: fn(), api: fakeSessionApi(), recording: true, recordingLocked: false, onRecordingChange: fn() },
 } satisfies Meta<typeof DeviceSheet>;
 

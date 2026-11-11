@@ -133,7 +133,7 @@ export default function WeatherLocationMenu({
       transitionDuration={0}
       slotProps={{
         paper: {
-          sx: { bgcolor: CHART_COLORS.tooltip, border: `1px solid ${CHART_COLORS.grid}`, minWidth: 300 },
+          sx: { border: 1, borderColor: 'divider', minWidth: 300 },
         },
       }}
     >
@@ -177,7 +177,7 @@ export default function WeatherLocationMenu({
         </MenuItem>
       ))}
 
-      <Divider sx={{ borderColor: CHART_COLORS.grid, my: 0.5 }} />
+      <Divider sx={{ my: 0.5 }} />
 
       {!showAddForm ? (
         <MenuItem onClick={() => setShowAddForm(true)}>
@@ -258,7 +258,7 @@ export default function WeatherLocationMenu({
         </Box>
       )}
 
-      <Divider sx={{ borderColor: CHART_COLORS.grid, my: 0.5 }} />
+      <Divider sx={{ my: 0.5 }} />
       <MenuItem
         onClick={() => {
           if (activeLocationName) {

@@ -18,8 +18,7 @@ const KEY = ['recentActivities', 200];
 const meta = {
   title: 'Components/profile/ProfileGallery',
   component: ProfileGallery,
-  // a11y todo: thumbnail alt text repeats the visible ride title in the same button (image-redundant-alt).
-  parameters: { queryData: [[KEY, recentRides]], a11y: { test: 'todo' } },
+  parameters: { queryData: [[KEY, recentRides]] },
 } satisfies Meta<typeof ProfileGallery>;
 
 export default meta;
@@ -35,5 +34,5 @@ export const ManyPhotos: Story = {
 };
 
 export const Empty: Story = {
-  parameters: { queryData: [[KEY, recentRides.map((ride) => ({ ...ride, photoUrls: null }))]], a11y: { test: 'todo' } },
+  parameters: { queryData: [[KEY, recentRides.map((ride) => ({ ...ride, photoUrls: null }))]] },
 };

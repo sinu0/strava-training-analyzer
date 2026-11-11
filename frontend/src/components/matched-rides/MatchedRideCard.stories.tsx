@@ -22,8 +22,7 @@ const meta = {
   title: 'Components/matched-rides/MatchedRideCard',
   component: MatchedRideCard,
   args: { activityId: ACTIVITY_ID },
-  // a11y todo: the mini-chart Box has aria-label without a role (aria-prohibited-attr) — every rendered card.
-  parameters: { route: `/activities/${ACTIVITY_ID}`, queryData: [[key(), matchedRide]], a11y: { test: 'todo' } },
+  parameters: { route: `/activities/${ACTIVITY_ID}`, queryData: [[key(), matchedRide]] },
   decorators: [(Story) => <Box sx={{ maxWidth: 960 }}><Story /></Box>],
 } satisfies Meta<typeof MatchedRideCard>;
 
@@ -38,15 +37,13 @@ export const ReverseDirectionSlower: Story = { parameters: { queryData: [[key(),
 export const MissingSpeeds: Story = { parameters: { queryData: [[key(), matchedRideMissingSpeeds]] } };
 
 /** No matched route (204 → `null`): the card renders nothing. */
-export const NoMatch: Story = { parameters: { queryData: [[key(), null]], a11y: { test: 'todo' } } };
+export const NoMatch: Story = { parameters: { queryData: [[key(), null]] } };
 
 export const Loading: Story = {
-  // a11y todo: the global fetch indicator in AppUiContext (LinearProgress) has no accessible name (aria-progressbar-name).
-  parameters: { queryData: [], a11y: { test: 'todo' } },
+  parameters: { queryData: [] },
 };
 
 /** Unseeded query: the request fails without a backend and the card shows its retry state. */
 export const LoadError: Story = {
-  // a11y todo: while the request is in flight the global fetch LinearProgress (AppUiContext) has no accessible name.
-  parameters: { queryData: [], a11y: { test: 'todo' } },
+  parameters: { queryData: [] },
 };

@@ -35,6 +35,4 @@ export const Closed: Story = { args: { open: false } };
 /** Below `md` the sidebar becomes a temporary drawer over the page. */
 export const MobileDrawer: Story = {
   globals: { viewport: { value: 'mobile1', isRotated: false } },
-  // a11y todo: the temporary Drawer renders role="dialog" without an accessible name (aria-dialog-name).
-  parameters: { a11y: { test: 'todo' } },
 };

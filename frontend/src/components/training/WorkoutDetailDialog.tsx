@@ -41,7 +41,7 @@ export default function WorkoutDetailDialog({ template, open, onClose, onDelete 
             {template.name}
             <Chip label={CATEGORY_LABELS[template.category]} size="small" color="primary" variant="outlined" />
           </Box>
-          <IconButton onClick={onClose} size="small">
+          <IconButton onClick={onClose} size="small" aria-label={t('workoutDetailDialog.closeButton')}>
             <CloseIcon />
           </IconButton>
         </DialogTitle>

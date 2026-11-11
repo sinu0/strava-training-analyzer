@@ -24,6 +24,7 @@ npm run test:stories       # every story renders in headless Chromium and passes
 - **Where stories live:** `<Name>.stories.tsx` next to the component; titles `Foundations/*`, `UI/*`, `Components/*`, `Features/*`, `Screens/*`. Usage rules (when to use which variant, do/don't) are in the JSDoc above each story's `meta` and show on its docs page.
 - **Data:** demo data in `src/storybook/fixtures/`; hook-driven components and screens get it through `parameters.queryData` (pre-filled TanStack Query cache, no backend). Anything not seeded stays loading (default `apiResponds('pending')` in `.storybook/preview.tsx`); an error story adds `beforeEach: apiResponds('error')` from `src/storybook/api.ts`.
 - **New or changed component:** add or update its story (Playground + variants + states: loading, empty, error, `null` data).
+- **Accessibility (axe fails the story run, no `todo` opt-outs):** `h5`/`h6`/`subtitle*` render as `<p>` (theme `variantMapping`) — a real section heading sets `component="h2"`…`"h4"`; icon-only buttons get `aria-label`; a chart `Box` with `aria-label` needs `role="img"`, a Leaflet map `role="region"`; spinners default to the "Loading…" name, a determinate bar needs its own `aria-label`; colours come from the theme (`sx` callbacks / palette), not static `CHART_COLORS`/`UI_COLORS`, on surfaces that change with the mode.
 - **Visual reference:** the original "Granger" sports-dashboard mockup the look is based on is a third-party image, kept locally only (`~/Pobrane/original-10a76fe50d8882072547bc3438510161.webp`), not in the repo.
 
 ## Parts

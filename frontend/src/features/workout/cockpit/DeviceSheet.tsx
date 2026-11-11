@@ -5,6 +5,7 @@ import FavoriteIcon from '@mui/icons-material/Favorite';
 import { Alert, Box, Button, CircularProgress, Drawer, FormControlLabel, IconButton, Stack, Switch, Typography } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
+import { useId } from 'react';
 
 import { IconBubble, StatusPill, Surface } from '@/ui';
 
@@ -73,12 +74,13 @@ export default function DeviceSheet({ open, onClose, api, recording, onRecording
   const t = cockpitMessages.useT();
   const theme = useTheme();
   const wide = useMediaQuery(theme.breakpoints.up('md'));
+  const titleId = useId();
   const unsupported = api.sourceKind === 'bluetooth' && api.bluetoothAvailable === false;
 
   return (
-    <Drawer anchor={wide ? 'right' : 'bottom'} open={open} onClose={onClose} slotProps={{ paper: { sx: { width: wide ? 420 : 'auto', maxHeight: wide ? '100%' : '88dvh', p: 2.5 } } }}>
+    <Drawer anchor={wide ? 'right' : 'bottom'} open={open} onClose={onClose} slotProps={{ paper: { 'aria-labelledby': titleId, sx: { width: wide ? 420 : 'auto', maxHeight: wide ? '100%' : '88dvh', p: 2.5 } } }}>
       <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
-        <Typography variant="h5" component="h2">{t('deviceSheet.title')}</Typography>
+        <Typography id={titleId} variant="h5" component="h2">{t('deviceSheet.title')}</Typography>
         <IconButton aria-label={t('deviceSheet.close')} onClick={onClose}><CloseIcon /></IconButton>
       </Stack>
       {api.sourceKind === 'simulation' ? (

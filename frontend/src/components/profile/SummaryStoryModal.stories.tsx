@@ -21,8 +21,6 @@ const meta = {
   title: 'Components/profile/SummaryStoryModal',
   component: SummaryStoryModal,
   args: { open: true, onClose: () => undefined, weeklySummaries, readiness, streak: 4 },
-  // a11y todo: the Dialog has no aria-labelledby/aria-label (aria-dialog-name).
-  parameters: { a11y: { test: 'todo' } },
 } satisfies Meta<typeof SummaryStoryModal>;
 
 export default meta;
@@ -37,7 +35,6 @@ export const NoWeeks: Story = { args: { weeklySummaries: [], readiness: undefine
 
 /** Each slide rendered statically (no dialog, no auto-advance). */
 export const Slides: Story = {
-  parameters: { a11y: { test: 'todo' } },
   render: (args) => (
     <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 2 }}>
       {[0, 1, 2, 3].map((slideIndex) => (

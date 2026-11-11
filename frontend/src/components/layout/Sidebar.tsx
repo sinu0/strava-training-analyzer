@@ -129,6 +129,8 @@ export default function Sidebar({
       open={open}
       onClose={onNavigateComplete}
       ModalProps={{ keepMounted: true }}
+      // only the temporary (mobile) drawer is a dialog that needs a name
+      slotProps={{ paper: isMobile ? { 'aria-label': t('nav.mobileAriaLabel') } : {} }}
       sx={{
         display: { xs: 'block', md: 'block' },
         width: !isMobile && open ? width : 0,

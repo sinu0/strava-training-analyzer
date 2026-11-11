@@ -83,6 +83,7 @@ export const adminMessages = defineMessages({
     equipment: {
       title: 'Wyposażenie',
       add: 'Dodaj',
+      deleteItem: 'Usuń {name}',
       empty: 'Brak wyposażenia. Dodaj swój pierwszy sprzęt.',
       dialogTitle: 'Nowy sprzęt',
       fields: {
@@ -151,6 +152,7 @@ export const adminMessages = defineMessages({
         title: 'Auto-sync w tle',
         description: 'Aplikacja automatycznie sprawdza nowe aktywności co X minut.',
         unit: 'minut',
+        intervalLabel: 'Interwał auto-sync w minutach',
         saving: 'Zapisywanie...',
         save: 'Zapisz',
       },
@@ -269,6 +271,7 @@ export const adminMessages = defineMessages({
     equipment: {
       title: 'Equipment',
       add: 'Add',
+      deleteItem: 'Delete {name}',
       empty: 'No equipment yet. Add your first item.',
       dialogTitle: 'New equipment',
       fields: {
@@ -336,6 +339,7 @@ export const adminMessages = defineMessages({
       autoSync: {
         title: 'Background auto-sync',
         description: 'The app automatically checks for new activities every X minutes.',
+        intervalLabel: 'Auto-sync interval in minutes',
         unit: 'minutes',
         saving: 'Saving...',
         save: 'Save',

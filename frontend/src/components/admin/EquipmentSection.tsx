@@ -123,7 +123,7 @@ function EquipmentCard({ item, onDelete }: { item: Equipment; onDelete: () => vo
             }}>{item.name}</Typography>
             <Chip label={TYPE_LABELS[item.type] ?? item.type} size="small" variant="outlined" sx={{ fontSize: '0.6rem' }} />
           </Stack>
-          <Button size="small" color="error" onClick={onDelete} sx={{ minWidth: 30, p: 0.5 }}>
+          <Button size="small" color="error" onClick={onDelete} aria-label={t('equipment.deleteItem', { name: item.name })} sx={{ minWidth: 30, p: 0.5 }}>
             <DeleteIcon fontSize="small" />
           </Button>
         </Stack>
