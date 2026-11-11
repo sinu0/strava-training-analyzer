@@ -1,30 +1,21 @@
-import { Stack, Typography } from '@mui/material';
+import CloudIcon from '@mui/icons-material/CloudOutlined';
+import LockIcon from '@mui/icons-material/LockOutlined';
+import SyncIcon from '@mui/icons-material/Sync';
 
 import { adminMessages } from '@/components/admin/messages';
-import { Widget } from '@/ui';
+import SettingsSection from '@/components/settings/SettingsSection';
+import { StatusList, StatusRow } from '@/ui';
 
-/** How background sync, weather refresh and sign-in work. */
+/** How background sync, weather refresh and sign-in work — plain divided rows, no card. */
 export default function BackgroundJobsInfo() {
   const t = adminMessages.useT();
   return (
-    <Widget title={t('dashboard.infoTitle')}>
-      <Stack spacing={1} sx={{ py: 1 }}>
-        <Typography variant="body2" sx={{
-          color: "text.secondary"
-        }}>
-          <strong>{t('dashboard.info.syncTitle')}</strong>{t('dashboard.info.syncBody')}
-        </Typography>
-        <Typography variant="body2" sx={{
-          color: "text.secondary"
-        }}>
-          <strong>{t('dashboard.info.weatherTitle')}</strong>{t('dashboard.info.weatherBody')}
-        </Typography>
-        <Typography variant="body2" sx={{
-          color: "text.secondary"
-        }}>
-          {t('dashboard.info.loginBody')}
-        </Typography>
-      </Stack>
-    </Widget>
+    <SettingsSection title={t('dashboard.infoTitle')}>
+      <StatusList ariaLabel={t('dashboard.infoTitle')}>
+        <StatusRow icon={<SyncIcon />} label={t('dashboard.info.syncTitle')} description={t('dashboard.info.syncBody')} />
+        <StatusRow icon={<CloudIcon />} label={t('dashboard.info.weatherTitle')} description={t('dashboard.info.weatherBody')} />
+        <StatusRow icon={<LockIcon />} label={t('dashboard.info.loginTitle')} description={t('dashboard.info.loginBody')} />
+      </StatusList>
+    </SettingsSection>
   );
 }

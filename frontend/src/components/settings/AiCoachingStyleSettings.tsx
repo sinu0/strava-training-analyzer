@@ -1,10 +1,11 @@
 import BalanceIcon from '@mui/icons-material/BalanceOutlined';
 import BiotechIcon from '@mui/icons-material/BiotechOutlined';
 import BoltIcon from '@mui/icons-material/BoltOutlined';
-import { Alert, Box, Typography } from '@mui/material';
+import { Typography } from '@mui/material';
 
 import ChoiceCardGroup from '@/components/settings/ChoiceCardGroup';
 import { aiCoachingStyleMessages } from '@/components/settings/messages';
+import SettingsSection from '@/components/settings/SettingsSection';
 import { useAiSettings, useUpdateAiSettings } from '@/hooks/useAi';
 import type { AiCoachingStyle } from '@/types/ai';
 
@@ -30,14 +31,9 @@ export default function AiCoachingStyleSettings() {
   const value = pending ?? (isCoachingStyle(saved) ? saved : null);
 
   return (
-    <Box>
-      <Typography component="h2" variant="h6" sx={{ fontWeight: 780 }}>{t('title')}</Typography>
-      <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
-        {t('description')}
-      </Typography>
+    <SettingsSection title={t('title')} description={t('description')}>
       <ChoiceCardGroup
         value={value}
-        columns={3}
         ariaLabel={t('ariaLabel')}
         disabled={settings.isLoading || settings.isError || update.isPending}
         options={OPTIONS.map((option) => ({
@@ -50,7 +46,7 @@ export default function AiCoachingStyleSettings() {
           if (coachingStyle !== saved) update.mutate({ coachingStyle });
         }}
       />
-      {!!update.isError && <Alert severity="error" sx={{ mt: 1.5 }}>{t('saveError')}</Alert>}
-    </Box>
+      {!!update.isError && <Typography role="alert" variant="body2" sx={{ color: 'error.main', mt: 1 }}>{t('saveError')}</Typography>}
+    </SettingsSection>
   );
 }

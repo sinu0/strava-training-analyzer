@@ -1,9 +1,9 @@
 import TranslateIcon from '@mui/icons-material/Translate';
-import { Alert, Box, Typography } from '@mui/material';
-
+import { Typography } from '@mui/material';
 
 import ChoiceCardGroup from '@/components/settings/ChoiceCardGroup';
 import { aiLanguageSettingsMessages } from '@/components/settings/messages';
+import SettingsSection from '@/components/settings/SettingsSection';
 import { useAiSettings, useUpdateAiSettings } from '@/hooks/useAi';
 import type { AiLanguage } from '@/types/ai';
 
@@ -23,11 +23,7 @@ export default function AiLanguageSettings() {
   const value = pending ?? (isAiLanguage(saved) ? saved : null);
 
   return (
-    <Box>
-      <Typography component="h2" variant="h6" sx={{ fontWeight: 780 }}>{t('title')}</Typography>
-      <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
-        {t('description')}
-      </Typography>
+    <SettingsSection title={t('title')} description={t('description')}>
       <ChoiceCardGroup
         value={value}
         ariaLabel={t('ariaLabel')}
@@ -45,8 +41,8 @@ export default function AiLanguageSettings() {
       <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary', mt: 1 }}>
         {t('hint')}
       </Typography>
-      {!!settings.isError && <Alert severity="error" sx={{ mt: 1.5 }}>{t('loadError')}</Alert>}
-      {!!update.isError && <Alert severity="error" sx={{ mt: 1.5 }}>{t('saveError')}</Alert>}
-    </Box>
+      {!!settings.isError && <Typography role="alert" variant="body2" sx={{ color: 'error.main', mt: 1 }}>{t('loadError')}</Typography>}
+      {!!update.isError && <Typography role="alert" variant="body2" sx={{ color: 'error.main', mt: 1 }}>{t('saveError')}</Typography>}
+    </SettingsSection>
   );
 }

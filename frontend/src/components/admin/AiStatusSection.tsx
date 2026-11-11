@@ -1,17 +1,13 @@
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
-import { Box, Chip, Stack, Typography } from '@mui/material';
-import Button from '@mui/material/Button';
-import CircularProgress from '@mui/material/CircularProgress';
+import FactCheckIcon from '@mui/icons-material/FactCheckOutlined';
+import MemoryIcon from '@mui/icons-material/MemoryOutlined';
+import MenuBookIcon from '@mui/icons-material/MenuBookOutlined';
+import NotesIcon from '@mui/icons-material/NotesOutlined';
+import { Box, Button, CircularProgress, Stack, Typography } from '@mui/material';
 
 import { adminMessages } from '@/components/admin/messages';
-import { Widget } from '@/ui';
-import {
-  BRAND_COLORS,
-  COMMON_COLORS,
-  GRADIENTS,
-  STATUS_COLORS,
-  alphaColor,
-} from '@/utils/colors';
+import SettingsSection from '@/components/settings/SettingsSection';
+import { EmptyValue, StatusList, StatusPill, StatusRow } from '@/ui';
 import { getApiErrorMessage } from '@/utils/errorHandling';
 
 export interface AiStatus {
@@ -104,135 +100,60 @@ export default function AiStatusSection({
       ? t('dashboard.batch.cronLabel', { cron: aiStatus.batchCron })
       : t('dashboard.batch.at3am');
 
+  const value = (ready: boolean, label: string) => (ready
+    ? <StatusPill label={label} tone="success" variant="outline" size="sm" dot />
+    : <Typography variant="body2" sx={{ color: 'text.secondary' }}>{label}</Typography>);
+
   return (
-    <Widget title={t('dashboard.aiTitle')}>
-        <Box sx={{ py: 1 }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 2 }}>
-            <AutoAwesomeIcon sx={{ color: BRAND_COLORS.ai, fontSize: 28 }} />
-            <Box sx={{ flex: 1 }}>
-              <Typography variant="body2" sx={{
-                color: "text.secondary"
-              }}>
-                {t('dashboard.batch.label')}
-              </Typography>
-              <Typography variant="caption" sx={{
-                color: "text.secondary"
-              }}>
-                {aiStatus?.batchEnabled === false
-                  ? t('dashboard.batch.disabled')
-                  : t('dashboard.batch.auto', { schedule: batchScheduleLabel, provider: aiStatus?.activeProvider ?? '—' })}
-            </Typography>
-          </Box>
-          </Box>
-          <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', mb: 2 }}>
-            <Chip
-              size="small"
-              variant="outlined"
-              color={providerStatus === 'AVAILABLE' ? 'success' : 'warning'}
-              label={providerLabel}
-            />
-            <Chip
-              size="small"
-              variant="outlined"
-              color={aiStatus?.knowledgeStatus === 'AVAILABLE' ? 'success' : 'default'}
-              label={knowledgeLabel}
-            />
-            <Chip
-              size="small"
-              variant="outlined"
-              color={aiStatus?.noteQueueStatus === 'READY' ? 'success' : 'default'}
-              label={queueLabel}
-            />
-            <Chip
-              size="small"
-              variant="outlined"
-              color={aiValidation?.status === 'AVAILABLE' ? 'success' : 'default'}
-              label={validationLabel}
-            />
-          </Stack>
+    <SettingsSection
+      title={t('dashboard.aiTitle')}
+      description={`${t('dashboard.batch.label')} · ${aiStatus?.batchEnabled === false
+        ? t('dashboard.batch.disabled')
+        : t('dashboard.batch.auto', { schedule: batchScheduleLabel, provider: aiStatus?.activeProvider ?? '—' })}`}
+    >
+      <StatusList ariaLabel={t('dashboard.aiTitle')}>
+        <StatusRow icon={<MemoryIcon />} label={t('dashboard.rows.provider')}>{value(providerStatus === 'AVAILABLE', providerLabel)}</StatusRow>
+        <StatusRow icon={<MenuBookIcon />} label={t('dashboard.rows.knowledge')}>{value(aiStatus?.knowledgeStatus === 'AVAILABLE', knowledgeLabel)}</StatusRow>
+        <StatusRow icon={<NotesIcon />} label={t('dashboard.rows.queue')}>{value(aiStatus?.noteQueueStatus === 'READY', queueLabel)}</StatusRow>
+        <StatusRow icon={<FactCheckIcon />} label={t('dashboard.rows.validation')}>
+          {aiValidation?.status === 'UNAVAILABLE' || !aiValidation
+            ? <EmptyValue label={validationLabel} showLabel />
+            : value(aiValidation.status === 'AVAILABLE', validationLabel)}
+        </StatusRow>
+      </StatusList>
 
-        {!!runAiBatchData && (
-          <Box
-            sx={{
-              p: 1.5,
-              borderRadius: 1.5,
-              mb: 2,
-              bgcolor: runAiBatchData.failed > 0
-                ? alphaColor(STATUS_COLORS.error, 0.08)
-                : alphaColor(STATUS_COLORS.success, 0.08),
-              border: `1px solid ${
-                runAiBatchData.failed > 0
-                  ? alphaColor(STATUS_COLORS.error, 0.3)
-                  : alphaColor(STATUS_COLORS.success, 0.3)
-              }`,
-            }}
-          >
-            <Stack spacing={0.5}>
-              <Typography variant="caption" sx={{ fontWeight: 700, display: 'block' }}>
-                {runAiBatchData.message}
-              </Typography>
-              <Box sx={{ display: 'flex', gap: 2 }}>
-                <Typography variant="caption" sx={{ color: STATUS_COLORS.success }}>
-                  {t('dashboard.result.success', { count: runAiBatchData.success })}
-                </Typography>
-                <Typography variant="caption" sx={{ color: STATUS_COLORS.warning }}>
-                  {t('dashboard.result.skipped', { count: runAiBatchData.skipped })}
-                </Typography>
-                {runAiBatchData.failed > 0 && (
-                  <Typography variant="caption" sx={{ color: STATUS_COLORS.error }}>
-                    {t('dashboard.result.failed', { count: runAiBatchData.failed })}
-                  </Typography>
-                )}
-              </Box>
-            </Stack>
-          </Box>
-        )}
+      {!!runAiBatchData && (
+        <Typography variant="body2" sx={{ color: 'text.secondary', mt: 2 }}>
+          <Box component="span" sx={{ color: 'text.primary', fontWeight: 700 }}>{runAiBatchData.message}</Box>
+          {' · '}{t('dashboard.result.success', { count: runAiBatchData.success })}
+          {' · '}{t('dashboard.result.skipped', { count: runAiBatchData.skipped })}
+          {runAiBatchData.failed > 0 ? <Box component="span" sx={{ color: 'error.main' }}>{' · '}{t('dashboard.result.failed', { count: runAiBatchData.failed })}</Box> : null}
+        </Typography>
+      )}
 
-        {!!runAiBatchErrorMessage && (
-          <Typography variant="caption" sx={{ color: STATUS_COLORS.error, mb: 1.5, display: 'block' }}>
-            {t('dashboard.result.error', { message: runAiBatchErrorMessage })}
-          </Typography>
-        )}
+      {!!runAiBatchErrorMessage && (
+        <Typography role="alert" variant="body2" sx={{ color: 'error.main', mt: 1.5 }}>
+          {t('dashboard.result.error', { message: runAiBatchErrorMessage })}
+        </Typography>
+      )}
 
-        <Stack spacing={1}>
-          <Button
-            variant="contained"
-            startIcon={runAiBatchPending ? <CircularProgress size={16} color="inherit" /> : <AutoAwesomeIcon />}
-            onClick={() => onRunAiBatch(false)}
-            disabled={runAiBatchPending || !canRunAi}
-            fullWidth
-            sx={{
-              textTransform: 'none',
-              fontWeight: 700,
-              background: GRADIENTS.ai,
-              boxShadow: `0 4px 14px ${alphaColor(BRAND_COLORS.ai, 0.22)}`,
-              '&:hover': { background: GRADIENTS.aiHover },
-              '&.Mui-disabled': {
-                bgcolor: alphaColor(COMMON_COLORS.white, 0.08),
-                color: alphaColor(COMMON_COLORS.white, 0.3),
-              },
-            }}
-          >
-            {runAiBatchPending ? t('dashboard.runAllPending') : t('dashboard.runAll')}
-          </Button>
-          <Button
-            variant="outlined"
-            startIcon={runAiBatchPending ? <CircularProgress size={16} color="inherit" /> : <AutoAwesomeIcon />}
-            onClick={() => onRunAiBatch(true)}
-            disabled={runAiBatchPending || !canRunAi}
-            fullWidth
-            sx={{
-              textTransform: 'none',
-              fontWeight: 600,
-              borderColor: BRAND_COLORS.ai,
-              color: BRAND_COLORS.ai,
-              '&:hover': { bgcolor: alphaColor(BRAND_COLORS.ai, 0.1), borderColor: BRAND_COLORS.ai },
-            }}
-          >
-            {t('dashboard.runMissing')}
-          </Button>
-        </Stack>
-      </Box>
-    </Widget>
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ mt: 2.5 }}>
+        <Button
+          variant="contained"
+          startIcon={runAiBatchPending ? <CircularProgress size={16} color="inherit" /> : <AutoAwesomeIcon />}
+          onClick={() => onRunAiBatch(false)}
+          disabled={runAiBatchPending || !canRunAi}
+        >
+          {runAiBatchPending ? t('dashboard.runAllPending') : t('dashboard.runAll')}
+        </Button>
+        <Button
+          variant="outlined"
+          onClick={() => onRunAiBatch(true)}
+          disabled={runAiBatchPending || !canRunAi}
+        >
+          {t('dashboard.runMissing')}
+        </Button>
+      </Stack>
+    </SettingsSection>
   );
 }

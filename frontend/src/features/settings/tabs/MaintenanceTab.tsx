@@ -1,41 +1,16 @@
-import { Button, CircularProgress, Grid, Typography } from '@mui/material';
+import MapIcon from '@mui/icons-material/MapOutlined';
+import TimelineIcon from '@mui/icons-material/TimelineOutlined';
+import { Typography } from '@mui/material';
 
 import { adminMessages } from '@/components/admin/messages';
 import TrainingEffectsSection from '@/components/admin/TrainingEffectsSection';
+import { ActionRow } from '@/components/settings/SettingsSection';
 import { useRebuildFtpHistory, useRebuildHeatmap, useRecalculateAllTrainingEffects } from '@/hooks/useAnalytics';
-import { Widget } from '@/ui';
+import { StatusList } from '@/ui';
 
-interface RebuildActionProps {
-  title: string;
-  subtitle: string;
-  pending: boolean;
-  success: boolean;
-  idleLabel: string;
-  pendingLabel: string;
-  successLabel: string;
-  onClick: () => void;
-}
+const done = (text: string) => <Typography variant="body2" sx={{ color: 'text.secondary' }}>{text}</Typography>;
 
-function RebuildAction({ title, subtitle, pending, success, idleLabel, pendingLabel, successLabel, onClick }: RebuildActionProps) {
-  return (
-    <Widget title={title} subtitle={subtitle} sx={{ height: '100%' }}>
-      <Button
-        variant="outlined"
-        disabled={pending}
-        startIcon={pending ? <CircularProgress size={16} /> : null}
-        onClick={onClick}
-      >
-        {pending ? pendingLabel : idleLabel}
-      </Button>
-      {!!success && (
-        <Typography component="span" variant="body2" sx={{ ml: 1.5, color: 'success.main' }}>
-          {successLabel}
-        </Typography>
-      )}
-    </Widget>
-  );
-}
-
+/** History rebuilds as one divided list of rows, each with a quiet action and its result note. */
 export default function MaintenanceTab() {
   const t = adminMessages.useT();
   const rebuildHeatmap = useRebuildHeatmap();
@@ -43,31 +18,25 @@ export default function MaintenanceTab() {
   const recalculateAllTe = useRecalculateAllTrainingEffects();
 
   return (
-    <Grid container spacing={2.5}>
-      <Grid size={{ xs: 12, md: 6 }}>
-        <RebuildAction
-          title={t('page.heatmap.title')} subtitle={t('page.heatmap.subtitle')}
-          pending={rebuildHeatmap.isPending} success={rebuildHeatmap.isSuccess}
-          idleLabel={t('page.heatmap.idle')} pendingLabel={t('page.heatmap.pending')} successLabel={t('page.heatmap.success')}
-          onClick={() => rebuildHeatmap.mutate()}
-        />
-      </Grid>
-      <Grid size={{ xs: 12, md: 6 }}>
-        <RebuildAction
-          title={t('page.ftpHistory.title')} subtitle={t('page.ftpHistory.subtitle')}
-          pending={rebuildFtpHistory.isPending} success={rebuildFtpHistory.isSuccess}
-          idleLabel={t('page.ftpHistory.idle')} pendingLabel={t('page.ftpHistory.pending')} successLabel={t('page.ftpHistory.success')}
-          onClick={() => rebuildFtpHistory.mutate()}
-        />
-      </Grid>
-      <Grid size={12}>
-        <TrainingEffectsSection
-          pending={recalculateAllTe.isPending}
-          data={recalculateAllTe.data}
-          error={recalculateAllTe.error}
-          onRecalculate={() => recalculateAllTe.mutate()}
-        />
-      </Grid>
-    </Grid>
+    <StatusList ariaLabel={t('page.listLabel')}>
+      <ActionRow
+        icon={<MapIcon />} label={t('page.heatmap.title')} description={t('page.heatmap.subtitle')}
+        actionLabel={rebuildHeatmap.isPending ? t('page.heatmap.pending') : t('page.heatmap.idle')} nameWithLabel={false}
+        pending={rebuildHeatmap.isPending} value={rebuildHeatmap.isSuccess ? done(t('page.heatmap.success')) : null}
+        onClick={() => rebuildHeatmap.mutate()}
+      />
+      <ActionRow
+        icon={<TimelineIcon />} label={t('page.ftpHistory.title')} description={t('page.ftpHistory.subtitle')}
+        actionLabel={rebuildFtpHistory.isPending ? t('page.ftpHistory.pending') : t('page.ftpHistory.idle')} nameWithLabel={false}
+        pending={rebuildFtpHistory.isPending} value={rebuildFtpHistory.isSuccess ? done(t('page.ftpHistory.success')) : null}
+        onClick={() => rebuildFtpHistory.mutate()}
+      />
+      <TrainingEffectsSection
+        pending={recalculateAllTe.isPending}
+        data={recalculateAllTe.data}
+        error={recalculateAllTe.error}
+        onRecalculate={() => recalculateAllTe.mutate()}
+      />
+    </StatusList>
   );
 }

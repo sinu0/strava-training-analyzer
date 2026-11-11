@@ -1,9 +1,8 @@
 import TranslateIcon from '@mui/icons-material/Translate';
-import { Box, Typography } from '@mui/material';
-
 
 import ChoiceCardGroup from '@/components/settings/ChoiceCardGroup';
 import { languageSettingsMessages } from '@/components/settings/messages';
+import SettingsSection from '@/components/settings/SettingsSection';
 import type { Language } from '@/i18n';
 import { useI18n } from '@/i18n';
 
@@ -15,11 +14,7 @@ export default function LanguageSettings() {
   const t = languageSettingsMessages.useT();
 
   return (
-    <Box>
-      <Typography component="h2" variant="h6" sx={{ fontWeight: 780 }}>{t('title')}</Typography>
-      <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
-        {t('description')}
-      </Typography>
+    <SettingsSection title={t('title')} description={t('description')}>
       <ChoiceCardGroup
         value={language}
         ariaLabel={t('ariaLabel')}
@@ -31,6 +26,6 @@ export default function LanguageSettings() {
         }))}
         onChange={setLanguage}
       />
-    </Box>
+    </SettingsSection>
   );
 }

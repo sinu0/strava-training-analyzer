@@ -99,12 +99,12 @@ export const equipment: Equipment[] = [
     totalKm: 18_420, usagePercent: 0, status: 'ACTIVE', createdAt: '2023-03-15T10:00:00Z', updatedAt: '2026-11-10T18:00:00Z',
   },
   {
-    id: 'eq-2', name: 'KMC X11 chain', type: 'CHAIN', brand: 'KMC', replacementIntervalKm: 4000, totalKm: 3480, usagePercent: 87,
+    id: 'eq-2', name: 'Łańcuch KMC X11', type: 'CHAIN', brand: 'KMC', replacementIntervalKm: 4000, totalKm: 3480, usagePercent: 87,
     status: 'ACTIVE', createdAt: '2026-05-01T10:00:00Z', updatedAt: '2026-11-10T18:00:00Z',
   },
   {
-    id: 'eq-3', name: 'GP5000 rear', type: 'TIRE', brand: 'Continental', replacementIntervalKm: 5000, totalKm: 5320, usagePercent: 106,
-    status: 'ACTIVE', notes: 'Cut on the shoulder', createdAt: '2026-02-20T10:00:00Z', updatedAt: '2026-11-10T18:00:00Z',
+    id: 'eq-3', name: 'GP5000 tył', type: 'TIRE', brand: 'Continental', replacementIntervalKm: 5000, totalKm: 5320, usagePercent: 106,
+    status: 'ACTIVE', notes: 'Nacięcie na boku opony', createdAt: '2026-02-20T10:00:00Z', updatedAt: '2026-11-10T18:00:00Z',
   },
 ];
 
