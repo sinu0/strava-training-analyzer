@@ -1,0 +1,67 @@
+import { ThemeProvider } from '@mui/material/styles';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { describe, expect, it, vi } from 'vitest';
+
+import { calendarMonth } from '@/storybook/fixtures/plan';
+import { comebackDays, scenarioNoStart, variedTemplates } from '@/storybook/fixtures/planRedesign';
+import theme from '@/theme/theme';
+
+import PlanPage from './PlanPage';
+
+vi.mock('./useLoadScenario', () => ({ useLoadScenario: () => ({ data: scenarioNoStart, isLoading: false, isError: false }) }));
+vi.mock('@/hooks/useTrainingPlan', () => ({
+  useCalendarView: (from: string) => ({ data: from === '2026-11-11' ? comebackDays() : calendarMonth().days, isLoading: false, isError: false }),
+  useWorkoutTemplates: () => ({ data: variedTemplates, isLoading: false }),
+  useDeleteWorkoutTemplate: () => ({ mutate: vi.fn() }),
+  useCreateWorkoutEntry: () => ({ mutate: vi.fn(), isPending: false }),
+  useWorkoutTemplate: () => ({ data: null }),
+  useUpdatePlanStatus: () => ({ mutate: vi.fn() }),
+  useDeleteTrainingPlan: () => ({ mutate: vi.fn() }),
+  useExportWorkout: () => ({ mutate: vi.fn() }),
+  useRecordAdjustmentFeedback: () => ({ mutate: vi.fn(), isPending: false }),
+}));
+
+function renderAt(route: string) {
+  return render(
+    <QueryClientProvider client={new QueryClient()}>
+      <ThemeProvider theme={theme}>
+        <MemoryRouter initialEntries={[route]}><PlanPage /></MemoryRouter>
+      </ThemeProvider>
+    </QueryClientProvider>,
+  );
+}
+
+describe('PlanPage', () => {
+  it('runs the scenario from zero when there is no CTL/ATL start point', () => {
+    renderAt('/training?tab=scenario&from=2026-11-11&to=2026-12-22');
+    expect(screen.getByText('Brak punktu startowego')).toBeDefined();
+    expect(screen.getByText('Forma rośnie')).toBeDefined();
+    expect(screen.getByText('Start szacowany: CTL i ATL = 0 (brak danych z ostatnich dni).')).toBeDefined();
+
+    fireEvent.change(screen.getByLabelText('CTL na start'), { target: { value: '60' } });
+    expect(screen.getByText('Forma spada')).toBeDefined();
+  });
+
+  it('filters the library by type and search, with a power profile per tile', () => {
+    renderAt('/training?tab=library');
+    expect(screen.getByRole('img', { name: 'Tempo 2×20, 75 min' })).toBeDefined();
+
+    fireEvent.click(screen.getByRole('button', { name: /^Próg/ }));
+    expect(screen.queryByRole('img', { name: 'Tempo 2×20, 75 min' })).toBeNull();
+    expect(screen.getAllByText('Threshold 4×8').length).toBeGreaterThan(0);
+
+    fireEvent.change(screen.getByLabelText('Szukaj sesji'), { target: { value: 'zzz' } });
+    expect(screen.getByText('Żadna sesja nie pasuje do filtra.')).toBeDefined();
+  });
+
+  it('selects a calendar day and shows it beside the grid', () => {
+    renderAt('/training');
+    expect(screen.getByRole('heading', { name: 'Plan treningowy' })).toBeDefined();
+    expect(screen.getByText('Ten tydzień')).toBeDefined();
+    fireEvent.click(screen.getAllByRole('button', { name: /Sweet spot 3×12/ })[0]!);
+    expect(screen.getByRole('heading', { name: 'Sweet spot 3×12' })).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Otwórz dzień' })).toBeDefined();
+  });
+});
