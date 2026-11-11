@@ -86,6 +86,22 @@ describe('WorkoutPlayerPage', () => {
     expect(screen.getByRole('button', { name: 'Wznów' })).toBeInTheDocument();
   });
 
+  it('re-acquires the Wake Lock after the browser released it while the tab was hidden', async () => {
+    const sentinel = { released: false, release: vi.fn(async () => undefined) };
+    const request = vi.fn(async () => sentinel);
+    Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request } });
+    try {
+      store.load.mockResolvedValue(execution());
+      renderPlayer();
+      await waitFor(() => expect(request).toHaveBeenCalledTimes(1));
+      sentinel.released = true; // the browser drops the lock when the page is hidden
+      fireEvent(document, new Event('visibilitychange'));
+      await waitFor(() => expect(request).toHaveBeenCalledTimes(2));
+    } finally {
+      delete (navigator as { wakeLock?: unknown }).wakeLock;
+    }
+  });
+
   it('offers device pairing and explains an unsupported browser', async () => {
     store.load.mockResolvedValue(execution());
     renderPlayer();

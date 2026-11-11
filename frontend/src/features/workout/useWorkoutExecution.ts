@@ -161,7 +161,8 @@ export function useWorkoutExecution(executionId: string) {
       }
     };
     const visibility = () => {
-      if (document.visibilityState === 'visible' && !sentinel) void request();
+      // browsers release the lock when the page is hidden; the old sentinel stays non-null
+      if (document.visibilityState === 'visible' && (!sentinel || sentinel.released)) void request();
     };
     void request();
     document.addEventListener('visibilitychange', visibility);
