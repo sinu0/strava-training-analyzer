@@ -18,9 +18,9 @@ recalculation) postponed until a container memory limit or > 5000 rides; of the 
 - [x] 8.0 `AI_BATCH_ENABLED=false` in `.env`
 
 ## Stage 2 — import and sync
-- [ ] #2 RECENT sync does not lose rides: cursor = newest ride − 7 days; transient errors → RETRYABLE (also `syncFull`, `ImportJobRunner`)
-- [ ] #3 status does not hang during import: no `synchronized` on `getLastSyncStatus`; auto-sync tick → `ProcessingJobRetryScheduler` via `newActivitiesDue()`
-- [ ] #15 token refresh does not revert the profile: reload profile, save only token fields, `synchronized`
+- [x] #2 RECENT sync does not lose rides: cursor = newest ride − 7 days; transient errors → RETRYABLE (also `syncFull`, `ImportJobRunner`)
+- [x] #3 status does not hang during import: no `synchronized` on `getLastSyncStatus`; auto-sync tick → `ProcessingJobRetryScheduler` via `newActivitiesDue()`
+- [x] #15 token refresh does not revert the profile: reload profile, save only token fields, `synchronized`
 
 ## Stage 3 — workout execution (frontend `features/workout/`)
 - [ ] #7 offline queue: 5xx queued (`isRetryableApiError`), 4xx dropped in flush, flush before `GET /executions/active`
