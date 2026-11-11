@@ -76,12 +76,17 @@ public class StravaOAuth2Service {
         pendingOauthStates.entrySet().removeIf(entry -> entry.getValue().isBefore(oldestAccepted));
     }
 
-    public String getValidAccessToken(AthleteProfile profile) {
-        if (profile.getStravaTokenExpires() != null
-                && Instant.now().isBefore(profile.getStravaTokenExpires().minusSeconds(60))) {
-            return encryptionUtil.decrypt(profile.getStravaAccessToken());
+    /**
+     * Synchronized + reload: the caller's profile may be stale (an import holds it for hours), and Strava
+     * rotates the refresh token, so two parallel refreshes or a save of the old copy would lose data.
+     */
+    public synchronized String getValidAccessToken(AthleteProfile profile) {
+        AthleteProfile current = profileRepository.findFirst().orElse(profile);
+        if (current.getStravaTokenExpires() != null
+                && Instant.now().isBefore(current.getStravaTokenExpires().minusSeconds(60))) {
+            return encryptionUtil.decrypt(current.getStravaAccessToken());
         }
-        return refreshAccessToken(profile);
+        return refreshAccessToken(current);
     }
 
     private String refreshAccessToken(AthleteProfile profile) {
@@ -93,21 +98,10 @@ public class StravaOAuth2Service {
                 "refresh_token", refreshToken
         ));
 
-        AthleteProfile updated = AthleteProfile.builder()
-                .id(profile.getId())
-                .name(profile.getName())
-                .email(profile.getEmail())
-                .ftpWatts(profile.getFtpWatts())
-                .lthrBpm(profile.getLthrBpm())
-                .maxHrBpm(profile.getMaxHrBpm())
-                .restingHrBpm(profile.getRestingHrBpm())
-                .weightKg(profile.getWeightKg())
-                .dateOfBirth(profile.getDateOfBirth())
-                .stravaAthleteId(profile.getStravaAthleteId())
+        AthleteProfile updated = profile.toBuilder()
                 .stravaAccessToken(encryptionUtil.encrypt(tokenResponse.getAccessToken()))
                 .stravaRefreshToken(encryptionUtil.encrypt(tokenResponse.getRefreshToken()))
                 .stravaTokenExpires(Instant.ofEpochSecond(tokenResponse.getExpiresAt()))
-                .createdAt(profile.getCreatedAt())
                 .updatedAt(Instant.now())
                 .build();
 

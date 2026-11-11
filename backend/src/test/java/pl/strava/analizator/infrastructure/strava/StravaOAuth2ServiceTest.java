@@ -6,6 +6,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -191,6 +193,56 @@ class StravaOAuth2ServiceTest {
 
         String token = service.getValidAccessToken(profile);
         assertThat(token).isEqualTo("new-access-token");
+    }
+
+    @Test
+    void tokenRefreshKeepsProfileChangesMadeAfterTheCallerLoadedIt() {
+        java.util.UUID id = java.util.UUID.randomUUID();
+        AthleteProfile stale = AthleteProfile.builder()
+                .id(id).name("Test").ftpWatts((short) 230).stravaAthleteId(99L)
+                .stravaAccessToken(encryptionUtil.encrypt("old-token"))
+                .stravaRefreshToken(encryptionUtil.encrypt("refresh-token"))
+                .stravaTokenExpires(Instant.now().minusSeconds(100))
+                .build();
+        AthleteProfile stored = AthleteProfile.builder()
+                .id(id).name("Test").ftpWatts((short) 250).maxHrBpm((short) 190).stravaAthleteId(99L)
+                .stravaAccessToken(stale.getStravaAccessToken())
+                .stravaRefreshToken(stale.getStravaRefreshToken())
+                .stravaTokenExpires(stale.getStravaTokenExpires())
+                .build();
+        when(profileRepository.findFirst()).thenReturn(Optional.of(stored));
+        when(restTemplate.postForObject(anyString(), any(), same(String.class))).thenReturn("""
+                {"access_token": "new-access-token", "refresh_token": "new-refresh-token", "expires_at": %d}
+                """.formatted(Instant.now().plusSeconds(21600).getEpochSecond()));
+        when(profileRepository.save(any(AthleteProfile.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        assertThat(service.getValidAccessToken(stale)).isEqualTo("new-access-token");
+
+        org.mockito.ArgumentCaptor<AthleteProfile> saved = org.mockito.ArgumentCaptor.forClass(AthleteProfile.class);
+        verify(profileRepository).save(saved.capture());
+        assertThat(saved.getValue().getFtpWatts()).isEqualTo((short) 250);
+        assertThat(saved.getValue().getMaxHrBpm()).isEqualTo((short) 190);
+        assertThat(encryptionUtil.decrypt(saved.getValue().getStravaRefreshToken())).isEqualTo("new-refresh-token");
+    }
+
+    @Test
+    void tokenAlreadyRefreshedByAnotherCallerIsReusedWithoutCallingStrava() {
+        AthleteProfile stale = AthleteProfile.builder()
+                .id(java.util.UUID.randomUUID()).stravaAthleteId(99L)
+                .stravaAccessToken(encryptionUtil.encrypt("old-token"))
+                .stravaRefreshToken(encryptionUtil.encrypt("refresh-token"))
+                .stravaTokenExpires(Instant.now().minusSeconds(100))
+                .build();
+        AthleteProfile stored = AthleteProfile.builder()
+                .id(stale.getId()).stravaAthleteId(99L)
+                .stravaAccessToken(encryptionUtil.encrypt("fresh-token"))
+                .stravaRefreshToken(encryptionUtil.encrypt("refresh-token-2"))
+                .stravaTokenExpires(Instant.now().plusSeconds(3600))
+                .build();
+        when(profileRepository.findFirst()).thenReturn(Optional.of(stored));
+
+        assertThat(service.getValidAccessToken(stale)).isEqualTo("fresh-token");
+        verify(restTemplate, never()).postForObject(anyString(), any(), same(String.class));
     }
 
     @Test
