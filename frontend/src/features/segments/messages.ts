@@ -66,7 +66,10 @@ export const segmentsMessages = defineMessages({
       emptyEfforts: 'Brak prób',
       compareLabel: 'Porównaj',
       referenceLabel: 'Odniesienie',
-      activityButton: 'Aktywność',
+      noValue: 'Brak danych',
+      progressTitle: 'Progres czasu',
+      progressSubtitle: 'Własne próby w czasie — wyżej znaczy szybciej',
+      comparisonHint: 'Zaznacz do trzech prób na liście poniżej; pierwsza wybrana to odniesienie.',
     },
   },
   en: {
@@ -132,7 +135,10 @@ export const segmentsMessages = defineMessages({
       emptyEfforts: 'No attempts',
       compareLabel: 'Compare',
       referenceLabel: 'Reference',
-      activityButton: 'Activity',
+      noValue: 'No data',
+      progressTitle: 'Time progress',
+      progressSubtitle: 'Own efforts over time — higher means faster',
+      comparisonHint: 'Tick up to three efforts in the list below; the first one picked is the reference.',
     },
   },
 });

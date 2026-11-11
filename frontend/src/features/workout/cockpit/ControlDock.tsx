@@ -23,7 +23,7 @@ interface ControlDockProps {
   onAbort(): void;
 }
 
-/** Thumb-reachable controls, sticky at the bottom of the screen. */
+/** Thumb-reachable controls; the cockpit pins them under its scrolling body, so they never cover content. */
 export default function ControlDock({ paused, lapStep, intensityPct, onTogglePause, onPrevious, onSkip, onIntensity, onAbort }: ControlDockProps) {
   const t = cockpitMessages.useT();
   return (
@@ -33,10 +33,8 @@ export default function ControlDock({ paused, lapStep, intensityPct, onTogglePau
       sx={(theme) => {
         const tokens = getAppThemeTokens(theme);
         return {
-          position: 'sticky',
-          bottom: 0,
+          flexShrink: 0,
           zIndex: theme.zIndex.appBar,
-          mt: 2,
           mx: { xs: -2, sm: 0 },
           px: { xs: 2, sm: 2.5 },
           py: 1.5,

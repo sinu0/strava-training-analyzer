@@ -1,14 +1,13 @@
-import RateReviewOutlinedIcon from '@mui/icons-material/RateReviewOutlined';
-import { Button, Stack, Typography } from '@mui/material';
+import { Box, Button, Typography } from '@mui/material';
 import { useState } from 'react';
 
-import { StatusPill, Widget } from '@/ui';
+import { EmptyValue, SectionHeader, StatusList, StatusPill, StatusRow } from '@/ui';
 
 import FeedbackForm from './FeedbackForm';
 import { feedbackMessages } from './messages';
 import { useActivityFeedback, useSaveFeedback } from './useFeedback';
 
-/** Shows and edits the RPE of one activity (History → activity detail). */
+/** Shows and edits the RPE of one activity (History → activity detail) as a flat section. */
 export default function ActivityFeedbackCard({ activityId }: { activityId: string }) {
   const t = feedbackMessages.useT();
   const feedback = useActivityFeedback(activityId);
@@ -19,13 +18,13 @@ export default function ActivityFeedbackCard({ activityId }: { activityId: strin
   const data = feedback.data;
 
   return (
-    <Widget
-      title={t('card.title')}
-      icon={<RateReviewOutlinedIcon />}
-      action={!editing ? (
-        <Button size="small" onClick={() => setEditing(true)}>{data ? t('card.edit') : t('card.rate')}</Button>
-      ) : undefined}
-    >
+    <Box component="section">
+      <SectionHeader
+        title={t('card.title')}
+        action={!editing ? (
+          <Button size="small" onClick={() => setEditing(true)}>{data ? t('card.edit') : t('card.rate')}</Button>
+        ) : undefined}
+      />
       {editing ? (
         <FeedbackForm
           initial={data ?? null}
@@ -35,16 +34,18 @@ export default function ActivityFeedbackCard({ activityId }: { activityId: strin
           onSubmit={request => save.mutate({ activityId, request }, { onSuccess: () => setEditing(false) })}
         />
       ) : data ? (
-        <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1, alignItems: 'center' }}>
-          <StatusPill tone="primary" label={t('card.rpeValue', { value: data.rpe ?? '—' })} />
-          {data.legs != null ? <StatusPill label={t('card.legsValue', { value: data.legs })} /> : null}
-          {data.sessionLoad != null ? <StatusPill label={t('card.load', { value: Math.round(data.sessionLoad) })} /> : null}
-          {data.source === 'WORKOUT_PLAYER' ? <StatusPill size="sm" label={t('card.fromPlayer')} /> : null}
-          {data.note ? <Typography variant="body2" sx={{ color: 'text.secondary', width: '100%' }}>{data.note}</Typography> : null}
-        </Stack>
+        <StatusList ariaLabel={t('card.title')}>
+          <StatusRow label={t('card.rpeValue', { value: data.rpe ?? '—' })} description={data.note || undefined}>
+            {data.source === 'WORKOUT_PLAYER' ? <StatusPill size="sm" variant="outline" label={t('card.fromPlayer')} /> : null}
+          </StatusRow>
+          {data.legs != null ? <StatusRow label={t('card.legsValue', { value: data.legs })} /> : null}
+          {data.sessionLoad != null ? (
+            <StatusRow label={t('card.load', { value: Math.round(data.sessionLoad) })} />
+          ) : null}
+        </StatusList>
       ) : (
-        <Typography variant="body2" sx={{ color: 'text.secondary' }}>{t('card.missing')}</Typography>
+        <Typography component="div" sx={{ px: 1 }}><EmptyValue label={t('card.missing')} showLabel /></Typography>
       )}
-    </Widget>
+    </Box>
   );
 }

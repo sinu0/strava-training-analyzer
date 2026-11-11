@@ -33,7 +33,7 @@ export default function IntervalList({ execution }: { execution: WorkoutExecutio
       icon={<FormatListBulletedIcon />}
       action={<StatusPill size="sm" label={t('intervalList.remaining', { time: formatClock(Math.max(0, remainingMs)) })} />}
     >
-      <Box component="ol" aria-label={t('intervalList.ariaLabel')} tabIndex={0} sx={{ listStyle: 'none', p: 0, m: 0, display: 'grid', gap: 0.75, maxHeight: { md: 420 }, overflowY: 'auto' }}>
+      <Box component="ol" aria-label={t('intervalList.ariaLabel')} tabIndex={0} sx={{ listStyle: 'none', p: 0, m: 0, display: 'grid', gap: 0.75, maxHeight: { md: 300 }, overflowY: 'auto' }}>
         {steps.map((step, index) => {
           const pct = stepPct(step);
           const zone = pct != null ? getZoneForPower(pct) : null;

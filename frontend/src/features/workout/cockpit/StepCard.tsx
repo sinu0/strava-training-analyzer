@@ -1,4 +1,4 @@
-import { Alert, Box, Stack, Typography } from '@mui/material';
+import { Box, Stack, Typography } from '@mui/material';
 
 import { getAppThemeTokens } from '@/theme/theme';
 import type { WorkoutExecution } from '@/types/training';
@@ -68,7 +68,7 @@ export default function StepCard({ execution }: { execution: WorkoutExecution })
       <Typography variant="body1" sx={{ color: 'text.secondary', mt: 2 }}>
         {t('stepCard.next', { label: `${stepLabel(next, index + 1)}${next ? ` · ${formatDurationShort(next.durationSec)}${nextTarget.watts !== '—' ? ` @ ${nextTarget.watts} W` : ''}` : ''}` })}
       </Typography>
-      {step?.instructions ? <Alert severity="info" sx={{ mt: 2 }}>{step.instructions}</Alert> : null}
+      {step?.instructions ? <Typography variant="body1" sx={{ mt: 1, fontStyle: 'italic' }}>{step.instructions}</Typography> : null}
     </Surface>
   );
 }

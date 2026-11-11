@@ -14,7 +14,7 @@ const id = DEMO_ACTIVITY_ID;
 
 /**
  * Activity detail `/activities/:id` — display-italic title, a row of key numbers and four `SegmentedTabs` (`?tab=`):
- * overview (route map, description + metrics as a `StatusList`, then matched ride, RPE, day form, cardiac cost,
+ * overview (route map + flat sections with `StatusList` rows: summary metrics, matched rides, RPE, day form, cardiac cost,
  * sensor trust), analysis (elevation `ProfileBand` over the detailed power/HR/cadence/altitude chart), laps and segments.
  *
  * Data: `useV2Activity` → `GET /v2/activities/{id}` (`['v2','activity',id]`); `useActivityStreams` →

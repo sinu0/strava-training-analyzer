@@ -1,12 +1,12 @@
 import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
 import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded';
-import { Box, Button, Chip, Collapse, Stack, Typography } from '@mui/material';
+import { Box, Button, Collapse, Stack, Typography } from '@mui/material';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { useActivitySegments } from '@/hooks/useSegments';
-import { tokens } from '@/theme/theme';
-import { EmptyState, ErrorState, LoadingState, Surface } from '@/ui';
+import { getLocale } from '@/i18n';
+import { EmptyState, ErrorState, LoadingState, Surface, useTokens } from '@/ui';
 
 import { segmentComponentsMessages } from './messages';
 import SegmentRankTrophy from './SegmentRankTrophy';
@@ -24,6 +24,7 @@ export default function ActivitySegmentsPanel({ activityId }: ActivitySegmentsPa
   const t = segmentComponentsMessages.useT();
   const query = useActivitySegments(activityId);
   const navigate = useNavigate();
+  const tokens = useTokens();
   const [highlighted, setHighlighted] = useState<string | null>(null);
   const [previewed, setPreviewed] = useState<string | null>(null);
   if (query.isLoading) return <LoadingState message={t('activityPanel.loading')} />;
@@ -40,7 +41,7 @@ export default function ActivitySegmentsPanel({ activityId }: ActivitySegmentsPa
   };
   return (
     <Stack spacing={2}>
-      {!data.personalBestConfirmed && <Chip color="warning" variant="outlined" label={t('activityPanel.partialPbChip')} sx={{ alignSelf: 'flex-start' }} />}
+      {!data.personalBestConfirmed && <Typography variant="body2" sx={{ color: 'text.secondary' }}>{t('activityPanel.partialPbChip')}</Typography>}
       <Surface padding="none" sx={{ overflow: 'hidden' }}>
         <SegmentRouteMap
           routes={[
@@ -52,48 +53,36 @@ export default function ActivitySegmentsPanel({ activityId }: ActivitySegmentsPa
           ariaLabel={t('activityPanel.mapAriaLabel')}
         />
       </Surface>
-      <Stack spacing={1} component="ol" sx={{ listStyle: 'none', m: 0, p: 0 }}>
+      <Box component="ol" aria-label={t('activityPanel.mapAriaLabel')} sx={{
+        listStyle: 'none', m: 0, p: 0, '& > li + li': { borderTop: `1px solid ${tokens.surfaceBorder}` },
+      }}>
         {data.efforts.map((effort, index) => (
-          <Surface padding="sm"
+          <Box
             key={effort.id}
             component="li"
             onMouseEnter={() => setHighlighted(effort.id)}
             onMouseLeave={() => setHighlighted(null)}
-            sx={{ borderColor: highlighted === effort.id ? 'primary.main' : undefined }}>
-            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{
-              alignItems: { sm: 'center' }
-            }}>
+            sx={{ py: 1.5, px: 1, borderRadius: `${tokens.radius.control}px`, bgcolor: highlighted === effort.id ? tokens.hoverOverlay : undefined }}>
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 1, sm: 2 }} sx={{ alignItems: { sm: 'center' } }}>
               <Box sx={{ flex: 1, minWidth: 0 }}>
-                <Stack
-                  direction="row"
-                  spacing={1}
-                  useFlexGap
-                  sx={{
-                    alignItems: "center",
-                    flexWrap: "wrap"
-                  }}>
-                  <Typography variant="overline" sx={{
-                    color: "text.secondary"
-                  }}>#{index + 1}</Typography>
-                  <Typography variant="subtitle1" sx={{ fontWeight: 800 }}>{effort.segmentName}</Typography>
+                <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+                  <Typography variant="body2" sx={{ color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }}>{index + 1}.</Typography>
+                  <Typography variant="body1" sx={{ fontWeight: tokens.type.weight.label }}>{effort.segmentName}</Typography>
                   <SegmentRankTrophy rank={effort.personalRank} />
                 </Stack>
-                <Typography variant="body2" sx={{
-                  color: "text.secondary"
-                }}>
-                  {duration(effort.elapsedTimeSec)} · {effort.personalRank ? t('activityPanel.rankPosition', { rank: effort.personalRank }) : t('activityPanel.rankUnknown')}
+                <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                  {[
+                    effort.personalRank ? t('activityPanel.rankPosition', { rank: effort.personalRank }) : t('activityPanel.rankUnknown'),
+                    effort.averagePowerW != null ? `${effort.averagePowerW} W` : null,
+                    effort.averageHeartrate != null ? `${effort.averageHeartrate} bpm` : null,
+                    effort.averageSpeedMs != null ? `${(effort.averageSpeedMs * 3.6).toLocaleString(getLocale(), { maximumFractionDigits: 1, minimumFractionDigits: 1 })} km/h` : null,
+                    effort.averageCadence != null ? `${effort.averageCadence} rpm` : null,
+                  ].filter(Boolean).join(' · ')}
                   {effort.differenceToBestSec != null ? t('activityPanel.differenceToBest', { seconds: effort.differenceToBestSec }) : ''}
                 </Typography>
               </Box>
-              <Stack direction="row" spacing={2} useFlexGap sx={{
-                flexWrap: "wrap"
-              }}>
-                <Typography variant="body2"><b>{effort.averagePowerW ?? '—'}</b> W</Typography>
-                <Typography variant="body2"><b>{effort.averageHeartrate ?? '—'}</b> bpm</Typography>
-                <Typography variant="body2"><b>{effort.averageSpeedMs != null ? (effort.averageSpeedMs * 3.6).toFixed(1) : '—'}</b> km/h</Typography>
-                <Typography variant="body2"><b>{effort.averageCadence ?? '—'}</b> rpm</Typography>
-              </Stack>
-              <Stack direction="row" spacing={0.5}>
+              <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                <Typography variant="h6" component="span" sx={{ minWidth: 56, fontVariantNumeric: 'tabular-nums' }}>{duration(effort.elapsedTimeSec)}</Typography>
                 <Button
                   aria-label={previewed === effort.id ? t('activityPanel.hidePreview', { name: effort.segmentName }) : t('activityPanel.showPreview', { name: effort.segmentName })}
                   aria-expanded={previewed === effort.id}
@@ -105,7 +94,7 @@ export default function ActivitySegmentsPanel({ activityId }: ActivitySegmentsPa
               </Stack>
             </Stack>
             <Collapse in={previewed === effort.id} unmountOnExit>
-              <Box id={`segment-preview-${effort.id}`} sx={{ pt: 2, mt: 2, borderTop: 1, borderColor: 'divider' }}>
+              <Box id={`segment-preview-${effort.id}`} sx={{ pt: 2 }}>
                 <Typography variant="subtitle2" sx={{ mb: 1 }}>{t('activityPanel.previewTitle')}</Typography>
                 <SegmentRouteMap
                   routes={[{ id: effort.id, label: effort.segmentName, polyline: effort.routePolyline }]}
@@ -115,9 +104,9 @@ export default function ActivitySegmentsPanel({ activityId }: ActivitySegmentsPa
                 />
               </Box>
             </Collapse>
-          </Surface>
+          </Box>
         ))}
-      </Stack>
+      </Box>
     </Stack>
   );
 }

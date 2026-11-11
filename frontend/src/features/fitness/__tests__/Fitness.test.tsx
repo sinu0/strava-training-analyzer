@@ -69,7 +69,9 @@ describe('RideCardiacCostCard', () => {
 
     expect(screen.getByText('Taniej niż zwykle')).toBeDefined();
     expect(screen.getByText('-4,2 bpm')).toBeDefined();
-    expect(screen.getByText('1000–2000 kJ: +1,2 bpm · 40 min')).toBeDefined();
+    expect(screen.getByText('1000–2000 kJ')).toBeDefined();
+    expect(screen.getByText('+1,2 bpm')).toBeDefined();
+    expect(screen.getByText('40 min')).toBeDefined();
   });
 
   it('renders nothing without a result', () => {

@@ -1,25 +1,28 @@
 import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
-import { Box, Button, Grid, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
-import { useTheme } from '@mui/material/styles';
+import ShowChartIcon from '@mui/icons-material/ShowChart';
+import { Box, Button, Divider, Stack, Typography } from '@mui/material';
 import { useNavigate, useParams } from 'react-router-dom';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
 import { useMatchedRideGroup } from '@/hooks/useMatchedRides';
 import { getLocale } from '@/i18n';
-import { getAppThemeTokens } from '@/theme/theme';
-import { ErrorState, LoadingState, Metric, Page, Surface } from '@/ui';
+import {
+  ChartFrame, EmptyValue, ErrorState, LegendStat, LoadingState, Metric, Page, SectionHeader, StatusList, StatusPill,
+  StatusRow, useChartVisuals, useTokens,
+} from '@/ui';
 
 import { speedChartDomain } from './chartScale';
 import { matchedRidesPageMessages } from './messages';
 
 function duration(seconds?: number | null) { if (seconds == null) return '—'; const h = Math.floor(seconds / 3600); const m = Math.floor((seconds % 3600) / 60); return `${h}:${String(m).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`; }
-function signed(value?: number | null) { return value == null ? '—' : `${value >= 0 ? '+' : '−'}${Math.abs(value).toLocaleString(getLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km/h`; }
+function speed(value: number) { return value.toLocaleString(getLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }); }
+function signed(value?: number | null) { return value == null ? '—' : `${value >= 0 ? '+' : '−'}${speed(Math.abs(value))} km/h`; }
 
 export default function MatchedRidesPage() {
   const { routeGroupId } = useParams<{ routeGroupId: string }>();
   const navigate = useNavigate();
-  const theme = useTheme();
-  const tokens = getAppThemeTokens(theme);
+  const tokens = useTokens();
+  const visuals = useChartVisuals();
   const t = matchedRidesPageMessages.useT();
   const query = useMatchedRideGroup(routeGroupId);
   if (query.isLoading) return <LoadingState message={t('loading')} />;
@@ -33,50 +36,84 @@ export default function MatchedRidesPage() {
   const versusAverage = current?.averageSpeedKmh != null && data.averageSpeedKmh != null ? current.averageSpeedKmh - data.averageSpeedKmh : null;
   const versusRecord = current?.averageSpeedKmh != null && data.bestSpeedKmh != null ? current.averageSpeedKmh - data.bestSpeedKmh : null;
   const chartDomain = speedChartDomain(data.rides.map(ride => ride.averageSpeedKmh));
+  const kmh = (value?: number | null) => (value != null ? speed(value) : <EmptyValue label={t('noValue')} />);
+  const deltaPill = (label: string, value: number | null) => (
+    <StatusPill key={label} size="sm" variant="outline" tone={value != null && value > 0 ? 'success' : 'neutral'} label={label} />
+  );
   return (
     <Page title={t('pageTitle')} subtitle={t('pageSubtitle', { count: data.rideCount, version: data.algorithmVersion })} maxWidth={1200}
       actions={<Button startIcon={<ArrowBackRoundedIcon />} onClick={() => navigate(-1)}>{t('back')}</Button>}>
-      <Grid container spacing={2} sx={{ mb: 2 }}>
-        <Grid size={{ xs: 12, sm: 4 }}><Surface padding="sm"><Metric label={t('metricBest')} value={data.bestSpeedKmh != null ? `${data.bestSpeedKmh.toFixed(1)} km/h` : '—'} tone="primary" /></Surface></Grid>
-        <Grid size={{ xs: 12, sm: 4 }}><Surface padding="sm"><Metric label={t('metricAverage')} value={data.averageSpeedKmh != null ? `${data.averageSpeedKmh.toFixed(1)} km/h` : '—'} /></Surface></Grid>
-        <Grid size={{ xs: 12, sm: 4 }}><Surface padding="sm"><Metric label={t('metricSlowest')} value={data.slowestSpeedKmh != null ? `${data.slowestSpeedKmh.toFixed(1)} km/h` : '—'} /></Surface></Grid>
-      </Grid>
-      {!!current && (
-      <Surface padding="sm" variant="accent" sx={{ mb: 2 }}>
-        <Typography variant="h6">{current.activityName}</Typography>
-        {isRecord && priorBest != null
-          ? <Typography
-          sx={{
-            color: "success.main",
-            fontWeight: 800
-          }}>{t('newRecord', { change: signed(current.averageSpeedKmh! - priorBest) })}</Typography>
-          : <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ mt: 0.5 }}>
-            <Typography>{t('vsPrevious', { change: signed(versusPrevious) })}</Typography>
-            <Typography>{t('vsAverage', { change: signed(versusAverage) })}</Typography>
-            <Typography>{t('vsRecord', { change: signed(versusRecord) })}</Typography>
-          </Stack>}
-      </Surface>
-    )}
-      <Surface padding="sm" sx={{ mb: 2 }}>
-        <Typography variant="h6" sx={{ mb: 1 }}>{t('progressTitle')}</Typography>
-        <Box role="img" sx={{ height: 340 }} aria-label={t('chartAriaLabel')}>
-          <ResponsiveContainer><LineChart data={data.rides}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="startedAt" tickFormatter={value => new Date(String(value)).toLocaleDateString(getLocale())} /><YAxis unit=" km/h" domain={chartDomain} allowDataOverflow /><Tooltip labelFormatter={value => new Date(String(value)).toLocaleString(getLocale())} />
-            <Line dataKey="averageSpeedKmh" name={t('seriesRide')} stroke={tokens.chart.secondary} strokeWidth={1.5} /><Line dataKey="smoothedSpeedKmh" name={t('seriesSmoothedTrend')} stroke={tokens.chart.primary} strokeWidth={4} dot={false} /></LineChart></ResponsiveContainer>
+      <Stack direction={{ xs: 'column', md: 'row' }} useFlexGap divider={<Divider orientation="vertical" flexItem />}
+        sx={{ gap: { xs: 2.5, md: 4 }, alignItems: { md: 'center' }, mb: 4 }}>
+        {current ? (
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            <Typography variant="overline" sx={{ color: tokens.action.primaryInk, display: 'block' }}>{t('latestRide')}</Typography>
+            <Typography component="h2" variant="h3" sx={tokens.type.display}>{current.activityName}</Typography>
+            {isRecord && priorBest != null
+              ? <Typography variant="body1" sx={{ color: 'text.secondary', mt: 0.5 }}>{t('newRecord', { change: signed(current.averageSpeedKmh! - priorBest) })}</Typography>
+              : (
+                <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 1, mt: 1 }}>
+                  {deltaPill(t('vsPrevious', { change: signed(versusPrevious) }), versusPrevious)}
+                  {deltaPill(t('vsAverage', { change: signed(versusAverage) }), versusAverage)}
+                  {deltaPill(t('vsRecord', { change: signed(versusRecord) }), versusRecord)}
+                </Stack>
+              )}
+          </Box>
+        ) : null}
+        <Stack direction="row" useFlexGap sx={{ gap: { xs: 3, md: 4 }, flexWrap: 'wrap' }}>
+          <Metric variant="stat" size="lg" label={t('metricBest')} value={kmh(data.bestSpeedKmh)} unit={data.bestSpeedKmh != null ? 'km/h' : undefined} tone="primary" />
+          <Metric variant="stat" size="lg" label={t('metricAverage')} value={kmh(data.averageSpeedKmh)} unit={data.averageSpeedKmh != null ? 'km/h' : undefined} />
+          <Metric variant="stat" size="lg" label={t('metricSlowest')} value={kmh(data.slowestSpeedKmh)} unit={data.slowestSpeedKmh != null ? 'km/h' : undefined} />
+        </Stack>
+      </Stack>
+      <ChartFrame title={t('progressTitle')} icon={<ShowChartIcon />}
+        legend={(
+          <Stack direction="row" spacing={3}>
+            <LegendStat label={t('seriesRide')} value={kmh(current?.averageSpeedKmh)} unit="km/h" color={tokens.chart.tick} />
+            <LegendStat label={t('seriesSmoothedTrend')} value={kmh(current?.smoothedSpeedKmh)} unit="km/h" color={tokens.chart.primary} />
+          </Stack>
+        )}>
+        <Box role="img" sx={{ height: { xs: 240, md: 300 } }} aria-label={t('chartAriaLabel')}>
+          <ResponsiveContainer>
+            <LineChart data={data.rides} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+              <CartesianGrid {...visuals.grid} />
+              <XAxis {...visuals.axis} dataKey="startedAt" minTickGap={24} tickFormatter={value => new Date(String(value)).toLocaleDateString(getLocale())} />
+              <YAxis {...visuals.axis} width={44} domain={chartDomain} allowDataOverflow tickFormatter={value => speed(Number(value))} />
+              <Tooltip {...visuals.tooltip} labelFormatter={value => new Date(String(value)).toLocaleString(getLocale())} />
+              <Line dataKey="averageSpeedKmh" name={t('seriesRide')} stroke={tokens.chart.tick} strokeWidth={1.5} dot={{ r: 2.5, fill: tokens.chart.tick }} />
+              <Line dataKey="smoothedSpeedKmh" name={t('seriesSmoothedTrend')} stroke={tokens.chart.primary} strokeWidth={3} dot={false} />
+            </LineChart>
+          </ResponsiveContainer>
         </Box>
-      </Surface>
-      <Surface padding="none">
-        <TableContainer><Table size="small" aria-label={t('tableAriaLabel')}><TableHead><TableRow><TableCell>{t('colDate')}</TableCell><TableCell>{t('colActivity')}</TableCell><TableCell align="right">{t('colSpeed')}</TableCell><TableCell align="right">{t('colMovingTime')}</TableCell><TableCell align="right">{t('colPower')}</TableCell><TableCell align="right">{t('colHeartRate')}</TableCell><TableCell align="right">{t('colRelativeEffort')}</TableCell><TableCell align="right">{t('colMatch')}</TableCell></TableRow></TableHead>
-          <TableBody>{[...data.rides].reverse().map(ride => <TableRow hover key={ride.activityId} sx={{ cursor: 'pointer' }} onClick={() => navigate(`/activities/${ride.activityId}`)}><TableCell>{new Date(ride.startedAt).toLocaleDateString(getLocale())}</TableCell><TableCell><Button onClick={() => navigate(`/activities/${ride.activityId}`)}>{ride.activityName}</Button></TableCell><TableCell align="right">{ride.averageSpeedKmh?.toFixed(1) ?? '—'} km/h</TableCell><TableCell align="right">{duration(ride.movingTimeSec)}</TableCell><TableCell align="right">{ride.averagePowerW ?? '—'} W</TableCell><TableCell align="right">{ride.averageHeartrate ?? '—'} bpm</TableCell><TableCell align="right">{ride.relativeEffort ?? '—'}</TableCell><TableCell align="right">{ride.similarityPercent.toFixed(0)}%</TableCell></TableRow>)}</TableBody>
-        </Table></TableContainer>
-      </Surface>
-      <Stack
-        direction="row"
-        sx={{
-          justifyContent: "flex-end",
-          mt: 1
-        }}><Typography variant="caption" sx={{
-        color: "text.secondary"
-      }}>{t('reverseDirectionNote')}</Typography></Stack>
+      </ChartFrame>
+      <Box component="section" sx={{ mt: 4 }}>
+        <SectionHeader title={t('ridesTitle')} description={t('reverseDirectionNote')} />
+        <StatusList ariaLabel={t('tableAriaLabel')}>
+          {[...data.rides].reverse().map(ride => (
+            <StatusRow
+              key={ride.activityId}
+              to={`/activities/${ride.activityId}`}
+              label={ride.activityName}
+              description={[
+                new Date(ride.startedAt).toLocaleDateString(getLocale()),
+                duration(ride.movingTimeSec),
+                ride.averagePowerW != null ? `${ride.averagePowerW} W` : null,
+                ride.averageHeartrate != null ? `${ride.averageHeartrate} bpm` : null,
+                ride.relativeEffort != null ? `${t('colRelativeEffort')} ${ride.relativeEffort}` : null,
+              ].filter(Boolean).join(' · ')}
+            >
+              <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+                <Box sx={{ display: { xs: 'none', sm: 'block' } }}>
+                  <StatusPill size="sm" variant="outline" label={t('matchValue', { percent: ride.similarityPercent.toFixed(0) })} />
+                </Box>
+                <Typography variant="h6" component="span" sx={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+                  {ride.averageSpeedKmh != null ? `${speed(ride.averageSpeedKmh)} km/h` : <EmptyValue label={t('noValue')} />}
+                </Typography>
+              </Stack>
+            </StatusRow>
+          ))}
+        </StatusList>
+      </Box>
     </Page>
   );
 }

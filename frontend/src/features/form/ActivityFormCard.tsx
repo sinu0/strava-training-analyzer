@@ -1,9 +1,8 @@
-import InsightsOutlinedIcon from '@mui/icons-material/InsightsOutlined';
-import { Box, Button, Grid, Stack, Typography } from '@mui/material';
+import { Box, Button, Stack, Typography } from '@mui/material';
 import { useState } from 'react';
 
 import { getLocale } from '@/i18n';
-import { Metric, StatusPill, Widget } from '@/ui';
+import { Metric, SectionHeader, StatusList, StatusPill, StatusRow } from '@/ui';
 
 import { formatSignedPct, formTone, toFormClass } from './formFormat';
 import { formMessages } from './messages';
@@ -24,22 +23,18 @@ function EffortRow({ effort }: { effort: EffortForm }) {
     : new Intl.NumberFormat(locale, { maximumFractionDigits: 1, minimumFractionDigits: 1 }).format(value));
   const delta = effortDelta(effort);
   return (
-    <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', justifyContent: 'space-between', py: 1, borderTop: '1px solid', borderColor: 'divider' }}>
-      <Box sx={{ minWidth: 0 }}>
-        <Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>
-          {effort.segmentName ?? t('activity.unnamedSegment', { id: effort.segmentId ?? '' })}
-        </Typography>
-        <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-          {t('activity.colSpeed')}: {speed(effort.actualSpeedKmh)} · {t('activity.colExpected')}: {speed(effort.expectedSpeedKmh)} km/h
-          {effort.powerDeltaPct != null ? ` · ${t('activity.colPower')}: ${formatSignedPct(effort.powerDeltaPct)}` : ''}
-        </Typography>
-      </Box>
+    <StatusRow
+      label={effort.segmentName ?? t('activity.unnamedSegment', { id: effort.segmentId ?? '' })}
+      description={`${t('activity.colSpeed')}: ${speed(effort.actualSpeedKmh)} · ${t('activity.colExpected')}: ${speed(effort.expectedSpeedKmh)} km/h`
+        + (effort.powerDeltaPct != null ? ` · ${t('activity.colPower')}: ${formatSignedPct(effort.powerDeltaPct)}` : '')}
+    >
       <StatusPill
         size="sm"
+        variant="outline"
         tone={delta == null ? 'neutral' : delta >= 0 ? 'success' : 'error'}
         label={formatSignedPct(delta)}
       />
-    </Stack>
+    </StatusRow>
   );
 }
 
@@ -51,47 +46,41 @@ export function ActivityFormContent({ form }: { form: ActivityForm }) {
   const efforts = (form.efforts ?? []).filter(effort => effortDelta(effort) != null);
   const visible = expanded ? efforts : efforts.slice(0, COLLAPSED_ROWS);
   return (
-    <Widget
-      title={t('activity.title')}
-      subtitle={t('activity.explanation')}
-      icon={<InsightsOutlinedIcon />}
-      action={<StatusPill tone={formTone(formClass)} label={t(`classes.${formClass}`)} />}
-    >
-      <Grid container spacing={2}>
-        <Grid size={{ xs: 6, sm: 3 }}>
-          <Metric label={t('activity.vsNorm')} value={formatSignedPct(summary.deviationPct)} tone={formTone(formClass)} />
-        </Grid>
-        <Grid size={{ xs: 6, sm: 3 }}>
-          <Metric label={t('activity.vsModel')} value={formatSignedPct(summary.formIndexPct)} />
-        </Grid>
-        <Grid size={{ xs: 6, sm: 3 }}>
-          <Metric label={t('activity.confidence')} value={`${Math.round((summary.confidence ?? 0) * 100)}%`} />
-        </Grid>
-        <Grid size={{ xs: 6, sm: 3 }}>
-          <Metric label={t('activity.efforts')} value={summary.effortCount ?? 0} />
-        </Grid>
-      </Grid>
+    <Box component="section">
+      <SectionHeader
+        title={t('activity.title')}
+        description={t('activity.explanation')}
+        action={<StatusPill tone={formTone(formClass)} variant="outline" label={t(`classes.${formClass}`)} />}
+      />
+      <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: { xs: 2, sm: 4 }, px: 1, mb: 1 }}>
+        <Metric variant="stat" size="lg" label={t('activity.vsNorm')} value={formatSignedPct(summary.deviationPct)} />
+        <Metric variant="stat" label={t('activity.vsModel')} value={formatSignedPct(summary.formIndexPct)} />
+        <Metric variant="stat" label={t('activity.confidence')} value={`${Math.round((summary.confidence ?? 0) * 100)}%`} />
+        <Metric variant="stat" label={t('activity.efforts')} value={summary.effortCount ?? 0} />
+      </Stack>
       {visible.length > 0 ? (
-        <Box sx={{ mt: 2 }}>
-          {visible.map(effort => <EffortRow key={effort.effortId} effort={effort} />)}
+        <>
+          <StatusList ariaLabel={t('activity.title')}>
+            {visible.map(effort => <EffortRow key={effort.effortId} effort={effort} />)}
+          </StatusList>
           {efforts.length > COLLAPSED_ROWS ? (
             <Button size="small" sx={{ mt: 1 }} onClick={() => setExpanded(value => !value)}>
               {expanded ? t('activity.showLess') : t('activity.showAll', { count: efforts.length })}
             </Button>
           ) : null}
-        </Box>
+        </>
       ) : null}
       {summary.afterBreak ? (
-        <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 1.5 }}>
+        <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 1.5, px: 1 }}>
           {t('activity.afterBreak')}
         </Typography>
       ) : null}
       {form.modelVersion ? (
-        <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 1.5 }}>
+        <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 1.5, px: 1 }}>
           {t('activity.modelVersion', { version: form.modelVersion })}
         </Typography>
       ) : null}
-    </Widget>
+    </Box>
   );
 }
 

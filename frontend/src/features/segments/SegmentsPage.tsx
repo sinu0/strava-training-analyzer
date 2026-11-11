@@ -6,6 +6,7 @@ import { Link as RouterLink, useSearchParams } from 'react-router-dom';
 
 import { segmentsMessages } from '@/features/segments/messages';
 import { useBackfillStatus, useSegments, useSetSegmentFavorite, useStartBackfill } from '@/hooks/useSegments';
+import { getLocale } from '@/i18n';
 import { EmptyState, EmptyValue, ErrorState, LoadingState, Page, StatusList, StatusRow } from '@/ui';
 import { describeBackfillStatus, isBackfillBusy } from '@/utils/backfillStatus';
 
@@ -53,20 +54,20 @@ export default function SegmentsPage() {
         }}>
           <TextField fullWidth label={t('list.searchLabel')} value={query} onChange={event => update('q', event.target.value)}
             slotProps={{ input: { startAdornment: <InputAdornment position="start"><SearchRoundedIcon /></InputAdornment> } }} />
-          <FormControl sx={{ minWidth: 190 }}><InputLabel id="segment-sort-label">{t('list.sortLabel')}</InputLabel>
+          <FormControl sx={{ minWidth: 190, flexShrink: 0 }}><InputLabel id="segment-sort-label">{t('list.sortLabel')}</InputLabel>
             <Select labelId="segment-sort-label" label={t('list.sortLabel')} value={sort} onChange={event => update('sort', event.target.value)}>
               <MenuItem value="recent">{t('list.sortOptions.recent')}</MenuItem><MenuItem value="attempts">{t('list.sortOptions.attempts')}</MenuItem>
               <MenuItem value="distance">{t('list.sortOptions.distance')}</MenuItem><MenuItem value="best">{t('list.sortOptions.best')}</MenuItem><MenuItem value="name">{t('list.sortOptions.name')}</MenuItem>
             </Select>
           </FormControl>
-          <FormControl sx={{ minWidth: 175 }}><InputLabel id="segment-distance-label">{t('list.distanceLabel')}</InputLabel>
+          <FormControl sx={{ minWidth: 175, flexShrink: 0 }}><InputLabel id="segment-distance-label">{t('list.distanceLabel')}</InputLabel>
             <Select labelId="segment-distance-label" label={t('list.distanceLabel')} value={distance} onChange={event => update('distance', event.target.value === 'all' ? undefined : event.target.value)}>
               <MenuItem value="all">{t('list.distanceOptions.all')}</MenuItem><MenuItem value="short">{t('list.distanceOptions.short')}</MenuItem>
               <MenuItem value="medium">{t('list.distanceOptions.medium')}</MenuItem><MenuItem value="long">{t('list.distanceOptions.long')}</MenuItem>
             </Select>
           </FormControl>
-          <FormControlLabel control={<Switch checked={favorite} onChange={event => update('favorite', event.target.checked ? 'true' : undefined)} />} label={t('list.favoriteOnly')} />
-          <FormControlLabel control={<Switch checked={climbs} onChange={event => update('climbs', event.target.checked ? 'true' : undefined)} />} label={t('list.climbsOnly')} />
+          <FormControlLabel control={<Switch checked={favorite} onChange={event => update('favorite', event.target.checked ? 'true' : undefined)} />} label={t('list.favoriteOnly')} sx={{ whiteSpace: 'nowrap', flexShrink: 0 }} />
+          <FormControlLabel control={<Switch checked={climbs} onChange={event => update('climbs', event.target.checked ? 'true' : undefined)} />} label={t('list.climbsOnly')} sx={{ whiteSpace: 'nowrap', flexShrink: 0 }} />
         </Stack>
       </Box>
 
@@ -105,8 +106,8 @@ export default function SegmentsPage() {
               description={[
                 segment.city,
                 t('list.attempts', { count: segment.effortCount }),
-                segment.distanceM != null ? `${(segment.distanceM / 1000).toFixed(2)} km` : null,
-                segment.averageGrade != null ? `${segment.averageGrade.toFixed(1)}%` : null,
+                segment.distanceM != null ? `${(segment.distanceM / 1000).toLocaleString(getLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} km` : null,
+                segment.averageGrade != null ? `${segment.averageGrade.toLocaleString(getLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%` : null,
               ].filter(Boolean).join(' · ')}
             >
               {segment.bestElapsedTimeSec != null

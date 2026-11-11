@@ -1,14 +1,15 @@
 import DownloadIcon from '@mui/icons-material/Download';
+import InsertDriveFileOutlinedIcon from '@mui/icons-material/InsertDriveFileOutlined';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import RestartAltIcon from '@mui/icons-material/RestartAlt';
 import WatchOutlinedIcon from '@mui/icons-material/WatchOutlined';
-import { Alert, Box, Button, Chip, Stack, Typography } from '@mui/material';
+import { Alert, Box, Button, Divider, Stack, Typography } from '@mui/material';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router-dom';
 
 import PwaCapabilityBanner from '@/components/PwaCapabilityBanner';
-import WorkoutPowerChart from '@/components/training/WorkoutPowerChart';
-import { ErrorState, LoadingState, Metric, Page, Surface } from '@/ui';
+import { toProfileSegments } from '@/components/training/workoutChartUtils';
+import { EmptyValue, ErrorState, LoadingState, Metric, Page, PowerProfileThumb, StatusList, StatusPill, StatusRow } from '@/ui';
 
 import { workoutMessages } from './messages';
 import { deliveryCapabilities, getActiveExecution, getScheduledWorkout, scheduledExportUrl, startExecution } from './workoutApi';
@@ -41,80 +42,66 @@ export default function ScheduledWorkoutPage() {
     && (activeExecution.status === 'RUNNING' || activeExecution.status === 'PAUSED');
   const anotherActive = activeExecution && activeExecution.scheduledWorkoutId !== plan.id;
   const garmin = capabilities.data?.find(capability => capability.method === 'GARMIN');
+  const title = plan.workoutTemplateName ?? plan.plannedDescription ?? t('scheduled.untitled');
+  const profile = toProfileSegments(plan.workoutStepsSnapshot ?? []);
+  const noData = <EmptyValue label={t('scheduled.noValue')} />;
 
   return (
     <Page
-      title={plan.workoutTemplateName ?? plan.plannedDescription ?? t('scheduled.untitled')}
+      eyebrow={t('scheduled.eyebrow')}
+      title={title}
       subtitle={t('scheduled.subtitle', { date: plan.date, revision: plan.workoutTemplateRevision ?? 'legacy' })}
       maxWidth={1100}
     >
       <PwaCapabilityBanner />
       {!!start.isError && <Alert severity="error" sx={{ mb: 2 }}>{t('scheduled.startError')}</Alert>}
-      {!!anotherActive && <Alert severity="warning" sx={{ mb: 2 }}>{t('scheduled.anotherActive')}</Alert>}
-      <Stack spacing={2.5}>
-        <Surface variant="accent">
-          <Stack direction={{ xs: 'column', md: 'row' }} spacing={3} sx={{
-            justifyContent: "space-between"
-          }}>
-            <Box>
-              <Typography variant="overline" sx={{
-                color: "text.secondary"
-              }}>{t('scheduled.immutableSnapshot')}</Typography>
-              <Typography variant="h4" component="h2">{plan.workoutTemplateName ?? plan.plannedType}</Typography>
-              <Typography
-                sx={{
-                  color: "text.secondary",
-                  mt: 1
-                }}>{plan.plannedDescription}</Typography>
-            </Box>
-            <Stack direction="row" spacing={{ xs: 2, sm: 4 }} sx={{
-              flexWrap: "wrap"
-            }}>
-              <Metric label={t('scheduled.time')} value={plan.plannedDurationMin ?? '—'} unit="min" />
-              <Metric label={t('scheduled.ftpAtExecution')} value={plan.ftpWatts ?? '—'} unit={plan.ftpWatts ? 'W' : undefined} hint={t('scheduled.ftpHint')} />
-              <Metric label="TSS" value={plan.plannedTss ?? '—'} />
-            </Stack>
-          </Stack>
-          <Box sx={{ mt: 3 }}>
-            <WorkoutPowerChart steps={plan.workoutStepsSnapshot ?? []} />
+      {!!anotherActive && <Alert severity="info" sx={{ mb: 2 }}>{t('scheduled.anotherActive')}</Alert>}
+      <Stack spacing={4}>
+        <Stack direction={{ xs: 'column', md: 'row' }} useFlexGap divider={<Divider orientation="vertical" flexItem />}
+          sx={{ gap: { xs: 2.5, md: 4 }, alignItems: { md: 'center' } }}>
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            {plan.plannedDescription && plan.plannedDescription !== title
+              ? <Typography variant="body1">{plan.plannedDescription}</Typography>
+              : null}
+            <Button
+              variant="contained"
+              size="large"
+              startIcon={canResume ? <RestartAltIcon /> : <PlayArrowIcon />}
+              disabled={Boolean(anotherActive) || start.isPending}
+              onClick={() => canResume ? navigate(`/workout/${activeExecution.id}`) : start.mutate()}
+              sx={{ minHeight: 48, mt: 2 }}
+            >
+              {canResume ? t('scheduled.resume') : t('scheduled.start')}
+            </Button>
           </Box>
-        </Surface>
-
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
-          <Button
-            variant="contained"
-            size="large"
-            startIcon={canResume ? <RestartAltIcon /> : <PlayArrowIcon />}
-            disabled={Boolean(anotherActive) || start.isPending}
-            onClick={() => canResume ? navigate(`/workout/${activeExecution.id}`) : start.mutate()}
-            sx={{ minHeight: 48 }}
-          >
-            {canResume ? t('scheduled.resume') : t('scheduled.start')}
-          </Button>
-          <Stack direction="row" spacing={1}>
-            <Button component="a" href={scheduledExportUrl(plan.id, 'fit')} startIcon={<DownloadIcon />} sx={{ minHeight: 48, flex: 1 }}>
-              {t('scheduled.downloadFit')}
-            </Button>
-            <Button component="a" href={scheduledExportUrl(plan.id, 'zwo')} startIcon={<DownloadIcon />} sx={{ minHeight: 48, flex: 1 }}>
-              {t('scheduled.downloadZwo')}
-            </Button>
+          <Stack direction="row" useFlexGap sx={{ gap: { xs: 3, sm: 4 }, flexWrap: 'wrap' }}>
+            <Metric variant="stat" size="lg" label={t('scheduled.time')} value={plan.plannedDurationMin ?? noData} unit={plan.plannedDurationMin != null ? 'min' : undefined} />
+            <Metric variant="stat" size="lg" label={t('scheduled.ftpAtExecution')} value={plan.ftpWatts ?? noData} unit={plan.ftpWatts ? 'W' : undefined} hint={t('scheduled.ftpHint')} />
+            <Metric variant="stat" size="lg" label="TSS" value={plan.plannedTss ?? noData} />
           </Stack>
         </Stack>
 
-        <Surface>
-          <Stack direction="row" spacing={1.5} sx={{
-            alignItems: "center"
-          }}>
-            <WatchOutlinedIcon color={garmin?.status === 'AVAILABLE' ? 'success' : 'disabled'} />
-            <Box>
-              <Typography variant="subtitle1">Garmin Training API</Typography>
-              <Typography variant="body2" sx={{
-                color: "text.secondary"
-              }}>{garmin?.reason ?? t('scheduled.garminChecking')}</Typography>
-            </Box>
-            <Chip label={garmin?.status ?? '…'} size="small" color={garmin?.status === 'AVAILABLE' ? 'success' : 'default'} />
-          </Stack>
-        </Surface>
+        {profile.length > 0 ? (
+          <Box>
+            <PowerProfileThumb segments={profile} height={120} ariaLabel={t('scheduled.profileAriaLabel', { name: title, minutes: plan.plannedDurationMin ?? '—' })} />
+            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 1 }}>{t('scheduled.immutableSnapshot')}</Typography>
+          </Box>
+        ) : null}
+
+        <StatusList ariaLabel={t('scheduled.deliveryTitle')}>
+          <StatusRow icon={<InsertDriveFileOutlinedIcon />} label={t('scheduled.filesLabel')} description={t('scheduled.filesHint')}>
+            <Stack direction="row" spacing={1}>
+              <Button component="a" href={scheduledExportUrl(plan.id, 'fit')} startIcon={<DownloadIcon />}>{t('scheduled.downloadFit')}</Button>
+              <Button component="a" href={scheduledExportUrl(plan.id, 'zwo')} startIcon={<DownloadIcon />}>{t('scheduled.downloadZwo')}</Button>
+            </Stack>
+          </StatusRow>
+          <StatusRow icon={<WatchOutlinedIcon />} label="Garmin Training API" description={garmin?.reason ?? t('scheduled.garminChecking')}>
+            {garmin ? (
+              <StatusPill size="sm" variant="outline" tone={garmin.status === 'AVAILABLE' ? 'success' : 'neutral'}
+                label={garmin.status === 'AVAILABLE' ? t('scheduled.garminAvailable') : t('scheduled.garminUnavailable')} />
+            ) : null}
+          </StatusRow>
+        </StatusList>
       </Stack>
     </Page>
   );
