@@ -29,7 +29,7 @@ export default function TrainingBlocksCard() {
   const measured = associations[0]?.blocks ?? 0;
   return (
     <Widget title={t('blocks.title')} subtitle={t('blocks.subtitle')} icon={<ViewWeekOutlinedIcon />}>
-      <Box sx={{ overflowX: 'auto' }}>
+      <Box tabIndex={0} role="region" aria-label={t('blocks.title')} sx={{ overflowX: 'auto' }}>
         <Table size="small">
           <TableHead>
             <TableRow>
