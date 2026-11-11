@@ -62,6 +62,8 @@ export function useWorkoutExecution(executionId: string) {
       }
       if (navigator.onLine) {
         try {
+          // offline actions first, otherwise the server copy below is older than what the rider did
+          await flushWorkoutQueue();
           const activeServer = await getActiveExecution();
           const server = activeServer?.id === executionId ? activeServer : await getExecution(executionId ?? '');
           if (server?.id === executionId) {

@@ -2,6 +2,7 @@ import axios from 'axios';
 
 import apiClient from '@/api/client';
 import type { TrainingPlan, WorkoutDeliveryCapability, WorkoutExecution } from '@/types/training';
+import { isRetryableApiError } from '@/utils/errorHandling';
 
 import {
   enqueueWorkoutMutation,
@@ -13,6 +14,19 @@ import {
 function isTransportUnavailable(error: unknown): boolean {
   if (typeof navigator !== 'undefined' && !navigator.onLine) return true;
   return axios.isAxiosError(error) && !axios.isCancel(error) && !error.response;
+}
+
+/** No network or a 5xx (backend restarting): the action is kept and sent later. */
+function isWorthRetrying(error: unknown): boolean {
+  return isTransportUnavailable(error) || (isRetryableApiError(error) && !axios.isCancel(error));
+}
+
+async function pendingMutations(): Promise<number> {
+  try {
+    return (await queuedWorkoutMutations()).length;
+  } catch {
+    return 0;
+  }
 }
 
 export async function getScheduledWorkout(id: string): Promise<TrainingPlan> {
@@ -50,6 +64,15 @@ export async function sendExecutionMutation(
 ): Promise<WorkoutExecution | null> {
   const url = `/v2/workouts/executions/${executionId}/${suffix}`;
   const queueId = String(body.idempotencyKey ?? `${method}:${url}:${JSON.stringify(body)}`);
+  const queue = () => enqueueWorkoutMutation({ id: queueId, url, method, body, createdAt: new Date().toISOString() });
+  // keep the event order: while older actions wait in the queue, this one waits behind them
+  if (await pendingMutations() > 0) {
+    await flushWorkoutQueue();
+    if (await pendingMutations() > 0) {
+      await queue();
+      return null;
+    }
+  }
   try {
     const response = method === 'POST'
       ? await apiClient.post<WorkoutExecution>(url, body)
@@ -57,8 +80,8 @@ export async function sendExecutionMutation(
     await saveActiveExecution(response.data);
     return response.data;
   } catch (error) {
-    if (isTransportUnavailable(error)) {
-      await enqueueWorkoutMutation({ id: queueId, url, method, body, createdAt: new Date().toISOString() });
+    if (isWorthRetrying(error)) {
+      await queue();
       return null;
     }
     throw error;
@@ -76,8 +99,10 @@ export async function flushWorkoutQueue(): Promise<number> {
       await saveActiveExecution(response.data);
       await removeQueuedWorkoutMutation(mutation.id);
       completed += 1;
-    } catch {
-      break;
+    } catch (error) {
+      if (isWorthRetrying(error)) break;
+      // rejected for good (4xx, e.g. a conflicting state): drop it so it does not block the rest
+      await removeQueuedWorkoutMutation(mutation.id);
     }
   }
   return completed;

@@ -102,6 +102,14 @@ describe('WorkoutPlayerPage', () => {
     }
   });
 
+  it('sends queued offline actions before asking the server for the active execution', async () => {
+    store.load.mockResolvedValue(execution());
+    renderPlayer();
+    await waitFor(() => expect(api.active).toHaveBeenCalled());
+    expect(api.flush).toHaveBeenCalled();
+    expect(api.flush.mock.invocationCallOrder[0]).toBeLessThan(api.active.mock.invocationCallOrder[0] ?? 0);
+  });
+
   it('offers device pairing and explains an unsupported browser', async () => {
     store.load.mockResolvedValue(execution());
     renderPlayer();
