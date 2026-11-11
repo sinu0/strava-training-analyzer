@@ -53,9 +53,23 @@ export const powerAnalytics: PowerAnalytics = {
   durability: null,
 };
 
+/** Verified power of the previous period (compare tab, period A). */
+export const previousPowerAnalytics: PowerAnalytics = {
+  from: comparisonParams.period2From,
+  to: comparisonParams.period2To,
+  availability: 'AVAILABLE',
+  curve: {
+    efforts: { 1: 1_020, 5: 905, 15: 702, 30: 571, 60: 431, 120: 366, 300: 309, 600: 280, 1200: 262, 1800: 251, 3600: 236 },
+    source: 'MEASURED', measuredActivities: 40, estimatedActivities: 5, unknownSourceActivities: 2,
+  },
+  ftp: null,
+  durability: null,
+};
+
 /** Seeds for the compare/load/power tabs over ANALYSIS_RANGE. */
 export const analysisQueries: Array<[readonly unknown[], unknown]> = [
   [['v2', 'analytics', 'compare', comparisonParams], periodComparison],
   [['v2', 'analytics', 'load', ANALYSIS_RANGE.from, ANALYSIS_RANGE.to], loadAnalytics],
   [['v2', 'analytics', 'power', ANALYSIS_RANGE.from, ANALYSIS_RANGE.to, false], powerAnalytics],
+  [['v2', 'analytics', 'power', comparisonParams.period2From, comparisonParams.period2To, false], previousPowerAnalytics],
 ];

@@ -49,12 +49,13 @@ describe('AnalysisPage', () => {
   it('renders the Polish page by default', () => {
     renderPage();
     expect(screen.getByText('Laboratorium wydolności')).toBeDefined();
-    expect(screen.getByText('Wybrany okres')).toBeDefined();
+    expect(screen.getByText(/^B · /)).toBeDefined();
+    expect(screen.getByText(/^A · /)).toBeDefined();
   });
 
   it('lists each metric as previous → selected with the relative change', () => {
     renderPage();
-    const list = screen.getByRole('list', { name: 'Kluczowe różnice' });
+    const list = screen.getByRole('list', { name: 'Kluczowe różnice (B vs A)' });
     expect(list.textContent).toContain('8 → 10');
     expect(list.textContent).toContain('900 m → 1200 m');
     expect(screen.getAllByText('+25%')).toHaveLength(2);
@@ -66,6 +67,6 @@ describe('AnalysisPage', () => {
     window.localStorage.setItem('strava-analizator.language', 'en');
     renderPage();
     expect(await screen.findByText('Performance lab')).toBeDefined();
-    expect(screen.getByText('Selected period')).toBeDefined();
+    expect(screen.getByText('Key differences (B vs A)')).toBeDefined();
   });
 });

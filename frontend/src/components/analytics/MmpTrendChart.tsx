@@ -1,11 +1,5 @@
-import {
-  Box,
-  Typography,
-  Stack,
-  ToggleButtonGroup,
-  ToggleButton,
-} from '@mui/material';
-import { useTheme } from '@mui/material/styles';
+import ShowChartOutlinedIcon from '@mui/icons-material/ShowChartOutlined';
+import { Box, ToggleButtonGroup, ToggleButton, Typography } from '@mui/material';
 import { useMemo, useState } from 'react';
 import {
   LineChart,
@@ -19,19 +13,9 @@ import {
 
 import { mmpTrendChartMessages } from '@/components/analytics/messages';
 import { useWeeklyMmp } from '@/hooks/usePowerAnalysis';
-import { Surface } from '@/ui';
-import { getChartVisuals } from '@/utils/chartStyles';
-import { STATUS_COLORS, ZONE_COLORS } from '@/utils/colors';
+import { ChartFrame, useChartVisuals, useTokens } from '@/ui';
 
 const STANDARD_DURATIONS = ['5s', '1min', '5min', '20min', '60min'];
-
-const DURATION_COLORS: Record<string, string> = {
-  '5s': ZONE_COLORS.Z5,
-  '1min': ZONE_COLORS.Z4,
-  '5min': ZONE_COLORS.Z3,
-  '20min': ZONE_COLORS.Z2,
-  '60min': ZONE_COLORS.Z1,
-};
 
 interface MmpTrendChartProps {
   from: string;
@@ -41,8 +25,16 @@ interface MmpTrendChartProps {
 const shouldRenderLegend = !import.meta.env.VITEST && import.meta.env.MODE !== 'test';
 
 export default function MmpTrendChart({ from, to }: MmpTrendChartProps) {
-  const theme = useTheme();
-  const chart = getChartVisuals(theme);
+  const chart = useChartVisuals();
+  const tokens = useTokens();
+  // Series palette, not zones: zone colours belong to power profiles only. 20 min (FTP proxy) gets the accent.
+  const durationColors: Record<string, string> = {
+    '5s': tokens.chart.load.CTL,
+    '1min': tokens.chart.tertiary,
+    '5min': tokens.chart.secondary,
+    '20min': tokens.chart.primary,
+    '60min': tokens.chart.tick,
+  };
   const t = mmpTrendChartMessages.useT();
   const {
     data: weeklyMmp = [],
@@ -63,56 +55,29 @@ export default function MmpTrendChart({ from, to }: MmpTrendChartProps) {
     if (newDurations.length > 0) setSelectedDurations(newDurations);
   };
 
-  const renderState = (message: string, detail?: string) => (
-    <Surface padding="sm">
-      <Stack spacing={0.75}>
-        <Typography variant="subtitle1" sx={{
-          fontWeight: 600
-        }}>
-          {t('title')}
-        </Typography>
-        <Typography sx={{
-          color: "text.secondary"
-        }}>{message}</Typography>
-        {detail ? (
-          <Typography
-            sx={{
-              color: "text.secondary",
-              fontSize: '0.8rem'
-            }}>
-            {detail}
-          </Typography>
-        ) : null}
-      </Stack>
-    </Surface>
-  );
-
-  if (isLoading) {
-    return renderState(t('loading'));
-  }
-
   if (isError) {
-    const detail = error instanceof Error ? error.message : undefined;
-    return renderState(t('loadError'), detail);
+    return (
+      <ChartFrame title={t('title')} icon={<ShowChartOutlinedIcon />}>
+        <Typography sx={{ color: 'text.secondary' }}>{t('loadError')}</Typography>
+        {error instanceof Error ? <Typography variant="caption" sx={{ color: 'text.secondary' }}>{error.message}</Typography> : null}
+      </ChartFrame>
+    );
   }
 
-  if (chartData.length === 0) {
-    return renderState(t('noData'));
+  if (isLoading || chartData.length === 0) {
+    return (
+      <ChartFrame title={t('title')} icon={<ShowChartOutlinedIcon />}
+        loading={isLoading} loadingMessage={t('loading')} empty emptyTitle={t('noData')} />
+    );
   }
 
   return (
-    <Surface padding="sm">
-      <Stack spacing={1}>
-        <Typography variant="subtitle1" sx={{
-          fontWeight: 600
-        }}>
-          {t('title')}
-        </Typography>
+    <ChartFrame title={t('title')} icon={<ShowChartOutlinedIcon />}>
         <ToggleButtonGroup
           size="small"
           value={selectedDurations}
           onChange={handleDurationToggle}
-          sx={{ flexWrap: 'wrap' }}
+          sx={{ flexWrap: 'wrap', mb: 2 }}
         >
           {STANDARD_DURATIONS.map((d) => (
             <ToggleButton key={d} value={d} sx={{ textTransform: 'none', px: 1.5 }}>
@@ -135,9 +100,9 @@ export default function MmpTrendChart({ from, to }: MmpTrendChartProps) {
                   key={d}
                   type="monotone"
                   dataKey={d}
-                  stroke={DURATION_COLORS[d] ?? STATUS_COLORS.neutral}
-                  strokeWidth={2.5}
-                  dot={{ r: 3.5, strokeWidth: 0 }}
+                  stroke={durationColors[d] ?? tokens.chart.tick}
+                  strokeWidth={d === '20min' ? 2.5 : 1.75}
+                  dot={false}
                   name={d}
                   connectNulls
                 />
@@ -145,7 +110,6 @@ export default function MmpTrendChart({ from, to }: MmpTrendChartProps) {
             </LineChart>
           </ResponsiveContainer>
         </Box>
-      </Stack>
-    </Surface>
+    </ChartFrame>
   );
 }
