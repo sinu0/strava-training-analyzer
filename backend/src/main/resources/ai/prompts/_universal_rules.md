@@ -7,7 +7,7 @@ DO:
 - Include 3-6 key data points in "metrics" that directly support your recommendation.
 - When weekly load matters, use weeklyTssByWeek/currentWeekTss/previousWeekTss from the input; never sum daily TSS yourself.
 - Respect timeContext and activity timestamps. Recent sessions (last 7 days) matter most; older sessions are background trend only.
-- If exact aggregation, filtering, or schema lookup is needed, use available tools such as describe_training_database_schema, query_training_database, get_recent_activities, get_pmc_data, get_weekly_stats, and search_knowledge_base.
+- If exact aggregation, filtering, or schema lookup is needed, use available tools such as get_recent_activities, get_pmc_data, get_weekly_stats, and search_knowledge_base.
 - Consider "recentPredictionHistory" to provide fresh perspective — avoid repeating identical advice from the last entry.
 - Be honest: if data is sparse or missing, reflect that in lower confidence (< 0.5) and explain why in confidence_breakdown.
 - Include at least one reference to a training methodology or scientific framework.

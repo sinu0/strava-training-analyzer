@@ -6,7 +6,6 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -23,7 +22,6 @@ import pl.strava.analizator.domain.ai.ToolResult;
 import pl.strava.analizator.domain.model.Activity;
 import pl.strava.analizator.domain.model.AthleteProfile;
 import pl.strava.analizator.domain.port.ActivityRepository;
-import pl.strava.analizator.domain.port.AiSqlQueryPort;
 import pl.strava.analizator.domain.port.AthleteProfileRepository;
 import pl.strava.analizator.domain.port.DailyMetricRepository;
 import pl.strava.analizator.domain.vo.DateRange;
@@ -48,16 +46,13 @@ public class McpToolService {
     private final AthleteProfileRepository athleteProfileRepository;
     private final ActivityRepository activityRepository;
     private final DailyMetricRepository dailyMetricRepository;
-    private final AiSqlQueryPort aiSqlQueryPort;
 
     public McpToolService(AthleteProfileRepository athleteProfileRepository,
                           ActivityRepository activityRepository,
-                          DailyMetricRepository dailyMetricRepository,
-                          AiSqlQueryPort aiSqlQueryPort) {
+                          DailyMetricRepository dailyMetricRepository) {
         this.athleteProfileRepository = athleteProfileRepository;
         this.activityRepository = activityRepository;
         this.dailyMetricRepository = dailyMetricRepository;
-        this.aiSqlQueryPort = aiSqlQueryPort;
     }
 
     // ---- Tool definitions ----
@@ -99,20 +94,6 @@ public class McpToolService {
                         )
                 ),
                 AiTool.of(
-                        "describe_training_database_schema",
-                        "Returns the application database schema with tables and columns available for AI analysis. Call this before writing SQL if the schema is unclear.",
-                        Map.of()
-                ),
-                AiTool.of(
-                        "query_training_database",
-                        "Executes a single read-only SQL SELECT/CTE query against the training database. Use it for precise date-aware aggregations instead of guessing.",
-                        Map.of(
-                                "sql", Map.of("type", "string", "description", "Single read-only SELECT or WITH query."),
-                                "max_rows", Map.of("type", "integer", "description", "Maximum rows to return (default 50, max 100).")
-                        ),
-                        List.of("sql")
-                ),
-                AiTool.of(
                         "get_activity_stream_analysis",
                         "Deep analysis of HR, power, cadence and speed streams for an activity. " +
                         "Returns: (1) segment breakdown — activity split into 4 quarters showing avg power/HR/cadence per quarter to reveal fatigue trends; " +
@@ -139,8 +120,6 @@ public class McpToolService {
                 case "get_pmc_data" -> getPmcData(call.arguments());
                 case "get_weekly_stats" -> getWeeklyStats(call.arguments());
                 case "get_power_curve" -> getPowerCurve(call.arguments());
-                case "describe_training_database_schema" -> aiSqlQueryPort.describeSchema();
-                case "query_training_database" -> queryTrainingDatabase(call.arguments());
                 case "get_activity_stream_analysis" -> getActivityStreamAnalysis(call.arguments(), contextActivityId);
                 default -> "Unknown tool: " + call.name();
             };
@@ -281,12 +260,6 @@ public class McpToolService {
                     ws.start, ws.totalMinutes / 60.0, ws.totalKm, ws.count, ws.totalTss.doubleValue()));
         }
         return sb.toString();
-    }
-
-    private String queryTrainingDatabase(Map<String, Object> args) {
-        String sql = stringArg(args, "sql", null);
-        int maxRows = intArg(args, "max_rows", 50, 100);
-        return aiSqlQueryPort.executeReadOnlySql(sql, maxRows);
     }
 
     private String getPowerCurve(Map<String, Object> args) {

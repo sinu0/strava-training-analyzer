@@ -1,7 +1,6 @@
 package pl.strava.analizator.application.ai;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 
@@ -22,7 +21,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import pl.strava.analizator.domain.ai.AiTool;
 import pl.strava.analizator.domain.ai.ToolCall;
 import pl.strava.analizator.domain.port.ActivityRepository;
-import pl.strava.analizator.domain.port.AiSqlQueryPort;
 import pl.strava.analizator.domain.port.AthleteProfileRepository;
 import pl.strava.analizator.domain.port.DailyMetricRepository;
 import pl.strava.analizator.domain.model.Activity;
@@ -33,41 +31,23 @@ class McpToolServiceTest {
     @Mock private AthleteProfileRepository athleteProfileRepository;
     @Mock private ActivityRepository activityRepository;
     @Mock private DailyMetricRepository dailyMetricRepository;
-    @Mock private AiSqlQueryPort aiSqlQueryPort;
 
     private McpToolService service;
 
     @BeforeEach
     void setUp() {
-        service = new McpToolService(athleteProfileRepository, activityRepository, dailyMetricRepository, aiSqlQueryPort);
+        service = new McpToolService(athleteProfileRepository, activityRepository, dailyMetricRepository);
     }
 
     @Test
-    void getToolDefinitions_includesSchemaAndSqlTools() {
-        List<AiTool> tools = service.getToolDefinitions();
-
-        assertThat(tools).extracting(AiTool::name)
-                .contains("describe_training_database_schema", "query_training_database");
-    }
-
-    @Test
-    void execute_queryTrainingDatabase_usesReadOnlyPort() {
-        when(aiSqlQueryPort.executeReadOnlySql(eq("select id from activities"), anyInt()))
-                .thenReturn("{\"rows\":[]}");
+    void aiHasNoRawSqlAccessToTheDatabase() {
+        assertThat(service.getToolDefinitions()).extracting(AiTool::name)
+                .doesNotContain("describe_training_database_schema", "query_training_database");
 
         var result = service.execute(new ToolCall("1", "query_training_database",
-                Map.of("sql", "select id from activities", "max_rows", 25)), null);
+                Map.of("sql", "select * from athlete_profile")), null);
 
-        assertThat(result.content()).isEqualTo("{\"rows\":[]}");
-    }
-
-    @Test
-    void execute_describeTrainingDatabaseSchema_returnsSchemaSummary() {
-        when(aiSqlQueryPort.describeSchema()).thenReturn("activities(id uuid, started_at timestamptz)");
-
-        var result = service.execute(new ToolCall("1", "describe_training_database_schema", Map.of()), null);
-
-        assertThat(result.content()).contains("activities");
+        assertThat(result.content()).isEqualTo("Unknown tool: query_training_database");
     }
 
     @Test

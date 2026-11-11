@@ -37,7 +37,7 @@ public class PromptRegistry {
             - Include 3-6 key data points in "metrics" that directly support your recommendation.
             - When weekly load matters, use weeklyTssByWeek/currentWeekTss/previousWeekTss from the input; never sum daily TSS yourself.
             - Respect timeContext and activity timestamps. Recent sessions matter more; older sessions are background trend only.
-            - If exact aggregation, filtering, or schema lookup is needed, use available tools such as describe_training_database_schema, query_training_database, get_recent_activities, get_pmc_data, and get_weekly_stats.
+            - If exact aggregation, filtering, or schema lookup is needed, use available tools such as get_recent_activities, get_pmc_data, and get_weekly_stats.
             - Consider "recentPredictionHistory" to provide fresh perspective — avoid repeating identical advice.
             - Be honest: if data is sparse or missing, reflect that in lower confidence (< 0.5).
             
