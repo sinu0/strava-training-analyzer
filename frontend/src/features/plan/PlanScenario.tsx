@@ -1,14 +1,11 @@
 import { Box, Stack, TextField, Typography } from '@mui/material';
-import { useTheme } from '@mui/material/styles';
 import { useMemo, useState } from 'react';
 import { CartesianGrid, Legend, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
 import PolishDateField from '@/components/common/PolishDateField';
 import { useCalendarView } from '@/hooks/useTrainingPlan';
 import { getLocale } from '@/i18n';
-import { ErrorState, LoadingState, StatusList, StatusRow, Surface, useTokens } from '@/ui';
-import { getChartVisuals } from '@/utils/chartStyles';
-import { PMC_COLORS } from '@/utils/colors';
+import { ErrorState, LoadingState, StatusList, StatusRow, Surface, useChartVisuals, useTokens } from '@/ui';
 
 import KeyNumber from './KeyNumber';
 import { planMessages } from './messages';
@@ -33,8 +30,8 @@ export default function PlanScenario({ from, to, onRangeChange }: PlanScenarioPr
     <Stack spacing={3}>
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ alignItems: { sm: 'center' } }}>
         <Box sx={{ flex: 1 }}>
-          <Typography component="h2" variant="h6">{t('rangeLabel')}</Typography>
-          <Typography variant="body2" sx={{ color: 'text.secondary' }}>{t('scenarioUrlHint')}</Typography>
+          <Typography component="h2" variant="subtitle2" sx={{ color: 'text.secondary' }}>{t('rangeLabel')}</Typography>
+          <Typography variant="caption" sx={{ color: 'text.secondary' }}>{t('scenarioUrlHint')}</Typography>
         </Box>
         <PolishDateField size="small" label={t('fromLabel')} value={from} onChange={value => onRangeChange('from', value)} slotProps={{ inputLabel: { shrink: true } }} />
         <PolishDateField size="small" label={t('toLabel')} value={to} onChange={value => onRangeChange('to', value)} slotProps={{ inputLabel: { shrink: true } }} />
@@ -84,9 +81,8 @@ function EstimatedScenario({ from, to }: { from: string; to: string }) {
 
 function ScenarioResult({ scenario, startCtl }: { scenario: LoadScenario; startCtl?: number }) {
   const t = planMessages.useT();
-  const theme = useTheme();
   const tokens = useTokens();
-  const chart = getChartVisuals(theme);
+  const chart = useChartVisuals();
   const { points } = scenario;
   const first = points[0];
   const last = points[points.length - 1];
@@ -120,14 +116,14 @@ function ScenarioResult({ scenario, startCtl }: { scenario: LoadScenario; startC
             <Tooltip {...chart.tooltip} />
             <Legend {...chart.legend} />
             <ReferenceLine y={0} stroke={tokens.surfaceStrongBorder} />
-            <Line type="monotone" dataKey="ctl" name={t('ctlLegend')} stroke={PMC_COLORS.CTL} dot={false} strokeWidth={2.5} />
-            <Line type="monotone" dataKey="atl" name={t('atlLegend')} stroke={PMC_COLORS.ATL} dot={false} strokeWidth={2.5} />
-            <Line type="monotone" dataKey="form" name={t('formLegend')} stroke={PMC_COLORS.TSB} dot={false} strokeWidth={2.25} strokeDasharray="5 4" />
+            <Line type="monotone" dataKey="ctl" name={t('ctlLegend')} stroke={tokens.chart.pmc.CTL} dot={false} strokeWidth={2.5} />
+            <Line type="monotone" dataKey="atl" name={t('atlLegend')} stroke={tokens.chart.pmc.ATL} dot={false} strokeWidth={2.5} />
+            <Line type="monotone" dataKey="form" name={t('formLegend')} stroke={tokens.chart.pmc.TSB} dot={false} strokeWidth={2.25} strokeDasharray="5 4" />
           </LineChart>
         </ResponsiveContainer>
       </Box>
 
-      <Box sx={{ display: 'grid', gap: 2.5, gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 1.3fr) minmax(0, 1fr)' } }}>
+      <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 1.6fr) minmax(0, 1fr)' }, alignItems: 'start' }}>
         <Surface padding="sm" component="section" aria-label={t('weeksTitle')}>
           <Typography component="h3" variant="h6" sx={{ px: 1 }}>{t('weeksTitle')}</Typography>
           <StatusList>
@@ -140,12 +136,12 @@ function ScenarioResult({ scenario, startCtl }: { scenario: LoadScenario; startC
             ))}
           </StatusList>
         </Surface>
-        <Surface padding="sm" component="section" aria-label={t('assumptionsTitle')}>
-          <Typography component="h3" variant="h6" sx={{ px: 1 }}>{t('assumptionsTitle')}</Typography>
+        <Box component="section" aria-label={t('assumptionsTitle')}>
+          <Typography component="h3" variant="subtitle2" sx={{ color: 'text.secondary', px: 1 }}>{t('assumptionsTitle')}</Typography>
           <StatusList>
-            {scenario.assumptions.map(assumption => <StatusRow key={assumption} label={<Typography component="span" variant="body2">{assumption}</Typography>} />)}
+            {scenario.assumptions.map(assumption => <StatusRow key={assumption} label={<Typography component="span" variant="body2" sx={{ color: 'text.secondary' }}>{assumption}</Typography>} />)}
           </StatusList>
-        </Surface>
+        </Box>
       </Box>
     </Stack>
   );

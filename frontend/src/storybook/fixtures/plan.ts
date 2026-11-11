@@ -70,7 +70,7 @@ export const loadScenario: LoadScenario = {
   from: PLAN_FROM,
   to: PLAN_TO,
   availability: 'AVAILABLE',
-  assumptions: ['Planned sessions are completed as scheduled.', 'Unplanned days count as rest (TSS 0).'],
+  assumptions: ['Zaplanowane sesje zostaną wykonane zgodnie z planem.', 'Dni bez planu liczą się jako odpoczynek (TSS 0).'],
   points: Array.from({ length: 42 }, (_, index) => {
     const date = new Date(`${PLAN_FROM}T12:00:00Z`);
     date.setUTCDate(date.getUTCDate() + index);
@@ -90,7 +90,7 @@ export const trainingContext: TrainingContext = {
   environment: 'MIXED',
   timezone: 'Europe/Warsaw',
   availableMinutes: { MONDAY: 0, TUESDAY: 75, WEDNESDAY: 45, THURSDAY: 75, FRIDAY: 0, SATURDAY: 180, SUNDAY: 120 },
-  constraints: [{ type: 'BLOCKED', from: '2026-12-24', to: '2026-12-27', note: 'Christmas' }],
+  constraints: [{ type: 'BLOCKED', from: '2026-12-24', to: '2026-12-27', note: 'Święta' }],
 };
 
 export const weeklyReview: WeeklyReview = {
@@ -106,8 +106,8 @@ export const weeklyReview: WeeklyReview = {
   completionRatio: 1,
   feedbackCount: 5,
   averageRpe: 5.6,
-  reasons: ['All key sessions completed.', 'RPE in line with the plan.'],
-  recommendation: 'Keep the structure; add 10 minutes to Saturday’s endurance ride.',
+  reasons: ['Wszystkie kluczowe sesje wykonane.', 'RPE zgodne z planem.'],
+  recommendation: 'Utrzymaj strukturę; wydłuż sobotnią jazdę wytrzymałościową o 10 minut.',
 };
 
 /** Seeds for every Plan tab. */
