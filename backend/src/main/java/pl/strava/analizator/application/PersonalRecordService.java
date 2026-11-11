@@ -77,10 +77,6 @@ public class PersonalRecordService {
                 .toList();
     }
 
-    public List<PersonalRecord> getRecentRecords(int days) {
-        return recordRepository.findRecent(days);
-    }
-
     private void checkPowerRecords(List<Activity> activities, Map<PersonalRecordType, Double> bests,
                                    List<PersonalRecord> newRecords) {
         checkSingleActivityRecord(activities, bests, newRecords, PersonalRecordType.BEST_5S_POWER,

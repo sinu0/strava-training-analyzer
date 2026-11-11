@@ -16,9 +16,5 @@ public record HeatmapPoint(double lat, double lon) {
     public double magnitude() {
         return Math.sqrt(lat * lat + lon * lon);
     }
-    public HeatmapPoint normalize() {
-        double m = magnitude();
-        return m > 0 ? scale(1.0 / m) : this;
-    }
     public static HeatmapPoint zero() { return new HeatmapPoint(0, 0); }
 }

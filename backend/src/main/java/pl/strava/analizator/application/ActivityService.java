@@ -28,7 +28,6 @@ import pl.strava.analizator.domain.port.ActivityTrainingEffectRepository;
 import pl.strava.analizator.domain.port.HeatmapSegmentRepository;
 import pl.strava.analizator.domain.vo.ActivityFilter;
 import pl.strava.analizator.domain.vo.ActivityPage;
-import pl.strava.analizator.domain.vo.Lap;
 import pl.strava.analizator.domain.vo.ActivityTimelineEntry;
 
 @Service
@@ -100,27 +99,6 @@ public class ActivityService {
         }
 
         return toDetail(activity, metricsMap);
-    }
-
-    public Map<String, Object> getActivityMapGeoJson(UUID id) {
-        Activity activity = activityRepository.findById(id)
-                .orElseThrow(() -> new ActivityNotFoundException("Activity not found: " + id));
-
-        if (activity.getSummaryPolyline() == null) {
-            return Map.of("type", "FeatureCollection", "features", List.of());
-        }
-
-        return Map.of(
-                "type", "Feature",
-                "geometry", Map.of(
-                        "type", "LineString",
-                        "coordinates", decodePolyline(activity.getSummaryPolyline())
-                ),
-                "properties", Map.of(
-                        "name", activity.getName() != null ? activity.getName() : "",
-                        "sportType", activity.getSportType() != null ? activity.getSportType() : ""
-                )
-        );
     }
 
     public List<HeatmapSegment> getHeatmapSegmentsInBounds(double minLat, double maxLat, double minLon, double maxLon) {
@@ -284,37 +262,4 @@ public class ActivityService {
                 .build();
     }
 
-    /**
-     * Decode Google encoded polyline to list of [lng, lat] coordinate pairs (GeoJSON format).
-     */
-    private List<double[]> decodePolyline(String encoded) {
-        List<double[]> coords = new java.util.ArrayList<>();
-        int index = 0;
-        int lat = 0;
-        int lng = 0;
-
-        while (index < encoded.length()) {
-            int shift = 0;
-            int result = 0;
-            int b;
-            do {
-                b = encoded.charAt(index++) - 63;
-                result |= (b & 0x1f) << shift;
-                shift += 5;
-            } while (b >= 0x20);
-            lat += ((result & 1) != 0 ? ~(result >> 1) : (result >> 1));
-
-            shift = 0;
-            result = 0;
-            do {
-                b = encoded.charAt(index++) - 63;
-                result |= (b & 0x1f) << shift;
-                shift += 5;
-            } while (b >= 0x20);
-            lng += ((result & 1) != 0 ? ~(result >> 1) : (result >> 1));
-
-            coords.add(new double[]{lng / 1e5, lat / 1e5}); // GeoJSON: [lng, lat]
-        }
-        return coords;
-    }
 }

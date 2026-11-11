@@ -15,7 +15,6 @@ import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.domain.model.Activity;
 import pl.strava.analizator.domain.model.TrainingPlanStatus;
 import pl.strava.analizator.domain.model.WorkoutExecution;
-import pl.strava.analizator.domain.model.WorkoutStep;
 import pl.strava.analizator.domain.port.ActivityRepository;
 import pl.strava.analizator.domain.port.TrainingPlanRepository;
 import pl.strava.analizator.domain.port.WorkoutExecutionRepository;
@@ -51,23 +50,6 @@ public class WorkoutActivityMatchingService {
 
     public List<Activity> candidates(UUID executionId) {
         return candidates(find(executionId));
-    }
-
-    @Transactional
-    public WorkoutExecution linkManually(UUID executionId, UUID activityId) {
-        WorkoutExecution execution = find(executionId);
-        if (activityId == null) {
-            trainingPlanRepository.findById(execution.getScheduledWorkoutId())
-                    .filter(plan -> java.util.Objects.equals(plan.getActualActivityId(), execution.getActivityId()))
-                    .ifPresent(plan -> trainingPlanRepository.save(plan.toBuilder().actualActivityId(null)
-                            .activityMatchStatus("UNMATCHED").compliancePct(null).build()));
-            return executionRepository.save(execution.toBuilder().activityId(null)
-                    .activityMatchStatus("UNMATCHED").complianceStatus("UNKNOWN").complianceScore(null)
-                    .stateVersion(execution.getStateVersion() + 1).updatedAt(clock.instant()).build());
-        }
-        Activity activity = activityRepository.findById(activityId)
-                .orElseThrow(() -> new IllegalArgumentException("Activity not found: " + activityId));
-        return link(execution, activity, "MANUAL");
     }
 
     private List<Activity> candidates(WorkoutExecution execution) {

@@ -21,8 +21,6 @@ public interface ActivityRepository {
 
     List<Activity> findByStartedAtBetween(OffsetDateTime from, OffsetDateTime to);
 
-    List<Activity> findBySportTypeAndStartedAtBetween(String sportType, OffsetDateTime from, OffsetDateTime to);
-
     List<Activity> findRecentActivities(int limit);
 
     List<Activity> findAll();
@@ -44,8 +42,6 @@ public interface ActivityRepository {
     void deleteById(UUID id);
 
     void deleteAll();
-
-    ActivityPage findPaged(String sportType, int page, int size);
 
     ActivityPage findFiltered(ActivityFilter filter);
 

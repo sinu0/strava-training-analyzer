@@ -1,13 +1,10 @@
 package pl.strava.analizator.application;
 
 import java.time.Instant;
-import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
@@ -475,31 +472,6 @@ public class SyncService {
             dailyMetricsService.recalculateAll();
         } catch (Exception e) {
             log.warn("Failed to recalculate daily metrics: {}", e.getMessage());
-        }
-    }
-
-    public void clearAllData() {
-        log.info("Clearing all synced data");
-        dailyMetricRepository.deleteAll();
-        activityMetricRepository.deleteAll();
-        activityRepository.deleteAll();
-        lastSyncStatus = new SyncStatus("idle", null, 0, 0, null);
-        persistSyncStatus(lastSyncStatus);
-        log.info("All synced data cleared");
-    }
-
-    public void recalculateActivityMetrics(UUID activityId) {
-        AthleteProfile profile = getProfile();
-        Activity activity = activityRepository.findById(activityId)
-                .orElseThrow(() -> new IllegalArgumentException("Activity not found: " + activityId));
-        try {
-            Map<String, MetricResult> metrics = metricRegistry.calculateAllActivityMetrics(activity, profile);
-            if (!metrics.isEmpty()) {
-                metricPersistenceService.saveActivityMetrics(activityId, metrics);
-            }
-            log.info("Recalculated {} metrics for activity {}", metrics.size(), activityId);
-        } catch (Exception e) {
-            log.warn("Failed to recalculate metrics for activity {}: {}", activityId, e.getMessage(), e);
         }
     }
 

@@ -44,49 +44,6 @@ class WorkoutActivityMatchingServiceTest {
     }
 
     @Test
-    void restoredIntensityDoesNotEraseTimelineChanges() {
-        WorkoutExecution execution = execution();
-        int[] watts = new int[61];
-        java.util.Arrays.fill(watts, 200);
-        Activity activity = activity("Ride", 0, 60, watts, java.util.stream.IntStream.rangeClosed(0, 60).toArray())
-                .toBuilder().deviceWatts(true).build();
-        when(executionRepository.findById(execution.getId())).thenReturn(Optional.of(execution));
-        when(activityRepository.findById(activity.getId())).thenReturn(Optional.of(activity));
-        when(events.hasTimelineChanges(execution.getId())).thenReturn(true);
-        assertThat(service.linkManually(execution.getId(), activity.getId()).getComplianceScore()).isNull();
-    }
-
-    @Test
-    void reconstructsPausedTimelineBeforeEvaluatingPower() {
-        WorkoutExecution execution = execution().toBuilder()
-                .stepsSnapshot(List.of(
-                        WorkoutStep.builder().type("steady").durationSec(30)
-                                .powerPctFtpLow(50).powerPctFtpHigh(60).build(),
-                        WorkoutStep.builder().type("steady").durationSec(30)
-                                .powerPctFtpLow(80).powerPctFtpHigh(90).build()))
-                .ftpWatts(200).finishedAt(START.plusSeconds(70)).workoutElapsedMs(60_000).build();
-        int[] watts = new int[71];
-        java.util.Arrays.fill(watts, 0);
-        java.util.Arrays.fill(watts, 0, 30, 110);
-        java.util.Arrays.fill(watts, 40, 70, 170);
-        Activity activity = activity("Ride", 0, 70, watts,
-                java.util.stream.IntStream.rangeClosed(0, 70).toArray()).toBuilder().deviceWatts(true).build();
-        when(executionRepository.findById(execution.getId())).thenReturn(Optional.of(execution));
-        when(activityRepository.findById(activity.getId())).thenReturn(Optional.of(activity));
-        when(events.findByExecutionIdOrderBySequenceNo(execution.getId())).thenReturn(List.of(
-                event(execution.getId(), 1, "START", 0, 0, 0),
-                event(execution.getId(), 2, "PAUSE", 30, 30_000, 1),
-                event(execution.getId(), 3, "RESUME", 40, 30_000, 1),
-                event(execution.getId(), 4, "COMPLETE", 70, 60_000, 1)));
-
-        WorkoutExecution linked = service.linkManually(execution.getId(), activity.getId());
-
-        assertThat(linked.getComplianceStatus()).isEqualTo("COMPLETE");
-        assertThat(linked.getComplianceScore()).isEqualTo(100);
-        assertThat(linked.getComplianceAlgorithmVersion()).isEqualTo("workout-compliance-v3");
-    }
-
-    @Test
     void linksOnlyCredibleCyclingActivityAndEvaluatesSnapshot() {
         WorkoutExecution execution = execution();
         int[] power = new int[61];

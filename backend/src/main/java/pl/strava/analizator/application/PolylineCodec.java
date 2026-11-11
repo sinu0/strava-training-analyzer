@@ -44,12 +44,6 @@ public final class PolylineCodec {
         return coords;
     }
 
-    public static List<double[]> decodeToLngLat(String encoded) {
-        return decodeToLatLng(encoded).stream()
-                .map(point -> new double[]{point[1], point[0]})
-                .toList();
-    }
-
     public static String encodeLatLng(double[] latitudes, double[] longitudes, int startIndex, int endIndex) {
         if (latitudes == null || longitudes == null || latitudes.length == 0 || longitudes.length == 0) {
             return null;

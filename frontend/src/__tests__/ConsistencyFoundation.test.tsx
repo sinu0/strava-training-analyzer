@@ -12,9 +12,8 @@ import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useNotification } from '@/hooks/useNotification';
 import theme from '@/theme/theme';
 import { ChartFrame, ErrorState } from '@/ui';
-import { STATUS_COLORS, WEATHER_SCORE_COLORS } from '@/utils/colors';
+import { WEATHER_SCORE_COLORS } from '@/utils/colors';
 import { getApiErrorMessage } from '@/utils/errorHandling';
-import { getReadinessScale } from '@/utils/readinessScales';
 import { getScoreColor } from '@/utils/scoreColor';
 
 import type { ReactNode } from 'react';
@@ -46,19 +45,6 @@ describe('consistency foundation', () => {
     expect(getScoreColor(60)).toBe(WEATHER_SCORE_COLORS.good);
     expect(getScoreColor(40)).toBe(WEATHER_SCORE_COLORS.poor);
     expect(getScoreColor(10)).toBe(WEATHER_SCORE_COLORS.severe);
-  });
-
-  it('returns readiness scale metadata from shared ranges', () => {
-    expect(getReadinessScale(97)).toMatchObject({
-      label: 'Pełna moc',
-      image: 'peak',
-      color: STATUS_COLORS.success,
-    });
-    expect(getReadinessScale(38)).toMatchObject({
-      label: 'Zmęczenie',
-      image: 'tired',
-      color: STATUS_COLORS.warning,
-    });
   });
 
   it('extracts api message from axios errors', () => {

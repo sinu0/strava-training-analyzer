@@ -4,9 +4,7 @@ import java.util.List;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import lombok.RequiredArgsConstructor;
@@ -41,16 +39,6 @@ public class PersonalRecordController {
     @GetMapping
     public ResponseEntity<List<PersonalRecordDto>> getAllRecords() {
         return ResponseEntity.ok(recordService.getAllRecords().stream().map(this::toDto).toList());
-    }
-
-    @GetMapping("/recent")
-    public ResponseEntity<List<PersonalRecordDto>> getRecentRecords(@RequestParam(defaultValue = "30") int days) {
-        return ResponseEntity.ok(recordService.getRecentRecords(days).stream().map(this::toDto).toList());
-    }
-
-    @PostMapping("/detect")
-    public ResponseEntity<List<PersonalRecordDto>> detectNewRecords() {
-        return ResponseEntity.ok(recordService.detectNewRecords().stream().map(this::toDto).toList());
     }
 
     private PersonalRecordDto toDto(pl.strava.analizator.domain.gamification.PersonalRecord rec) {

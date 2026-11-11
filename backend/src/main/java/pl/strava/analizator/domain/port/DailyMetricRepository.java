@@ -25,8 +25,6 @@ public interface DailyMetricRepository {
      */
     Map<LocalDate, BigDecimal> findNumericSeries(String metricName, DateRange range);
 
-    List<MetricResult> findAllByDate(LocalDate date);
-
     void deleteAll();
 
     /** Removes every row of the given metrics (all dates); used before a full rebuild. */

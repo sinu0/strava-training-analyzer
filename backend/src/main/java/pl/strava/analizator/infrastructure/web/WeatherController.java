@@ -16,7 +16,6 @@ import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.infrastructure.weather.WeatherCacheScheduler;
 import pl.strava.analizator.infrastructure.weather.WeatherService;
 import pl.strava.analizator.application.dto.WeatherDto;
-import pl.strava.analizator.application.dto.WeatherForecastDto;
 import pl.strava.analizator.application.dto.WeatherGradientDto;
 import pl.strava.analizator.application.dto.WeatherLocationDto;
 
@@ -33,13 +32,6 @@ public class WeatherController {
             @RequestParam(defaultValue = "50.06") double lat,
             @RequestParam(defaultValue = "19.94") double lon) {
         return ResponseEntity.ok(weatherService.getCurrentWeather(lat, lon));
-    }
-
-    @GetMapping("/forecast")
-    public ResponseEntity<WeatherForecastDto> getWeatherForecast(
-            @RequestParam(defaultValue = "50.06") double lat,
-            @RequestParam(defaultValue = "19.94") double lon) {
-        return ResponseEntity.ok(weatherService.getWeatherForecast(lat, lon));
     }
 
     // ===================== GRADIENT (cached data) =====================
@@ -75,15 +67,6 @@ public class WeatherController {
     @GetMapping("/locations")
     public ResponseEntity<List<WeatherLocationDto>> getLocations() {
         return ResponseEntity.ok(weatherService.getAllLocations());
-    }
-
-    @GetMapping("/locations/active")
-    public ResponseEntity<WeatherLocationDto> getActiveLocation() {
-        WeatherLocationDto active = weatherService.getActiveLocation();
-        if (active == null) {
-            return ResponseEntity.noContent().build();
-        }
-        return ResponseEntity.ok(active);
     }
 
     @PostMapping("/locations")

@@ -26,7 +26,6 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import pl.strava.analizator.application.TrainingPlanOptimizerService;
 import pl.strava.analizator.application.TrainingPlanService;
 import pl.strava.analizator.application.dto.CalendarActivitySummaryDto;
 import pl.strava.analizator.application.dto.TrainingAdjustmentSuggestionDto;
@@ -50,9 +49,6 @@ class TrainingPlanControllerTest {
 
     @MockitoBean
     private TrainingPlanService trainingPlanService;
-
-    @MockitoBean
-    private TrainingPlanOptimizerService trainingPlanOptimizerService;
 
     @Test
     void getPlans_returns200() throws Exception {
@@ -202,76 +198,6 @@ class TrainingPlanControllerTest {
                 .andExpect(jsonPath("$[0].adjustment.title", is("Zdejmij intensywność")))
                 .andExpect(jsonPath("$[0].execution.label", is("Trafiony bodziec")))
                 .andExpect(jsonPath("$[0].execution.score", is(92)));
-    }
-
-    @Test
-    void generatePlan_returns201() throws Exception {
-        TrainingPlanProgramDto dto = new TrainingPlanProgramDto(
-                UUID.randomUUID(),
-                "BUILD_BASE 4w",
-                "BUILD_BASE",
-                "A",
-                LocalDate.of(2025, 1, 6),
-                LocalDate.of(2025, 2, 2),
-                LocalDate.of(2025, 2, 2),
-                LocalDate.of(2025, 1, 20),
-                List.of(new TrainingWeekObjectiveDto(
-                        LocalDate.of(2025, 1, 6),
-                        LocalDate.of(2025, 1, 12),
-                        "BASE_ENDURANCE",
-                        "Budowa bazy",
-                        "Długi tlen i kontrola akcentu",
-                        BigDecimal.valueOf(380),
-                        1,
-                        List.of("ENDURANCE", "TEMPO"),
-                        "Dowóz na długi tlen",
-                        "Najwięcej węgli zaplanuj pod długi tlen i jedyny akcent tygodnia; lekkie dni bez dodatkowego ładowania.")),
-                List.of(TrainingGoalScorecardDto.builder()
-                        .weekStart(LocalDate.of(2025, 1, 6))
-                        .weekEnd(LocalDate.of(2025, 1, 12))
-                        .label("Budowa bazy")
-                        .plannedTss(BigDecimal.valueOf(380))
-                        .actualTss(BigDecimal.valueOf(360))
-                        .plannedQualityDays(1)
-                        .completedQualityDays(1)
-                        .avgExecutionScore(88)
-                        .onTrack(true)
-                        .build()),
-                BigDecimal.valueOf(400),
-                null,
-                75,
-                180,
-                "SUNDAY",
-                "INDOOR_FRIENDLY",
-                "auto",
-                null
-        );
-
-        when(trainingPlanService.generatePlan(any())).thenReturn(dto);
-
-        mockMvc.perform(post("/api/training/programs/generate")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                            {
-                                "goal": "BUILD_BASE",
-                                "goalPriority": "A",
-                                "startDate": "2025-01-06",
-                                "eventDate": "2025-02-02",
-                                "weeks": 4,
-                                "trainingDaysPerWeek": 3,
-                                "targetWeeklyTss": 400
-                            }
-                            """))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.goal", is("BUILD_BASE")))
-                .andExpect(jsonPath("$.goalPriority", is("A")))
-                .andExpect(jsonPath("$.eventDate", is("2025-02-02")))
-                .andExpect(jsonPath("$.taperStartDate", is("2025-01-20")))
-                .andExpect(jsonPath("$.weeklyObjectives[0].objectiveType", is("BASE_ENDURANCE")))
-                .andExpect(jsonPath("$.weeklyObjectives[0].maxQualityDays", is(1)))
-                .andExpect(jsonPath("$.weeklyObjectives[0].fuelingLabel", is("Dowóz na długi tlen")))
-                .andExpect(jsonPath("$.goalScorecards[0].plannedQualityDays", is(1)))
-                .andExpect(jsonPath("$.name", is("BUILD_BASE 4w")));
     }
 
     @Test

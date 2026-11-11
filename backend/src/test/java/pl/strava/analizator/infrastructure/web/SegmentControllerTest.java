@@ -62,13 +62,4 @@ class SegmentControllerTest {
                 .andExpect(jsonPath("$.series.length()").value(1));
     }
 
-    @Test void exposesOwnEffortsAsASeparateResource() throws Exception {
-        UUID effortId = UUID.randomUUID();
-        when(service.findSegmentEfforts(7L)).thenReturn(List.of(SegmentEffortDto.builder()
-                .id(effortId).segmentId(7L).activityId(UUID.randomUUID()).sequence(0).build()));
-
-        mockMvc.perform(get("/api/v2/segments/7/efforts"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(effortId.toString()))
-                .andExpect(jsonPath("$[0].segmentId").value(7));
-    }
 }

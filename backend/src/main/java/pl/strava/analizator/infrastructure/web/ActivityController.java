@@ -2,36 +2,18 @@ package pl.strava.analizator.infrastructure.web;
 
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
 
 import org.springframework.format.annotation.DateTimeFormat;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.application.ActivityService;
-import pl.strava.analizator.application.SyncService;
-import pl.strava.analizator.application.WorkoutEvaluationService;
 import pl.strava.analizator.application.dto.ActivityHeatmapDto;
-import pl.strava.analizator.application.dto.ActivityDetailDto;
 import pl.strava.analizator.application.dto.ActivitySummaryPageDto;
-import pl.strava.analizator.domain.model.Activity;
-import pl.strava.analizator.domain.model.ActivityTrainingEffect;
-import pl.strava.analizator.domain.model.AthleteProfile;
-import pl.strava.analizator.domain.model.DailySummary;
-import pl.strava.analizator.domain.port.ActivityRepository;
-import pl.strava.analizator.domain.port.ActivityTrainingEffectRepository;
-import pl.strava.analizator.domain.port.AthleteProfileRepository;
-import pl.strava.analizator.domain.port.DailySummaryRepository;
-import pl.strava.analizator.domain.vo.ActivityTimelineEntry;
 
 @RestController
 @RequestMapping("/api/activities")
@@ -39,12 +21,6 @@ import pl.strava.analizator.domain.vo.ActivityTimelineEntry;
 public class ActivityController {
 
     private final ActivityService activityService;
-    private final SyncService syncService;
-    private final WorkoutEvaluationService workoutEvaluationService;
-    private final ActivityRepository activityRepository;
-    private final ActivityTrainingEffectRepository trainingEffectRepository;
-    private final AthleteProfileRepository profileRepository;
-    private final DailySummaryRepository dailySummaryRepository;
 
     @GetMapping
     public ResponseEntity<ActivitySummaryPageDto> listActivities(
@@ -71,44 +47,10 @@ public class ActivityController {
                 page, cappedSize));
     }
 
-    @GetMapping("/timeline")
-    public ResponseEntity<List<ActivityTimelineEntry>> getTimeline() {
-        return ResponseEntity.ok(activityService.getTimeline());
-    }
-
-    @GetMapping("/{id}")
-    public ResponseEntity<ActivityDetailDto> getActivity(@PathVariable UUID id) {
-        return ResponseEntity.ok(activityService.findById(id));
-    }
-
-    @GetMapping("/{id}/map")
-    public ResponseEntity<Map<String, Object>> getActivityMap(@PathVariable UUID id) {
-        return ResponseEntity.ok(activityService.getActivityMapGeoJson(id));
-    }
-
     @GetMapping("/heatmap")
     public ResponseEntity<ActivityHeatmapDto> getActivityHeatmap(
             @RequestParam(defaultValue = "true") boolean includeSegments) {
         return ResponseEntity.ok(activityService.getRouteHeatmap(includeSegments));
     }
 
-    @PostMapping("/{id}/recalculate-metrics")
-    public ResponseEntity<Void> recalculateActivityMetrics(@PathVariable UUID id) {
-        syncService.recalculateActivityMetrics(id);
-        return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
-    }
-
-    @PostMapping("/{id}/recalculate-training-effect")
-    public ResponseEntity<Void> recalculateTrainingEffect(@PathVariable UUID id) {
-        Activity activity = activityRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Activity not found: " + id));
-        AthleteProfile profile = profileRepository.findFirst().orElse(null);
-        DailySummary daySummary = dailySummaryRepository.findByDate(
-                activity.getStartedAt() != null ? activity.getStartedAt().toLocalDate() : null).orElse(null);
-
-        ActivityTrainingEffect effect = workoutEvaluationService.calculateTrainingEffect(
-                activity, profile, daySummary);
-        trainingEffectRepository.save(effect);
-        return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
-    }
 }

@@ -5,9 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -21,7 +19,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import lombok.RequiredArgsConstructor;
-import pl.strava.analizator.application.WorkoutExportService;
 import pl.strava.analizator.application.WorkoutTemplateService;
 import pl.strava.analizator.application.dto.WorkoutTemplateDto;
 
@@ -31,7 +28,6 @@ import pl.strava.analizator.application.dto.WorkoutTemplateDto;
 public class WorkoutTemplateController {
 
     private final WorkoutTemplateService templateService;
-    private final WorkoutExportService exportService;
 
     @GetMapping
     public ResponseEntity<List<WorkoutTemplateDto>> getAll(
@@ -95,24 +91,6 @@ public class WorkoutTemplateController {
     public ResponseEntity<Void> delete(@PathVariable UUID id) {
         templateService.delete(id);
         return ResponseEntity.noContent().build();
-    }
-
-    @GetMapping("/{id}/export/zwo")
-    public ResponseEntity<byte[]> exportZwo(@PathVariable UUID id) {
-        byte[] zwo = exportService.exportAsZwo(id);
-        return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"workout.zwo\"")
-                .contentType(MediaType.APPLICATION_XML)
-                .body(zwo);
-    }
-
-    @GetMapping("/{id}/export/fit")
-    public ResponseEntity<byte[]> exportFit(@PathVariable UUID id) {
-        byte[] fit = exportService.exportAsFit(id);
-        return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"workout.fit\"")
-                .contentType(MediaType.APPLICATION_OCTET_STREAM)
-                .body(fit);
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

@@ -1,6 +1,5 @@
 package pl.strava.analizator.infrastructure.web;
 
-import java.util.List;
 import java.util.Map;
 
 import org.springframework.http.ResponseEntity;
@@ -24,8 +23,4 @@ public class SeasonWrappedController {
         return ResponseEntity.ok(seasonWrappedService.generate(year));
     }
 
-    @GetMapping("/years")
-    public ResponseEntity<List<Integer>> getAvailableYears() {
-        return ResponseEntity.ok(seasonWrappedService.getAvailableYears());
-    }
 }

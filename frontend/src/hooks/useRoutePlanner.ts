@@ -150,10 +150,3 @@ export async function generateRouteAlternativesFromHistory(
   const { data } = await apiClient.post<GeneratedRouteSuggestion[]>('/routes/generate/alternatives', request);
   return data;
 }
-
-export async function generateAndPersistFromHistory(
-  request: GeneratedRouteRequest,
-): Promise<PlannedRoute> {
-  const { data } = await apiClient.post<PlannedRoute>('/routes/generate/persist', request);
-  return data;
-}

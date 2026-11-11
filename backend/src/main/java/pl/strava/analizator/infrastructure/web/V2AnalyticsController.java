@@ -1,9 +1,6 @@
 package pl.strava.analizator.infrastructure.web;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.LocalDate;
-import java.util.List;
 
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -13,15 +10,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.application.AnalyticsService;
-import pl.strava.analizator.application.dto.AnalyticsOverviewDto;
 import pl.strava.analizator.application.dto.LoadAnalyticsDto;
 import pl.strava.analizator.application.dto.PeriodComparisonDto;
-import pl.strava.analizator.application.dto.PmcDataDto;
 import pl.strava.analizator.application.dto.PowerAnalyticsDto;
 import pl.strava.analizator.application.dto.PowerCurveDto;
-import pl.strava.analizator.application.dto.WeeklySummaryDto;
 import pl.strava.analizator.domain.port.DailyMetricRepository;
-import pl.strava.analizator.domain.vo.DateRange;
 
 @RestController
 @RequestMapping("/api/v2/analytics")
@@ -30,22 +23,6 @@ public class V2AnalyticsController {
 
     private final AnalyticsService analyticsService;
     private final DailyMetricRepository dailyMetricRepository;
-
-    @GetMapping("/overview")
-    public AnalyticsOverviewDto overview(
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
-        validateRange(from, to);
-        List<WeeklySummaryDto> weeks = analyticsService.getWeeklySummaries(
-                Math.max(1, Math.min(156, (int) Math.ceil((to.toEpochDay() - from.toEpochDay() + 1) / 7.0))));
-        return AnalyticsOverviewDto.builder()
-                .from(from)
-                .to(to)
-                .availability(weeks.stream().anyMatch(week -> week.getActivityCount() > 0) ? "AVAILABLE" : "UNKNOWN")
-                .ftp(analyticsService.getFtpProgress(from, to))
-                .weeks(weeks)
-                .build();
-    }
 
     @GetMapping("/compare")
     public PeriodComparisonDto compare(
@@ -87,7 +64,4 @@ public class V2AnalyticsController {
         if (from.isAfter(to)) throw new IllegalArgumentException("'from' must be before 'to'");
     }
 
-    private boolean nonZero(BigDecimal value) {
-        return value != null && value.compareTo(BigDecimal.ZERO) != 0;
-    }
 }

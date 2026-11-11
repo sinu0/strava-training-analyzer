@@ -429,34 +429,6 @@ class SyncServiceTest {
     }
 
     @Test
-    void recalculateActivityMetrics_recalculatesAndSavesMetricsForActivity() {
-        UUID activityId = UUID.randomUUID();
-        AthleteProfile profile = AthleteProfile.builder()
-                .id(UUID.randomUUID())
-                .stravaAthleteId(123L)
-                .build();
-
-        Activity activity = Activity.builder()
-                .id(activityId)
-                .externalId("404")
-                .source("strava")
-                .heartrateStream(new int[]{130, 140, 150})
-                .build();
-
-        Map<String, MetricResult> calculatedMetrics = Map.of(
-                "time_in_zones", MetricResult.json("time_in_zones", Map.of("Z1", 1))
-        );
-
-        when(profileRepository.findFirst()).thenReturn(Optional.of(profile));
-        when(activityRepository.findById(activityId)).thenReturn(Optional.of(activity));
-        when(metricRegistry.calculateAllActivityMetrics(activity, profile)).thenReturn(calculatedMetrics);
-
-        syncService.recalculateActivityMetrics(activityId);
-
-        verify(metricPersistenceService).saveActivityMetrics(activityId, calculatedMetrics);
-    }
-
-    @Test
     void recalculateAllActivityMetrics_recalculatesMetricsForAllActivities() {
         AthleteProfile profile = AthleteProfile.builder()
                 .id(UUID.randomUUID())

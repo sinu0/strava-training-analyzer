@@ -19,47 +19,6 @@ export interface ActivitySummary {
   newRecordCount?: number;
 }
 
-export interface ActivityDetail {
-  id: string;
-  externalId: string;
-  source: string;
-  sportType: string;
-  name: string;
-  description: string | null;
-  startedAt: string;
-  elapsedTimeSec: number;
-  movingTimeSec: number;
-  distanceM: number;
-  elevationGainM: number | null;
-  elevationLossM: number | null;
-  avgSpeedMs: number | null;
-  maxSpeedMs: number | null;
-  avgHeartrate: number | null;
-  maxHeartrate: number | null;
-  avgPowerW: number | null;
-  maxPowerW: number | null;
-  avgCadence: number | null;
-  maxCadence: number | null;
-  calories: number | null;
-  avgTempC: number | null;
-  summaryPolyline: string | null;
-  photoUrls?: string[] | null;
-  powerStream: number[] | null;
-  heartrateStream: number[] | null;
-  cadenceStream: number[] | null;
-  altitudeStream: number[] | null;
-  timeStream: number[] | null;
-  latStream: number[] | null;
-  lngStream: number[] | null;
-  distanceStream: number[] | null;
-  velocityStream: number[] | null;
-  laps: ActivityLap[] | null;
-  metrics: Record<string, unknown>;
-  trainingEffect?: import('./trainingEffect').ActivityTrainingEffect | null;
-  createdAt: string;
-  updatedAt: string;
-}
-
 export interface ActivityLap {
   lapIndex: number;
   name?: string;
@@ -125,10 +84,4 @@ export interface ActivitySummaryPage {
   page: number;
   size: number;
   totalPages: number;
-}
-
-export interface ActivityTimelineEntry {
-  year: number;
-  month: number;
-  count: number;
 }

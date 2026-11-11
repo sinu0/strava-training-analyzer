@@ -17,8 +17,6 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import pl.strava.analizator.application.AnalyticsService;
 import pl.strava.analizator.application.BlockHealthService;
-import pl.strava.analizator.application.TrainingStatusService;
-import pl.strava.analizator.application.WeeklyBudgetService;
 import pl.strava.analizator.application.dto.BlockHealthDto;
 import pl.strava.analizator.application.dto.PmcDataDto;
 import pl.strava.analizator.application.dto.DurabilityInsightDto;
@@ -30,7 +28,6 @@ import pl.strava.analizator.application.dto.ReadinessDto;
 import pl.strava.analizator.application.dto.ReadinessHealthSignalsDto;
 import pl.strava.analizator.application.dto.ReadinessSessionVariantDto;
 import pl.strava.analizator.application.dto.ReadinessWindowDto;
-import pl.strava.analizator.application.dto.TrendDto;
 import pl.strava.analizator.application.dto.WeeklyMmpDto;
 import pl.strava.analizator.application.dto.WeeklySummaryDto;
 import pl.strava.analizator.application.dto.ZoneDistributionDto;
@@ -57,43 +54,6 @@ class AnalyticsControllerTest {
     private AnalyticsService analyticsService;
     @MockitoBean
     private BlockHealthService blockHealthService;
-    @MockitoBean
-    private TrainingStatusService trainingStatusService;
-    @MockitoBean
-    private WeeklyBudgetService weeklyBudgetService;
-
-    @Test
-    void pmc_returnsSeries() throws Exception {
-        LocalDate from = LocalDate.of(2024, 1, 1);
-        LocalDate to = LocalDate.of(2024, 1, 3);
-
-        var data = List.of(
-                PmcDataDto.builder().date(from).ctl(BigDecimal.valueOf(50)).atl(BigDecimal.valueOf(60)).tsb(BigDecimal.valueOf(-10)).build(),
-                PmcDataDto.builder().date(from.plusDays(1)).ctl(BigDecimal.valueOf(51)).atl(BigDecimal.valueOf(58)).tsb(BigDecimal.valueOf(-7)).build()
-        );
-
-        when(analyticsService.getPmc(from, to)).thenReturn(data);
-
-        mockMvc.perform(get("/api/analytics/pmc")
-                        .param("from", "2024-01-01")
-                        .param("to", "2024-01-03"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(2)))
-                .andExpect(jsonPath("$[0].ctl", is(50)));
-    }
-
-    @Test
-    void powerCurve_returnsEfforts() throws Exception {
-        Map<Integer, Double> efforts = new TreeMap<>(Map.of(5, 850.0, 60, 420.0, 300, 310.0));
-        when(analyticsService.getPowerCurve(any(), any()))
-                .thenReturn(PowerCurveDto.builder().efforts(efforts).build());
-
-        mockMvc.perform(get("/api/analytics/power-curve")
-                        .param("from", "2024-01-01")
-                        .param("to", "2024-06-01"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.efforts.5", is(850.0)));
-    }
 
     @Test
     void weeklyMmp_returnsSeries() throws Exception {
@@ -115,24 +75,6 @@ class AnalyticsControllerTest {
     }
 
     @Test
-    void zones_returnsDistribution() throws Exception {
-        when(analyticsService.getZoneDistribution(eq("power"), any(), any()))
-                .thenReturn(ZoneDistributionDto.builder()
-                        .zoneType("power")
-                        .zones(Map.of("Z1", 10.0, "Z2", 30.0, "Z3", 25.0, "Z4", 20.0, "Z5", 15.0))
-                        .totalSeconds(3600)
-                        .build());
-
-        mockMvc.perform(get("/api/analytics/zones")
-                        .param("zoneType", "power")
-                        .param("from", "2024-01-01")
-                        .param("to", "2024-06-01"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.zoneType", is("power")))
-                .andExpect(jsonPath("$.totalSeconds", is(3600)));
-    }
-
-    @Test
     void weekly_returnsWeeklySummaries() throws Exception {
         when(analyticsService.getWeeklySummaries(8))
                 .thenReturn(List.of(WeeklySummaryDto.builder()
@@ -148,46 +90,6 @@ class AnalyticsControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)))
                 .andExpect(jsonPath("$[0].activityCount", is(3)));
-    }
-
-    @Test
-    void summary_returnsAggregateStats() throws Exception {
-        when(analyticsService.getSummary("month"))
-                .thenReturn(Map.of(
-                        "activityCount", 12,
-                        "totalDistanceM", BigDecimal.valueOf(500000),
-                        "totalTimeSec", 43200
-                ));
-
-        mockMvc.perform(get("/api/analytics/summary").param("period", "month"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.activityCount", is(12)));
-    }
-
-    @Test
-    void pmc_invalidDateRange_returns400() throws Exception {
-        mockMvc.perform(get("/api/analytics/pmc")
-                        .param("from", "2024-06-01")
-                        .param("to", "2024-01-01"))
-                .andExpect(status().isBadRequest());
-    }
-
-    @Test
-    void compare_returnsTwoPeriods() throws Exception {
-        when(analyticsService.comparePeriods(any(), any(), any(), any()))
-                .thenReturn(Map.of(
-                        "period1", Map.of("activityCount", 10),
-                        "period2", Map.of("activityCount", 15)
-                ));
-
-        mockMvc.perform(get("/api/analytics/compare")
-                        .param("period1From", "2024-01-01")
-                        .param("period1To", "2024-03-31")
-                        .param("period2From", "2024-04-01")
-                        .param("period2To", "2024-06-30"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.period1.activityCount", is(10)))
-                .andExpect(jsonPath("$.period2.activityCount", is(15)));
     }
 
     @Test
@@ -288,75 +190,4 @@ class AnalyticsControllerTest {
                 .andExpect(jsonPath("$.dayType", is("TEMPO")));
     }
 
-    @Test
-    void durability_returnsSummary() throws Exception {
-        when(analyticsService.getDurabilityInsights()).thenReturn(DurabilityInsightDto.builder()
-                .trend("FADE_RISK")
-                .label("Końcówka siada")
-                .description("W końcówce pracy widać drift.")
-                .avgAerobicDecoupling(BigDecimal.valueOf(8.4))
-                .avgPowerFade(BigDecimal.valueOf(6.1))
-                .avgDurabilityScore(49)
-                .workouts(List.of(DurabilityWorkoutDto.builder()
-                        .activityId(UUID.randomUUID())
-                        .date(LocalDate.of(2025, 1, 4))
-                        .name("Long ride")
-                        .durationMin(155)
-                        .durabilityScore(49)
-                        .build()))
-                .build());
-
-        mockMvc.perform(get("/api/analytics/durability"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.trend", is("FADE_RISK")))
-                .andExpect(jsonPath("$.avgDurabilityScore", is(49)))
-                .andExpect(jsonPath("$.workouts[0].durationMin", is(155)));
-    }
-
-    @Test
-    void progressionLevels_returnsSystems() throws Exception {
-        when(analyticsService.getProgressionLevels()).thenReturn(List.of(
-                ProgressionLevelDto.builder()
-                        .system("THRESHOLD")
-                        .label("Próg")
-                        .level(6)
-                        .currentLoad(BigDecimal.valueOf(82))
-                        .previousLoad(BigDecimal.valueOf(55))
-                        .targetLoad(BigDecimal.valueOf(70))
-                        .trend("UP")
-                        .description("Próg rośnie stabilnie.")
-                        .nextRecommendation("Utrzymaj jeden mocny bodziec progowy.")
-                        .build()
-        ));
-
-        mockMvc.perform(get("/api/analytics/progression-levels"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].system", is("THRESHOLD")))
-                .andExpect(jsonPath("$[0].level", is(6)))
-                .andExpect(jsonPath("$[0].trend", is("UP")));
-    }
-
-    @Test
-    void blockHealth_returnsStructuredStatus() throws Exception {
-        when(blockHealthService.getCurrentBlockHealth()).thenReturn(BlockHealthDto.builder()
-                .status("OVER_ADJUSTED")
-                .label("Za dużo korekt")
-                .description("Blok nadal żyje, ale zbyt często ratujesz tydzień podmianami.")
-                .objectiveLabel("Budowa progu")
-                .programGoal("BUILD_PEAK")
-                .goalExecutionStatus("PARTIAL")
-                .goalExecutionScore(63)
-                .adjustmentDays(3)
-                .missedStimulusDays(1)
-                .overloadDays(0)
-                .keySignals(List.of("Korekty w 14 dniach: 3"))
-                .nextFocus("Uspokój tydzień i obroń jeden próg.")
-                .build());
-
-        mockMvc.perform(get("/api/analytics/block-health"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status", is("OVER_ADJUSTED")))
-                .andExpect(jsonPath("$.adjustmentDays", is(3)))
-                .andExpect(jsonPath("$.keySignals[0]", is("Korekty w 14 dniach: 3")));
-    }
 }

@@ -42,12 +42,6 @@ public class RoutePlannerController {
                 routePlannerService.previewRoute(request.waypoints(), request.preferences())));
     }
 
-    @PostMapping("/generate")
-    public ResponseEntity<GeneratedRouteSuggestionDto> generateRoute(@RequestBody RouteGenerationRequestDto request) {
-        return ResponseEntity.ok(GeneratedRouteSuggestionDto.from(
-                routeGeneratorService.generateHistoricalRoute(request)));
-    }
-
     @PostMapping("/generate/alternatives")
     public ResponseEntity<List<GeneratedRouteSuggestionDto>> generateRouteAlternatives(@RequestBody RouteGenerationRequestDto request) {
         return ResponseEntity.ok(routeGeneratorService.generateHistoricalRouteAlternatives(request).stream()

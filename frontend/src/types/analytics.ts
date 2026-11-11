@@ -25,18 +25,6 @@ export interface WeeklySummary {
   totalTss: number;
 }
 
-export interface ZoneDistribution {
-  zoneType: string;
-  zones: Record<string, number>;
-  totalSeconds: number;
-}
-
-export interface TrendPoint {
-  date: string;
-  metricName: string;
-  value: number;
-}
-
 export interface PeriodSummary {
   period?: string;
   from: string;
@@ -55,31 +43,6 @@ export interface WeatherData {
   weatherDescription: string;
   outdoorScore: number;
   warnings: string[];
-}
-
-export interface HourlySlot {
-  time: string;
-  temperature: number;
-  windSpeed: number;
-  precipitation: number;
-  weatherCode: number;
-  weatherDescription: string;
-}
-
-export interface DailySlot {
-  date: string;
-  tempMin: number;
-  tempMax: number;
-  precipitationSum: number;
-  windSpeedMax: number;
-  weatherCode: number;
-  weatherDescription: string;
-}
-
-export interface WeatherForecast {
-  current: WeatherData;
-  hourly: HourlySlot[];
-  daily: DailySlot[];
 }
 
 export interface WeatherLocation {
@@ -230,73 +193,6 @@ export interface DurabilityInsight {
   avgDurabilityScore: number;
   workouts: DurabilityWorkout[];
 }
-
-export interface ProgressionLevel {
-  system: string;
-  label: string;
-  level: number;
-  currentLoad: number;
-  previousLoad: number;
-  targetLoad: number;
-  trend: string;
-  description: string;
-  nextRecommendation: string;
-}
-
-export interface BlockHealth {
-  status: string;
-  label: string;
-  description: string;
-  objectiveLabel?: string | null;
-  programGoal?: string | null;
-  goalExecutionStatus?: string | null;
-  goalExecutionScore?: number | null;
-  adjustmentDays: number;
-  missedStimulusDays: number;
-  overloadDays: number;
-  keySignals: string[];
-  nextFocus?: string | null;
-}
-
-
-export interface WeeklyOptimalLoad {
-  weekStart: string;
-  activityCount: number;
-  actualTss: number;
-  ctl: number;
-  optimalMin: number;
-  optimalTarget: number;
-  optimalMax: number;
-  dangerThreshold: number;
-  /** INSUFFICIENT | UNDER | OPTIMAL | OVER | DANGER | NO_DATA */
-  status: string;
-}
-
-export interface WeeklyBudget {
-  optimalTss: number;
-  completedTss: number;
-  remainingTss: number;
-  percentComplete: number;
-  status: string;
-  weekStart: string;
-  weekEnd: string;
-}
-
-export interface DailyOptimalLoad {
-  date: string;
-  actualTss: number | null;
-  projectedTss: number | null;
-  ctl: number;
-  atl: number;
-  tsb: number;
-  optimalMin: number;
-  optimalTarget: number;
-  optimalMax: number;
-  dangerThreshold: number;
-  status: string;
-  future: boolean;
-}
-
 
 export interface Achievement {
   id: string;

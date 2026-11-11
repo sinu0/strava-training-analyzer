@@ -28,43 +28,6 @@ class TrainingSessionRoleResolverTest {
     }
 
     @Test
-    void fromTemplate_returnsThresholdQualityForSweetSpotTemplate() {
-        WorkoutTemplate template = WorkoutTemplate.builder()
-                .id(UUID.randomUUID())
-                .name("Sweet Spot 3x12")
-                .category(WorkoutCategory.SWEET_SPOT)
-                .targetTss(BigDecimal.valueOf(82))
-                .targetDurationMin(75)
-                .relativeEffort(7)
-                .intensityFactor(BigDecimal.valueOf(0.88))
-                .steps(List.of())
-                .createdBy("system")
-                .createdAt(OffsetDateTime.now())
-                .build();
-
-        assertThat(TrainingSessionRoleResolver.fromTemplate(template)).isEqualTo(TrainingSessionRole.THRESHOLD_QUALITY);
-    }
-
-    @Test
-    void matchesAdaptiveRole_acceptsEquivalentTemplateRole() {
-        WorkoutTemplate sweetSpot = WorkoutTemplate.builder()
-                .id(UUID.randomUUID())
-                .name("Sweet Spot 2x20")
-                .category(WorkoutCategory.SWEET_SPOT)
-                .targetTss(BigDecimal.valueOf(78))
-                .targetDurationMin(85)
-                .relativeEffort(7)
-                .intensityFactor(BigDecimal.valueOf(0.9))
-                .steps(List.of())
-                .createdBy("system")
-                .createdAt(OffsetDateTime.now())
-                .build();
-
-        assertThat(TrainingSessionRoleResolver.matchesAdaptiveRole(TrainingSessionRole.THRESHOLD_QUALITY, sweetSpot)).isTrue();
-        assertThat(TrainingSessionRoleResolver.matchesAdaptiveRole(TrainingSessionRole.VO2_QUALITY, sweetSpot)).isFalse();
-    }
-
-    @Test
     void matchesGoalFocus_treatsEnduranceAsSupportingLongEndurance() {
         assertThat(TrainingSessionRoleResolver.matchesGoalFocus(TrainingSessionRole.LONG_ENDURANCE, TrainingSessionRole.ENDURANCE))
                 .isTrue();

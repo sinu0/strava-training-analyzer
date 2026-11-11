@@ -16,5 +16,4 @@ public interface EquipmentRepository {
 
     void deleteById(UUID id);
 
-    void addActivityDistance(UUID equipmentId, UUID activityId, double distanceKm);
 }

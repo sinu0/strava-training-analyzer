@@ -32,8 +32,6 @@ public interface ActivityJpaRepository extends JpaRepository<ActivityEntity, UUI
 
     Page<ActivityEntity> findAllByOrderByStartedAtDesc(Pageable pageable);
 
-    Page<ActivityEntity> findBySportTypeOrderByStartedAtDesc(String sportType, Pageable pageable);
-
     List<ActivityEntity> findBySourceOrderByStartedAtDesc(String source);
 
     List<ActivityEntity> findBySummaryPolylineIsNotNullOrderByStartedAtDesc();

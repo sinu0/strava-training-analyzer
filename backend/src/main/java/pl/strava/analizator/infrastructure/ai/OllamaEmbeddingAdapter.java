@@ -1,7 +1,6 @@
 package pl.strava.analizator.infrastructure.ai;
 
 import java.time.Instant;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -32,7 +31,6 @@ import pl.strava.analizator.domain.ai.EmbeddingPort;
 public class OllamaEmbeddingAdapter implements EmbeddingPort {
 
     private static final Logger log = LoggerFactory.getLogger(OllamaEmbeddingAdapter.class);
-    private static final int EMBEDDING_DIM = 384;
 
     private final String ollamaBaseUrl;
     private final String embeddingModel;

@@ -148,30 +148,4 @@ class AnalyticsServiceWeeklyMmpTest {
         assertThat(result).isEmpty();
     }
 
-    @Test
-    void getWPrimeBalance_returnsStoredMetric() {
-        UUID activityId = UUID.randomUUID();
-        Map<String, Object> stored = Map.of(
-                "wPrime", 15000.0,
-                "criticalPower", 190.0,
-                "minBalance", 3000.0);
-        when(activityMetricRepository.findJsonValue(eq(activityId), eq("w_prime_balance")))
-                .thenReturn(Optional.of(stored));
-
-        Map<String, Object> result = analyticsService.getWPrimeBalance(activityId);
-
-        assertThat(result).containsEntry("wPrime", 15000.0);
-        assertThat(result).containsEntry("criticalPower", 190.0);
-    }
-
-    @Test
-    void getWPrimeBalance_missingMetric_returnsEmptyMap() {
-        UUID activityId = UUID.randomUUID();
-        when(activityMetricRepository.findJsonValue(eq(activityId), eq("w_prime_balance")))
-                .thenReturn(Optional.empty());
-
-        Map<String, Object> result = analyticsService.getWPrimeBalance(activityId);
-
-        assertThat(result).isEmpty();
-    }
 }

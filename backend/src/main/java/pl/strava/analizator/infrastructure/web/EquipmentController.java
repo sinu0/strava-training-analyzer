@@ -37,11 +37,6 @@ public class EquipmentController {
         return dto != null ? ResponseEntity.ok(dto) : ResponseEntity.notFound().build();
     }
 
-    @GetMapping("/alerts")
-    public ResponseEntity<List<EquipmentDto>> getAlerts() {
-        return ResponseEntity.ok(equipmentService.getMaintenanceAlerts());
-    }
-
     @PostMapping
     public ResponseEntity<EquipmentDto> create(@Valid @RequestBody SaveEquipmentRequest request) {
         return ResponseEntity.ok(equipmentService.save(request));

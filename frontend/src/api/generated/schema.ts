@@ -79,70 +79,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/activities/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getActivity"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/activities/{id}/map": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getActivityMap"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/activities/{id}/recalculate-metrics": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["recalculateActivityMetrics_1"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/activities/{id}/recalculate-training-effect": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["recalculateTrainingEffect"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/activities/heatmap": {
         parameters: {
             query?: never;
@@ -167,22 +103,6 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getTile"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/activities/timeline": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getTimeline_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -326,7 +246,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["getHistory_2"];
+        get: operations["getHistory_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -399,70 +319,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/analytics/block-health": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getBlockHealth"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/analytics/compare": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["comparePeriods"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/analytics/daily-optimal-load": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getDailyOptimalLoad"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/analytics/durability": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getDurability"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/analytics/ftp-progress": {
         parameters: {
             query?: never;
@@ -471,54 +327,6 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getFtpProgress"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/analytics/pmc": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getPmc"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/analytics/power-curve": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getPowerCurve"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/analytics/progression-levels": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getProgressionLevels"];
         put?: never;
         post?: never;
         delete?: never;
@@ -559,54 +367,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/analytics/summary": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getSummary"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/analytics/training-status": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getTrainingStatus"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/analytics/trends": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getTrends"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/analytics/weekly": {
         parameters: {
             query?: never;
@@ -623,38 +383,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/analytics/weekly-brief": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getWeeklyBrief"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/analytics/weekly-budget": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getWeeklyBudget"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/analytics/weekly-mmp": {
         parameters: {
             query?: never;
@@ -663,38 +391,6 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getWeeklyMmp"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/analytics/weekly-optimal-load": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getWeeklyOptimalLoad"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/analytics/zones": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getZoneDistribution"];
         put?: never;
         post?: never;
         delete?: never;
@@ -742,9 +438,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["getAll_2"];
+        get: operations["getAll_1"];
         put?: never;
-        post: operations["create_2"];
+        post: operations["create_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -759,137 +455,9 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getById_1"];
-        put: operations["update_2"];
-        post?: never;
-        delete: operations["delete_2"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/equipment/alerts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getAlerts"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/events": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getAll_1"];
-        put?: never;
-        post: operations["create_1"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/events/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
         put: operations["update_1"];
         post?: never;
         delete: operations["delete_1"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/events/active": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getActive"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/events/active/projection": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getActiveProjection"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/fatigue-energy/load-focus": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getLoadFocus"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/fatigue-energy/state": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getState"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/fatigue-energy/suggest": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["suggestSessions"];
-        put?: never;
-        post?: never;
-        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1007,38 +575,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/personal-records/detect": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["detectNewRecords"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/personal-records/recent": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getRecentRecords"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/profile": {
         parameters: {
             query?: never;
@@ -1103,22 +639,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/routes/generate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["generateRoute"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/routes/generate/alternatives": {
         parameters: {
             query?: never;
@@ -1175,22 +695,6 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getWrapped"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/season-wrapped/years": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getAvailableYears"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1423,38 +927,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/training/optimize": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["optimize"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/training/optimize/apply": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["applyOptimizedPlan"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/training/plans": {
         parameters: {
             query?: never;
@@ -1503,54 +975,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/training/programs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getPrograms"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/training/programs/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete: operations["deleteProgram"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/training/programs/generate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["generatePlan"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/training/templates": {
         parameters: {
             query?: never;
@@ -1578,38 +1002,6 @@ export interface paths {
         put: operations["update"];
         post?: never;
         delete: operations["delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/training/templates/{id}/export/fit": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["exportFit_1"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/training/templates/{id}/export/zwo": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["exportZwo_1"];
-        put?: never;
-        post?: never;
-        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1791,22 +1183,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v2/analytics/overview": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["overview"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v2/analytics/power": {
         parameters: {
             query?: never;
@@ -1815,22 +1191,6 @@ export interface paths {
             cookie?: never;
         };
         get: operations["power"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/data-quality/activities/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["activity"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1974,7 +1334,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["getHistory_1"];
+        get: operations["getHistory"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2183,22 +1543,6 @@ export interface paths {
             cookie?: never;
         };
         get: operations["compare"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/segments/{id}/efforts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["findEfforts"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2431,38 +1775,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v2/workouts/executions/{id}/activity-candidates": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["candidates"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/workouts/executions/{id}/activity-link": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put: operations["link"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v2/workouts/executions/{id}/complete": {
         parameters: {
             query?: never;
@@ -2623,22 +1935,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v2/workouts/today": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["today"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/weather/current": {
         parameters: {
             query?: never;
@@ -2647,22 +1943,6 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getCurrentWeather"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/weather/forecast": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getWeatherForecast"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2783,22 +2063,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/weather/locations/active": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getActiveLocation"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/weight": {
         parameters: {
             query?: never;
@@ -2810,22 +2074,6 @@ export interface paths {
         put?: never;
         post: operations["addWeight"];
         delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/weight/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete: operations["deleteWeight"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2863,22 +2111,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/weight/history": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getHistory"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2892,70 +2124,6 @@ export interface components {
             unlocked?: boolean;
             /** Format: date */
             unlockedAt?: string;
-        };
-        ActivityDataQualityDto: {
-            /** Format: uuid */
-            activityId?: string;
-            /** Format: date-time */
-            assessedAt?: string;
-            issues?: string[];
-            status?: string;
-        };
-        ActivityDetailDto: {
-            altitudeStream?: number[];
-            /** Format: int32 */
-            avgCadence?: number;
-            /** Format: int32 */
-            avgHeartrate?: number;
-            /** Format: int32 */
-            avgPowerW?: number;
-            avgSpeedMs?: number;
-            avgTempC?: number;
-            cadenceStream?: number[];
-            /** Format: int32 */
-            calories?: number;
-            /** Format: date-time */
-            createdAt?: string;
-            description?: string;
-            deviceWatts?: boolean;
-            distanceM?: number;
-            distanceStream?: number[];
-            /** Format: int32 */
-            elapsedTimeSec?: number;
-            elevationGainM?: number;
-            elevationLossM?: number;
-            externalId?: string;
-            heartrateStream?: number[];
-            /** Format: uuid */
-            id?: string;
-            laps?: components["schemas"]["LapDto"][];
-            latStream?: number[];
-            lngStream?: number[];
-            /** Format: int32 */
-            maxCadence?: number;
-            /** Format: int32 */
-            maxHeartrate?: number;
-            /** Format: int32 */
-            maxPowerW?: number;
-            maxSpeedMs?: number;
-            metrics?: {
-                [key: string]: Record<string, never>;
-            };
-            /** Format: int32 */
-            movingTimeSec?: number;
-            name?: string;
-            photoUrls?: string[];
-            powerStream?: number[];
-            source?: string;
-            sportType?: string;
-            /** Format: date-time */
-            startedAt?: string;
-            summaryPolyline?: string;
-            timeStream?: number[];
-            trainingEffect?: components["schemas"]["ActivityTrainingEffectDto"];
-            /** Format: date-time */
-            updatedAt?: string;
-            velocityStream?: number[];
         };
         ActivityFeedbackDto: {
             /** Format: uuid */
@@ -3101,14 +2269,6 @@ export interface components {
             /** Format: int32 */
             totalPages?: number;
         };
-        ActivityTimelineEntry: {
-            /** Format: int64 */
-            count?: number;
-            /** Format: int32 */
-            month?: number;
-            /** Format: int32 */
-            year?: number;
-        };
         ActivityTrainingEffectDto: {
             /** Format: uuid */
             activityId?: string;
@@ -3249,22 +2409,6 @@ export interface components {
             /** Format: int32 */
             validSamples?: number;
         };
-        AnalyticsOverviewDto: {
-            availability?: string;
-            /** Format: date */
-            from?: string;
-            ftp?: components["schemas"]["FtpProgressDto"];
-            /** Format: date */
-            to?: string;
-            weeks?: components["schemas"]["WeeklySummaryDto"][];
-        };
-        ApplyOptimizedPlanRequest: {
-            goalPriority?: string;
-            name?: string;
-            sessions?: components["schemas"]["SessionInputDto"][];
-            /** Format: double */
-            targetWeeklyTss?: number;
-        };
         AthleteProfileDto: {
             /** Format: date-time */
             createdAt?: string;
@@ -3332,24 +2476,6 @@ export interface components {
             /** Format: double */
             rho?: number;
         };
-        BlockHealthDto: {
-            /** Format: int32 */
-            adjustmentDays?: number;
-            description?: string;
-            /** Format: int32 */
-            goalExecutionScore?: number;
-            goalExecutionStatus?: string;
-            keySignals?: string[];
-            label?: string;
-            /** Format: int32 */
-            missedStimulusDays?: number;
-            nextFocus?: string;
-            objectiveLabel?: string;
-            /** Format: int32 */
-            overloadDays?: number;
-            programGoal?: string;
-            status?: string;
-        };
         CalendarActivitySummaryDto: {
             distanceKm?: number;
             /** Format: int32 */
@@ -3383,12 +2509,6 @@ export interface components {
         ConfidenceDto: {
             level?: string;
             reasons?: string[];
-        };
-        CreateEventRequest: {
-            eventDate?: string;
-            name?: string;
-            priority?: string;
-            type?: string;
         };
         CreateRouteRequest: {
             description?: string;
@@ -3431,35 +2551,6 @@ export interface components {
             trendPct?: number;
             /** Format: double */
             zScore?: number;
-        };
-        DailyOptimalLoadDto: {
-            actualTss?: number;
-            atl?: number;
-            ctl?: number;
-            dangerThreshold?: number;
-            /** Format: date */
-            date?: string;
-            future?: boolean;
-            optimalMax?: number;
-            optimalMin?: number;
-            optimalTarget?: number;
-            projectedTss?: number;
-            status?: string;
-            tsb?: number;
-        };
-        DailySlot: {
-            date?: string;
-            /** Format: double */
-            precipitationSum?: number;
-            /** Format: double */
-            tempMax?: number;
-            /** Format: double */
-            tempMin?: number;
-            /** Format: int32 */
-            weatherCode?: number;
-            weatherDescription?: string;
-            /** Format: double */
-            windSpeedMax?: number;
         };
         DailySummary: {
             /** Format: int32 */
@@ -3624,68 +2715,12 @@ export interface components {
             /** Format: double */
             usagePercent?: number;
         };
-        EventDto: {
-            active?: boolean;
-            /** Format: date */
-            createdAt?: string;
-            /** Format: date */
-            eventDate?: string;
-            /** Format: uuid */
-            id?: string;
-            name?: string;
-            priority?: string;
-            type?: string;
-        };
-        EventProjectionDto: {
-            /** Format: double */
-            currentCtl?: number;
-            /** Format: double */
-            currentTsb?: number;
-            /** Format: int32 */
-            daysToEvent?: number;
-            eventName?: string;
-            /** Format: int32 */
-            fatigueScore?: number;
-            /** Format: double */
-            projectedCtl?: number;
-            suggestedTaper?: string;
-            /** Format: int32 */
-            taperStartDays?: number;
-        };
         EvidenceDto: {
             /** Format: date */
             asOf?: string;
             code?: string;
             message?: string;
             source?: string;
-        };
-        FatigueStateDto: {
-            /** Format: int32 */
-            atlFatigue?: number;
-            /** Format: date-time */
-            calculatedAt?: string;
-            /** Format: int32 */
-            energyBudget?: number;
-            level?: string;
-            /** Format: int32 */
-            loadFatigue?: number;
-            /** Format: int32 */
-            maxTssToday?: number;
-            /** Format: int32 */
-            metabolicFatigue?: number;
-            /** Format: double */
-            monotony?: number;
-            /** Format: int32 */
-            recoveryDebt?: number;
-            /** Format: double */
-            recoveryEfficiency?: number;
-            /** Format: int32 */
-            score?: number;
-            /** Format: double */
-            strain?: number;
-            trend?: string;
-            /** Format: double */
-            weeklyRampRate?: number;
         };
         FinishWorkoutExecutionRequest: {
             idempotencyKey?: string;
@@ -3816,25 +2851,6 @@ export interface components {
             style?: string;
             waypoints?: number[][];
         };
-        GeneratePlanRequest: {
-            environmentPreference?: string;
-            /** Format: date */
-            eventDate?: string;
-            goal?: string;
-            goalPriority?: string;
-            preferredLongRideDay?: string;
-            /** Format: date */
-            startDate?: string;
-            targetWeeklyTss?: number;
-            /** Format: int32 */
-            trainingDaysPerWeek?: number;
-            /** Format: int32 */
-            weekdayAvailabilityMinutes?: number;
-            /** Format: int32 */
-            weekendAvailabilityMinutes?: number;
-            /** Format: int32 */
-            weeks?: number;
-        };
         GradientDay: {
             bestWindowEnd?: string;
             /** Format: int32 */
@@ -3901,18 +2917,6 @@ export interface components {
             lon1?: number;
             /** Format: double */
             lon2?: number;
-        };
-        HourlySlot: {
-            /** Format: double */
-            precipitation?: number;
-            /** Format: double */
-            temperature?: number;
-            time?: string;
-            /** Format: int32 */
-            weatherCode?: number;
-            weatherDescription?: string;
-            /** Format: double */
-            windSpeed?: number;
         };
         HourScore: {
             hour?: string;
@@ -3986,14 +2990,6 @@ export interface components {
         ImportJobRequest: {
             mode?: string;
         };
-        IntensityDistributionDto: {
-            /** Format: double */
-            high?: number;
-            /** Format: double */
-            low?: number;
-            /** Format: double */
-            moderate?: number;
-        };
         JobStatus: {
             errorMessage?: string;
             /** Format: date-time */
@@ -4047,25 +3043,6 @@ export interface components {
             temporalCoverage?: number;
             /** Format: date */
             to?: string;
-        };
-        LoadFocusDto: {
-            /** Format: double */
-            anaerobicPct?: number;
-            /** Format: double */
-            anaerobicTarget?: number;
-            /** Format: double */
-            highAerobicPct?: number;
-            /** Format: double */
-            highAerobicTarget?: number;
-            /** Format: double */
-            lowAerobicPct?: number;
-            /** Format: double */
-            lowAerobicTarget?: number;
-            /** Format: int32 */
-            totalSeconds?: number;
-            zoneSeconds?: {
-                [key: string]: number;
-            };
         };
         LoadScenarioDto: {
             assumptions?: string[];
@@ -4160,38 +3137,6 @@ export interface components {
             /** Format: date-time */
             lastSyncedAt?: string;
         };
-        OptimizedSessionDto: {
-            /** Format: date */
-            day?: string;
-            /** Format: int32 */
-            durationMinutes?: number;
-            goal?: string;
-            intensity?: string;
-            tss?: number;
-            type?: string;
-        };
-        OptimizePlanRequest: {
-            currentAtl?: number;
-            currentCtl?: number;
-            /** Format: date */
-            eventDate?: string;
-            /** Format: int32 */
-            ftp?: number;
-            goalPriority?: string;
-            targetWeeklyTss?: number;
-            /** Format: int32 */
-            trainingDaysPerWeek?: number;
-            /** Format: int32 */
-            weeks?: number;
-        };
-        OptimizePlanResponse: {
-            /** Format: int32 */
-            confidence?: number;
-            constraintViolations?: string[];
-            loadSummary?: string[];
-            plans?: components["schemas"]["PlanResultDto"][];
-            strategy?: components["schemas"]["PlanStrategyDto"];
-        };
         PendingFeedbackDto: {
             /** Format: uuid */
             activityId?: string;
@@ -4260,22 +3205,6 @@ export interface components {
             /** Format: date-time */
             updatedAt?: string;
             waypoints?: components["schemas"]["RouteWaypoint"][];
-        };
-        PlanResultDto: {
-            /** Format: double */
-            adaptationGain?: number;
-            estimatedTss?: number;
-            /** Format: double */
-            fatigueCost?: number;
-            intensityDistribution?: components["schemas"]["IntensityDistributionDto"];
-            /** Format: double */
-            score?: number;
-            sessions?: components["schemas"]["OptimizedSessionDto"][];
-            type?: string;
-        };
-        PlanStrategyDto: {
-            focus?: string;
-            reasoning?: string;
         };
         PmcDataDto: {
             atl?: number;
@@ -4372,18 +3301,6 @@ export interface components {
             status?: string;
             /** Format: date-time */
             updatedAt?: string;
-        };
-        ProgressionLevelDto: {
-            currentLoad?: number;
-            description?: string;
-            label?: string;
-            /** Format: int32 */
-            level?: number;
-            nextRecommendation?: string;
-            previousLoad?: number;
-            system?: string;
-            targetLoad?: number;
-            trend?: string;
         };
         ReadinessCheckInDto: {
             /** Format: date */
@@ -4772,30 +3689,6 @@ export interface components {
             streamVerdict?: string;
             trust?: string;
         };
-        SessionInputDto: {
-            /** Format: date */
-            day?: string;
-            /** Format: int32 */
-            durationMinutes?: number;
-            goal?: string;
-            tss?: number;
-            type?: string;
-        };
-        SessionSuggestionDto: {
-            /** Format: int32 */
-            durationMin?: number;
-            /** Format: double */
-            estimatedIf?: number;
-            /** Format: int32 */
-            estimatedTss?: number;
-            impact?: string;
-            label?: string;
-            rationale?: string;
-            /** Format: int32 */
-            roiScore?: number;
-            structure?: string;
-            type?: string;
-        };
         SetWeightGoalRequest: {
             /** Format: date */
             targetDate: string;
@@ -4946,31 +3839,6 @@ export interface components {
             /** Format: double */
             zoneCompliance?: number;
         };
-        TrainingGoalScorecardDto: {
-            actualTss?: number;
-            /** Format: int32 */
-            avgExecutionScore?: number;
-            /** Format: int32 */
-            completedGoalSessions?: number;
-            /** Format: int32 */
-            completedQualityDays?: number;
-            /** Format: int32 */
-            goalExecutionScore?: number;
-            goalExecutionStatus?: string;
-            goalFocusLabel?: string;
-            goalFocusRole?: string;
-            label?: string;
-            onTrack?: boolean;
-            /** Format: int32 */
-            plannedGoalSessions?: number;
-            /** Format: int32 */
-            plannedQualityDays?: number;
-            plannedTss?: number;
-            /** Format: date */
-            weekEnd?: string;
-            /** Format: date */
-            weekStart?: string;
-        };
         TrainingPlanDto: {
             activityMatchStatus?: string;
             /** Format: uuid */
@@ -5015,34 +3883,6 @@ export interface components {
             /** Format: uuid */
             workoutTemplateRevisionId?: string;
         };
-        TrainingPlanProgramDto: {
-            /** Format: date-time */
-            createdAt?: string;
-            /** Format: date */
-            endDate?: string;
-            environmentPreference?: string;
-            /** Format: date */
-            eventDate?: string;
-            generatedBy?: string;
-            goal?: string;
-            goalPriority?: string;
-            goalScorecards?: components["schemas"]["TrainingGoalScorecardDto"][];
-            /** Format: uuid */
-            id?: string;
-            name?: string;
-            preferredLongRideDay?: string;
-            /** Format: date */
-            startDate?: string;
-            /** Format: date */
-            taperStartDate?: string;
-            targetWeeklyHours?: number;
-            targetWeeklyTss?: number;
-            /** Format: int32 */
-            weekdayAvailabilityMinutes?: number;
-            /** Format: int32 */
-            weekendAvailabilityMinutes?: number;
-            weeklyObjectives?: components["schemas"]["TrainingWeekObjectiveDto"][];
-        };
         TrainingStateDto: {
             /** Format: double */
             cardiacCostBpm?: number;
@@ -5057,34 +3897,6 @@ export interface components {
             state?: string;
             /** Format: double */
             wellness?: number;
-        };
-        TrainingStatusDto: {
-            /** Format: double */
-            ctlTrend?: number;
-            /** Format: double */
-            currentCtl?: number;
-            /** Format: double */
-            currentTsb?: number;
-            description?: string;
-            /** Format: int32 */
-            fatigue?: number;
-            label?: string;
-            status?: string;
-        };
-        TrainingWeekObjectiveDto: {
-            focus?: string;
-            fuelingGuidance?: string;
-            fuelingLabel?: string;
-            keySessionTypes?: string[];
-            label?: string;
-            /** Format: int32 */
-            maxQualityDays?: number;
-            objectiveType?: string;
-            plannedTss?: number;
-            /** Format: date */
-            weekEnd?: string;
-            /** Format: date */
-            weekStart?: string;
         };
         TrainingZoneDto: {
             color?: string;
@@ -5102,12 +3914,6 @@ export interface components {
             /** Format: int32 */
             zoneNumber?: number;
             zoneType?: string;
-        };
-        TrendDto: {
-            /** Format: date */
-            date?: string;
-            metricName?: string;
-            value?: number;
         };
         UiPreferencesDto: {
             dashboard?: components["schemas"]["DashboardLayoutDto"];
@@ -5152,11 +3958,6 @@ export interface components {
             /** Format: double */
             windSpeed?: number;
         };
-        WeatherForecastDto: {
-            current?: components["schemas"]["WeatherDto"];
-            daily?: components["schemas"]["DailySlot"][];
-            hourly?: components["schemas"]["HourlySlot"][];
-        };
         WeatherGradientDto: {
             current?: components["schemas"]["WeatherDto"];
             days?: components["schemas"]["GradientDay"][];
@@ -5171,68 +3972,11 @@ export interface components {
             longitude?: number;
             name?: string;
         };
-        WeeklyBriefDto: {
-            /** Format: double */
-            avg4WeekHours?: number;
-            /** Format: double */
-            avg4WeekTss?: number;
-            /** Format: int32 */
-            daysToEvent?: number;
-            /** Format: double */
-            efTrend?: number;
-            eventName?: string;
-            /** Format: int32 */
-            fatigueLastWeek?: number;
-            /** Format: int32 */
-            fatigueScore?: number;
-            fatigueTrend?: string;
-            /** Format: double */
-            loadFocusAnaerobicPct?: number;
-            /** Format: double */
-            loadFocusHighPct?: number;
-            /** Format: double */
-            loadFocusLowPct?: number;
-            /** Format: double */
-            projectedCtl?: number;
-            status?: string;
-            statusDescription?: string;
-            suggestedFocus?: string;
-            /** Format: double */
-            weeklyHours?: number;
-            /** Format: double */
-            weeklyTss?: number;
-        };
-        WeeklyBudgetDto: {
-            /** Format: int64 */
-            completedTss?: number;
-            /** Format: int64 */
-            optimalTss?: number;
-            /** Format: int64 */
-            percentComplete?: number;
-            /** Format: int64 */
-            remainingTss?: number;
-            status?: string;
-            weekEnd?: string;
-            weekStart?: string;
-        };
         WeeklyMmpDto: {
             bestEfforts?: {
                 [key: string]: number;
             };
             weekLabel?: string;
-            /** Format: date */
-            weekStart?: string;
-        };
-        WeeklyOptimalLoadDto: {
-            /** Format: int32 */
-            activityCount?: number;
-            actualTss?: number;
-            ctl?: number;
-            dangerThreshold?: number;
-            optimalMax?: number;
-            optimalMin?: number;
-            optimalTarget?: number;
-            status?: string;
             /** Format: date */
             weekStart?: string;
         };
@@ -5306,20 +4050,6 @@ export interface components {
             /** Format: date */
             recordedDate?: string;
             weightKg?: number;
-        };
-        WorkoutActivityCandidateDto: {
-            /** Format: int32 */
-            elapsedTimeSec?: number;
-            /** Format: uuid */
-            id?: string;
-            name?: string;
-            sportType?: string;
-            /** Format: date-time */
-            startedAt?: string;
-        };
-        WorkoutActivityLinkRequest: {
-            /** Format: uuid */
-            activityId?: string;
         };
         WorkoutDeliveryCapabilityDto: {
             method?: string;
@@ -5512,14 +4242,6 @@ export interface components {
             targetDurationMin?: number;
             targetTss?: number;
         };
-        ZoneDistributionDto: {
-            /** Format: int32 */
-            totalSeconds?: number;
-            zones?: {
-                [key: string]: number;
-            };
-            zoneType?: string;
-        };
     };
     responses: never;
     parameters: never;
@@ -5655,92 +4377,6 @@ export interface operations {
             };
         };
     };
-    getActivity: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ActivityDetailDto"];
-                };
-            };
-        };
-    };
-    getActivityMap: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": {
-                        [key: string]: Record<string, never>;
-                    };
-                };
-            };
-        };
-    };
-    recalculateActivityMetrics_1: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    recalculateTrainingEffect: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
     getActivityHeatmap: {
         parameters: {
             query?: {
@@ -5783,26 +4419,6 @@ export interface operations {
                 };
                 content: {
                     "*/*": string;
-                };
-            };
-        };
-    };
-    getTimeline_1: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ActivityTimelineEntry"][];
                 };
             };
         };
@@ -6031,7 +4647,7 @@ export interface operations {
             };
         };
     };
-    getHistory_2: {
+    getHistory_1: {
         parameters: {
             query?: {
                 limit?: number;
@@ -6142,96 +4758,6 @@ export interface operations {
             };
         };
     };
-    getBlockHealth: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["BlockHealthDto"];
-                };
-            };
-        };
-    };
-    comparePeriods: {
-        parameters: {
-            query: {
-                period1From: string;
-                period1To: string;
-                period2From: string;
-                period2To: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": {
-                        [key: string]: Record<string, never>;
-                    };
-                };
-            };
-        };
-    };
-    getDailyOptimalLoad: {
-        parameters: {
-            query?: {
-                futureDays?: number;
-                pastDays?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["DailyOptimalLoadDto"][];
-                };
-            };
-        };
-    };
-    getDurability: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["DurabilityInsightDto"];
-                };
-            };
-        };
-    };
     getFtpProgress: {
         parameters: {
             query?: {
@@ -6251,72 +4777,6 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["FtpProgressDto"];
-                };
-            };
-        };
-    };
-    getPmc: {
-        parameters: {
-            query: {
-                from: string;
-                to: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PmcDataDto"][];
-                };
-            };
-        };
-    };
-    getPowerCurve: {
-        parameters: {
-            query: {
-                from: string;
-                to: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PowerCurveDto"];
-                };
-            };
-        };
-    };
-    getProgressionLevels: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ProgressionLevelDto"][];
                 };
             };
         };
@@ -6365,74 +4825,6 @@ export interface operations {
             };
         };
     };
-    getSummary: {
-        parameters: {
-            query?: {
-                period?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": {
-                        [key: string]: Record<string, never>;
-                    };
-                };
-            };
-        };
-    };
-    getTrainingStatus: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["TrainingStatusDto"];
-                };
-            };
-        };
-    };
-    getTrends: {
-        parameters: {
-            query: {
-                from: string;
-                metric: string;
-                to: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["TrendDto"][];
-                };
-            };
-        };
-    };
     getWeeklySummaries: {
         parameters: {
             query?: {
@@ -6451,49 +4843,6 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["WeeklySummaryDto"][];
-                };
-            };
-        };
-    };
-    getWeeklyBrief: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["WeeklyBriefDto"];
-                };
-            };
-        };
-    };
-    getWeeklyBudget: {
-        parameters: {
-            query?: {
-                ctl?: number;
-                eventDate?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["WeeklyBudgetDto"];
                 };
             };
         };
@@ -6517,52 +4866,6 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["WeeklyMmpDto"][];
-                };
-            };
-        };
-    };
-    getWeeklyOptimalLoad: {
-        parameters: {
-            query?: {
-                weeks?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["WeeklyOptimalLoadDto"][];
-                };
-            };
-        };
-    };
-    getZoneDistribution: {
-        parameters: {
-            query: {
-                from: string;
-                to: string;
-                zoneType?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ZoneDistributionDto"];
                 };
             };
         };
@@ -6611,7 +4914,7 @@ export interface operations {
             };
         };
     };
-    getAll_2: {
+    getAll_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -6631,7 +4934,7 @@ export interface operations {
             };
         };
     };
-    create_2: {
+    create_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -6677,7 +4980,7 @@ export interface operations {
             };
         };
     };
-    update_2: {
+    update_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -6703,118 +5006,6 @@ export interface operations {
             };
         };
     };
-    delete_2: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    getAlerts: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["EquipmentDto"][];
-                };
-            };
-        };
-    };
-    getAll_1: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["EventDto"][];
-                };
-            };
-        };
-    };
-    create_1: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateEventRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["EventDto"];
-                };
-            };
-        };
-    };
-    update_1: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    [key: string]: Record<string, never>;
-                };
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["EventDto"];
-                };
-            };
-        };
-    };
     delete_1: {
         parameters: {
             query?: never;
@@ -6832,110 +5023,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-        };
-    };
-    getActive: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["EventDto"][];
-                };
-            };
-        };
-    };
-    getActiveProjection: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["EventProjectionDto"];
-                };
-            };
-        };
-    };
-    getLoadFocus: {
-        parameters: {
-            query?: {
-                weeks?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["LoadFocusDto"];
-                };
-            };
-        };
-    };
-    getState: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["FatigueStateDto"];
-                };
-            };
-        };
-    };
-    suggestSessions: {
-        parameters: {
-            query?: {
-                minutes?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["SessionSuggestionDto"][];
-                };
             };
         };
     };
@@ -7071,48 +5158,6 @@ export interface operations {
     getAllRecords: {
         parameters: {
             query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PersonalRecordDto"][];
-                };
-            };
-        };
-    };
-    detectNewRecords: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PersonalRecordDto"][];
-                };
-            };
-        };
-    };
-    getRecentRecords: {
-        parameters: {
-            query?: {
-                days?: number;
-            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -7282,30 +5327,6 @@ export interface operations {
             };
         };
     };
-    generateRoute: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RouteGenerationRequestDto"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["GeneratedRouteSuggestionDto"];
-                };
-            };
-        };
-    };
     generateRouteAlternatives: {
         parameters: {
             query?: never;
@@ -7398,26 +5419,6 @@ export interface operations {
                     "*/*": {
                         [key: string]: Record<string, never>;
                     };
-                };
-            };
-        };
-    };
-    getAvailableYears: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": number[];
                 };
             };
         };
@@ -7733,54 +5734,6 @@ export interface operations {
             };
         };
     };
-    optimize: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["OptimizePlanRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["OptimizePlanResponse"];
-                };
-            };
-        };
-    };
-    applyOptimizedPlan: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ApplyOptimizedPlanRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["TrainingPlanProgramDto"];
-                };
-            };
-        };
-    };
     getPlans: {
         parameters: {
             query: {
@@ -7871,70 +5824,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-        };
-    };
-    getPrograms: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["TrainingPlanProgramDto"][];
-                };
-            };
-        };
-    };
-    deleteProgram: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    generatePlan: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["GeneratePlanRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["TrainingPlanProgramDto"];
-                };
             };
         };
     };
@@ -8053,50 +5942,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-        };
-    };
-    exportFit_1: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": string;
-                };
-            };
-        };
-    };
-    exportZwo_1: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": string;
-                };
             };
         };
     };
@@ -8422,29 +6267,6 @@ export interface operations {
             };
         };
     };
-    overview: {
-        parameters: {
-            query: {
-                from: string;
-                to: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["AnalyticsOverviewDto"];
-                };
-            };
-        };
-    };
     power: {
         parameters: {
             query: {
@@ -8465,28 +6287,6 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PowerAnalyticsDto"];
-                };
-            };
-        };
-    };
-    activity: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ActivityDataQualityDto"];
                 };
             };
         };
@@ -8661,7 +6461,7 @@ export interface operations {
             };
         };
     };
-    getHistory_1: {
+    getHistory: {
         parameters: {
             query?: {
                 from?: string;
@@ -8971,28 +6771,6 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SegmentComparisonDto"];
-                };
-            };
-        };
-    };
-    findEfforts: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["SegmentEffortDto"][];
                 };
             };
         };
@@ -9379,54 +7157,6 @@ export interface operations {
             };
         };
     };
-    candidates: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["WorkoutActivityCandidateDto"][];
-                };
-            };
-        };
-    };
-    link: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["WorkoutActivityLinkRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["WorkoutExecutionDto"];
-                };
-            };
-        };
-    };
     complete: {
         parameters: {
             query?: never;
@@ -9663,26 +7393,6 @@ export interface operations {
             };
         };
     };
-    today: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["TrainingPlanDto"][];
-                };
-            };
-        };
-    };
     getCurrentWeather: {
         parameters: {
             query?: {
@@ -9702,29 +7412,6 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["WeatherDto"];
-                };
-            };
-        };
-    };
-    getWeatherForecast: {
-        parameters: {
-            query?: {
-                lat?: number;
-                lon?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["WeatherForecastDto"];
                 };
             };
         };
@@ -9899,26 +7586,6 @@ export interface operations {
             };
         };
     };
-    getActiveLocation: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["WeatherLocationDto"];
-                };
-            };
-        };
-    };
     getOverview: {
         parameters: {
             query?: never;
@@ -9963,26 +7630,6 @@ export interface operations {
             };
         };
     };
-    deleteWeight: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
     setGoal: {
         parameters: {
             query?: never;
@@ -10024,29 +7671,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-        };
-    };
-    getHistory: {
-        parameters: {
-            query?: {
-                from?: string;
-                to?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["WeightRecordDto"][];
-                };
             };
         };
     };

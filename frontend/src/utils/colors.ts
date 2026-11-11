@@ -17,8 +17,6 @@ export const CHART_COLORS = {
 
 export const ZONE_COLORS = tokens.chart.zone;
 export const PMC_COLORS = tokens.chart.pmc;
-export const LOAD_COLORS = tokens.chart.load;
-export const SPORT_COLORS = tokens.sport;
 export const WEATHER_SCORE_COLORS = tokens.weather.score;
 export const WEATHER_METRIC_COLORS = tokens.weather.metric;
 export const WEATHER_ICON_COLORS = tokens.weather.icon;

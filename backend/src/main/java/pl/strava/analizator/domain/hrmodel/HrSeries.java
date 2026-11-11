@@ -13,13 +13,4 @@ public record HrSeries(UUID activityId, LocalDate date, double stepSec, double[]
                        boolean[] usable, double[] kilojoules, Double temperatureC, double weight, boolean[] breaks,
                        boolean indoor) {
 
-    public int usableSamples() {
-        int count = 0;
-        for (boolean value : usable) {
-            if (value) {
-                count++;
-            }
-        }
-        return count;
-    }
 }

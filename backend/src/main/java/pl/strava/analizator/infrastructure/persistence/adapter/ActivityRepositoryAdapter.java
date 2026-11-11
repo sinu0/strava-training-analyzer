@@ -62,12 +62,6 @@ public class ActivityRepositoryAdapter implements ActivityRepository {
     }
 
     @Override
-    public List<Activity> findBySportTypeAndStartedAtBetween(String sportType, OffsetDateTime from, OffsetDateTime to) {
-        return jpaRepository.findBySportTypeAndStartedAtBetweenOrderByStartedAtDesc(sportType, from, to)
-                .stream().map(mapper::toDomain).toList();
-    }
-
-    @Override
     public List<Activity> findRecentActivities(int limit) {
         return jpaRepository.findAllByOrderByStartedAtDesc(PageRequest.of(0, limit))
                 .getContent().stream().map(mapper::toDomain).toList();
@@ -88,16 +82,6 @@ public class ActivityRepositoryAdapter implements ActivityRepository {
     public List<Activity> findWithSummaryPolylines() {
         return jpaRepository.findBySummaryPolylineIsNotNullOrderByStartedAtDesc()
                 .stream().map(mapper::toDomain).toList();
-    }
-
-    @Override
-    public ActivityPage findPaged(String sportType, int page, int size) {
-        PageRequest pr = PageRequest.of(page, size);
-        org.springframework.data.domain.Page<ActivityEntity> result = sportType != null
-            ? jpaRepository.findBySportTypeOrderByStartedAtDesc(sportType, pr)
-            : jpaRepository.findAllByOrderByStartedAtDesc(pr);
-        List<Activity> items = result.getContent().stream().map(mapper::toDomain).toList();
-        return new ActivityPage(items, result.getTotalElements(), page, size, result.getTotalPages());
     }
 
     @Override

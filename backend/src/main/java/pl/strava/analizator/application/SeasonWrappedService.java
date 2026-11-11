@@ -1,15 +1,10 @@
 package pl.strava.analizator.application;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.DayOfWeek;
-import java.time.LocalDate;
-import java.time.LocalTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
-import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -122,16 +117,6 @@ public class SeasonWrappedService {
         }
 
         return result;
-    }
-
-    public List<Integer> getAvailableYears() {
-        List<Activity> all = activityRepository.findAll();
-        return all.stream()
-                .filter(a -> a.getStartedAt() != null)
-                .map(a -> a.getStartedAt().getYear())
-                .distinct()
-                .sorted()
-                .toList();
     }
 
     private double toDouble(BigDecimal v) { return v != null ? v.doubleValue() : 0.0; }

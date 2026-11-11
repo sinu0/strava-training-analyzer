@@ -101,31 +101,6 @@ class ActivityControllerTest {
     }
 
     @Test
-    void getActivity_returnsDetail() throws Exception {
-        UUID id = UUID.randomUUID();
-        var detail = ActivityDetailDto.builder()
-                .id(id)
-                .externalId("123")
-                .source("strava")
-                .sportType("cycling")
-                .name("Morning Ride")
-                .startedAt(OffsetDateTime.parse("2024-06-01T08:00:00Z"))
-                .movingTimeSec(3600)
-                .distanceM(BigDecimal.valueOf(40000))
-                .metrics(Map.of("normalizedPower", 250.0, "tss", 85.0))
-                .createdAt(Instant.now())
-                .updatedAt(Instant.now())
-                .build();
-
-        when(activityService.findById(id)).thenReturn(detail);
-
-        mockMvc.perform(get("/api/activities/{id}", id))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.name", is("Morning Ride")))
-                .andExpect(jsonPath("$.metrics.normalizedPower", is(250.0)));
-    }
-
-    @Test
     void getActivity_notFound_returns404() throws Exception {
         UUID id = UUID.randomUUID();
         when(activityService.findById(id))
@@ -133,23 +108,6 @@ class ActivityControllerTest {
 
         mockMvc.perform(get("/api/activities/{id}", id))
                 .andExpect(status().isNotFound());
-    }
-
-    @Test
-    void getActivityMap_returnsGeoJson() throws Exception {
-        UUID id = UUID.randomUUID();
-        Map<String, Object> geoJson = Map.of(
-                "type", "Feature",
-                "geometry", Map.of("type", "LineString", "coordinates", List.of(List.of(19.9, 50.0), List.of(20.0, 50.1))),
-                "properties", Map.of("name", "Ride", "sportType", "cycling")
-        );
-
-        when(activityService.getActivityMapGeoJson(id)).thenReturn(geoJson);
-
-        mockMvc.perform(get("/api/activities/{id}/map", id))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.type", is("Feature")))
-                .andExpect(jsonPath("$.geometry.type", is("LineString")));
     }
 
     @Test

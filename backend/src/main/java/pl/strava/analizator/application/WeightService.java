@@ -154,10 +154,6 @@ public class WeightService {
         return toDto(saved);
     }
 
-    public void deleteWeight(UUID id) {
-        weightRepository.deleteById(id);
-    }
-
     public WeightGoalDto setGoal(SetWeightGoalRequest request) {
         // Replace any existing goal
         weightRepository.findActiveGoal().ifPresent(g -> weightRepository.deleteGoal(g.getId()));

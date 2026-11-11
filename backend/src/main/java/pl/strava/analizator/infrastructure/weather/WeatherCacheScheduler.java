@@ -31,7 +31,6 @@ public class WeatherCacheScheduler {
     private final RestTemplate restTemplate;
     private final WeatherCacheJpaRepository cacheRepository;
     private final WeatherLocationJpaRepository locationRepository;
-    private final WeatherService weatherService;
     private final ObjectMapper objectMapper;
 
     private volatile JobStatus lastJobStatus = new JobStatus("idle", null, 0, 0, null);

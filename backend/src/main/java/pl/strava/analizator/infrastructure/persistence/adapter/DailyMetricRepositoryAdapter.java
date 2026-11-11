@@ -82,12 +82,6 @@ public class DailyMetricRepositoryAdapter implements DailyMetricRepository {
     }
 
     @Override
-    public List<MetricResult> findAllByDate(LocalDate date) {
-        return jpaRepository.findByDate(date)
-                .stream().map(mapper::toDomain).toList();
-    }
-
-    @Override
     @Transactional
     public void deleteAll() {
         jpaRepository.deleteAllInBatch();

@@ -1,11 +1,4 @@
-export interface DateRange {
-  from: string;
-  to: string;
-}
 
-export interface QueryToggleOptions {
-  enabled?: boolean;
-}
 
 export interface ActivityFilters {
   sportType?: string;
@@ -24,8 +17,3 @@ export interface ActivityFilters {
 }
 
 export type InfiniteActivityFilters = Omit<ActivityFilters, 'page' | 'size'>;
-
-export interface ComparePeriodsResponse<T> {
-  period1: T;
-  period2: T;
-}

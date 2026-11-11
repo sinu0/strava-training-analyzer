@@ -1,11 +1,9 @@
 package pl.strava.analizator.application;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -116,10 +114,6 @@ public class SegmentAnalysisService {
                 .efforts(efforts.stream().sorted(Comparator.comparing(SegmentEffort::getStartedAt).reversed())
                         .map(effort -> toEffort(effort, segment, names.get(effort.getActivityId()), ranks, complete)).toList())
                 .backfillStatus(segmentBackfillStatus()).personalBestConfirmed(complete).build();
-    }
-
-    public List<SegmentEffortDto> findSegmentEfforts(long id) {
-        return findSegment(id).getEfforts();
     }
 
     public ActivitySegmentsDto findActivitySegments(UUID activityId) {

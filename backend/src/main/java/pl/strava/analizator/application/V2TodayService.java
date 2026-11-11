@@ -3,11 +3,9 @@ package pl.strava.analizator.application;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
 
 import org.springframework.stereotype.Service;
 
@@ -21,8 +19,6 @@ import pl.strava.analizator.application.dto.TodayDto;
 import pl.strava.analizator.application.dto.TrainingPlanDto;
 import pl.strava.analizator.domain.model.AthleteProfile;
 import pl.strava.analizator.domain.port.AthleteProfileRepository;
-import pl.strava.analizator.domain.port.DailyMetricRepository;
-import pl.strava.analizator.domain.vo.DateRange;
 
 @lombok.extern.slf4j.Slf4j
 @Service
@@ -263,7 +259,4 @@ public class V2TodayService {
         return coverage != null && coverage.compareTo(BigDecimal.valueOf(0.8)) >= 0;
     }
 
-    private boolean isZero(BigDecimal value) {
-        return value == null || value.compareTo(BigDecimal.ZERO) == 0;
-    }
 }

@@ -21,7 +21,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import pl.strava.analizator.application.dto.WeatherDto;
-import pl.strava.analizator.application.dto.WeatherForecastDto;
 import pl.strava.analizator.application.dto.WeatherGradientDto;
 import pl.strava.analizator.application.dto.WeatherLocationDto;
 import pl.strava.analizator.infrastructure.persistence.entity.WeatherCacheEntity;
@@ -185,107 +184,6 @@ public class WeatherService {
         } catch (Exception e) {
             log.warn("Failed to fetch weather data: {}", e.getMessage());
             return fallbackWeather();
-        }
-    }
-
-    /**
-     * Fetch full forecast: current + 4 hourly slots (every 2h) + 7 daily slots.
-     */
-    @SuppressWarnings("unchecked")
-    public WeatherForecastDto getWeatherForecast(double latitude, double longitude) {
-        try {
-            Map<String, Object> response = restTemplate.getForObject(
-                    OPEN_METEO_FORECAST_URL, Map.class, latitude, longitude);
-
-            if (response == null) {
-                return WeatherForecastDto.builder()
-                        .current(fallbackWeather())
-                        .hourly(List.of())
-                        .daily(List.of())
-                        .build();
-            }
-
-            // Current weather
-            WeatherDto current = getCurrentWeather(latitude, longitude);
-
-            // Hourly forecast — pick 4 slots every 2h from current hour
-            List<WeatherForecastDto.HourlySlot> hourly = new ArrayList<>();
-            Map<String, Object> hourlyData = (Map<String, Object>) response.get("hourly");
-            if (hourlyData != null) {
-                List<String> times = (List<String>) hourlyData.get("time");
-                List<Number> temps = (List<Number>) hourlyData.get("temperature_2m");
-                List<Number> winds = (List<Number>) hourlyData.get("wind_speed_10m");
-                List<Number> precips = (List<Number>) hourlyData.get("precipitation");
-                List<Number> codes = (List<Number>) hourlyData.get("weather_code");
-
-                if (times != null) {
-                    // Find current hour index
-                    String nowHour = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:00"));
-                    int startIdx = 0;
-                    for (int i = 0; i < times.size(); i++) {
-                        if (times.get(i).equals(nowHour)) {
-                            startIdx = i;
-                            break;
-                        }
-                    }
-
-                    // Pick 4 slots every 2 hours
-                    for (int slot = 0; slot < 4; slot++) {
-                        int idx = startIdx + (slot + 1) * 2;
-                        if (idx >= times.size()) break;
-                        int wCode = codes != null ? codes.get(idx).intValue() : 0;
-                        hourly.add(WeatherForecastDto.HourlySlot.builder()
-                                .time(times.get(idx))
-                                .temperature(temps != null ? temps.get(idx).doubleValue() : 0)
-                                .windSpeed(winds != null ? winds.get(idx).doubleValue() : 0)
-                                .precipitation(precips != null ? precips.get(idx).doubleValue() : 0)
-                                .weatherCode(wCode)
-                                .weatherDescription(describeWeatherCode(wCode))
-                                .build());
-                    }
-                }
-            }
-
-            // Daily forecast — 7 days (skip today = index 0)
-            List<WeatherForecastDto.DailySlot> daily = new ArrayList<>();
-            Map<String, Object> dailyData = (Map<String, Object>) response.get("daily");
-            if (dailyData != null) {
-                List<String> dates = (List<String>) dailyData.get("time");
-                List<Number> maxTemps = (List<Number>) dailyData.get("temperature_2m_max");
-                List<Number> minTemps = (List<Number>) dailyData.get("temperature_2m_min");
-                List<Number> precipSums = (List<Number>) dailyData.get("precipitation_sum");
-                List<Number> windMaxes = (List<Number>) dailyData.get("wind_speed_10m_max");
-                List<Number> codes = (List<Number>) dailyData.get("weather_code");
-
-                if (dates != null) {
-                    for (int i = 1; i < Math.min(dates.size(), 8); i++) {
-                        int wCode = codes != null ? codes.get(i).intValue() : 0;
-                        daily.add(WeatherForecastDto.DailySlot.builder()
-                                .date(dates.get(i))
-                                .tempMax(maxTemps != null ? maxTemps.get(i).doubleValue() : 0)
-                                .tempMin(minTemps != null ? minTemps.get(i).doubleValue() : 0)
-                                .precipitationSum(precipSums != null ? precipSums.get(i).doubleValue() : 0)
-                                .windSpeedMax(windMaxes != null ? windMaxes.get(i).doubleValue() : 0)
-                                .weatherCode(wCode)
-                                .weatherDescription(describeWeatherCode(wCode))
-                                .build());
-                    }
-                }
-            }
-
-            return WeatherForecastDto.builder()
-                    .current(current)
-                    .hourly(hourly)
-                    .daily(daily)
-                    .build();
-
-        } catch (Exception e) {
-            log.warn("Failed to fetch weather forecast: {}", e.getMessage());
-            return WeatherForecastDto.builder()
-                    .current(fallbackWeather())
-                    .hourly(List.of())
-                    .daily(List.of())
-                    .build();
         }
     }
 

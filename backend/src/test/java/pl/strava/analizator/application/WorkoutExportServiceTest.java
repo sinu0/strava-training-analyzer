@@ -49,63 +49,6 @@ class WorkoutExportServiceTest {
     private WorkoutExportService service;
 
     @Test
-    void exportAsZwoReturnsBytes() {
-        UUID id = UUID.randomUUID();
-        WorkoutTemplate template = buildTemplate(id);
-        when(workoutTemplateRepository.findById(id)).thenReturn(Optional.of(template));
-        when(athleteProfileRepository.findFirst()).thenReturn(Optional.empty());
-        when(workoutFileExporter.encodeAsZwo(eq(template), eq(200))).thenReturn("<xml/>".getBytes());
-
-        byte[] result = service.exportAsZwo(id);
-
-        assertThat(result).isNotEmpty();
-        verify(workoutFileExporter).encodeAsZwo(template, 200);
-    }
-
-    @Test
-    void exportAsFitReturnsBytes() {
-        UUID id = UUID.randomUUID();
-        WorkoutTemplate template = buildTemplate(id);
-        AthleteProfile profile = AthleteProfile.builder()
-                .ftpWatts((short) 280)
-                .build();
-        when(workoutTemplateRepository.findById(id)).thenReturn(Optional.of(template));
-        when(athleteProfileRepository.findFirst()).thenReturn(Optional.of(profile));
-        when(workoutFileExporter.encodeAsFit(eq(template), eq(280))).thenReturn(new byte[]{1, 2, 3});
-
-        byte[] result = service.exportAsFit(id);
-
-        assertThat(result).isNotEmpty();
-        verify(workoutFileExporter).encodeAsFit(template, 280);
-    }
-
-    @Test
-    void throwsWhenTemplateNotFound() {
-        UUID id = UUID.randomUUID();
-        when(workoutTemplateRepository.findById(id)).thenReturn(Optional.empty());
-
-        assertThatThrownBy(() -> service.exportAsZwo(id))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("not found");
-    }
-
-    @Test
-    void usesDefaultFtpWhenProfileHasNoFtp() {
-        UUID id = UUID.randomUUID();
-        WorkoutTemplate template = buildTemplate(id);
-        AthleteProfile profile = AthleteProfile.builder()
-                .ftpWatts(null)
-                .build();
-        when(workoutTemplateRepository.findById(id)).thenReturn(Optional.of(template));
-        when(athleteProfileRepository.findFirst()).thenReturn(Optional.of(profile));
-        when(workoutFileExporter.encodeAsZwo(any(), eq(200))).thenReturn("<xml/>".getBytes());
-
-        service.exportAsZwo(id);
-
-        verify(workoutFileExporter).encodeAsZwo(template, 200);
-    }
-
-    @Test
     void scheduledExportUsesImmutableSnapshotAndPlanningFtp() {
         UUID id = UUID.randomUUID();
         List<WorkoutStep> snapshot = List.of(WorkoutStep.builder()

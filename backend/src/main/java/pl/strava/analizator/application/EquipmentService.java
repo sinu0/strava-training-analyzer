@@ -1,6 +1,5 @@
 package pl.strava.analizator.application;
 
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
@@ -88,15 +87,6 @@ public class EquipmentService {
     @Transactional
     public void delete(UUID id) {
         equipmentRepository.deleteById(id);
-    }
-
-    public List<EquipmentDto> getMaintenanceAlerts() {
-        return equipmentRepository.findAll().stream()
-                .filter(e -> e.getReplacementIntervalKm() != null && e.getReplacementIntervalKm() > 0)
-                .filter(e -> e.getTotalKm() > e.getReplacementIntervalKm() * 0.8)
-                .filter(e -> e.getStatus() == EquipmentStatus.ACTIVE)
-                .map(this::toDto)
-                .toList();
     }
 
     private EquipmentDto toDto(Equipment e) {

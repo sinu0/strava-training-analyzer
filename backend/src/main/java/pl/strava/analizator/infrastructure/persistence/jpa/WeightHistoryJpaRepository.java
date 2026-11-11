@@ -17,8 +17,6 @@ public interface WeightHistoryJpaRepository extends JpaRepository<WeightHistoryE
 
     Optional<WeightHistoryEntity> findByRecordedDate(LocalDate recordedDate);
 
-    List<WeightHistoryEntity> findAllByOrderByRecordedDateAsc();
-
     @Query(value = "SELECT * FROM weight_history ORDER BY recorded_date ASC LIMIT 1000", nativeQuery = true)
     List<WeightHistoryEntity> findAllByOrderByRecordedDateAscLimited();
 

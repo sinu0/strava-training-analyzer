@@ -1,18 +1,5 @@
 import type { CyclistType } from '@/components/weather/weatherWidgetUtils';
 import type { WeatherIconKind } from '@/constants/weatherIcons';
-
-export type EmptyStateType =
-  | 'activities'
-  | 'analytics'
-  | 'training'
-  | 'ai'
-  | 'weight'
-  | 'routes'
-  | 'gallery'
-  | 'health';
-
-export type HomeWidgetIllustration = 'weather' | 'readiness' | 'block' | 'progress';
-export type PageHeroIllustration = 'dashboard' | 'analytics' | 'training' | 'priorities';
 export type CyclingHeroIllustration = 'today' | 'analytics' | 'training' | 'routes';
 
 const WEATHER_FILE_MAP: Record<CyclistType, string> = {

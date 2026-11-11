@@ -1,7 +1,5 @@
 package pl.strava.analizator.infrastructure.web;
 
-import java.time.Clock;
-import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -19,14 +17,11 @@ import org.springframework.web.bind.annotation.RestController;
 import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.application.RideRecordingService;
 import pl.strava.analizator.application.WorkoutExecutionService;
-import pl.strava.analizator.application.WorkoutActivityMatchingService;
 import pl.strava.analizator.application.WorkoutExportService;
 import pl.strava.analizator.application.dto.FinishWorkoutExecutionRequest;
 import pl.strava.analizator.application.dto.RideSampleChunkRequest;
 import pl.strava.analizator.application.dto.StartWorkoutExecutionRequest;
 import pl.strava.analizator.application.dto.TrainingPlanDto;
-import pl.strava.analizator.application.dto.WorkoutActivityLinkRequest;
-import pl.strava.analizator.application.dto.WorkoutActivityCandidateDto;
 import pl.strava.analizator.application.dto.WorkoutDeliveryCapabilityDto;
 import pl.strava.analizator.application.dto.WorkoutExecutionDto;
 import pl.strava.analizator.application.dto.WorkoutExecutionEventRequest;
@@ -39,19 +34,10 @@ import pl.strava.analizator.domain.port.WorkoutDeliveryPort;
 @RequiredArgsConstructor
 public class WorkoutExecutionController {
     private final WorkoutExecutionService executionService;
-    private final WorkoutActivityMatchingService matchingService;
     private final WorkoutExportService exportService;
     private final RideRecordingService recordingService;
     private final TrainingPlanRepository trainingPlanRepository;
     private final WorkoutDeliveryPort deliveryPort;
-    private final Clock clock;
-
-    @GetMapping("/today")
-    public List<TrainingPlanDto> today() {
-        LocalDate today = LocalDate.now(clock);
-        return trainingPlanRepository.findByDateRange(today, today).stream()
-                .map(plan -> TrainingPlanDto.fromDomain(plan, plan.getWorkoutNameSnapshot(), null)).toList();
-    }
 
     @GetMapping("/scheduled/{id}")
     public TrainingPlanDto scheduled(@PathVariable UUID id) {
@@ -99,16 +85,6 @@ public class WorkoutExecutionController {
     public WorkoutExecutionDto feedback(@PathVariable UUID id, @RequestBody WorkoutFeedbackRequest request) {
         return WorkoutExecutionDto.fromDomain(executionService.feedback(id, request.getRpe(),
                 request.getFeeling(), request.getNotes()));
-    }
-
-    @PutMapping("/executions/{id}/activity-link")
-    public WorkoutExecutionDto link(@PathVariable UUID id, @RequestBody WorkoutActivityLinkRequest request) {
-        return WorkoutExecutionDto.fromDomain(matchingService.linkManually(id, request.getActivityId()));
-    }
-
-    @GetMapping("/executions/{id}/activity-candidates")
-    public List<WorkoutActivityCandidateDto> candidates(@PathVariable UUID id) {
-        return matchingService.candidates(id).stream().map(WorkoutActivityCandidateDto::fromDomain).toList();
     }
 
     @PostMapping("/executions/{id}/samples")

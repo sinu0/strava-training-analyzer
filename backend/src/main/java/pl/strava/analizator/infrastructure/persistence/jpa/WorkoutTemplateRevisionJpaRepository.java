@@ -11,6 +11,5 @@ import pl.strava.analizator.infrastructure.persistence.entity.WorkoutTemplateRev
 @Repository
 public interface WorkoutTemplateRevisionJpaRepository
         extends JpaRepository<WorkoutTemplateRevisionEntity, UUID> {
-    boolean existsByTemplateIdAndRevision(UUID templateId, int revision);
     Optional<WorkoutTemplateRevisionEntity> findByTemplateIdAndRevision(UUID templateId, int revision);
 }

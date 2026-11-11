@@ -1,45 +1,6 @@
 import { localized } from '@/i18n';
 import { TRAINING_ZONE_COLORS } from '@/utils/colors';
 
-export interface WeekPhase {
-  weekLabel: string;
-  weekStart: string;
-  phase: 'BASE' | 'BUILD' | 'PEAK' | 'RECOVERY';
-  avgCtl: number;
-  avgAtl: number;
-  avgTsb: number;
-  totalTss: number;
-  avgIntensityFactor: number;
-  totalDurationMin: number;
-}
-
-export interface TrainingPhaseAnalysis {
-  phases: WeekPhase[];
-  currentPhase: string;
-  recommendation: string;
-  periodizationScore: number;
-}
-
-export interface DailyProjection {
-  date: string;
-  ctl: number;
-  atl: number;
-  tsb: number;
-}
-
-export interface RaceReadinessProjection {
-  raceDate: string;
-  daysUntilRace: number;
-  currentCtl: number;
-  currentAtl: number;
-  currentTsb: number;
-  projectedCtl: number;
-  projectedTsb: number;
-  formAssessment: string;
-  taperRecommendation: string;
-  projections: DailyProjection[];
-}
-
 // --- Workout Templates ---
 
 export interface WorkoutStep {
@@ -240,40 +201,6 @@ export interface CalendarSession {
   execution?: TrainingExecutionAssessment | null;
 }
 
-export interface TrainingPlanProgram {
-  id: string;
-  name: string;
-  goal: string;
-  goalPriority?: string;
-  startDate: string;
-  endDate: string;
-  eventDate?: string | null;
-  taperStartDate?: string | null;
-  weeklyObjectives?: TrainingWeekObjective[];
-  goalScorecards?: TrainingGoalScorecard[];
-  targetWeeklyTss: number | null;
-  targetWeeklyHours: number | null;
-  weekdayAvailabilityMinutes?: number | null;
-  weekendAvailabilityMinutes?: number | null;
-  preferredLongRideDay?: string | null;
-  environmentPreference?: string | null;
-  generatedBy: string;
-}
-
-export interface GeneratePlanRequest {
-  goal: string;
-  goalPriority?: string;
-  startDate: string;
-  eventDate?: string | null;
-  weeks: number;
-  trainingDaysPerWeek: number;
-  targetWeeklyTss: number;
-  weekdayAvailabilityMinutes?: number;
-  weekendAvailabilityMinutes?: number;
-  preferredLongRideDay?: string;
-  environmentPreference?: string;
-}
-
 export interface TrainingDayProjection {
   plannedTss: number | null;
   projectedCtl: number;
@@ -314,35 +241,4 @@ export interface TrainingExecutionAssessment {
   stimulusMatch: boolean;
   primaryLimiter?: string | null;
   nextDayAdvice?: string | null;
-}
-
-export interface TrainingWeekObjective {
-  weekStart: string;
-  weekEnd: string;
-  objectiveType: string;
-  label: string;
-  focus: string;
-  plannedTss: number;
-  maxQualityDays: number;
-  keySessionTypes: string[];
-  fuelingLabel: string;
-  fuelingGuidance: string;
-}
-
-export interface TrainingGoalScorecard {
-  weekStart: string;
-  weekEnd: string;
-  label: string;
-  plannedTss: number;
-  actualTss: number;
-  plannedQualityDays: number;
-  completedQualityDays: number;
-  goalFocusLabel?: string | null;
-  goalFocusRole?: TrainingSessionRole | null;
-  plannedGoalSessions?: number;
-  completedGoalSessions?: number;
-  goalExecutionScore?: number | null;
-  goalExecutionStatus?: 'STABLE' | 'ON_TARGET' | 'PARTIAL' | 'MISSED' | string;
-  avgExecutionScore: number | null;
-  onTrack: boolean;
 }

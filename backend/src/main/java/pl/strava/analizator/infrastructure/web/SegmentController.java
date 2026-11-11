@@ -16,7 +16,6 @@ import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.application.SegmentAnalysisService;
 import pl.strava.analizator.application.dto.SegmentComparisonDto;
 import pl.strava.analizator.application.dto.SegmentDetailDto;
-import pl.strava.analizator.application.dto.SegmentEffortDto;
 import pl.strava.analizator.application.dto.SegmentPageDto;
 import pl.strava.analizator.application.dto.SegmentSummaryDto;
 import pl.strava.analizator.application.dto.UpdateSegmentFavoriteRequest;
@@ -41,9 +40,6 @@ public class SegmentController {
 
     @GetMapping("/{id}")
     public SegmentDetailDto findSegment(@PathVariable long id) { return service.findSegment(id); }
-
-    @GetMapping("/{id}/efforts")
-    public List<SegmentEffortDto> findEfforts(@PathVariable long id) { return service.findSegmentEfforts(id); }
 
     @PatchMapping("/{id}/favorite")
     public SegmentSummaryDto setFavorite(@PathVariable long id, @RequestBody UpdateSegmentFavoriteRequest request) {

@@ -4,7 +4,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
 import lombok.RequiredArgsConstructor;
@@ -19,7 +18,6 @@ public class EquipmentRepositoryAdapter implements EquipmentRepository {
 
     private final EquipmentJpaRepository jpa;
     private final EquipmentMapper mapper;
-    private final JdbcTemplate jdbcTemplate;
 
     @Override
     public List<Equipment> findAll() {
@@ -41,17 +39,4 @@ public class EquipmentRepositoryAdapter implements EquipmentRepository {
         jpa.deleteById(id);
     }
 
-    @Override
-    public void addActivityDistance(UUID equipmentId, UUID activityId, double distanceKm) {
-        try {
-            jdbcTemplate.update(
-                    "INSERT INTO equipment_activity (equipment_id, activity_id, distance_km) VALUES (?, ?, ?) ON CONFLICT DO NOTHING",
-                    equipmentId, activityId, distanceKm);
-            jdbcTemplate.update(
-                    "UPDATE equipment SET total_km = total_km + ?, updated_at = NOW() WHERE id = ?",
-                    distanceKm, equipmentId);
-        } catch (Exception e) {
-            // non-critical
-        }
-    }
 }
