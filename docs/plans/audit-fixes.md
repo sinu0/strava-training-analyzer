@@ -41,7 +41,7 @@ recalculation) postponed until a container memory limit or > 5000 rides; of the 
 
 Stage 5 result (2026-11-11, RECALCULATION 49 s): auto-pause ride NP 208→189 W, IF 0.90→0.82, TSS 102→85; power zones spread over Z1–Z7 instead of ~99 % Z1; HR zones on LTHR (profile has no HRmax) and their sum = moving time; a ride without a power meter lost its invented training score.
 
-## Stage 6 — FTP over time (#1) — needs the user's decision (dated FTP entries in `ftp_history`)
+## Stage 6 — FTP over time (#1) — skipped 2026-11-11: no dated past FTP values; limitation recorded in DECISIONS
 
 ## Stage 7 — dead code (#19)
 - [x] legacy controllers/services (done on `chore/remove-legacy-backend`)

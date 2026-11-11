@@ -22,7 +22,7 @@ Every item is binding until the user changes it. A new decision = a new item (1�
 ## Data and metrics
 
 - **No measurement = `null` / `UNKNOWN`, never `0`**. Activity quality: `UNKNOWN | PARTIAL | AVAILABLE`. Incomplete data → no precise TSS.
-- **No future leakage**: historical FTP and metrics use the state at that moment (`asOf`), not today's profile.
+- **FTP over time — known limitation**: activity metrics (TSS, IF, zones) use the *current* profile FTP/LTHR for every ride; `ftp_history` is empty and the user has no dated past values (decided 2026-11-11, audit stage 6 skipped). Do not estimate history from power curves (≈175 W vs 230 W, TSS +70 %). Daily/ML series must still not leak future data.
 - **Power provenance**: `measured` / `estimated` / `unknown` only from Strava's explicit `deviceWatts` flag — no guessing.
 - **Dates**: one configurable "athlete day", timezone `Europe/Warsaw`, local dates without UTC conversion, half-open ranges `[from, to)`.
 - **A metric result** stores the calculator version, input fingerprint, `computedAt`, `asOf`. A new metric = a new calculator in the pipeline, not calculations in a controller/DTO.
