@@ -6,7 +6,7 @@ import { Link as RouterLink, useSearchParams } from 'react-router-dom';
 
 import { segmentsMessages } from '@/features/segments/messages';
 import { useBackfillStatus, useSegments, useSetSegmentFavorite, useStartBackfill } from '@/hooks/useSegments';
-import { EmptyState, EmptyValue, ErrorState, LoadingState, Page, PageHeader, StatusList, StatusRow, useTokens } from '@/ui';
+import { EmptyState, EmptyValue, ErrorState, LoadingState, Page, StatusList, StatusRow } from '@/ui';
 import { describeBackfillStatus, isBackfillBusy } from '@/utils/backfillStatus';
 
 function duration(seconds: number) {
@@ -15,7 +15,6 @@ function duration(seconds: number) {
 
 export default function SegmentsPage() {
   const t = segmentsMessages.useT();
-  const tokens = useTokens();
   const [params, setParams] = useSearchParams();
   const query = params.get('q') ?? '';
   const favorite = params.get('favorite') === 'true';
@@ -47,8 +46,7 @@ export default function SegmentsPage() {
   };
 
   return (
-    <Page maxWidth={1200}>
-      <PageHeader title={<Box component="span" sx={tokens.type.display}>{t('list.title')}</Box>} description={t('list.subtitle')} />
+    <Page maxWidth={1200} title={t('list.title')} subtitle={t('list.subtitle')}>
       <Box sx={{ mb: 2.5 }}>
         <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5} sx={{
           alignItems: { md: 'center' }

@@ -20,7 +20,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import ActivityListCardV2 from '@/components/activity/ActivityListCardV2';
 import PolishDateField from '@/components/common/PolishDateField';
 import { getLocale } from '@/i18n';
-import { EmptyState, ErrorState, LoadingState, Page, PageHeader, SegmentedTabs, StatusList, StatusRow, useTokens } from '@/ui';
+import { EmptyState, ErrorState, LoadingState, Page, SegmentedTabs, StatusList, StatusRow, useTokens } from '@/ui';
 import { getPolishPaginationAriaLabel } from '@/utils/accessibility';
 
 import { historyMessages } from './messages';
@@ -154,11 +154,10 @@ export default function HistoryPage() {
   };
 
   return (
-    <Page maxWidth={1320}>
-      <PageHeader
-        title={<Box component="span" sx={tokens.type.display}>{t('page.title')}</Box>}
-        description={t('page.subtitle')}
-      />
+    <Page maxWidth={1320}
+      title={t('page.title')}
+      subtitle={t('page.subtitle')}
+    >
       <Stack spacing={2} sx={{ mb: 3 }}>
         <SegmentedTabs
           ariaLabel={t('page.presentationAriaLabel')}

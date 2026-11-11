@@ -16,8 +16,8 @@ import ActivityFormCard from '@/features/form/ActivityFormCard';
 import ActivitySensorCard from '@/features/sensors/ActivitySensorCard';
 import { getLocale } from '@/i18n';
 import {
-  EmptyState, EmptyValue, ErrorState, LoadingState, Metric, Page, PageHeader, ProfileBand, SegmentedTabs, StatusPill, Surface,
-  useTokens, Widget,
+  EmptyState, EmptyValue, ErrorState, LoadingState, Metric, Page, ProfileBand, SegmentedTabs, StatusPill, Surface,
+  Widget,
 } from '@/ui';
 
 import { historyMessages } from './messages';
@@ -41,7 +41,6 @@ export default function ActivityDetailV2Page() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const t = historyMessages.useT();
-  const tokens = useTokens();
   const [params, setParams] = useSearchParams();
   const requestedTab = params.get('tab');
   const tab: DetailTab = requestedTab === 'analysis' || requestedTab === 'laps' || requestedTab === 'segments' ? requestedTab : 'overview';
@@ -81,12 +80,10 @@ export default function ActivityDetailV2Page() {
     <Page
       maxWidth={1200}
       breadcrumbs={[{ label: t('detail.history'), href: '/activities' }, { label: data.name }]}
+      title={data.name}
+      subtitle={`${new Date(data.startedAt).toLocaleString(getLocale())} · ${data.sportType}`}
+      actions={<Button startIcon={<ArrowBackIcon />} onClick={() => navigate('/activities')}>{t('detail.history')}</Button>}
     >
-      <PageHeader
-        title={<Box component="span" sx={tokens.type.display}>{data.name}</Box>}
-        description={`${new Date(data.startedAt).toLocaleString(getLocale())} · ${data.sportType}`}
-        actions={<Button startIcon={<ArrowBackIcon />} onClick={() => navigate('/activities')}>{t('detail.history')}</Button>}
-      />
       <Surface variant="accent" padding="none">
         <Grid container spacing={2} sx={{ p: { xs: 2, md: 2.5 } }}>
           {keyNumbers.map(({ label, value, unit, isPower }) => (

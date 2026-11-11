@@ -41,7 +41,7 @@ import SwipeableContent from '@/components/common/SwipeableContent';
 import { useHealthOverview, useHealthTimeline, useRecoveryStatus } from '@/hooks/useHealth';
 import { getLocale } from '@/i18n';
 import { healthMessages } from '@/pages/HealthPage.messages';
-import { EmptyState, EmptyValue, Page, PageHeader, SegmentedTabs, SkeletonCard, StatusList, StatusRow, useTokens, Widget } from '@/ui';
+import { EmptyState, EmptyValue, Page, SegmentedTabs, SkeletonCard, StatusList, StatusRow, Widget } from '@/ui';
 import { CHART_ACTIVE_DOT, getChartVisuals } from '@/utils/chartStyles';
 import {
   HEALTH_COLORS,
@@ -123,7 +123,6 @@ function formatSleepHours(seconds: number | null): string | null {
 
 export default function HealthPage() {
   const t = healthMessages.useT();
-  const tokens = useTokens();
   const chart = getChartVisuals(useTheme());
   const queryClient = useQueryClient();
   const [tab, setTab] = useState(0);
@@ -236,8 +235,7 @@ export default function HealthPage() {
 
   if (isLoading) {
     return (
-      <Page>
-        <PageHeader title={<Box component="span" sx={tokens.type.display}>{t('title')}</Box>} />
+      <Page title={t('title')}>
         <Stack spacing={2.5}>
           <Box sx={{ display: 'flex', justifyContent: 'center', py: 1 }}>
             <CircularProgress />
@@ -277,8 +275,7 @@ export default function HealthPage() {
   }
 
   return (
-    <Page>
-      <PageHeader title={<Box component="span" sx={tokens.type.display}>{t('title')}</Box>} description={t('subtitle')} />
+    <Page title={t('title')} subtitle={t('subtitle')}>
       <PullToRefreshPanel
         onRefresh={async () => {
           await queryClient.refetchQueries();

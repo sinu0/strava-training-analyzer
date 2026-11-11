@@ -17,7 +17,7 @@ import { useNavigate } from 'react-router-dom';
 import { profileMessages } from '@/components/profile/messages';
 import { PROFILE_LIMITS } from '@/features/settings/athleteProfileForm';
 import { useI18n } from '@/i18n';
-import { EmptyValue, Page, PageHeader, StatusList, StatusPill, StatusRow, useTokens, Widget } from '@/ui';
+import { EmptyValue, Page, StatusList, StatusPill, StatusRow, useTokens, Widget } from '@/ui';
 import { localDate } from '@/utils/localDate';
 
 import ErrorBoundary from '../components/common/ErrorBoundary';
@@ -91,22 +91,20 @@ export default function ProfilePage() {
         { label: t('page.title') },
       ]}
       maxWidth={900}
+      title={t('page.title')}
+      subtitle={t('page.subtitle')}
+      actions={(
+        <Box role="group" aria-label={t('page.actionsLabel')} sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+          <Button variant="contained" size="small" onClick={() => setStoryOpen(true)}>{t('page.weekSummary')}</Button>
+          <Button variant="outlined" size="small" startIcon={<BarChartIcon />} onClick={() => navigate('/analytics')}>
+            {t('page.fullAnalysis')}
+          </Button>
+          <Button variant="outlined" size="small" onClick={() => setWrappedYear(new Date().getFullYear())}>
+            {t('page.seasonWrapped')}
+          </Button>
+        </Box>
+      )}
     >
-      <PageHeader
-        title={<Box component="span" sx={tokens.type.display}>{t('page.title')}</Box>}
-        description={t('page.subtitle')}
-        actions={(
-          <Box role="group" aria-label={t('page.actionsLabel')} sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-            <Button variant="contained" size="small" onClick={() => setStoryOpen(true)}>{t('page.weekSummary')}</Button>
-            <Button variant="outlined" size="small" startIcon={<BarChartIcon />} onClick={() => navigate('/analytics')}>
-              {t('page.fullAnalysis')}
-            </Button>
-            <Button variant="outlined" size="small" onClick={() => setWrappedYear(new Date().getFullYear())}>
-              {t('page.seasonWrapped')}
-            </Button>
-          </Box>
-        )}
-      />
       <Box sx={{ pb: 4, display: 'flex', flexDirection: 'column', gap: { xs: 3, md: 4 } }}>
 
       <Box component="section" aria-label={t('stats.listLabel')}>
