@@ -1,10 +1,10 @@
-import { Box, Stack, Typography } from '@mui/material';
+import { Box, Stack } from '@mui/material';
 import { alpha, useTheme } from '@mui/material/styles';
 
 import { profileMessages } from '@/components/profile/messages';
 import { useStreakCalendar, useStreakStats } from '@/hooks/useStreak';
 import { localized } from '@/i18n';
-import { useTokens } from '@/ui';
+import { Metric, useTokens } from '@/ui';
 
 
 const MONTH_LABELS = localized({
@@ -30,7 +30,8 @@ export default function StreakHeatmap() {
   const tokens = useTokens();
   const theme = useTheme();
   const t = profileMessages.useT();
-  const LEVEL_COLORS = tokens.chart.heatmap;
+  // One accent ramp (empty day → heaviest) instead of the legacy green heatmap palette.
+  const LEVEL_COLORS = [tokens.chart.grid, ...[0.3, 0.5, 0.75, 1].map(level => alpha(tokens.chart.primary, level))];
   const ink = { label: tokens.chart.tick, quiet: alpha(tokens.chart.tick, 0.6), cellEdge: tokens.surfaceBorder };
 
   if (!calendar || !stats) return null;
@@ -42,46 +43,10 @@ export default function StreakHeatmap() {
 
   return (
     <Box>
-      <Stack direction="row" spacing={3} sx={{ mb: 2 }}>
-        <Box>
-          <Typography
-            variant="h5"
-            sx={{
-              fontWeight: 900,
-              color: "warning.main"
-            }}>
-            {stats.currentStreak}
-          </Typography>
-          <Typography variant="caption" sx={{
-            color: "text.secondary"
-          }}>{t('streak.current')}</Typography>
-        </Box>
-        <Box>
-          <Typography
-            variant="h5"
-            sx={{
-              fontWeight: 900,
-              color: "primary.main"
-            }}>
-            {stats.longestStreak}
-          </Typography>
-          <Typography variant="caption" sx={{
-            color: "text.secondary"
-          }}>{t('streak.longest')}</Typography>
-        </Box>
-        <Box>
-          <Typography
-            variant="h5"
-            sx={{
-              fontWeight: 900,
-              color: "success.main"
-            }}>
-            {stats.totalActiveDays}
-          </Typography>
-          <Typography variant="caption" sx={{
-            color: "text.secondary"
-          }}>{t('streak.activeDays')}</Typography>
-        </Box>
+      <Stack direction="row" useFlexGap sx={{ gap: 4, flexWrap: 'wrap', mb: 2 }}>
+        <Metric variant="stat" size="md" label={t('streak.current')} value={stats.currentStreak} />
+        <Metric variant="stat" size="md" label={t('streak.longest')} value={stats.longestStreak} />
+        <Metric variant="stat" size="md" label={t('streak.activeDays')} value={stats.totalActiveDays} />
       </Stack>
 
       <Box tabIndex={0} sx={{ overflowX: 'auto', pb: 1 }}>

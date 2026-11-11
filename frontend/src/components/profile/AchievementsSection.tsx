@@ -8,7 +8,6 @@ import Typography from '@mui/material/Typography';
 import { profileMessages } from '@/components/profile/messages';
 
 import { useAchievements, useEvaluateAchievements } from '../../hooks/useGamification';
-import { COMMON_COLORS, STATUS_COLORS, alphaColor } from '../../utils/colors';
 
 import type { Achievement } from '../../types/analytics';
 
@@ -56,8 +55,8 @@ function AchievementBadge({ achievement }: { achievement: Achievement }) {
         <Box>
           <Typography variant="body2">{achievement.description}</Typography>
           {!!unlocked && !!achievement.unlockedAt && (
-            <Typography variant="caption" sx={{ color: alphaColor(COMMON_COLORS.white, 0.6) }}>
-              {t('achievements.unlocked', { date: achievement.unlockedAt })}
+            <Typography variant="caption" sx={{ opacity: 0.7 }}>
+              {t('achievements.unlocked', { date: achievement.unlockedAt.slice(0, 10) })}
             </Typography>
           )}
         </Box>
@@ -70,12 +69,8 @@ function AchievementBadge({ achievement }: { achievement: Achievement }) {
           alignItems: 'center',
           gap: 0.5,
           p: 1.5,
-          borderRadius: 2,
-          border: '1px solid',
-          borderColor: unlocked ? 'primary.main' : 'divider',
           filter: unlocked ? 'none' : 'grayscale(100%)',
-          opacity: unlocked ? 1 : 0.4,
-          boxShadow: unlocked ? `0 0 12px ${alphaColor(STATUS_COLORS.info, 0.4)}` : 'none',
+          opacity: unlocked ? 1 : 0.45,
           transition: 'all 0.2s',
           cursor: 'default',
           textAlign: 'center',
@@ -121,8 +116,8 @@ function AchievementBadge({ achievement }: { achievement: Achievement }) {
           {typeLabels[achievement.type] ?? achievement.type}
         </Typography>
         {!!unlocked && !!achievement.unlockedAt && (
-          <Typography variant="caption" color="primary" sx={{ fontSize: 9 }}>
-            {achievement.unlockedAt}
+          <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 10 }}>
+            {achievement.unlockedAt.slice(0, 10)}
           </Typography>
         )}
       </Box>
@@ -141,7 +136,6 @@ export default function AchievementsSection() {
     <Box>
       <Box sx={{ mb: 2, display: 'flex', justifyContent: 'flex-end' }}>
         <Button
-          variant="outlined"
           size="small"
           onClick={() => evaluate()}
           disabled={isPending}

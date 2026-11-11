@@ -1,4 +1,4 @@
-import { Box, Typography, ToggleButton, ToggleButtonGroup } from '@mui/material';
+import { Box, Typography } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import { memo, useMemo } from 'react';
 import { useState } from 'react';
@@ -16,18 +16,15 @@ import {
 import { profileMessages } from '@/components/profile/messages';
 import { getLocale } from '@/i18n';
 import { getAppThemeTokens } from '@/theme/theme';
-import { STATUS_COLORS } from '@/utils/colors';
+import { SegmentedTabs, useChartVisuals, useTokens } from '@/ui';
 
 import { useWeeklySummaries } from '../../hooks/useAnalytics';
-import { getChartVisuals } from '../../utils/chartStyles';
-import { alphaColor } from '../../utils/colors';
 
 type MetricKey = 'distance' | 'time' | 'elevation';
 
 interface MetricOption {
   key: MetricKey;
   labelKey: 'weekly.distance' | 'weekly.time' | 'weekly.elevation';
-  color: string;
   format: (v: number) => string;
   getValue: (s: { totalDistanceM: number; totalTimeSec: number; totalElevationM: number }) => number;
   unit: string;
@@ -37,7 +34,6 @@ const METRICS: MetricOption[] = [
   {
     key: 'distance',
     labelKey: 'weekly.distance',
-    color: STATUS_COLORS.info,
     unit: 'km',
     getValue: (s) => Math.round((s.totalDistanceM / 1000) * 10) / 10,
     format: (v) => `${v} km`,
@@ -45,7 +41,6 @@ const METRICS: MetricOption[] = [
   {
     key: 'time',
     labelKey: 'weekly.time',
-    color: STATUS_COLORS.accent,
     unit: 'h',
     getValue: (s) => Math.round((s.totalTimeSec / 3600) * 10) / 10,
     format: (v) => `${v} h`,
@@ -53,7 +48,6 @@ const METRICS: MetricOption[] = [
   {
     key: 'elevation',
     labelKey: 'weekly.elevation',
-    color: STATUS_COLORS.success,
     unit: 'm',
     getValue: (s) => Math.round(s.totalElevationM),
     format: (v) => `${v} m`,
@@ -103,8 +97,8 @@ function CustomTooltip({
 }
 
 const WeeklyKmBarChart = memo(function WeeklyKmBarChart() {
-  const theme = useTheme();
-  const chart = getChartVisuals(theme);
+  const chart = useChartVisuals();
+  const tokens = useTokens();
   const t = profileMessages.useT();
   const [metric, setMetric] = useState<MetricKey>('distance');
   const { data: summaries = [] } = useWeeklySummaries(12);
@@ -135,23 +129,14 @@ const WeeklyKmBarChart = memo(function WeeklyKmBarChart() {
 
   return (
     <Box>
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
-        <Typography sx={{ fontSize: '0.9rem', fontWeight: 800, color: 'text.primary' }}>
-          {t('weekly.last12Weeks')}
-        </Typography>
-        <ToggleButtonGroup
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1.5, mb: 2 }}>
+        <Typography variant="body2" sx={{ color: 'text.secondary' }}>{t('weekly.last12Weeks')}</Typography>
+        <SegmentedTabs
+          ariaLabel={t('weekly.metricLabel')}
           value={metric}
-          exclusive
-          onChange={(_, v) => v && setMetric(v)}
-          size="small"
-          sx={{ '& .MuiToggleButton-root': { py: 0.3, px: 1, fontSize: '0.72rem' } }}
-        >
-          {METRICS.map((m) => (
-            <ToggleButton key={m.key} value={m.key}>
-              {t(m.labelKey)}
-            </ToggleButton>
-          ))}
-        </ToggleButtonGroup>
+          onChange={value => setMetric(value as MetricKey)}
+          items={METRICS.map(m => ({ value: m.key, label: t(m.labelKey) }))}
+        />
       </Box>
 
       <ResponsiveContainer width="100%" height={180}>
@@ -173,7 +158,7 @@ const WeeklyKmBarChart = memo(function WeeklyKmBarChart() {
             {chartData.map((entry) => (
               <Cell
                 key={entry.week}
-                fill={entry.isCurrent ? activeMetric.color : alphaColor(activeMetric.color, 0.58)}
+                fill={tokens.chart.primary} fillOpacity={entry.isCurrent ? 1 : 0.72}
               />
             ))}
           </Bar>
