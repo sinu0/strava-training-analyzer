@@ -52,6 +52,16 @@ describe('AnalysisPage', () => {
     expect(screen.getByText('Wybrany okres')).toBeDefined();
   });
 
+  it('lists each metric as previous → selected with the relative change', () => {
+    renderPage();
+    const list = screen.getByRole('list', { name: 'Kluczowe różnice' });
+    expect(list.textContent).toContain('8 → 10');
+    expect(list.textContent).toContain('900 m → 1200 m');
+    expect(screen.getAllByText('+25%')).toHaveLength(2);
+    expect(screen.getByText('+33%')).toBeDefined();
+    expect(screen.getByRole('tab', { name: /Porównanie okresów/, selected: true })).toBeDefined();
+  });
+
   it('renders English text when the language is switched', async () => {
     window.localStorage.setItem('strava-analizator.language', 'en');
     renderPage();

@@ -1,4 +1,4 @@
-import { ANALYSIS_RANGE, analysisQueries, comparisonParams, emptyComparison } from '@/storybook/fixtures/analysis';
+import { ANALYSIS_RANGE, analysisQueries, comparisonParams, emptyComparison, periodComparison } from '@/storybook/fixtures/analysis';
 import { FITNESS_RANGE, fitnessQueries } from '@/storybook/fixtures/fitness';
 import { FORM_RANGE, formQueries } from '@/storybook/fixtures/form';
 
@@ -8,20 +8,25 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 
 const range = (from: string, to: string) => `from=${from}&to=${to}`;
 const base = `/analytics?${range(ANALYSIS_RANGE.from, ANALYSIS_RANGE.to)}`;
+const phone = { viewport: { value: 'mobile1', isRotated: false } };
 
 /**
- * Analysis `/analytics` — hero, tabs (`?tab=` compare | load | power | form | fitness) and a date range
- * kept in the URL (`from`, `to`; default the last 84 days). Compare shows this vs the previous period,
- * load the PMC chart (CTL/ATL/TSB), power the mean-maximal power curve, form and fitness the ML panels.
+ * Analysis `/analytics` — title with the date range on the right, `SegmentedTabs`
+ * (`?tab=` compare | load | power | form | fitness) and a range kept in the URL (`from`, `to`; default the last 84 days).
+ * Compare reads top-down: period A (previous, same length) and B (selected), then a `StatusList` of key differences
+ * "A → B" with a relative-change pill (no baseline → `EmptyValue`). Load shows the PMC chart, power the
+ * mean-maximal power curve (both in `ChartFrame`), form and fitness the ML panels.
  *
  * Data: `usePeriodComparison` → `GET /v2/analytics/compare` (`['v2','analytics','compare',params]`),
  * `useLoadAnalytics` → `/v2/analytics/load` (`['v2','analytics','load',from,to]`), `usePowerAnalytics` →
  * `/v2/analytics/power` (`['v2','analytics','power',from,to,includeUnverified]`); form tab `useForm`, fitness tab `useFitness`.
- * Built from `@/ui` `Page`, `HeroCard`, `Surface`, `Metric`, `LoadingState`/`ErrorState`/`EmptyState`;
+ * Built from `@/ui` `Page`, `SegmentedTabs`, `Surface`, `SectionHeader`, `StatusList`/`StatusRow`, `StatusPill`,
+ * `EmptyValue`, `ChartFrame`, `LoadingState`/`ErrorState`/`EmptyState`; `./ComparisonParts`,
  * `components/PMChart`, `components/PowerCurveChart`, `components/common/PolishDateField`,
  * `features/form/FormAnalysisPanel`, `features/fitness/FitnessPanel`.
  *
- * Do: fetch only the active tab. Don't: mix estimated power into the curve unless the user opts in.
+ * Do: fetch only the active tab; show partial data as a calm note. Don't: mix estimated power into the curve
+ * unless the user opts in (that view keeps its warning).
  */
 const meta = {
   title: 'Screens/AnalysisPage',
@@ -52,4 +57,21 @@ export const Empty: Story = {
   parameters: { queryData: [[['v2', 'analytics', 'compare', comparisonParams], emptyComparison]] },
 };
 
+/** Previous period without rides: the change is a calm dash, not a warning. */
+export const NoBaseline: Story = {
+  parameters: {
+    queryData: [[['v2', 'analytics', 'compare', comparisonParams], {
+      ...periodComparison,
+      period2: { ...periodComparison.period2, activityCount: 0, totalDistanceM: 0, totalTimeSec: 0, totalElevationM: 0 },
+    }]],
+  },
+};
+
 export const Loading: Story = { parameters: { queryData: [] } };
+
+export const Phone: Story = { globals: phone };
+export const Light: Story = { globals: { theme: 'light' } };
+export const LightPhone: Story = { globals: { theme: 'light', ...phone } };
+export const EmptyPhone: Story = { ...Empty, globals: phone };
+export const FitnessPhone: Story = { ...Fitness, globals: phone };
+export const FormLight: Story = { ...Form, globals: { theme: 'light' } };
