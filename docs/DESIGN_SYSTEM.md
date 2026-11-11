@@ -34,13 +34,13 @@ npm run test:stories       # every story renders in headless Chromium and passes
 |---|---|
 | Surfaces | `Surface` (default / accent / muted / glass / outlined), `Widget` (Surface + header + content), `HeroCard` (overlay / split), `WidgetGrid` + `WidgetCell` |
 | Navigation | `IconRail` (desktop app nav, tooltip labels), `SegmentedTabs` (in-screen views) |
-| Headers | `PageHeader`, `Page`, `SectionHeader`, `WidgetHeader`, `IconBubble`, `BrandMark` |
+| Headers | `PageHeader` (eyebrow + display-italic h1 + description + `meta`), `Page`, `SectionHeader`, `WidgetHeader`, `IconBubble`, `BrandMark` |
 | Values | `Metric` (readout / stat / hero), `LegendStat`, `StatRow`, `GlassStat`, `EmptyValue` (calm dash for missing data) |
 | Lists | `StatusList` + `StatusRow` (divided list instead of a card mosaic) |
 | Inputs | `CheckInScale` (1–5 radio pills) |
-| Status and progress | `StatusPill` (soft / solid / outline / glass, `tone` or `color`), `ProgressTrack` (bar / marker / segments), `ReadinessGauge` (270° arc, value or no score) |
+| Status and progress | `StatusPill` (chips: soft = status with icon/dot, solid = selected filter, outline = tag, glass; `tone` or `color`), `ProgressTrack` (bar / marker / segments), `ReadinessGauge` (270° arc, value or no score) |
 | Charts | `DotMatrixRow`, `DotMatrixChart`, `Sparkline`, `ProfileBand` (elevation-style trend), `PowerProfileThumb` (zone-coloured workout profile), `ChartFrame` + `useChartVisuals()` for Recharts |
-| Actions | `RoundAction` (media / accent / bubble) |
+| Actions | `RoundAction` (media / accent / bubble / outline = icon action beside buttons) |
 | States | `LoadingState`, `ErrorState`, `EmptyState`, `SkeletonCard` |
 
 ### Redesign mapping (in progress, `docs/plans/ui-redesign.md`)
@@ -60,8 +60,14 @@ Screen titles and hero values use `tokens.type.display` (Plus Jakarta Sans itali
 | H1 48/700 · H2 32/700 · H3 24/700 · H4 18/600 | `h1` · `h3` · `h4` · `h5` |
 | Body 16 · Body S 14 · Caption 12 | `body1` · `body2` · `caption` |
 
+| Sheet part | How |
+|---|---|
+| Przyciski: Główny / Drugorzędny / Ikonowy | `Button variant="contained"` (orange, `gradients.action`) / `Button variant="outlined"` (neutral ink + border) / `RoundAction variant="outline" size="md"` |
+| Chipy: Wszystkie / Tempo / Wykonany / Zaplanowany / Brak danych | `StatusPill` `solid` primary / `outline` primary / `soft` success + icon / `soft` info + `dot` / `soft` neutral + `dot` |
+
 ## Rules
 
+- One filled orange `Button` per screen (the primary action); other actions are `outlined` (neutral) or text.
 - Screens are composed of `@/ui` and plain MUI layout components (`Box`, `Stack`, `Grid`, `Typography`, `Button`). `Card` and `Paper` are reserved for `src/ui`.
 - No color literals (`#hex`, `rgba(`) outside `src/theme`. Take colors from the palette (`'primary.main'`, `'text.secondary'`) or from tokens.
 - Always read tokens via `getAppThemeTokens(theme)` or `useTokens()`, never `theme.tokens.x` — tests may render with a bare MUI theme.

@@ -1,4 +1,4 @@
-import { createTheme, type Theme } from '@mui/material/styles';
+import { createTheme, darken, lighten, type Theme } from '@mui/material/styles';
 
 export type AppColorMode = 'light' | 'dark';
 
@@ -262,6 +262,13 @@ export const getThemeTokens = (mode: AppColorMode) => {
       stravaHover: 'linear-gradient(135deg, #D93F00 0%, #F26A37 100%)',
       ai: 'linear-gradient(135deg, #8A62D4 0%, #6F46C1 100%)',
       aiHover: 'linear-gradient(135deg, #7450BE 0%, #5D35A7 100%)',
+      /** Primary button fill: a subtle sweep away from `action.primary` that only raises ink contrast. */
+      action: isLight
+        ? `linear-gradient(135deg, ${action.primary} 0%, ${darken(action.primary, 0.12)} 100%)`
+        : `linear-gradient(135deg, ${lighten(action.primary, 0.14)} 0%, ${action.primary} 100%)`,
+      actionHover: isLight
+        ? `linear-gradient(135deg, ${darken(action.primary, 0.08)} 0%, ${darken(action.primary, 0.2)} 100%)`
+        : `linear-gradient(135deg, ${lighten(action.primary, 0.24)} 0%, ${lighten(action.primary, 0.08)} 100%)`,
     },
   } as const;
 };
@@ -282,13 +289,14 @@ export function createAppTheme(mode: AppColorMode = 'light', loadingLabel = 'Loa
   const isLight = mode === 'light';
   const actionAccent = tokens.action.primary;
   const actionContrast = tokens.action.primaryContrast;
+  const textPrimary = isLight ? '#111827' : '#F4F7FB';
   const theme = createTheme({
     palette: {
       mode,
       primary: { main: actionAccent, contrastText: actionContrast },
       secondary: { main: tokens.action.secondary, contrastText: tokens.action.secondaryContrast },
       background: { default: tokens.canvas, paper: tokens.surfaceElevated },
-      text: { primary: isLight ? '#111827' : '#F4F7FB', secondary: tokens.chart.tick },
+      text: { primary: textPrimary, secondary: tokens.chart.tick },
       divider: tokens.surfaceBorder,
       success: { main: tokens.action.success, light: STATUS.successLight, contrastText: tokens.action.statusContrast },
       warning: { main: tokens.action.warning, dark: STATUS.warningStrong, contrastText: tokens.action.statusContrast },
@@ -409,6 +417,19 @@ export function createAppTheme(mode: AppColorMode = 'light', loadingLabel = 'Loa
             paddingRight: 20,
             transition: tokens.transition,
             '&.Mui-disabled': { opacity: 0.46 },
+            variants: [
+              // Sheet "Główny": filled orange with a subtle gradient; the image is dropped when disabled.
+              {
+                props: { variant: 'contained', color: 'primary' },
+                style: {
+                  backgroundImage: tokens.gradients.action,
+                  '&:hover': { backgroundImage: tokens.gradients.actionHover },
+                  '&.Mui-disabled': { backgroundImage: 'none' },
+                },
+              },
+              // Sheet "Drugorzędny": neutral outline — orange stays reserved for the one primary action.
+              { props: { variant: 'outlined', color: 'primary' }, style: { color: textPrimary } },
+            ],
           },
           sizeSmall: { minHeight: tokens.control.sm, paddingLeft: 14, paddingRight: 14 },
           sizeLarge: { minHeight: tokens.control.lg, paddingLeft: 24, paddingRight: 24 },

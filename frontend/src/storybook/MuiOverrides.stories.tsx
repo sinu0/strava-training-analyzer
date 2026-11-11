@@ -1,13 +1,19 @@
+import CalendarMonthOutlinedIcon from '@mui/icons-material/CalendarMonthOutlined';
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined';
 import DirectionsBikeIcon from '@mui/icons-material/DirectionsBike';
+import MoreHorizIcon from '@mui/icons-material/MoreHoriz';
+import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
+import StarBorderIcon from '@mui/icons-material/StarBorder';
 import {
   Alert, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, FormControlLabel,
   IconButton, LinearProgress, MenuItem, Radio, RadioGroup, Skeleton, Slider, Stack, Switch, Tab, Tabs, TextField,
   ToggleButton, ToggleButtonGroup, Tooltip, Typography,
 } from '@mui/material';
 import { useState } from 'react';
+
+import RoundAction from '@/ui/RoundAction';
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
@@ -29,9 +35,19 @@ type Story = StoryObj<typeof meta>;
 
 const row = { gap: 1.5, flexWrap: 'wrap', alignItems: 'center' } as const;
 
+/**
+ * Sheet "Przyciski": `contained` primary is the one filled orange (subtle gradient) action of a screen,
+ * `outlined` primary is the neutral secondary action, icon actions are `RoundAction variant="outline"`.
+ */
 export const Buttons: Story = {
   render: () => (
     <Stack spacing={2}>
+      <Stack direction="row" useFlexGap sx={row}>
+        <Button variant="contained" startIcon={<PlayArrowIcon />}>Start on the trainer</Button>
+        <Button variant="outlined" startIcon={<CalendarMonthOutlinedIcon />}>Plan differently</Button>
+        <RoundAction aria-label="Add to favourites" variant="outline" size="md" icon={<StarBorderIcon />} />
+        <RoundAction aria-label="More options" variant="outline" size="md" icon={<MoreHorizIcon />} />
+      </Stack>
       {(['small', 'medium', 'large'] as const).map((size) => (
         <Stack key={size} direction="row" useFlexGap sx={row}>
           <Button size={size} variant="contained">Start workout</Button>
