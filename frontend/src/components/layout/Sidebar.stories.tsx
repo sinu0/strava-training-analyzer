@@ -5,11 +5,12 @@ import Sidebar from './Sidebar';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 /**
- * Grouped primary navigation: brand header, the "Today" hero item, the main group and the "More"
- * group (both from `navigation/appNavigation.tsx`) and the local-privacy footer. The item matching the
- * current route is highlighted. Used by `AppLayout` (`<Sidebar width={260} open={sidebarOpen} … />`).
+ * App navigation. From `md` up: the `@/ui` `IconRail` — brand mark, main and secondary groups (from
+ * `navigation/appNavigation.tsx`, labels as tooltips and accessible names), the current section as an
+ * orange tile and the local-privacy dot. Below `md`: a temporary drawer with labelled groups, opened
+ * from the TopBar menu. Used by `AppLayout` (`<Sidebar width={260} open={sidebarOpen} … />`).
  *
- * Props: `width` (drawer width), `open`, `onNavigateComplete` (closes the temporary drawer on mobile).
+ * Props (phone drawer only): `width`, `open`, `onNavigateComplete` (closes the drawer). The rail is always shown.
  * Do: add destinations in `appNavigation.tsx`, not here — the mobile nav and settings read the same list.
  * Don't: give it its own colours; hover/selected states come from theme tokens.
  */
@@ -30,9 +31,9 @@ export const SecondaryRouteActive: Story = { parameters: { route: '/weather' } }
 
 export const NestedRouteActive: Story = { parameters: { route: '/activities/act-3' } };
 
-export const Closed: Story = { args: { open: false } };
+export const Light: Story = { globals: { theme: 'light' } };
 
-/** Below `md` the sidebar becomes a temporary drawer over the page. */
+/** Below `md` the navigation becomes a temporary drawer over the page. */
 export const MobileDrawer: Story = {
   globals: { viewport: { value: 'mobile1', isRotated: false } },
 };

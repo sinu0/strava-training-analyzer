@@ -23,7 +23,7 @@ function PlaceholderPage() {
 }
 
 /**
- * The app shell: skip link, `Sidebar` (persistent on desktop, temporary drawer below `md`), sticky
+ * The app shell: skip link, `Sidebar` (icon rail on desktop, temporary drawer below `md`), slim sticky
  * `TopBar`, the routed page in `<main id="main-content">`, `MobileBottomNav` on phones, the "Strava
  * connected" snackbar (`?strava=connected`) and the blocking RPE dialog. Used once, as the layout route
  * in `App.tsx` (`<Route element={<AppLayout />}>`); every page renders inside its `<Outlet />`.
@@ -57,3 +57,7 @@ export const StravaConnectedNotice: Story = { parameters: { route: '/?strava=con
 export const NewActivitiesWaiting: Story = { parameters: { queryData: shellQueries({ check: threeNewActivities }) } };
 
 export const Mobile: Story = { globals: { viewport: { value: 'mobile1', isRotated: false } } };
+
+export const Light: Story = { globals: { theme: 'light' } };
+
+export const MobileLight: Story = { globals: { theme: 'light', viewport: { value: 'mobile1', isRotated: false } } };

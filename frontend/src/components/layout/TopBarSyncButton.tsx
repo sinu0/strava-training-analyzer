@@ -7,32 +7,8 @@ import { useCreateImportJob, useProcessingJob } from '@/features/data/useDataJob
 import { invalidateAfterTrainingSync } from '@/hooks/queryInvalidation';
 import { useCheckNewActivities, useStravaConfig, useSyncStatus } from '@/hooks/useAnalytics';
 import { useI18n } from '@/i18n';
-import { getAppThemeTokens } from '@/theme/theme';
 
-import type { Theme } from '@mui/material/styles';
-
-/**
- * Round white action button matching the TopBar floating cluster style.
- * Stays opaque on hover; the token overlay only tints the surface slightly.
- */
-const roundButtonSx = (theme: Theme) => ({
-  width: 40,
-  height: 40,
-  bgcolor: getAppThemeTokens(theme).searchPill,
-  color: theme.palette.text.primary,
-  boxShadow: getAppThemeTokens(theme).cardShadow,
-  transition: getAppThemeTokens(theme).transition,
-  '&:hover': {
-    bgcolor: getAppThemeTokens(theme).searchPill,
-    backgroundImage: `linear-gradient(${getAppThemeTokens(theme).hoverOverlay}, ${getAppThemeTokens(theme).hoverOverlay})`,
-    boxShadow: getAppThemeTokens(theme).cardShadowHover,
-  },
-  '&.Mui-disabled': {
-    bgcolor: getAppThemeTokens(theme).searchPill,
-    color: theme.palette.text.secondary,
-    boxShadow: getAppThemeTokens(theme).cardShadow,
-  },
-});
+import { roundButtonSx } from './roundButtonSx';
 
 interface TopBarSyncButtonProps {
   /** Called after successful sync to invalidate dashboard queries */
@@ -133,14 +109,9 @@ export default function TopBarSyncButton({ onSyncComplete }: TopBarSyncButtonPro
           ]}
         >
           {isSyncing ? (
-            <CircularProgress size={20} sx={{ color: 'primary.main' }} />
+            <CircularProgress size={16} sx={{ color: 'primary.main' }} />
           ) : (
-            <CloudSyncIcon
-              sx={{
-                fontSize: 20,
-                color: hasNew ? 'primary.main' : 'text.primary',
-              }}
-            />
+            <CloudSyncIcon sx={{ color: hasNew ? 'primary.main' : 'text.primary' }} />
           )}
         </IconButton>
       </Badge>

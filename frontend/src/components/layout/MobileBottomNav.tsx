@@ -1,4 +1,4 @@
-import WidgetsIcon from '@mui/icons-material/Widgets';
+import PersonOutlineIcon from '@mui/icons-material/PersonOutlineOutlined';
 import { BottomNavigation, BottomNavigationAction, Box } from '@mui/material';
 import { useLocation, useNavigate } from 'react-router-dom';
 
@@ -23,7 +23,8 @@ function resolveCurrentValue(pathname: string, items: MobileNavigationItem[]) {
 }
 
 /**
- * Renders the primary mobile navigation for the most common app destinations.
+ * Phone tab bar: four saved shortcuts plus "Profil", which opens the `/more` hub
+ * (profile, health, data, settings and the shortcut picker).
  */
 export default function MobileBottomNav() {
   const navigate = useNavigate();
@@ -39,51 +40,58 @@ export default function MobileBottomNav() {
     : DEFAULT_UI_PREFERENCES.mobileNavigation.map((path) => PRIMARY_NAVIGATION_BY_PATH.get(path)!);
   const navigationItems: MobileNavigationItem[] = [
     ...primaryItems.map((item) => ({ label: t(`nav.${item.key}.label`), path: item.path, icon: item.icon })),
-    { label: t('nav.more'), path: '/more', icon: <WidgetsIcon /> },
+    { label: t('nav.profile.label'), path: '/more', icon: <PersonOutlineIcon /> },
   ];
 
   return (
     <Box
       component="nav"
       aria-label={t('nav.mobileAriaLabel')}
-      sx={{
-        display: { xs: 'block', md: 'none' },
-        position: 'fixed',
-        left: 0,
-        right: 0,
-        bottom: 0,
-        pb: 'env(safe-area-inset-bottom)',
-        zIndex: (theme) => theme.zIndex.appBar,
-        borderTop: '1px solid',
-        borderColor: (theme) => getAppThemeTokens(theme).surfaceBorder,
-        boxShadow: (theme) => getAppThemeTokens(theme).cardShadow,
-        bgcolor: (theme) => theme.palette.background.paper,
+      sx={(theme) => {
+        const tokens = getAppThemeTokens(theme);
+        return {
+          display: { xs: 'block', md: 'none' },
+          position: 'fixed',
+          left: 0,
+          right: 0,
+          bottom: 0,
+          pb: 'env(safe-area-inset-bottom)',
+          zIndex: theme.zIndex.appBar,
+          border: `1px solid ${tokens.surfaceBorder}`,
+          borderBottom: 'none',
+          borderTopLeftRadius: tokens.radius.card,
+          borderTopRightRadius: tokens.radius.card,
+          boxShadow: tokens.cardShadow,
+          bgcolor: theme.palette.background.paper,
+        };
       }}
     >
       <BottomNavigation
         showLabels
         value={resolveCurrentValue(location.pathname, navigationItems)}
         onChange={(_, nextValue) => navigate(nextValue)}
-        sx={{
-          height: 64,
-          bgcolor: 'transparent',
-          '& .MuiBottomNavigationAction-root': {
-            minWidth: 0,
-            maxWidth: 'none',
-            color: 'text.secondary',
-            px: 0.5,
-          },
-          '& .MuiBottomNavigationAction-label': {
-            fontSize: '0.74rem',
-            fontWeight: (theme) => getAppThemeTokens(theme).type.weight.medium,
-            mt: 0.25,
-          },
-          '& .Mui-selected': {
-            color: 'primary.main',
-            '& .MuiSvgIcon-root': {
-              filter: (theme) => getAppThemeTokens(theme).glow.accentIcon,
+        sx={(theme) => {
+          const tokens = getAppThemeTokens(theme);
+          return {
+            height: 68,
+            bgcolor: 'transparent',
+            '& .MuiBottomNavigationAction-root': {
+              minWidth: 0,
+              maxWidth: 'none',
+              color: 'text.secondary',
+              px: 0.5,
+              gap: 0.5,
             },
-          },
+            '& .MuiSvgIcon-root': { fontSize: tokens.icon.lg },
+            '& .MuiBottomNavigationAction-label, & .MuiBottomNavigationAction-label.Mui-selected': {
+              fontSize: '0.75rem',
+              fontWeight: tokens.type.weight.medium,
+            },
+            '& .Mui-selected, & .Mui-selected .MuiBottomNavigationAction-label': {
+              color: tokens.action.primaryInk,
+              fontWeight: tokens.type.weight.label,
+            },
+          };
         }}
       >
         {navigationItems.map((item) => (
