@@ -17,7 +17,6 @@ import java.util.stream.Collectors;
 
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -79,11 +78,12 @@ public class DailyMetricsService {
     }
 
     /**
-     * Full rebuild in one transaction: derived rows are deleted first, so a day that is no longer
-     * computed (e.g. became incomplete) does not keep a stale CTL/TSB. Synchronized: the nightly
-     * rollup, a sync and a recalculation job can overlap.
+     * Full rebuild: derived rows are deleted first, so a day that is no longer computed (e.g. became
+     * incomplete) does not keep a stale CTL/TSB. Synchronized: the nightly rollup, a sync and a
+     * recalculation job can overlap. Deliberately NOT one transaction: inside it Hibernate would treat
+     * all loaded rides as managed and flush them (streams included) before every query, holding row
+     * locks for minutes; the price is a few seconds in which the derived rows are being rewritten.
      */
-    @Transactional
     public synchronized void recalculateAll() {
         List<Activity> activities = activityRepository.findByStartedAtBetween(
                 OffsetDateTime.now(clock).minusYears(20),
