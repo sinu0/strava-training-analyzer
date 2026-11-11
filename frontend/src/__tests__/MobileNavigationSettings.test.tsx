@@ -16,11 +16,11 @@ describe('MobileNavigationSettings', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Analiza' }));
     expect(screen.getByText('Wybierz jeszcze 1 skrót.')).toBeDefined();
-    fireEvent.click(screen.getByRole('button', { name: 'Trasy' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Historia' }));
     fireEvent.click(screen.getByRole('button', { name: 'Zapisz skróty' }));
 
     await waitFor(() => expect(onSave).toHaveBeenCalledOnce());
     expect(onSave.mock.calls[0]![0].mobileNavigation)
-      .toEqual(['/', '/activities', '/training', '/routes']);
+      .toEqual(['/', '/training', '/routes', '/activities']);
   });
 });

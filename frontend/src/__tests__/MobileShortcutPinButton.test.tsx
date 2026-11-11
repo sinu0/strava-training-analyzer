@@ -9,18 +9,18 @@ describe('MobileShortcutPinButton', () => {
     const onSave = vi.fn().mockResolvedValue(undefined);
     render(
       <MobileShortcutPinButton
-        label="Trasy"
-        path="/routes"
+        label="Historia"
+        path="/activities"
         preferences={structuredClone(DEFAULT_UI_PREFERENCES)}
         onSave={onSave}
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Przypnij Trasy' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Przypnij Historia' }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Zastąp Analiza' }));
 
     await waitFor(() => expect(onSave).toHaveBeenCalledOnce());
     expect(onSave.mock.calls[0]![0].mobileNavigation)
-      .toEqual(['/', '/activities', '/routes', '/training']);
+      .toEqual(['/', '/training', '/activities', '/routes']);
   });
 });

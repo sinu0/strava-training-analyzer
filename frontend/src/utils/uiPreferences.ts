@@ -19,7 +19,7 @@ export const DEFAULT_UI_PREFERENCES: UiPreferences = {
   schemaVersion: 1,
   revision: 0,
   dashboard: { widgets: DEFAULT_WIDGETS },
-  mobileNavigation: ['/', '/activities', '/analytics', '/training'],
+  mobileNavigation: ['/', '/training', '/analytics', '/routes'],
   warnings: [],
 };
 
