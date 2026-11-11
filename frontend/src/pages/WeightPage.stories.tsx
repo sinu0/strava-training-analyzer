@@ -5,13 +5,14 @@ import WeightPage from './WeightPage';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 /**
- * Weight (`/weight`, from More): overview cards (current weight, weekly change, goal, calorie
- * need adjusted by training load), weight chart, history table, plus add-weight and goal dialogs.
+ * Weight (`/weight`, from More): one axis — verdict subtitle, hero (today's weight, goal progress) beside a
+ * `StatusList` of pace and calories (TDEE, deficit, intake, confidence), accent weight chart and a divided list
+ * of measurements, plus add-weight and goal dialogs.
  *
  * Data: `useWeightOverview` → `GET /weight` (key `['weightOverview']`); mutations `useAddWeight`
  * (`POST /weight`), `useSetWeightGoal` (`POST /weight/goal`), `useDeleteWeightGoal`.
- * Built from `@/ui` `Page`, `Widget`, `SkeletonCard`, `ErrorState` and `components/weight/*`
- * (`WeightOverviewCards`, `WeightChart`, `WeightHistoryTable`, `AddWeightDialog`, `WeightGoalDialog`).
+ * Built from `@/ui` `Page`, `StatusList`, `Metric`, `ProgressTrack`, `ChartFrame`, `SkeletonCard`, `ErrorState` and `components/weight/*`
+ * (`WeightOverview`, `WeightChart`, `WeightHistoryTable`, `AddWeightDialog`, `WeightGoalDialog`).
  *
  * Do: show calorie advice only with its confidence pill. Don't: hide the add button when history is empty.
  */

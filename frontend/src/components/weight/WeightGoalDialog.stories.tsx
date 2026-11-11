@@ -15,7 +15,7 @@ function OpenDialog({ initial, pending }: { initial: Values; pending: boolean })
 
 /**
  * Form dialog to set or change the weight goal (target kg and date), built on `FormDialog`.
- * Opened from `WeightOverviewCards` on `pages/WeightPage.tsx`.
+ * Opened from `WeightOverview` and the page header on `pages/WeightPage.tsx`.
  *
  * Props: `dialog` (state from `useFormDialog`), `pending`, `onSubmit`. Submit is disabled until both
  * fields are filled. Don't derive the calorie plan here — the backend recomputes it after saving.

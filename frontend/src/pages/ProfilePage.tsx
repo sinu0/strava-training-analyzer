@@ -1,14 +1,11 @@
 import BarChartIcon from '@mui/icons-material/BarChart';
 import BoltIcon from '@mui/icons-material/BoltOutlined';
-import DirectionsBikeIcon from '@mui/icons-material/DirectionsBikeOutlined';
 import EditIcon from '@mui/icons-material/EditOutlined';
 import FavoriteIcon from '@mui/icons-material/FavoriteBorderOutlined';
 import FitnessCenterIcon from '@mui/icons-material/FitnessCenterOutlined';
 import MonitorHeartIcon from '@mui/icons-material/MonitorHeartOutlined';
-import TrendingUpIcon from '@mui/icons-material/TrendingUpOutlined';
-import WhatshotIcon from '@mui/icons-material/WhatshotOutlined';
 import {
-  Box, Typography, Avatar, Button, IconButton,
+  Box, Typography, Avatar, Button, IconButton, Stack,
   Dialog, DialogTitle, DialogContent, DialogActions, TextField, CircularProgress,
 } from '@mui/material';
 import { useMemo, lazy, Suspense, useState } from 'react';
@@ -16,8 +13,8 @@ import { useNavigate } from 'react-router-dom';
 
 import { profileMessages } from '@/components/profile/messages';
 import { PROFILE_LIMITS } from '@/features/settings/athleteProfileForm';
-import { useI18n } from '@/i18n';
-import { EmptyValue, Page, StatusList, StatusPill, StatusRow, useTokens, Widget } from '@/ui';
+import { getLocale, useI18n } from '@/i18n';
+import { EmptyValue, Metric, Page, SectionHeader, StatusList, StatusPill, StatusRow, useTokens, WidgetCell, WidgetGrid } from '@/ui';
 import { localDate } from '@/utils/localDate';
 
 import ErrorBoundary from '../components/common/ErrorBoundary';
@@ -30,7 +27,8 @@ import SummaryStoryModal from '../components/profile/SummaryStoryModal';
 import WeeklyKmBarChart from '../components/profile/WeeklyKmBarChart';
 import SeasonWrappedModal from '../components/SeasonWrappedModal';
 import { useProfile, useUpdateProfile, useWeeklySummaries, useFtpProgress, useReadiness } from '../hooks/useAnalytics';
-import { formatDistance } from '../utils/formatters';
+
+import type { ReactNode } from 'react';
 
 const MmpTrendChart = lazy(() => import('../components/analytics/MmpTrendChart'));
 
@@ -84,15 +82,24 @@ export default function ProfilePage() {
   );
   const ftp = profile?.ftpWatts ?? ftpProgress?.currentFtp;
 
+  const wkg = ftp != null && profile?.weightKg ? (ftp / profile.weightKg).toLocaleString(getLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : null;
+  const heroValue = (text: string | number | null | undefined) => (text == null || text === '' ? <EmptyValue label={t('stats.noData')} /> : text);
+  const section = (title: string, children: ReactNode, description?: string, action?: ReactNode) => (
+    <Box component="section" aria-label={title}>
+      <SectionHeader title={<Box component="span" sx={tokens.type.display}>{title}</Box>} description={description} action={action} />
+      {children}
+    </Box>
+  );
+
   return (
     <Page
       breadcrumbs={[
         { label: t('page.breadcrumbDashboard'), href: '/' },
         { label: t('page.title') },
       ]}
-      maxWidth={900}
+      maxWidth={1200}
       title={t('page.title')}
-      subtitle={t('page.subtitle')}
+      subtitle={weekly.length && streak > 0 ? t('page.verdictStreak', { count: streak }) : t('page.verdictEmpty')}
       actions={(
         <Box role="group" aria-label={t('page.actionsLabel')} sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
           <Button variant="contained" size="small" onClick={() => setStoryOpen(true)}>{t('page.weekSummary')}</Button>
@@ -105,95 +112,88 @@ export default function ProfilePage() {
         </Box>
       )}
     >
-      <Box sx={{ pb: 4, display: 'flex', flexDirection: 'column', gap: { xs: 3, md: 4 } }}>
+      <Box sx={{ pb: 4, display: 'flex', flexDirection: 'column', gap: { xs: 4, md: 5 } }}>
 
-      <Box component="section" aria-label={t('stats.listLabel')}>
-        <Box data-testid="profile-hero-identity" sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2 }}>
-          <Avatar sx={{ width: 64, height: 64, fontSize: 24, fontWeight: tokens.type.weight.display, bgcolor: 'primary.main', color: 'primary.contrastText' }}>
-            {initials}
-          </Avatar>
-          <Box sx={{ minWidth: 0 }}>
-            <Typography variant="h5" component="h2">{profile?.name ?? t('page.defaultName')}</Typography>
-            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 0.75 }}>
-              <StatusPill
-                size="sm"
-                variant="outline"
-                tone={profile?.stravaConnected ? 'success' : 'neutral'}
-                label={profile?.stravaConnected ? t('page.stravaConnected') : t('page.stravaDisconnected')}
-              />
-              {profile?.createdAt ? (
-                <StatusPill size="sm" variant="outline" tone="neutral" label={t('page.since', { year: new Date(profile.createdAt).getFullYear() })} />
-              ) : null}
+      <WidgetGrid>
+        <WidgetCell span={7} tablet={12}>
+          <Box data-testid="profile-hero-identity" sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+            <Avatar sx={{ width: 64, height: 64, fontSize: 24, fontWeight: tokens.type.weight.display, bgcolor: 'primary.main', color: 'primary.contrastText' }}>
+              {initials}
+            </Avatar>
+            <Box sx={{ minWidth: 0 }}>
+              <Typography variant="h3" component="h2" sx={tokens.type.display}>{profile?.name ?? t('page.defaultName')}</Typography>
+              <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 0.75 }}>
+                <StatusPill
+                  size="sm"
+                  variant="outline"
+                  dot={Boolean(profile?.stravaConnected)}
+                  tone={profile?.stravaConnected ? 'success' : 'neutral'}
+                  label={profile?.stravaConnected ? t('page.stravaConnected') : t('page.stravaDisconnected')}
+                />
+                {profile?.createdAt ? (
+                  <StatusPill size="sm" variant="outline" tone="neutral" label={t('page.since', { year: new Date(profile.createdAt).getFullYear() })} />
+                ) : null}
+              </Box>
             </Box>
           </Box>
-        </Box>
+          <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: { xs: 3, sm: 5 }, mt: 4 }} aria-label={t('stats.heroLabel')} role="group">
+            <Metric variant="hero" size="lg" label={t('stats.wkg')} value={heroValue(wkg)} unit={wkg ? 'W/kg' : undefined} />
+            <Metric variant="hero" size="lg" label="CTL" value={heroValue(readiness?.ctl != null ? Math.round(readiness.ctl) : null)} />
+            <Metric variant="hero" size="lg" label={t('stats.weekDistance')} value={heroValue(latestWeek ? (latestWeek.totalDistanceM / 1000).toLocaleString(getLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : null)} unit={latestWeek ? 'km' : undefined} />
+            <Metric variant="hero" size="lg" label={t('stats.streak')} value={heroValue(weekly.length ? streak : null)} />
+          </Stack>
+        </WidgetCell>
 
-        <StatusList ariaLabel={t('stats.listLabel')}>
-          <StatusRow icon={<BoltIcon />} label="FTP" description={t('stats.ftpDescription')}>
-            {value(ftp != null ? `${ftp} W` : null)}
-            {editButton(t('dialogs.editFtp'), () => { setFtpInput(String(ftp ?? '')); setFtpDialogOpen(true); })}
-          </StatusRow>
-          <StatusRow icon={<FitnessCenterIcon />} label={t('stats.weight')} description={t('stats.weightDescription')}>
-            {value(profile?.weightKg ? `${profile.weightKg} kg` : null)}
-          </StatusRow>
-          <StatusRow icon={<MonitorHeartIcon />} label="LTHR" description={t('stats.lthrDescription')}>
-            {value(profile?.lthrBpm != null ? `${profile.lthrBpm} bpm` : null)}
-            {editButton(t('dialogs.editLthr'), () => { setLthrInput(String(profile?.lthrBpm ?? '')); setLthrDialogOpen(true); })}
-          </StatusRow>
-          <StatusRow icon={<FavoriteIcon />} label="HRmax" description={t('stats.hrMaxDescription')}>
-            {value(profile?.maxHrBpm != null ? `${profile.maxHrBpm} bpm` : null)}
-            {editButton(t('dialogs.editHrMax'), () => { setHrMaxInput(String(profile?.maxHrBpm ?? '')); setHrMaxDialogOpen(true); })}
-          </StatusRow>
-          <StatusRow icon={<TrendingUpIcon />} label="CTL" description={t('stats.ctlDescription')}>
-            {value(readiness?.ctl != null ? Math.round(readiness.ctl) : null)}
-          </StatusRow>
-          <StatusRow icon={<DirectionsBikeIcon />} label={t('stats.weekDistance')} description={t('stats.weekDistanceDescription')}>
-            {value(latestWeek ? formatDistance(latestWeek.totalDistanceM) : null)}
-          </StatusRow>
-          <StatusRow icon={<WhatshotIcon />} label={t('stats.streak')} description={t('stats.streakTooltip')}>
-            {value(weekly.length ? streak : null)}
-          </StatusRow>
-        </StatusList>
-      </Box>
+        <WidgetCell span={5} tablet={12}>
+          <StatusList ariaLabel={t('stats.listLabel')}>
+            <StatusRow icon={<BoltIcon />} label="FTP" description={t('stats.ftpDescription')}>
+              {value(ftp != null ? `${ftp} W` : null)}
+              {editButton(t('dialogs.editFtp'), () => { setFtpInput(String(ftp ?? '')); setFtpDialogOpen(true); })}
+            </StatusRow>
+            <StatusRow icon={<FitnessCenterIcon />} label={t('stats.weight')} description={t('stats.weightDescription')}>
+              {value(profile?.weightKg ? `${profile.weightKg} kg` : null)}
+            </StatusRow>
+            <StatusRow icon={<MonitorHeartIcon />} label="LTHR" description={t('stats.lthrDescription')}>
+              {value(profile?.lthrBpm != null ? `${profile.lthrBpm} bpm` : null)}
+              {editButton(t('dialogs.editLthr'), () => { setLthrInput(String(profile?.lthrBpm ?? '')); setLthrDialogOpen(true); })}
+            </StatusRow>
+            <StatusRow icon={<FavoriteIcon />} label="HRmax" description={t('stats.hrMaxDescription')}>
+              {value(profile?.maxHrBpm != null ? `${profile.maxHrBpm} bpm` : null)}
+              {editButton(t('dialogs.editHrMax'), () => { setHrMaxInput(String(profile?.maxHrBpm ?? '')); setHrMaxDialogOpen(true); })}
+            </StatusRow>
+          </StatusList>
+        </WidgetCell>
+      </WidgetGrid>
 
-      {/* ── 4-week cycling summary ────────────────────── */}
-      <Widget title={t('widgets.trainingSummary')} subtitle={t('widgets.trainingSummarySubtitle')}>
-        <FourWeekCyclingSummary />
-      </Widget>
+      <WidgetGrid>
+        <WidgetCell span={6} tablet={12}>
+          {section(t('widgets.trainingSummary'), <FourWeekCyclingSummary />, t('widgets.trainingSummarySubtitle'))}
+        </WidgetCell>
+        <WidgetCell span={6} tablet={12}>
+          {section(t('widgets.weeklyVolume'), <WeeklyKmBarChart />)}
+        </WidgetCell>
+      </WidgetGrid>
 
-      {/* ── Streak heatmap ──────────────────────────────── */}
-      <Widget title={t('widgets.activityCalendar')} subtitle={t('widgets.activityCalendarSubtitle')}>
-        <StreakHeatmap />
-      </Widget>
+      {section(t('widgets.activityCalendar'), <StreakHeatmap />, t('widgets.activityCalendarSubtitle'))}
 
-      {/* ── Gallery ──────────────────────────────────── */}
-      <Widget title={t('widgets.gallery')}>
-        <ProfileGallery />
-      </Widget>
-
-      {/* ── Weekly km bar chart ──────────────────────── */}
-      <Widget title={t('widgets.weeklyVolume')}>
-        <WeeklyKmBarChart />
-      </Widget>
-
-      {/* ── MMP Trend ─────────────────────────────────── */}
-      <Widget title={t('widgets.mmpTrend')}>
+      {section(t('widgets.mmpTrend'), (
         <ErrorBoundary>
           <Suspense fallback={<Box sx={{ color: 'text.secondary', py: 2, textAlign: 'center' }}>{t('page.loadingChart')}</Box>}>
             <MmpTrendChart from={fromTo.from} to={fromTo.to} />
           </Suspense>
         </ErrorBoundary>
-      </Widget>
+      ))}
 
-      {/* ── Achievements ─────────────────────────── */}
-      <Widget title={t('widgets.achievements')}>
-        <AchievementsSection />
-      </Widget>
+      <WidgetGrid>
+        <WidgetCell span={6} tablet={12}>
+          {section(t('widgets.records'), <PersonalRecordWall />, t('widgets.recordsSubtitle'))}
+        </WidgetCell>
+        <WidgetCell span={6} tablet={12}>
+          {section(t('widgets.achievements'), <AchievementsSection />)}
+        </WidgetCell>
+      </WidgetGrid>
 
-      <Widget title={t('widgets.records')} subtitle={t('widgets.recordsSubtitle')}>
-        <PersonalRecordWall />
-      </Widget>
-
+      {section(t('widgets.gallery'), <ProfileGallery />)}
       <SummaryStoryModal
         open={storyOpen}
         onClose={() => setStoryOpen(false)}

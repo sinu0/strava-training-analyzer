@@ -7,10 +7,6 @@ import HistoryPage from '@/features/history/HistoryPage';
 import { useHistoryActivities } from '@/features/history/useHistory';
 import theme from '@/theme/theme';
 
-vi.mock('@/components/ActivityMap', () => ({
-  default: () => <div data-testid="history-preview-map" />,
-}));
-
 vi.mock('@/features/history/useHistory', () => ({
   useHistoryActivities: vi.fn(),
 }));
@@ -57,15 +53,27 @@ describe('HistoryPage V2', () => {
     } as unknown as ReturnType<typeof useHistoryActivities>);
   });
 
-  it('shows a Strava-like route preview and useful ride metrics in list view', async () => {
+  it('shows a route preview drawn from the polyline and useful ride metrics in list view', () => {
     renderPage();
 
     expect(screen.getByRole('heading', { name: 'Morning Ride' })).toBeDefined();
-    expect(screen.getByLabelText('Mapa trasy: Morning Ride')).toBeDefined();
-    expect(await screen.findByTestId('history-preview-map')).toBeDefined();
-    expect(screen.getByText('57,5 km')).toBeDefined();
-    expect(screen.getByText('161 W')).toBeDefined();
-    expect(screen.getByText('149 bpm')).toBeDefined();
+    const preview = screen.getByLabelText('Ślad trasy: Morning Ride');
+    expect(preview.querySelector('svg path')?.getAttribute('d')).toMatch(/^M [\d.]+ [\d.]+ L/);
+    expect(screen.getByRole('link', { name: /Morning Ride/ }).getAttribute('href')).toBe('/activities/activity-1');
+    expect(screen.getByText('57,5')).toBeDefined();
+    expect(screen.getByText('161')).toBeDefined();
+    expect(screen.getByText('149')).toBeDefined();
+  });
+
+  it('shows a calm no-route placeholder instead of a trace when the ride has no GPS', () => {
+    const result = vi.mocked(useHistoryActivities)({} as never);
+    vi.mocked(useHistoryActivities).mockReturnValue({
+      ...result,
+      data: { ...result.data!, items: [{ ...result.data!.items[0]!, summaryPolyline: null }] },
+    } as unknown as ReturnType<typeof useHistoryActivities>);
+    renderPage();
+
+    expect(screen.getByLabelText('Brak zapisu trasy').querySelector('svg path[d^="M "]')).toBeNull();
   });
 
   it('passes the global search query to the activities request', () => {

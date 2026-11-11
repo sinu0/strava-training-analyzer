@@ -1,5 +1,4 @@
-import { Box, Grid } from '@mui/material';
-import { useTheme } from '@mui/material/styles';
+import { Box } from '@mui/material';
 import {
   Area,
   AreaChart,
@@ -13,10 +12,8 @@ import {
 
 import { weightMessages } from '@/components/weight/messages';
 import { getLocale } from '@/i18n';
-import { getAppThemeTokens } from '@/theme/theme';
 import type { WeightGoal, WeightRecord } from '@/types/weight';
-import { ChartFrame } from '@/ui';
-import { CHART_ACTIVE_DOT, getChartVisuals } from '@/utils/chartStyles';
+import { ChartFrame, useChartVisuals, useTokens } from '@/ui';
 
 const WEIGHT_GRADIENT_ID = 'weight-history-gradient';
 
@@ -29,16 +26,16 @@ export default function WeightChart({
   history,
   goal,
 }: WeightChartProps) {
-  const theme = useTheme();
+  const tokens = useTokens();
   const t = weightMessages.useT();
-  const chart = getChartVisuals(theme);
+  const chart = useChartVisuals();
+  const line = tokens.chart.primary;
   const chartData = history.map((record) => ({
     date: record.recordedDate,
     weight: Number(record.weightKg),
   }));
 
   return (
-    <Grid size={12}>
       <ChartFrame
         title={t('chart.title')}
         empty={chartData.length === 0}
@@ -50,8 +47,8 @@ export default function WeightChart({
             <AreaChart data={chartData} margin={{ top: 10, right: 20, left: 0, bottom: 0 }}>
               <defs>
                 <linearGradient id={WEIGHT_GRADIENT_ID} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor={getAppThemeTokens(theme).chart.secondary} stopOpacity={0.3} />
-                  <stop offset="95%" stopColor={getAppThemeTokens(theme).chart.secondary} stopOpacity={0} />
+                  <stop offset="5%" stopColor={line} stopOpacity={0.22} />
+                  <stop offset="95%" stopColor={line} stopOpacity={0} />
                 </linearGradient>
               </defs>
               <CartesianGrid {...chart.grid} />
@@ -77,11 +74,11 @@ export default function WeightChart({
               {!!goal && (
                 <ReferenceLine
                   y={Number(goal.targetWeightKg)}
-                  stroke={getAppThemeTokens(theme).chart.primary}
+                  stroke={tokens.chart.tick}
                   strokeDasharray="5 5"
                   label={{
                     value: t('chart.goalLabel', { weight: Number(goal.targetWeightKg).toFixed(1) }),
-                    fill: getAppThemeTokens(theme).chart.primary,
+                    fill: tokens.chart.tick,
                     fontSize: 11,
                     position: 'right',
                   }}
@@ -90,16 +87,15 @@ export default function WeightChart({
               <Area
                 type="monotone"
                 dataKey="weight"
-                stroke={getAppThemeTokens(theme).chart.secondary}
+                stroke={line}
                 strokeWidth={2.5}
                 fill={`url(#${WEIGHT_GRADIENT_ID})`}
-                dot={{ fill: getAppThemeTokens(theme).chart.secondary, r: 3.5, strokeWidth: 0 }}
-                activeDot={{ ...CHART_ACTIVE_DOT, stroke: getAppThemeTokens(theme).chart.secondary }}
+                dot={false}
+                activeDot={{ r: 5, strokeWidth: 2, fill: tokens.chart.tooltip, stroke: line }}
               />
             </AreaChart>
           </ResponsiveContainer>
         </Box>
       </ChartFrame>
-    </Grid>
   );
 }

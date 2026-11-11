@@ -1,6 +1,7 @@
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import CloseIcon from '@mui/icons-material/Close';
+import PhotoLibraryIcon from '@mui/icons-material/PhotoLibraryOutlined';
 import {
   Box,
   Button,
@@ -18,7 +19,7 @@ import { useRecentActivities } from '@/hooks/useAnalytics';
 import { getLocale } from '@/i18n';
 import { getAppThemeTokens } from '@/theme/theme';
 import type { ActivitySummary } from '@/types/activity';
-import { EmptyState } from '@/ui';
+import { StatusList, StatusRow } from '@/ui';
 import { formatDistance, formatDuration } from '@/utils/formatters';
 
 import type { TransitionProps } from '@mui/material/transitions';
@@ -134,11 +135,9 @@ export default function ProfileGallery() {
 
   if (photos.length === 0) {
     return (
-      <EmptyState
-        title={t('gallery.emptyTitle')}
-        description={t('gallery.emptyDescription')}
-        illustration="/illustrations/empty-gallery.png"
-      />
+      <StatusList>
+        <StatusRow icon={<PhotoLibraryIcon />} label={t('gallery.emptyTitle')} description={t('gallery.emptyDescription')} />
+      </StatusList>
     );
   }
 

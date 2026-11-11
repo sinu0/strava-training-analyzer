@@ -5,7 +5,7 @@ import {
   ToggleButtonGroup,
   ToggleButton,
 } from '@mui/material';
-import { useTheme } from '@mui/material/styles';
+import { alpha } from '@mui/material/styles';
 import { useMemo, useState } from 'react';
 import {
   LineChart,
@@ -19,19 +19,12 @@ import {
 
 import { mmpTrendChartMessages } from '@/components/analytics/messages';
 import { useWeeklyMmp } from '@/hooks/usePowerAnalysis';
-import { Surface } from '@/ui';
-import { getChartVisuals } from '@/utils/chartStyles';
-import { STATUS_COLORS, ZONE_COLORS } from '@/utils/colors';
+import { useChartVisuals, useTokens } from '@/ui';
 
 const STANDARD_DURATIONS = ['5s', '1min', '5min', '20min', '60min'];
 
-const DURATION_COLORS: Record<string, string> = {
-  '5s': ZONE_COLORS.Z5,
-  '1min': ZONE_COLORS.Z4,
-  '5min': ZONE_COLORS.Z3,
-  '20min': ZONE_COLORS.Z2,
-  '60min': ZONE_COLORS.Z1,
-};
+/** One accent, fading from the shortest to the longest effort (the lines never cross: shorter = higher power). */
+const DURATION_OPACITY: Record<string, number> = { '5s': 1, '1min': 0.8, '5min': 0.62, '20min': 0.46, '60min': 0.32 };
 
 interface MmpTrendChartProps {
   from: string;
@@ -41,8 +34,8 @@ interface MmpTrendChartProps {
 const shouldRenderLegend = !import.meta.env.VITEST && import.meta.env.MODE !== 'test';
 
 export default function MmpTrendChart({ from, to }: MmpTrendChartProps) {
-  const theme = useTheme();
-  const chart = getChartVisuals(theme);
+  const chart = useChartVisuals();
+  const tokens = useTokens();
   const t = mmpTrendChartMessages.useT();
   const {
     data: weeklyMmp = [],
@@ -64,13 +57,9 @@ export default function MmpTrendChart({ from, to }: MmpTrendChartProps) {
   };
 
   const renderState = (message: string, detail?: string) => (
-    <Surface padding="sm">
+    <Box>
       <Stack spacing={0.75}>
-        <Typography variant="subtitle1" sx={{
-          fontWeight: 600
-        }}>
-          {t('title')}
-        </Typography>
+        <Typography variant="body2" sx={{ color: 'text.secondary' }}>{t('title')}</Typography>
         <Typography sx={{
           color: "text.secondary"
         }}>{message}</Typography>
@@ -84,7 +73,7 @@ export default function MmpTrendChart({ from, to }: MmpTrendChartProps) {
           </Typography>
         ) : null}
       </Stack>
-    </Surface>
+    </Box>
   );
 
   if (isLoading) {
@@ -101,18 +90,19 @@ export default function MmpTrendChart({ from, to }: MmpTrendChartProps) {
   }
 
   return (
-    <Surface padding="sm">
+    <Box>
       <Stack spacing={1}>
-        <Typography variant="subtitle1" sx={{
-          fontWeight: 600
-        }}>
-          {t('title')}
-        </Typography>
+        <Typography variant="body2" sx={{ color: 'text.secondary' }}>{t('title')}</Typography>
         <ToggleButtonGroup
           size="small"
           value={selectedDurations}
           onChange={handleDurationToggle}
-          sx={{ flexWrap: 'wrap' }}
+          sx={{
+            flexWrap: 'wrap',
+            '& .MuiToggleButton-root.Mui-selected, & .MuiToggleButton-root.Mui-selected:hover': {
+              bgcolor: tokens.activeOverlay, color: 'text.primary', backgroundImage: 'none', boxShadow: 'none',
+            },
+          }}
         >
           {STANDARD_DURATIONS.map((d) => (
             <ToggleButton key={d} value={d} sx={{ textTransform: 'none', px: 1.5 }}>
@@ -135,9 +125,9 @@ export default function MmpTrendChart({ from, to }: MmpTrendChartProps) {
                   key={d}
                   type="monotone"
                   dataKey={d}
-                  stroke={DURATION_COLORS[d] ?? STATUS_COLORS.neutral}
+                  stroke={alpha(tokens.chart.primary, DURATION_OPACITY[d] ?? 0.5)}
                   strokeWidth={2.5}
-                  dot={{ r: 3.5, strokeWidth: 0 }}
+                  dot={false}
                   name={d}
                   connectNulls
                 />
@@ -146,6 +136,6 @@ export default function MmpTrendChart({ from, to }: MmpTrendChartProps) {
           </ResponsiveContainer>
         </Box>
       </Stack>
-    </Surface>
+    </Box>
   );
 }

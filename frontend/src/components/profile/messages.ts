@@ -5,7 +5,13 @@ export const profileMessages = defineMessages({
   pl: {
     page: {
       title: 'Profil',
-      subtitle: 'Kluczowe statystyki są uproszczone, a podsumowanie treningowe wychodzi nad galerię i dodatki.',
+      verdictStreak: {
+        one: '{count} tydzień z rzędu na rowerze — trzymasz rytm.',
+        few: '{count} tygodnie z rzędu na rowerze — trzymasz rytm.',
+        many: '{count} tygodni z rzędu na rowerze — trzymasz rytm.',
+        other: '{count} tygodnia z rzędu na rowerze — trzymasz rytm.',
+      },
+      verdictEmpty: 'Uzupełnij progi i zsynchronizuj jazdy, aby profil pokazał formę.',
       breadcrumbDashboard: 'Dashboard',
       defaultName: 'Kolarz',
       stravaConnected: 'Strava połączona',
@@ -27,6 +33,8 @@ export const profileMessages = defineMessages({
       hrMaxDescription: 'Maksymalne tętno; używane, gdy brak LTHR',
       ctlDescription: 'Chronic Training Load — kondycja długoterminowa',
       weekDistance: 'Dystans (tydz.)',
+      wkg: 'Moc względna (FTP)',
+      heroLabel: 'Kluczowe liczby',
       weekDistanceDescription: 'Ostatni tydzień z historii',
       streak: 'Seria (tygodnie)',
       streakTooltip: 'Ile tygodni z rzędu masz aktywności?',
@@ -97,6 +105,7 @@ export const profileMessages = defineMessages({
     },
     weekly: {
       last12Weeks: 'Ostatnie 12 tygodni',
+      metricLabel: 'Miara wolumenu',
       distance: 'Dystans',
       time: 'Czas',
       elevation: 'Przewyższenie',
@@ -144,7 +153,11 @@ export const profileMessages = defineMessages({
   en: {
     page: {
       title: 'Profile',
-      subtitle: 'Key stats are simplified, and the training summary comes before the gallery and extras.',
+      verdictStreak: {
+        one: '{count} week in a row on the bike — you are keeping the rhythm.',
+        other: '{count} weeks in a row on the bike — you are keeping the rhythm.',
+      },
+      verdictEmpty: 'Fill in your thresholds and sync rides so the profile can show your form.',
       breadcrumbDashboard: 'Dashboard',
       defaultName: 'Cyclist',
       stravaConnected: 'Strava connected',
@@ -166,6 +179,8 @@ export const profileMessages = defineMessages({
       hrMaxDescription: 'Maximum heart rate; used when LTHR is missing',
       ctlDescription: 'Chronic Training Load — long-term fitness',
       weekDistance: 'Distance (week)',
+      wkg: 'Relative power (FTP)',
+      heroLabel: 'Key numbers',
       weekDistanceDescription: 'Latest week in the history',
       streak: 'Streak (weeks)',
       streakTooltip: 'How many weeks in a row have you been active?',
@@ -236,6 +251,7 @@ export const profileMessages = defineMessages({
     },
     weekly: {
       last12Weeks: 'Last 12 weeks',
+      metricLabel: 'Volume measure',
       distance: 'Distance',
       time: 'Time',
       elevation: 'Elevation',

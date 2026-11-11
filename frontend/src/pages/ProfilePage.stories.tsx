@@ -5,10 +5,12 @@ import ProfilePage from './ProfilePage';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 /**
- * Profile (`/profile`, from More): display title + actions, identity (avatar, Strava status), a divided
- * `StatusList` of thresholds (FTP / weight / LTHR / HRmax / CTL / week distance / streak; edit buttons open
- * dialogs, missing values show `EmptyValue`), 4-week summary, activity streak heatmap, photo gallery, weekly km,
- * MMP trend, achievements and the personal-record wall; story and season-wrapped modals.
+ * Profile (`/profile`, from More): display title + streak verdict + actions; hero = identity (avatar, display name,
+ * Strava status) and key numbers (W/kg, CTL, week distance, streak) beside a divided
+ * `StatusList` of thresholds (FTP / weight / LTHR / HRmax; edit buttons open
+ * dialogs, missing values show `EmptyValue`); canvas sections (no cards): 4-week summary, weekly volume, accent
+ * activity heatmap,
+ * MMP trend, personal records (`StatusList`), achievements and the photo gallery; story and season-wrapped modals.
  *
  * Data (`hooks/useAnalytics`): `useProfile` → `GET /profile` (`['profile']`), `useFtpProgress` →
  * `/analytics/ftp-progress` (`['ftpProgress',undefined,undefined]`), `useWeeklySummaries(12)` →
@@ -17,7 +19,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  * → `/streak/*` (`['streak-calendar',year]`, `['streak-stats']`); `useAchievements` → `/gamification/achievements`
  * (`['achievements']`); `usePersonalRecords` → `/personal-records` (`['personal-records']`); `useWeeklyMmp` →
  * `/analytics/weekly-mmp` (`['weeklyMmp',from,to]`, last 12 weeks); `useUpdateProfile` → `PUT /profile`.
- * Built from `@/ui` `Page`, `PageHeader`, `StatusList`, `EmptyValue`, `StatusPill`, `Widget` and `components/profile/*`, `components/analytics/MmpTrendChart`, `SeasonWrappedModal`.
+ * Built from `@/ui` `Page`, `PageHeader`, `StatusList`, `EmptyValue`, `StatusPill`, `Metric`, `SectionHeader`, `WidgetGrid` and `components/profile/*`, `components/analytics/MmpTrendChart`, `SeasonWrappedModal`.
  *
  * Do: edit thresholds through the dialogs (limits from `PROFILE_LIMITS`). Don't: bring back the gradient hero or
  * hide a threshold row when it is missing — show it with `EmptyValue`.

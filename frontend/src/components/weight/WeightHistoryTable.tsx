@@ -1,10 +1,10 @@
-import { Box, Grid, Pagination, Stack, Typography } from '@mui/material';
+import { Box, Pagination, Stack, Typography } from '@mui/material';
 import { useMemo, useState } from 'react';
 
 import { weightMessages } from '@/components/weight/messages';
 import { getLocale } from '@/i18n';
 import type { WeightRecord } from '@/types/weight';
-import { Widget } from '@/ui';
+import { SectionHeader, StatusList, StatusRow, useTokens } from '@/ui';
 import { getPolishPaginationAriaLabel } from '@/utils/accessibility';
 
 interface WeightHistoryTableProps {
@@ -15,6 +15,7 @@ export default function WeightHistoryTable({
   history,
 }: WeightHistoryTableProps) {
   const t = weightMessages.useT();
+  const tokens = useTokens();
   const [page, setPage] = useState(1);
 
   const reversedHistory = useMemo(() => [...history].reverse(), [history]);
@@ -28,43 +29,22 @@ export default function WeightHistoryTable({
   const pageItems = reversedHistory.slice((page - 1) * pageSize, page * pageSize);
 
   return (
-    <Grid size={12}>
-      <Widget title={t('history.title')}>
+    <Box component="section" aria-label={t('history.title')}>
+      <SectionHeader title={<Box component="span" sx={tokens.type.display}>{t('history.title')}</Box>} />
         <Stack spacing={2}>
-          <Box tabIndex={0} sx={{ maxHeight: 360, overflowY: 'auto' }}>
+          <StatusList ariaLabel={t('history.title')}>
             {pageItems.map((record) => (
-              <Box
+              <StatusRow
                 key={record.id}
-                sx={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  py: 1.1,
-                  px: 1.5,
-                  borderBottom: '1px solid',
-                  borderColor: 'divider',
-                  '&:last-child': { border: 0 },
-                }}
+                label={new Date(record.recordedDate).toLocaleDateString(getLocale(), { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' })}
+                description={record.notes || undefined}
               >
-                <Box>
-                  <Typography variant="body2" sx={{ fontWeight: 700 }}>
-                    {Number(record.weightKg).toFixed(1)} kg
-                  </Typography>
-                  <Typography variant="caption" sx={{
-                    color: "text.secondary"
-                  }}>
-                    {new Date(record.recordedDate).toLocaleDateString(getLocale(), {
-                      weekday: 'short',
-                      year: 'numeric',
-                      month: 'short',
-                      day: 'numeric',
-                    })}
-                    {!!record.notes && ` — ${record.notes}`}
-                  </Typography>
-                </Box>
-              </Box>
+                <Typography variant="h6" component="span" sx={{ whiteSpace: 'nowrap' }}>
+                  {Number(record.weightKg).toLocaleString(getLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kg
+                </Typography>
+              </StatusRow>
             ))}
-          </Box>
+          </StatusList>
           {pageCount > 1 && (
             <Box
               sx={{
@@ -91,7 +71,6 @@ export default function WeightHistoryTable({
             </Box>
           )}
         </Stack>
-      </Widget>
-    </Grid>
+    </Box>
   );
 }

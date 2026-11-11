@@ -10,7 +10,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  * Fetches via `useWeeklyMmp(from, to)` and handles loading, error and empty states itself.
  * Used by `pages/ProfilePage.tsx` (power section).
  *
- * Props: `from`, `to` (ISO dates). Do: keep duration colours tied to zone tokens.
+ * Props: `from`, `to` (ISO dates). Do: keep one accent line per duration (`tokens.chart.primary`, fading with duration), no zone colours.
  * Don't: plot a week without an effort as 0 — the line connects across the gap.
  */
 const meta = {

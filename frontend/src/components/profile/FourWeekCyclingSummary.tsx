@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 
 import { getLocale, localized } from '@/i18n';
 import type { ActivitySummary } from '@/types/activity';
-import { STATUS_COLORS, alphaColor } from '@/utils/colors';
+import { useTokens } from '@/ui';
 
 import { useRecentActivities } from '../../hooks/useAnalytics';
 
@@ -78,6 +78,7 @@ function formatHm(sec: number): string {
 }
 
 export default function FourWeekCyclingSummary() {
+  const tokens = useTokens();
   const { data: activities = [] } = useRecentActivities(200);
   const weeks = useMemo(() => buildWeeks(activities), [activities]);
 
@@ -167,8 +168,8 @@ export default function FourWeekCyclingSummary() {
                      width: r * 2,
                      height: r * 2,
                      borderRadius: '50%',
-                     bgcolor: act ? 'primary.main' : 'transparent',
-                     border: act ? 'none' : `1.5px solid ${alphaColor(STATUS_COLORS.neutral, 0.35)}`,
+                     bgcolor: act ? tokens.chart.primary : 'transparent',
+                     border: act ? 'none' : `1.5px solid ${tokens.surfaceStrongBorder}`,
                      opacity: act ? 1 : 0.8,
                      transition: 'all 0.15s ease',
                    }}
@@ -184,8 +185,7 @@ export default function FourWeekCyclingSummary() {
                 sx={{
                   height: 10,
                   borderRadius: 5,
-                  bgcolor: alphaColor(STATUS_COLORS.accent, 0.1),
-                  border: `1px solid ${alphaColor(STATUS_COLORS.accent, 0.18)}`,
+                  bgcolor: tokens.chart.grid,
                   overflow: 'hidden',
                 }}
               >
@@ -194,7 +194,7 @@ export default function FourWeekCyclingSummary() {
                     sx={{
                       height: '100%',
                       width: `${(week.totalTimeSec / maxWeekTime) * 100}%`,
-                      bgcolor: 'primary.main',
+                      bgcolor: tokens.chart.primary,
                       borderRadius: 5,
                       transition: 'width 0.4s ease',
                     }}

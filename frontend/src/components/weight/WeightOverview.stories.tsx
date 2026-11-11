@@ -1,27 +1,25 @@
-import { Grid } from '@mui/material';
 import { fn } from 'storybook/test';
 
 import { weightOverview, weightOverviewEmpty, weightOverviewSparse } from '@/storybook/fixtures/weight';
 
-import WeightOverviewCards from './WeightOverviewCards';
+import WeightOverview from './WeightOverview';
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 /**
- * Three weight cards: current weight with trend, goal progress, and the calorie plan (TDEE, deficit,
- * data confidence). Used on `pages/WeightPage.tsx`. Renders `Grid` items, so the parent must be a
- * `Grid container`.
+ * Weight hero and status list: today's weight (display numeral), goal progress (`ProgressTrack`) and a divided
+ * `StatusList` of pace and calorie figures (TDEE, deficit/surplus, target intake, training calories, model
+ * confidence). Used on `pages/WeightPage.tsx`.
  *
  * Props: `overview` (`undefined` while loading), `isDeletingGoal`, `onOpenGoalDialog`, `onDeleteGoal`.
- * Missing values (`null`) show "no data", never 0. Do take trend/confidence colours from
- * `utils/statusColors`; don't compute calories here — they come from the backend.
+ * Missing values (`null`) show `EmptyValue`, never 0 or a coloured warning; don't compute calories here — they
+ * come from the backend.
  */
 const meta = {
-  title: 'Components/weight/WeightOverviewCards',
-  component: WeightOverviewCards,
+  title: 'Components/weight/WeightOverview',
+  component: WeightOverview,
   args: { overview: weightOverview, isDeletingGoal: false, onOpenGoalDialog: fn(), onDeleteGoal: fn() },
-  decorators: [(Story) => <Grid container spacing={2}><Story /></Grid>],
-} satisfies Meta<typeof WeightOverviewCards>;
+} satisfies Meta<typeof WeightOverview>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
