@@ -120,6 +120,7 @@ export const cockpitMessages = defineMessages({
     trainerCockpit: {
       workoutButton: 'Trening',
       offline: 'Offline — zmiany w kolejce',
+      recordingInMemory: 'Nagranie tylko w pamięci — nie odświeżaj strony',
       saving: 'Zapisywanie…',
       wakeActive: 'Ekran aktywny',
       wakeFallback: 'Wake Lock niedostępny',
@@ -248,6 +249,7 @@ export const cockpitMessages = defineMessages({
     trainerCockpit: {
       workoutButton: 'Workout',
       offline: 'Offline — changes queued',
+      recordingInMemory: 'Recording in memory only — do not reload the page',
       saving: 'Saving…',
       wakeActive: 'Screen active',
       wakeFallback: 'Wake Lock unavailable',

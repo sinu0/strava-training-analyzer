@@ -33,6 +33,7 @@ interface TrainerCockpitProps {
   actualPower: ActualPowerPoint[];
   recording: boolean;
   recordingLocked: boolean;
+  recordingDegraded?: boolean;
   onRecordingChange(value: boolean): void;
   onAction(type: WorkoutAction, delta?: number): void;
   onAbort(): void;
@@ -45,7 +46,7 @@ function isTyping(target: EventTarget | null) {
 
 /** Trainer HUD: live numbers, current step, plan, profile and controls — layout inspired by TrainingPeaks Virtual. */
 export default function TrainerCockpit({
-  execution, api, online, saving, wakeMode, actualPower, recording, recordingLocked, onRecordingChange, onAction, onAbort, onBack,
+  execution, api, online, saving, wakeMode, actualPower, recording, recordingLocked, recordingDegraded = false, onRecordingChange, onAction, onAbort, onBack,
 }: TrainerCockpitProps) {
   const t = cockpitMessages.useT();
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -86,6 +87,7 @@ export default function TrainerCockpit({
         <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', alignItems: 'center' }}>
           <DeviceBar devices={snapshot.devices} recording={recording} onOpen={() => setSheetOpen(true)} />
           {!online ? <StatusPill size="sm" tone="warning" icon={<WifiOffIcon />} label={t('trainerCockpit.offline')} /> : null}
+          {recordingDegraded ? <StatusPill size="sm" tone="warning" label={t('trainerCockpit.recordingInMemory')} /> : null}
           {saving ? <StatusPill size="sm" label={t('trainerCockpit.saving')} /> : null}
           <StatusPill
             size="sm"

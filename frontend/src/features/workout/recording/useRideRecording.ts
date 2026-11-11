@@ -3,7 +3,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { WorkoutExecution } from '@/types/training';
 
 import { activityFitUrl, uploadRideSamples } from '../workoutApi';
-import { createRideRecorder, indexedDbRecordingStorage, uploadPendingChunks, type RideRecorder } from './rideRecorder';
+import {
+  createRideRecorder, fallbackRecordingStorage, indexedDbRecordingStorage, uploadPendingChunks, type RideRecorder,
+} from './rideRecorder';
 
 import type { RideSample } from '../devices/trainerSession';
 
@@ -22,7 +24,8 @@ export function useRideRecording(execution: WorkoutExecution | null) {
   const finished = execution?.status === 'COMPLETED' || execution?.status === 'ABORTED';
   const [enabled, setEnabledState] = useState(() => readFlag(executionId));
   const [state, setState] = useState<RecordingState>('none');
-  const storage = useRef(indexedDbRecordingStorage());
+  const [storageDegraded, setStorageDegraded] = useState(false);
+  const storage = useRef(fallbackRecordingStorage(indexedDbRecordingStorage(), () => setStorageDegraded(true)));
   const recorder = useRef<Promise<RideRecorder> | null>(null);
 
   useEffect(() => { setEnabledState(readFlag(executionId)); }, [executionId]);
@@ -42,9 +45,13 @@ export function useRideRecording(execution: WorkoutExecution | null) {
   const upload = useCallback(async () => {
     if (!executionId) return;
     setState('uploading');
-    if (recorder.current) await (await recorder.current).flush();
-    const result = await uploadPendingChunks(executionId, storage.current, uploadRideSamples);
-    setState(result.pending > 0 ? 'failed' : 'ready');
+    try {
+      if (recorder.current) await (await recorder.current).flush();
+      const result = await uploadPendingChunks(executionId, storage.current, uploadRideSamples);
+      setState(result.pending > 0 ? 'failed' : 'ready');
+    } catch {
+      setState('failed');
+    }
   }, [executionId]);
 
   useEffect(() => {
@@ -61,6 +68,8 @@ export function useRideRecording(execution: WorkoutExecution | null) {
     locked: finished,
     onSample,
     state: enabled ? state : 'none' as RecordingState,
+    /** samples are kept in memory only: a reload of the page would lose them */
+    storageDegraded: enabled && storageDegraded,
     fitUrl: executionId && enabled ? activityFitUrl(executionId) : null,
   };
 }

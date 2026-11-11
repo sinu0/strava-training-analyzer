@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { createRideRecorder, memoryRecordingStorage, uploadPendingChunks } from '../rideRecorder';
+import { createRideRecorder, fallbackRecordingStorage, memoryRecordingStorage, uploadPendingChunks, type RecordingStorage } from '../rideRecorder';
 
 import type { RideSample } from '../../devices/trainerSession';
 
@@ -46,5 +46,44 @@ describe('ride recorder', () => {
     await expect(uploadPendingChunks('exec-1', storage, send)).resolves.toEqual({ uploaded: 2, pending: 1 });
     await expect(uploadPendingChunks('exec-1', storage, send)).resolves.toEqual({ uploaded: 1, pending: 0 });
     expect(send.mock.calls.map(([, chunkIndex]) => chunkIndex)).toEqual([0, 1, 2, 1]);
+  });
+
+  it('keeps recording in memory and reports it when the browser store fails mid-ride', async () => {
+    const broken = memoryRecordingStorage();
+    let failing = false;
+    const flaky: RecordingStorage = {
+      load: (id) => (failing ? Promise.reject(new Error('IDB gone')) : broken.load(id)),
+      put: (chunk) => (failing ? Promise.reject(new Error('QuotaExceededError')) : broken.put(chunk)),
+      clear: (id) => broken.clear(id),
+    };
+    const onDegraded = vi.fn();
+    const storage = fallbackRecordingStorage(flaky, onDegraded);
+    const recorder = await createRideRecorder('exec-1', { storage, chunkSize: 2, persistEvery: 1 });
+    await recorder.append(sample(0));
+    await recorder.append(sample(1));
+    failing = true;
+    await recorder.append(sample(2));
+    await recorder.append(sample(3));
+    await recorder.flush();
+
+    expect(onDegraded).toHaveBeenCalledTimes(1);
+    const sent: number[] = [];
+    await uploadPendingChunks('exec-1', storage, async (_id, index) => { sent.push(index); });
+    expect(sent).toEqual([1]); // chunk 0 stays in the browser store, chunk 1 lives in memory
+  });
+
+  it('starts recording even when the browser store cannot be opened', async () => {
+    const onDegraded = vi.fn();
+    const storage = fallbackRecordingStorage({
+      load: () => Promise.reject(new Error('blocked')),
+      put: () => Promise.reject(new Error('blocked')),
+      clear: () => Promise.reject(new Error('blocked')),
+    }, onDegraded);
+    const recorder = await createRideRecorder('exec-1', { storage, chunkSize: 2, persistEvery: 1 });
+    await recorder.append(sample(0));
+
+    expect(recorder.count()).toBe(1);
+    expect(await storage.load('exec-1')).toHaveLength(1);
+    expect(onDegraded).toHaveBeenCalled();
   });
 });

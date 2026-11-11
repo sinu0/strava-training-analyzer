@@ -34,9 +34,10 @@ async function withStore<T>(mode: IDBTransactionMode, action: (store: IDBObjectS
   return new Promise((resolve, reject) => {
     const transaction = database.transaction(STORE, mode);
     const request = action(transaction.objectStore(STORE));
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-    transaction.oncomplete = () => database.close();
+    // resolve only once the transaction is committed; a request success can still be rolled back
+    transaction.oncomplete = () => { database.close(); resolve(request.result); };
+    transaction.onerror = () => { database.close(); reject(transaction.error ?? request.error); };
+    transaction.onabort = () => { database.close(); reject(transaction.error ?? new Error('IndexedDB transaction aborted')); };
   });
 }
 
@@ -64,6 +65,44 @@ export function indexedDbRecordingStorage(): RecordingStorage {
     async put(chunk) { await withStore('readwrite', (store) => store.put(chunk)); },
     async clear(executionId) {
       await withStore('readwrite', (store) => store.delete(IDBKeyRange.bound([executionId, 0], [executionId, Number.MAX_SAFE_INTEGER])));
+    },
+  };
+}
+
+/**
+ * Browser store with a memory fallback: if it fails (quota, private mode, blocked), recording goes on in
+ * memory — lost on a reload — and `onDegraded` lets the UI warn the rider. Reads merge both.
+ */
+export function fallbackRecordingStorage(primary: RecordingStorage, onDegraded: () => void): RecordingStorage {
+  const memory = memoryRecordingStorage();
+  let degraded = false;
+  const degrade = () => {
+    if (degraded) return;
+    degraded = true;
+    onDegraded();
+  };
+  return {
+    async load(executionId) {
+      let stored: RecordedChunk[] = [];
+      try { stored = await primary.load(executionId); } catch { degrade(); }
+      const byIndex = new Map(stored.map((chunk) => [chunk.chunkIndex, chunk]));
+      (await memory.load(executionId)).forEach((chunk) => byIndex.set(chunk.chunkIndex, chunk));
+      return [...byIndex.values()].sort((a, b) => a.chunkIndex - b.chunkIndex);
+    },
+    async put(chunk) {
+      if (!degraded) {
+        try {
+          await primary.put(chunk);
+          return;
+        } catch {
+          degrade();
+        }
+      }
+      await memory.put(chunk);
+    },
+    async clear(executionId) {
+      await memory.clear(executionId);
+      try { await primary.clear(executionId); } catch { /* best effort */ }
     },
   };
 }

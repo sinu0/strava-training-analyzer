@@ -80,6 +80,7 @@ export default function WorkoutPlayerPage() {
       actualPower={actualPower}
       recording={recording.enabled}
       recordingLocked={recording.locked}
+      recordingDegraded={recording.storageDegraded}
       onRecordingChange={recording.setEnabled}
       onAction={player.sendAction}
       onAbort={() => {
