@@ -9,7 +9,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 /**
  * Detail of one calendar day: planned workout with its power profile, matched ride, execution
  * assessment, adjustment suggestion and actions (complete / skip / delete / start / export).
- * Opened from `TrainingCalendar` (`components/training/TrainingCalendar.tsx`).
+ * Opened from the Plan calendar (`features/plan/PlanCalendar.tsx`).
  *
  * Props: `day` (`null` renders nothing), `open`, `onClose`. Do keep mutations in
  * `hooks/useTrainingPlan`; don't compute compliance here — it comes from the backend.

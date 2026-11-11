@@ -14,7 +14,7 @@ const actual = Array.from({ length: 41 }, (_, minute) => {
 
 /**
  * SVG power profile of a structured workout, bars coloured by training zone (% FTP), with tooltips.
- * Used in `WorkoutTemplateCard` (compact), `WorkoutDetailDialog`, `AddToCalendarDialog` and `CalendarDayDialog`.
+ * Used in `WorkoutDetailDialog`, `AddToCalendarDialog` and `CalendarDayDialog`.
  *
  * Props: `steps`, `compact` (card thumbnail), `actual` (ridden power overlay), `playheadSec`, `height`.
  * Empty `steps` renders nothing. Do take zone colours from `ZONE_COLORS_TRAINING`; don't hard-code

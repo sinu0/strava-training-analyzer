@@ -46,7 +46,7 @@ function plan(date: string, name: string, tss: number, minutes: number, status: 
   };
 }
 
-/** Calendar days for the month TrainingCalendar opens on (it uses the real current month). */
+/** Calendar days for the month the Plan calendar opens on (it uses the real current month). */
 export function calendarMonth(now = new Date()): { from: string; to: string; days: CalendarDay[] } {
   const year = now.getFullYear();
   const month = now.getMonth();

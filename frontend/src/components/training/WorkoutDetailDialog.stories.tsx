@@ -8,7 +8,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 
 /**
  * Full view of a workout template: power profile, duration/TSS/RPE/IF, description, step list and
- * "add to calendar" (opens `AddToCalendarDialog`). Opened from `WorkoutLibrary`.
+ * "add to calendar" (opens `AddToCalendarDialog`). Opened from the Plan library (`features/plan/PlanLibrary.tsx`).
  *
  * Props: `template` (`null` renders nothing), `open`, `onClose`, optional `onDelete` (no delete button
  * without it). Don't add editing here — templates are edited in the workout builder.
