@@ -59,7 +59,7 @@ export const activityDetail: ActivityV2Detail = {
   source: 'STRAVA',
   sportType: 'Ride',
   name: 'Tempo loop Skawina',
-  description: '3×15 min tempo along the Vistula, windy on the way back. Legs felt good.',
+  description: '3×15 min tempa wzdłuż Wisły, pod wiatr w drodze powrotnej. Nogi dobre.',
   startedAt: '2026-11-10T15:20:00Z',
   elapsedTimeSec: 7_210,
   movingTimeSec: 6_720,
@@ -142,7 +142,7 @@ export const activityLaps: ActivityLap[] = [
 
 export const activityFeedback: ActivityFeedback = {
   activityId: DEMO_ACTIVITY_ID, rpe: 6, legs: 3, sessionLoad: 672, source: 'MANUAL',
-  note: 'Steady, the last block was hard into the wind.', updatedAt: '2026-11-10T19:02:00Z',
+  note: 'Równo, ostatni blok ciężki pod wiatr.', updatedAt: '2026-11-10T19:02:00Z',
 };
 
 export const activitySensorQuality: ActivitySensorQuality = {

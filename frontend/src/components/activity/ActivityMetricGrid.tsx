@@ -2,7 +2,7 @@ import { Typography } from '@mui/material';
 
 import { activityMessages } from '@/components/activity/messages';
 import type { ActivityMetricValue } from '@/features/history/types';
-import { StatusList, StatusRow } from '@/ui';
+import { EmptyValue, StatusList, StatusRow } from '@/ui';
 import { formatActivityMetric, getActivityMetricMetadata } from '@/utils/activityMetricMetadata';
 
 /** Computed per-activity metrics as a divided list: label, what it means, value on the right. */
@@ -11,7 +11,7 @@ export default function ActivityMetricGrid({ metrics, ariaLabel }: { metrics: Ac
   const numericMetrics = metrics.filter((item) => item.numericValue != null).slice(0, 8);
 
   if (numericMetrics.length === 0) {
-    return <Typography variant="body2" sx={{ color: 'text.secondary' }}>{t('metricGrid.noMetrics')}</Typography>;
+    return <Typography component="div" sx={{ px: 1 }}><EmptyValue label={t('metricGrid.noMetrics')} showLabel /></Typography>;
   }
 
   return (

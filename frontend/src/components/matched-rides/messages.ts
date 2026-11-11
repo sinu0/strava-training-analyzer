@@ -20,6 +20,7 @@ export const matchedRideCardMessages = defineMessages({
     metricVsAverage: 'vs średnia',
     metricVsRecord: 'vs rekord',
     viewMatched: 'Zobacz dopasowane przejazdy',
+    noValue: 'Brak danych',
   },
   en: {
     loading: 'Checking similar routes…',
@@ -38,5 +39,6 @@ export const matchedRideCardMessages = defineMessages({
     metricVsAverage: 'vs average',
     metricVsRecord: 'vs record',
     viewMatched: 'View matched rides',
+    noValue: 'No data',
   },
 });

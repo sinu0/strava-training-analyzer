@@ -93,13 +93,13 @@ export const activityForm: ActivityForm = {
     deviationPct: 4.3, formIndexPct: 3.8, confidence: 0.78, effortCount: 7, formClass: 'GOOD', afterBreak: false,
   },
   efforts: [
-    { effortId: 'e1', segmentId: 101, segmentName: 'Truskaw sprint', actualSpeedKmh: 38.4, expectedSpeedKmh: 36.1, speedDeltaPct: 6.4, powerDeltaPct: 5.1 },
-    { effortId: 'e2', segmentId: 102, segmentName: 'Palmiry straight', actualSpeedKmh: 35.2, expectedSpeedKmh: 34.0, speedDeltaPct: 3.5 },
-    { effortId: 'e3', segmentId: 103, segmentName: 'Forest climb', actualSpeedKmh: 21.7, expectedSpeedKmh: 22.4, speedDeltaPct: -3.1, powerDeltaPct: -1.2 },
-    { effortId: 'e4', segmentId: 104, segmentName: 'Izabelin drag', actualSpeedKmh: 33.8, expectedSpeedKmh: 32.5, speedDeltaPct: 4.0 },
-    { effortId: 'e5', segmentId: 105, segmentName: 'Lipków rollers', actualSpeedKmh: 31.9, expectedSpeedKmh: 31.2, speedDeltaPct: 2.2 },
+    { effortId: 'e1', segmentId: 101, segmentName: 'Sprint w Truskawiu', actualSpeedKmh: 38.4, expectedSpeedKmh: 36.1, speedDeltaPct: 6.4, powerDeltaPct: 5.1 },
+    { effortId: 'e2', segmentId: 102, segmentName: 'Prosta w Palmirach', actualSpeedKmh: 35.2, expectedSpeedKmh: 34.0, speedDeltaPct: 3.5 },
+    { effortId: 'e3', segmentId: 103, segmentName: 'Leśny podjazd', actualSpeedKmh: 21.7, expectedSpeedKmh: 22.4, speedDeltaPct: -3.1, powerDeltaPct: -1.2 },
+    { effortId: 'e4', segmentId: 104, segmentName: 'Ciągnięcie do Izabelina', actualSpeedKmh: 33.8, expectedSpeedKmh: 32.5, speedDeltaPct: 4.0 },
+    { effortId: 'e5', segmentId: 105, segmentName: 'Pagórki Lipków', actualSpeedKmh: 31.9, expectedSpeedKmh: 31.2, speedDeltaPct: 2.2 },
     { effortId: 'e6', segmentId: 106, actualSpeedKmh: 29.4, expectedSpeedKmh: 28.1, speedDeltaPct: 4.6 },
-    { effortId: 'e7', segmentId: 107, segmentName: 'Home stretch', actualSpeedKmh: 36.7, expectedSpeedKmh: 34.9, speedDeltaPct: 5.2 },
+    { effortId: 'e7', segmentId: 107, segmentName: 'Ostatnia prosta', actualSpeedKmh: 36.7, expectedSpeedKmh: 34.9, speedDeltaPct: 5.2 },
   ],
 };
 

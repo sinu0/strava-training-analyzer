@@ -1,5 +1,4 @@
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
-import NotesOutlinedIcon from '@mui/icons-material/NotesOutlined';
 import ShowChartOutlinedIcon from '@mui/icons-material/ShowChartOutlined';
 import { Box, Button, Grid, Stack, Typography } from '@mui/material';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -16,7 +15,7 @@ import ActivityFormCard from '@/features/form/ActivityFormCard';
 import ActivitySensorCard from '@/features/sensors/ActivitySensorCard';
 import { getLocale } from '@/i18n';
 import {
-  EmptyState, EmptyValue, ErrorState, LoadingState, Metric, Page, ProfileBand, SegmentedTabs, StatusPill, Surface,
+  EmptyState, EmptyValue, ErrorState, LoadingState, Metric, Page, ProfileBand, SectionHeader, SegmentedTabs, StatusPill, Surface,
   Widget,
 } from '@/ui';
 
@@ -115,31 +114,38 @@ export default function ActivityDetailV2Page() {
       </Box>
       <Box sx={{ mt: 2.5 }}>
         {tab === 'overview' && (
-          <Grid container spacing={2}>
-            <Grid size={{ xs: 12, md: 7 }}>
-              <Surface padding="none" sx={{ height: '100%' }}>
-                <ActivityRoutePreview
-                  activityName={data.name}
-                  summaryPolyline={data.summaryPolyline}
-                  height={380}
-                  priority
-                />
-              </Surface>
-            </Grid>
-            <Grid size={{ xs: 12, md: 5 }}>
-              <Widget title={t('detail.summaryTitle')} icon={<NotesOutlinedIcon />}>
-                <Typography variant="body2" sx={{ color: 'text.secondary', whiteSpace: 'pre-wrap', mb: 1.5 }}>
-                  {data.description || t('detail.noDescription')}
-                </Typography>
+          // Two columns on desktop: map + route sections on the left, summary + ride notes on the right (spans both rows).
+          <Box sx={{
+            display: 'grid', columnGap: 4, rowGap: 4, alignItems: 'start',
+            gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'minmax(0, 7fr) minmax(0, 5fr)' },
+            gridTemplateRows: { md: 'auto 1fr' },
+            gridTemplateAreas: { xs: '"map" "side" "main"', md: '"map side" "main side"' },
+          }}>
+            <Surface padding="none" sx={{ gridArea: 'map', overflow: 'hidden' }}>
+              <ActivityRoutePreview
+                activityName={data.name}
+                summaryPolyline={data.summaryPolyline}
+                height={380}
+                priority
+              />
+            </Surface>
+            <Stack spacing={4} sx={{ gridArea: 'side', minWidth: 0 }}>
+              <Box component="section">
+                <SectionHeader title={t('detail.summaryTitle')} />
+                {data.description
+                  ? <Typography variant="body1" sx={{ whiteSpace: 'pre-wrap', px: 1, mb: 1 }}>{data.description}</Typography>
+                  : <Typography component="div" sx={{ px: 1, mb: 1 }}><EmptyValue label={t('detail.noDescription')} showLabel /></Typography>}
                 <ActivityMetricGrid metrics={data.metrics} ariaLabel={t('detail.metricsTitle')} />
-              </Widget>
-            </Grid>
-            <Grid size={12}><MatchedRideCard activityId={data.id} /></Grid>
-            <Grid size={12}><ActivityFeedbackCard activityId={data.id} /></Grid>
-            <Grid size={12}><ActivityFormCard activityId={data.id} /></Grid>
-            <Grid size={12}><RideCardiacCostCard activityId={data.id} /></Grid>
-            <Grid size={12}><ActivitySensorCard activityId={data.id} /></Grid>
-          </Grid>
+              </Box>
+              <ActivityFeedbackCard activityId={data.id} />
+              <RideCardiacCostCard activityId={data.id} />
+              <ActivitySensorCard activityId={data.id} />
+            </Stack>
+            <Stack spacing={4} sx={{ gridArea: 'main', minWidth: 0 }}>
+              <MatchedRideCard activityId={data.id} />
+              <ActivityFormCard activityId={data.id} />
+            </Stack>
+          </Box>
         )}
 
         {tab === 'analysis' && (

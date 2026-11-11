@@ -1,8 +1,7 @@
-import MonitorHeartOutlinedIcon from '@mui/icons-material/MonitorHeartOutlined';
 import { Box, Stack, Typography } from '@mui/material';
 
 import { getLocale } from '@/i18n';
-import { Metric, StatusPill, Widget, type Tone } from '@/ui';
+import { Metric, SectionHeader, StatusList, StatusPill, StatusRow, type Tone } from '@/ui';
 
 import { fitnessMessages } from './messages';
 import { useRideCardiacCost } from './useFitness';
@@ -11,7 +10,7 @@ const USUAL_BPM = 3;
 
 function tone(value: number): Tone {
   if (value <= -USUAL_BPM) return 'success';
-  return value >= USUAL_BPM ? 'warning' : 'info';
+  return value >= USUAL_BPM ? 'warning' : 'neutral';
 }
 
 function signed(value: number) {
@@ -28,21 +27,29 @@ export default function RideCardiacCostCard({ activityId }: { activityId: string
   const label = value <= -USUAL_BPM ? t('ride.cheaper') : value >= USUAL_BPM ? t('ride.costlier') : t('ride.usual');
   const bins = data.durability ?? [];
   return (
-    <Widget title={t('ride.title')} subtitle={t('ride.explanation')} icon={<MonitorHeartOutlinedIcon />}
-      action={<StatusPill tone={tone(value)} label={label} />}>
-      <Metric label={t('ride.title')} value={t('ride.value', { value: signed(value) })} tone={tone(value)} />
+    <Box component="section">
+      <SectionHeader title={t('ride.title')} description={t('ride.explanation')} />
+      <Stack direction="row" spacing={2} sx={{ alignItems: 'center', px: 1 }}>
+        <Metric variant="stat" size="lg" label={t('ride.title')} value={t('ride.value', { value: signed(value) })} />
+        <StatusPill tone={tone(value)} variant="outline" label={label} />
+      </Stack>
       {bins.length > 1 ? (
         <Box sx={{ mt: 2 }}>
-          <Typography variant="subtitle2">{t('ride.durability')}</Typography>
-          <Typography variant="caption" sx={{ color: 'text.secondary' }}>{t('ride.durabilityHint')}</Typography>
-          <Stack direction="row" spacing={0.75} sx={{ mt: 1, flexWrap: 'wrap', rowGap: 0.75 }}>
+          <Typography variant="subtitle2" component="h3" sx={{ px: 1 }}>{t('ride.durability')}</Typography>
+          <Typography variant="body2" sx={{ color: 'text.secondary', px: 1 }}>{t('ride.durabilityHint')}</Typography>
+          <StatusList ariaLabel={t('ride.durability')}>
             {bins.map(bin => (
-              <StatusPill key={bin.fromKj} size="sm" tone={tone(bin.residualBpm ?? 0)}
-                label={`${bin.toKj == null ? t('ride.binOpen', { from: bin.fromKj ?? 0 }) : t('ride.bin', { from: bin.fromKj ?? 0, to: bin.toKj })}: ${signed(bin.residualBpm ?? 0)} bpm · ${t('ride.minutes', { minutes: Math.round(bin.minutes ?? 0) })}`} />
+              <StatusRow
+                key={bin.fromKj}
+                label={bin.toKj == null ? t('ride.binOpen', { from: bin.fromKj ?? 0 }) : t('ride.bin', { from: bin.fromKj ?? 0, to: bin.toKj })}
+                description={t('ride.minutes', { minutes: Math.round(bin.minutes ?? 0) })}
+              >
+                <StatusPill size="sm" variant="outline" tone={tone(bin.residualBpm ?? 0)} label={`${signed(bin.residualBpm ?? 0)} bpm`} />
+              </StatusRow>
             ))}
-          </Stack>
+          </StatusList>
         </Box>
       ) : null}
-    </Widget>
+    </Box>
   );
 }
