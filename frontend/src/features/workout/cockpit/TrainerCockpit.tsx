@@ -80,11 +80,12 @@ export default function TrainerCockpit({
   }, [onAction, paused, sheetOpen]);
 
   return (
-    <Box sx={{ minHeight: '100dvh', bgcolor: 'background.default', px: { xs: 2, sm: 3 }, pt: { xs: 1, sm: 1.5 }, display: 'flex', flexDirection: 'column' }}>
+    // Fixed-height frame: header on top, the body scrolls, the dock sits below it — the dock never covers content.
+    <Box sx={{ height: '100dvh', overflow: 'hidden', bgcolor: 'background.default', px: { xs: 2, sm: 3 }, pt: { xs: 1, sm: 1.5 }, display: 'flex', flexDirection: 'column' }}>
       <Stack
         direction={{ xs: 'column', md: 'row' }}
         spacing={1}
-        sx={{ justifyContent: 'space-between', alignItems: { md: 'center' }, pb: 1.5, mb: 2, borderBottom: 1, borderColor: 'divider', [SHORT_LANDSCAPE]: { flexDirection: 'row', alignItems: 'center', pb: 1, mb: 1.5 } }}
+        sx={{ flexShrink: 0, justifyContent: 'space-between', alignItems: { md: 'center' }, pb: 1.5, borderBottom: 1, borderColor: 'divider', [SHORT_LANDSCAPE]: { flexDirection: 'row', alignItems: 'center', pb: 1 } }}
       >
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 0 }}>
           <IconButton aria-label={t('trainerCockpit.back')} onClick={onBack} edge="start"><ArrowBackIcon /></IconButton>
@@ -105,6 +106,7 @@ export default function TrainerCockpit({
         </Stack>
       </Stack>
 
+      <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', mx: { xs: -2, sm: -3 }, px: { xs: 2, sm: 3 }, pt: 2, pb: 2, [SHORT_LANDSCAPE]: { pt: 1.5 } }}>
       {noDevices ? (
         <Alert
           severity="info"
@@ -122,14 +124,13 @@ export default function TrainerCockpit({
           gap: { xs: 2.5, md: 3 },
           gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'minmax(0, 1fr) minmax(280px, 0.42fr)' },
           gridTemplateAreas: {
-            xs: '"live" "step" "control" "chart" "stats" "side"',
-            md: '"live stats" "step side" "control side" "chart chart"',
+            xs: '"live" "step" "chart" "stats" "side"',
+            md: '"live stats" "step side" "chart chart"',
           },
           alignItems: 'start',
-          flex: 1,
           [SHORT_LANDSCAPE]: {
             gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-            gridTemplateAreas: '"live step" "control chart" "stats side"',
+            gridTemplateAreas: '"live step" "chart chart" "stats side"',
           },
         }}
       >
@@ -140,13 +141,9 @@ export default function TrainerCockpit({
         <Box sx={{ gridArea: 'stats', minWidth: 0, alignSelf: 'center', pl: { md: 3 }, borderLeft: { md: 1 }, borderColor: { md: 'divider' } }}>
           <SessionStats elapsedMs={execution.workoutElapsedMs} totalMs={totalMs} session={snapshot.metrics.session} />
         </Box>
-        <Box sx={{ gridArea: 'step', minWidth: 0 }}>
+        {/* Step card and trainer control share one column, so the plan beside them cannot push the control down. */}
+        <Stack spacing={2.5} sx={{ gridArea: 'step', minWidth: 0 }}>
           <StepCard execution={execution} />
-        </Box>
-        <Box sx={{ gridArea: 'side', minWidth: 0 }}>
-          <IntervalList execution={execution} />
-        </Box>
-        <Box sx={{ gridArea: 'control', minWidth: 0 }}>
           <ControlModeSwitch
             mode={snapshot.mode}
             resistancePct={snapshot.resistancePct}
@@ -155,6 +152,9 @@ export default function TrainerCockpit({
             onMode={api.setMode}
             onResistance={api.setResistance}
           />
+        </Stack>
+        <Box sx={{ gridArea: 'side', minWidth: 0 }}>
+          <IntervalList execution={execution} />
         </Box>
         <Box component="section" aria-label={t('trainerCockpit.trainingProfile')} sx={{ gridArea: 'chart', minWidth: 0 }}>
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'flex-end', color: 'text.secondary', mb: 0.5 }}>
@@ -166,6 +166,7 @@ export default function TrainerCockpit({
           </Stack>
           <WorkoutPowerChart steps={execution.stepsSnapshot} actual={actualPower} playheadSec={execution.workoutElapsedMs / 1000} height={180} />
         </Box>
+      </Box>
       </Box>
 
       <ControlDock

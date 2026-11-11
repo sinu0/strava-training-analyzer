@@ -17,8 +17,8 @@ const WORKOUT_KEY = ['scheduled-workout', 'plan-1'];
  * Data: `workoutApi` via `useQuery` — `GET /v2/workouts/scheduled/{id}` (key `['scheduled-workout', id]`),
  * `GET /v2/workouts/executions/active` (`['active-workout-execution']`),
  * `GET /v2/workouts/delivery-capabilities` (`['workout-delivery-capabilities']`); start → `POST …/executions/start`.
- * Built from `@/ui` `Page`, `Surface`, `Metric`, `LoadingState`, `ErrorState`,
- * `@/components/training/WorkoutPowerChart` and `@/components/PwaCapabilityBanner`.
+ * Built from `@/ui` `Page` (display title), `Metric` hero, `PowerProfileThumb` (zone profile), `StatusList` (files, Garmin), `LoadingState`, `ErrorState`,
+ * `toProfileSegments` and `@/components/PwaCapabilityBanner`. One filled button: start/resume.
  *
  * Do: block start while another execution is active. Don't: re-derive steps from the template — show the snapshot.
  */
