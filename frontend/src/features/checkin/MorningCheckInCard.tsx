@@ -4,7 +4,7 @@ import { useState } from 'react';
 
 import { useReadiness, useSaveReadinessCheckIn } from '@/hooks/useAnalytics';
 import type { SaveReadinessCheckInInput } from '@/types/analytics';
-import { StatusPill, Widget } from '@/ui';
+import { CheckInScale, StatusPill, Widget } from '@/ui';
 import { localDate } from '@/utils/localDate';
 
 import { checkInMessages } from './messages';
@@ -47,23 +47,11 @@ export default function MorningCheckInCard() {
       <Stack spacing={1.5}>
         {QUESTIONS.map(question => (
           <Box key={question}>
-            <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
-              <Typography variant="subtitle2" id={`checkin-${question}`}>{t(`questions.${question}.label`)}</Typography>
-              <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                1 = {t(`questions.${question}.low`)} · 5 = {t(`questions.${question}.high`)}
-              </Typography>
-            </Stack>
-            <Stack role="radiogroup" aria-labelledby={`checkin-${question}`} direction="row" spacing={0.75} sx={{ mt: 0.5 }}>
-              {[1, 2, 3, 4, 5].map(value => (
-                <Button key={value} role="radio" aria-checked={values[question] === value}
-                  aria-label={`${t(`questions.${question}.label`)} ${value}`}
-                  variant={values[question] === value ? 'contained' : 'outlined'} size="small"
-                  onClick={() => setValues(current => ({ ...current, [question]: value }))}
-                  sx={{ flex: 1, minWidth: 0 }}>
-                  {value}
-                </Button>
-              ))}
-            </Stack>
+            <CheckInScale label={t(`questions.${question}.label`)} value={values[question] ?? null}
+              onChange={value => setValues(current => ({ ...current, [question]: value }))} />
+            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.5 }}>
+              1 = {t(`questions.${question}.low`)} · 5 = {t(`questions.${question}.high`)}
+            </Typography>
           </Box>
         ))}
         {save.isError ? <Alert severity="error">{t('error')}</Alert> : null}

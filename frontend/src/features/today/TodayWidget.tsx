@@ -10,10 +10,9 @@ import { Box, Button, Stack, Typography } from '@mui/material';
 
 import LightweightRoutePreview from '@/components/activity/LightweightRoutePreview';
 import { LoadDotMatrix, RecoveryFormGauge } from '@/components/today/TrainingVisualizations';
-import { getLocale, useI18n } from '@/i18n';
+import { getLocale } from '@/i18n';
 import type { DashboardWidget } from '@/types/uiPreferences';
-import { HeroCard, Metric, Widget } from '@/ui';
-import { getCyclingHeroIllustrationPath } from '@/utils/illustrationAssets';
+import { EmptyValue, Metric, PowerProfileThumb, StatusList, StatusRow, useTokens, Widget, type PowerProfileSegment } from '@/ui';
 
 import { todayMessages } from './messages';
 
@@ -24,6 +23,10 @@ interface TodayWidgetProps {
   widget: DashboardWidget;
   data: TodayResponse;
   navigate: NavigateFunction;
+  /** Weeks since the last ride when it counts as a break (see `breakWeeks`). */
+  breakWeeks?: number | null;
+  /** Power profile of `data.nextTraining`, if its steps are known. */
+  nextProfile?: PowerProfileSegment[];
 }
 
 function formatDuration(seconds?: number | null) {
@@ -33,67 +36,56 @@ function formatDuration(seconds?: number | null) {
   return hours > 0 ? `${hours} h ${minutes} min` : `${minutes} min`;
 }
 
-function DecisionWidget({ title, data, navigate }: { title: string; data: TodayResponse; navigate: NavigateFunction }) {
+/** Why the hero recommends what it does: evidence first, then the data caveats — calm, never a warning block. */
+function EvidenceWidget({ title, data }: { title: string; data: TodayResponse }) {
   const t = todayMessages.useT();
-  const { t: common } = useI18n();
-  const recommendation = data.recommendation;
-  const heroMetrics = [
-    recommendation?.durationMinutes != null
-      ? { id: 'duration', label: t('decision.sessionDuration'), value: `${recommendation.durationMinutes}`, unit: 'min' }
-      : null,
-    recommendation?.targetTss != null
-      ? { id: 'tss', label: t('decision.loadTarget'), value: `${Math.round(recommendation.targetTss)}`, unit: 'TSS' }
-      : null,
-    data.nextTraining?.plannedDurationMin
-      ? { id: 'next', label: t('decision.nextSession'), value: `${data.nextTraining.plannedDurationMin}`, unit: 'min' }
-      : null,
-  ].filter((metric): metric is { id: string; label: string; value: string; unit: string } => metric !== null);
-  const [primaryMetric, ...secondaryMetrics] = heroMetrics;
-  // Noon keeps the calendar day stable regardless of the runtime timezone.
-  const todayCaption = new Date(`${data.asOf}T12:00:00`).toLocaleDateString(getLocale(), { weekday: 'long', day: 'numeric', month: 'long' });
-  const needsInput = recommendation?.decision === 'NEEDS_INPUT';
-  const heading = needsInput ? t('decision.setAvailability')
-    : recommendation?.decision === 'REST' ? t('decision.rest')
-      : recommendation?.sessionType ?? t('decision.fillDataFirst');
-
+  const rows = [
+    ...data.evidence.map(item => ({ key: `evidence-${item.code}`, text: item.message })),
+    ...data.confidence.reasons.map(reason => ({ key: `reason-${reason}`, text: reason })),
+  ];
   return (
-    <HeroCard
-      image={{ src: getCyclingHeroIllustrationPath('today'), alt: t('decision.heroAlt') }}
-      eyebrow={title}
-      title={heading}
-      caption={`${common('nav.today.label')} · ${todayCaption}`}
-      description={recommendation?.description ?? t('decision.description')}
-      stat={primaryMetric ? { label: primaryMetric.label, value: primaryMetric.value, unit: primaryMetric.unit } : undefined}
-      metrics={secondaryMetrics.map((metric) => ({ id: metric.id, label: metric.label, value: `${metric.value} ${metric.unit}` }))}
-      footnote={data.evidence[0]?.message}
-      action={{
-        label: needsInput ? t('decision.setGoalAndAvailability') : t('decision.openPlan'),
-        onClick: () => navigate(needsInput ? '/training?tab=context' : '/training'),
-      }}
-    />
+    <Widget title={title} icon={<InsightsOutlinedIcon />}>
+      {rows.length > 0 ? (
+        <StatusList ariaLabel={title}>
+          {rows.map(row => <StatusRow key={row.key} label={row.text} />)}
+        </StatusList>
+      ) : (
+        <Typography variant="body2" sx={{ color: 'text.secondary' }}>{t('evidence.empty')}</Typography>
+      )}
+    </Widget>
   );
 }
 
-export default function TodayWidget({ widget, data, navigate }: TodayWidgetProps) {
+export default function TodayWidget({ widget, data, navigate, breakWeeks = null, nextProfile = [] }: TodayWidgetProps) {
   const t = todayMessages.useT();
+  const tokens = useTokens();
   const title = widget.settings.title || t(`widgetTitles.${widget.type}`);
 
   if (widget.type === 'decision') {
-    return <DecisionWidget title={title} data={data} navigate={navigate} />;
+    return <EvidenceWidget title={title} data={data} />;
   }
 
   if (widget.type === 'recovery') {
     const form = data.load?.form;
-    const readiness = form == null ? t('recovery.noAssessment')
+    const readiness = form == null ? null
       : form >= 5 ? t('recovery.freshness')
         : form >= -10 ? t('recovery.balance') : t('recovery.recovering');
     return (
       <Widget interactive title={title} icon={<HotelOutlinedIcon />}>
-        <Metric label={t('recovery.readinessLabel')} value={readiness} />
-        <Typography variant="body2" sx={{ color: 'text.secondary', mt: 1.1 }}>
-          {form == null ? t('recovery.missingHistory') : t('recovery.formSummary', { form: form.toFixed(1) })}
-        </Typography>
-        {form != null && <RecoveryFormGauge form={form} />}
+        {breakWeeks != null && form == null ? (
+          <>
+            <Typography variant="h5" component="p" sx={tokens.type.display}>{t('breakVerdict', { count: breakWeeks })}</Typography>
+            <Typography variant="body2" sx={{ color: 'text.secondary', mt: 1.1 }}>{t('recovery.breakDescription')}</Typography>
+          </>
+        ) : (
+          <>
+            <Metric label={t('recovery.readinessLabel')} value={readiness ?? <EmptyValue label={t('recovery.noAssessment')} showLabel />} />
+            <Typography variant="body2" sx={{ color: 'text.secondary', mt: 1.1 }}>
+              {form == null ? t('recovery.missingHistory') : t('recovery.formSummary', { form: form.toFixed(1) })}
+            </Typography>
+            {form != null && <RecoveryFormGauge form={form} />}
+          </>
+        )}
       </Widget>
     );
   }
@@ -104,9 +96,9 @@ export default function TodayWidget({ widget, data, navigate }: TodayWidgetProps
         {data.load ? (
           <>
             <Stack direction="row" spacing={2.5}>
-              <Metric label="CTL" value={data.load.ctl42.toFixed(1)} tone="primary" />
-              <Metric label="ATL" value={data.load.atl7.toFixed(1)} tone="warning" />
-              <Metric label={t('load.form')} value={data.load.form.toFixed(1)} tone={data.load.form < -10 ? 'warning' : 'success'} />
+              <Metric label="CTL" value={data.load.ctl42.toFixed(1)} size="lg" />
+              <Metric label="ATL" value={data.load.atl7.toFixed(1)} size="lg" />
+              <Metric label={t('load.form')} value={data.load.form.toFixed(1)} size="lg" tone={data.load.form < -10 ? 'warning' : undefined} />
             </Stack>
             <LoadDotMatrix ctl={data.load.ctl42} atl={data.load.atl7} form={data.load.form} />
           </>
@@ -141,7 +133,7 @@ export default function TodayWidget({ widget, data, navigate }: TodayWidgetProps
       >
         {activity ? (
           <>
-            <Typography variant="h5" noWrap>{activity.name}</Typography>
+            <Typography variant="h4" component="p" noWrap sx={tokens.type.display}>{activity.name}</Typography>
             <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: { xs: 2, md: 3 }, mt: 1.25 }}>
               <Metric variant="stat" label={t('lastActivity.distance')} value={activity.distanceM ? (activity.distanceM / 1000).toFixed(1) : '—'} unit={activity.distanceM ? 'km' : undefined} />
               <Metric variant="stat" label={t('lastActivity.elevationGain')} value={activity.elevationGainM ? Math.round(activity.elevationGainM) : '—'} unit={activity.elevationGainM ? 'm' : undefined} />
@@ -165,11 +157,15 @@ export default function TodayWidget({ widget, data, navigate }: TodayWidgetProps
       <Widget interactive title={title} icon={<EventOutlinedIcon />}>
         {next ? (
           <>
-            <Typography variant="h5">{next.plannedType}</Typography>
+            <Typography variant="h4" component="p" sx={tokens.type.display}>{next.plannedType}</Typography>
             <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-              {new Date(`${next.date}T12:00:00`).toLocaleDateString(getLocale())} · {next.plannedDurationMin ?? '—'} min
+              {new Date(`${next.date}T12:00:00`).toLocaleDateString(getLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}
+              {' · '}{next.plannedDurationMin ?? '—'} min{next.plannedTss != null ? ` · ${Math.round(next.plannedTss)} TSS` : ''}
             </Typography>
-            <Button variant="contained" startIcon={<DirectionsBikeOutlinedIcon />} onClick={() => navigate(`/training/workouts/${next.id}`)} sx={{ mt: 2 }}>
+            {nextProfile.length > 0 ? (
+              <Box sx={{ mt: 1.5 }}><PowerProfileThumb segments={nextProfile} height={44} ariaLabel={t('hero.profileLabel', { name: next.plannedType })} /></Box>
+            ) : null}
+            <Button variant="outlined" startIcon={<DirectionsBikeOutlinedIcon />} onClick={() => navigate(`/training/workouts/${next.id}`)} sx={{ mt: 2 }}>
               {t('nextWorkout.openWorkout')}
             </Button>
           </>
