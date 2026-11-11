@@ -66,8 +66,8 @@ export default function ChoiceCardGroup<Value extends string>({
             gap: 1.25,
             color: 'text.primary',
             '&.Mui-selected': {
-              color: 'primary.main',
-              bgcolor: (theme) => getAppThemeTokens(theme).activeOverlay,
+              color: (theme) => getAppThemeTokens(theme).action.primaryInk,
+              bgcolor: (theme) => getAppThemeTokens(theme).surfaceMuted,
               borderColor: 'primary.main !important',
             },
           }}

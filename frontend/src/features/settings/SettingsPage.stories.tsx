@@ -51,5 +51,7 @@ export const Loading: Story = {
 
 export const Phone: Story = { globals: { viewport: { value: 'mobile1' } } };
 
-/** Light theme on the athlete tab: the general tab's toggle groups fail light contrast in the theme (open issue). */
+/** Light theme on the athlete tab. */
 export const LightAthlete: Story = { ...Athlete, globals: { theme: 'light' } };
+
+export const LightGeneral: Story = { ...Default, globals: { theme: 'light' } };
