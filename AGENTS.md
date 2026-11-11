@@ -9,20 +9,21 @@ Java 21/Spring Boot 3 (hexagonal) + React 19/TypeScript/MUI + PostgreSQL/PostGIS
 | File | When to read |
 |---|---|
 | `docs/agents/STATUS.md` | auto-loaded in Claude Code; other tools read it first (current state, `## Now` handoff) |
-| `docs/agents/FEATURE_MAP.md` | before changing a feature — grep your row: `rg -n -i '<area>' docs/agents/FEATURE_MAP.md`; read whole only if the area is unclear |
+| `docs/agents/FEATURE_MAP.md` | before changing a feature — grep your row: `rg -n -i '<area>' docs/agents/FEATURE_MAP.md` |
 | `docs/agents/ARCHITECTURE.md` | cross-cutting change, new module, flows (import, metrics, jobs, AI), large files, code graph |
-| `docs/agents/WORKFLOW.md` | new feature: BE/FE recipes, verification, knowledge updates, session handoff |
+| `docs/agents/WORKFLOW.md` | new feature, verification, knowledge updates, session handoff |
 | `docs/agents/DECISIONS.md` | before a product/technical decision — binding rules |
 | `docs/DESIGN_SYSTEM.md` | any UI change |
 | `docs/FORM_MONITORING_SCIENCE.md` | form, fitness, sensors, training state, thresholds |
 | `docs/plans/` | multi-session work in progress (linked from STATUS `## Now`) |
+| `.claude/skills/` | step-by-step recipes (Claude Code loads them on demand; other tools read them as plain files) |
 | `docs/WORKOUT_EXECUTION_PWA.md`, `docs/LAN_ACCESS.md`, `docs/BACKUP_AND_RECOVERY.md` | only for those areas |
 
 Context-saving rules (the only copy):
-- Codebase questions → when `graphify-out/graph.json` exists, `graphify query/explain/path/affected` before the first grep or source read (also tell sub-agents); then read only the lines it located. `GRAPH_REPORT.md` only for broad architecture review. After code edits: `graphify update .`.
+- Codebase questions → when `graphify-out/graph.json` exists, `graphify query/explain/path/affected` before the first grep or source read (also tell sub-agents); then read only the lines it located. `graphify-out/GRAPH_REPORT.md` only for broad architecture review. After code edits: `graphify update .`.
 - Do not read README, whole directories or files "just in case"; search with `rg -n "<symbol>" <dir>` instead of listing trees.
 - Read large files in ranges (list in `ARCHITECTURE.md`); `api/generated/schema.ts` — grep only; `backend/src/main/resources/ai/prompts/` only for prompt tasks.
-- Delegate broad research (> ~5 files) to a sub-agent when the tool supports it.
+- Delegate broad research (> ~5 files) to a sub-agent if supported.
 - Ignore: `do_usuniecia/`, `node_modules/`, `build/`, `dist/`, `test-results/`, `package-lock.json`, `graphify-out/`.
 
 ## Commands
@@ -49,11 +50,10 @@ docker compose --profile ai up -d          # + Ollama
 docker compose --profile ml up -d --build  # + ML sidecar (day-form model; ML_ENABLED=true)
 
 # code graph (graphify-out/, local; details in ARCHITECTURE.md)
-graphify explain "TrainingStateService"    # node + neighbours with file:line
-graphify affected "HrModelService"         # what a change impacts (reverse deps)
-graphify path "A" "B"                      # how two symbols connect
-graphify query "<question>"                # BFS over the graph
+graphify explain "X"                       # node + neighbours (file:line); also affected "X", path "A" "B", query "<q>"
 graphify update .                          # refresh after edits (no LLM)
+
+node scripts/check-agent-docs.mjs          # dead-path lint of agent docs (CI)
 ```
 
 `ml/` venv setup and illustrations (`image-gen/`, GPU) → `ARCHITECTURE.md`.
@@ -67,7 +67,7 @@ graphify update .                          # refresh after edits (no LLM)
 - frontend: new areas in `features/<name>/` (page + hook + types + tests); pages lazy-loaded via `React.lazy`
 - frontend: REST through `apiClient` from `@/api/client`, data through TanStack Query hooks
 - frontend: UI only from `@/ui` and `theme.ts` tokens (`getAppThemeTokens(theme)` / `useTokens()`), `sx` prop; no color literals and no `Card`/`Paper` outside `src/ui`
-- frontend: UI text never hard-coded — feature text in a colocated `messages.ts` (`defineMessages({ pl, en })` → `xMessages.useT()` in components, `xMessages.t()` in helpers), module-level label maps via `localized({ pl, en })`, shell/common text in `src/i18n/locales/{pl,en}.ts` (`useI18n().t`); dates/numbers with `getLocale()`
+- frontend: UI text never hard-coded — feature text in colocated `messages.ts` (`defineMessages({ pl, en })` → `xMessages.useT()` / `.t()`), label maps via `localized({ pl, en })`, shell text in `src/i18n/locales/{pl,en}.ts` (`useI18n().t`); dates/numbers with `getLocale()`
 - frontend: types in `types/` or `features/*/types.ts`, hooks in `hooks/` or `features/*/`, components in `components/` or `features/*/`
 - configuration via environment variables (`.env`, `.env.example`), nothing hardcoded; `AI_ENABLED=true` enables the AI module, `ML_ENABLED=true` (+ profile `ml`) the day-form model
 - commit messages: conventional commits (`feat:`, `fix:`, `chore:`, `docs:`)

@@ -11,6 +11,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+      - run: node scripts/check-agent-docs.mjs  # cheapest check first: dead paths in agent docs
       - uses: actions/setup-java@v6
         with:
           distribution: temurin

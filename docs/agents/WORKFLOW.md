@@ -16,24 +16,19 @@
 1. Propose a branch `feat/<short-name>` (fixes to the current work stay on the same branch).
 2. Clarify scope with the user if ambiguous; check `DECISIONS.md`.
 3. **TDD**: failing test first → implementation → refactor.
-4. Implement in the order of the recipes below (backend → contract → frontend).
+4. Implement in recipe order (backend → contract → frontend).
 5. Verify (section below), commit using `feat:/fix:/chore:/docs:`.
 6. Update knowledge (section below).
 7. Finish with `docker compose up -d --build`.
 
-## Backend recipes
+## Recipes (step-by-step in `.claude/skills/<name>/SKILL.md`)
 
-- **Endpoint**: DTO (class in `application/dto/`) → service method in `application/` (depends on ports) → controller in `infrastructure/web/` (`@RequiredArgsConstructor`). New APIs under `/api/v2/...`. Tests: MockMvc (`@WebMvcTest`) for the controller, unit for the service, WireMock for external HTTP.
-- **Persistence**: port in `domain/port/` → entity `persistence/entity/` + repo `persistence/jpa/` + mapper `persistence/mapper/` + adapter `persistence/adapter/` → migration `V<n+1>__description.sql` (find the number: `ls backend/src/main/resources/db/migration | sort -V | tail -1`). Integration test with `@Tag("integration")` (real PostgreSQL via Docker).
-- **Metric**: new `ActivityMetricCalculator` in `domain/metrics/calculator/` (bean, auto-registered in `MetricRegistry`) + unit test; bump the calculator version when the algorithm changes.
-- **External integration**: port in `domain/port/` → adapter in `infrastructure/<area>/` → configuration via env (`application.yml` `${ENV:default}`, documented in `.env.example`).
-- **After a DTO/endpoint change**: `cd backend && ./gradlew integrationTest` → `cd frontend && npm run api:generate`.
-
-## Frontend recipes
-
-- **New area**: `features/<name>/` — `<Name>Page.tsx`, `use<Name>.ts` (TanStack Query + `apiClient`), `types.ts`, `__tests__/`. Lazy route in `App.tsx`; navigation entry (`components/layout/`) only if the user wants it.
-- **UI**: only `@/ui` + `Box/Stack/Grid/Typography/Button`. Missing component → add to `src/ui`, export in `index.ts`, show in `DesignSystemPage`, test in `src/ui/__tests__` (rules: `docs/DESIGN_SYSTEM.md`). UI text through the feature's `messages.ts` (`defineMessages({ pl, en })`) or `localized()` for constant maps; core `locales/{pl,en}.ts` only for shell/common strings.
-- **Data**: types from `api/generated/schema.ts` or `types/`; query keys consistent with existing ones (`['v2', ...]`); invalidation in `hooks/queryInvalidation.ts`.
+- **Endpoint** (`backend-endpoint`): DTO class in `application/dto/` → service in `application/` (ports only) → controller in `infrastructure/web/` under `/api/v2/...`; after a DTO change `./gradlew integrationTest` → `npm run api:generate`.
+- **Persistence** (`backend-persistence`): port in `domain/port/` → entity/jpa/mapper/adapter in `infrastructure/persistence/` → next Flyway `V<n+1>__description.sql`; `@Tag("integration")` test.
+- **Metric** (`metric-calculator`): `ActivityMetricCalculator` in `domain/metrics/calculator/`, `@Bean` in `infrastructure/config/MetricsConfig`; bump the version when the algorithm changes.
+- **External integration** (`external-integration`): port → adapter in `infrastructure/<area>/` → env config (`application.yml` + `.env.example`), WireMock tests.
+- **Frontend area** (`frontend-feature`): `features/<name>/` page + hook + types + `messages.ts` + tests, lazy route in `App.tsx`.
+- **UI** (`ui-component`): only `@/ui` + tokens; a missing component goes to `src/ui` + `index.ts` + `DesignSystemPage` + test.
 - **Images**: `image-gen/` or `tools/llm-svg-studio/` (needs GPU — tell the user before running).
 
 ## Verification (run what the change touches)
