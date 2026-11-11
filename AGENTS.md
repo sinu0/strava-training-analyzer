@@ -8,18 +8,22 @@ Java 21/Spring Boot 3 (hexagonal) + React 19/TypeScript/MUI + PostgreSQL/PostGIS
 
 | File | When to read |
 |---|---|
-| `docs/agents/STATUS.md` | at the start of every session (short current state and open threads) |
-| `docs/agents/FEATURE_MAP.md` | always before changing a feature — maps screen → hook → endpoint → service |
-| `docs/agents/ARCHITECTURE.md` | cross-cutting change, new module, flows (import, metrics, jobs, AI), large files |
-| `docs/agents/WORKFLOW.md` | new feature: BE/FE recipes, verification, knowledge updates |
+| `docs/agents/STATUS.md` | auto-loaded in Claude Code; other tools read it first (current state, `## Now` handoff) |
+| `docs/agents/FEATURE_MAP.md` | before changing a feature — grep your row: `rg -n -i '<area>' docs/agents/FEATURE_MAP.md`; read whole only if the area is unclear |
+| `docs/agents/ARCHITECTURE.md` | cross-cutting change, new module, flows (import, metrics, jobs, AI), large files, code graph |
+| `docs/agents/WORKFLOW.md` | new feature: BE/FE recipes, verification, knowledge updates, session handoff |
 | `docs/agents/DECISIONS.md` | before a product/technical decision — binding rules |
 | `docs/DESIGN_SYSTEM.md` | any UI change |
+| `docs/FORM_MONITORING_SCIENCE.md` | form, fitness, sensors, training state, thresholds |
+| `docs/plans/` | multi-session work in progress (linked from STATUS `## Now`) |
 | `docs/WORKOUT_EXECUTION_PWA.md`, `docs/LAN_ACCESS.md`, `docs/BACKUP_AND_RECOVERY.md` | only for those areas |
 
-Context-saving rules:
-- Do not read README, whole directories or files "just in case". Start with `FEATURE_MAP.md`, then `rg -n` in the indicated place.
-- Read large files (`AnalyticsService`, `TrainingPlanService`, `theme.ts`, `api/generated/schema.ts`, `hooks/useAnalytics.ts`) in ranges.
-- Ignore: `do_usuniecia/`, `node_modules/`, `build/`, `dist/`, `test-results/`, `package-lock.json`, `.opencode/`.
+Context-saving rules (the only copy):
+- Codebase questions → when `graphify-out/graph.json` exists, `graphify query/explain/path/affected` before the first grep or source read (also tell sub-agents); then read only the lines it located. `GRAPH_REPORT.md` only for broad architecture review. After code edits: `graphify update .`.
+- Do not read README, whole directories or files "just in case"; search with `rg -n "<symbol>" <dir>` instead of listing trees.
+- Read large files in ranges (list in `ARCHITECTURE.md`); `api/generated/schema.ts` — grep only; `backend/src/main/resources/ai/prompts/` only for prompt tasks.
+- Delegate broad research (> ~5 files) to a sub-agent when the tool supports it.
+- Ignore: `do_usuniecia/`, `node_modules/`, `build/`, `dist/`, `test-results/`, `package-lock.json`, `graphify-out/`.
 
 ## Commands
 
@@ -44,15 +48,15 @@ docker compose up -d --build               # :80 frontend, :8080 backend, :5432 
 docker compose --profile ai up -d          # + Ollama
 docker compose --profile ml up -d --build  # + ML sidecar (day-form model; ML_ENABLED=true)
 
-# ml sidecar
-cd ml && uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -r requirements.txt -r requirements-dev.txt \
-  && uv pip install --python .venv/bin/python -r requirements-torch.txt
-.venv/bin/python -m pytest -q              # walk-forward + models on synthetic data
-
-# illustrations (needs GPU — tell the user)
-./image-gen/setup.sh && /tmp/z-image-studio/.venv/bin/python image-gen/generate.py <prefix> [--force]
-node tools/llm-svg-studio/serve.mjs        # asset studio :4177 (SVG via LM Studio :1234, images via Z-Image)
+# code graph (graphify-out/, local; details in ARCHITECTURE.md)
+graphify explain "TrainingStateService"    # node + neighbours with file:line
+graphify affected "HrModelService"         # what a change impacts (reverse deps)
+graphify path "A" "B"                      # how two symbols connect
+graphify query "<question>"                # BFS over the graph
+graphify update .                          # refresh after edits (no LLM)
 ```
+
+`ml/` venv setup and illustrations (`image-gen/`, GPU) → `ARCHITECTURE.md`.
 
 ## Conventions
 
@@ -76,6 +80,8 @@ node tools/llm-svg-studio/serve.mjs        # asset studio :4177 (SVG via LM Stud
 - need images → consider generating them (`image-gen/`, needs a running GPU — tell the user)
 - when work is finished always run `docker compose up -d --build` so the whole stack reloads
 - **after every feature update the knowledge** per the table in `docs/agents/WORKFLOW.md` (FEATURE_MAP / DECISIONS / STATUS); never create AUDIT/PROGRESS/HANDOFF files in the root
+- **session end** with unfinished work → update `STATUS.md ## Now` (branch, done, next step, blockers)
+- **multi-session plan** → copy the approved plan to `docs/plans/<name>.md` with a checklist, link it in `## Now`; delete when done
 - never push or merge without the user's consent
 
-`CLAUDE.md` and `.github/copilot-instructions.md` only point to this file — edit `AGENTS.md` only.
+CLAUDE.md imports this file + STATUS.md; `.github/copilot-instructions.md` and `opencode.json` point here. Edit `AGENTS.md` only; Claude-only hooks live in `.claude/settings.json`.

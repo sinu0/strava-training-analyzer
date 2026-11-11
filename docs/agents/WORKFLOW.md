@@ -1,13 +1,15 @@
 # Workflow — step-by-step recipes
 
-## Session start (saving context)
+## Session start
 
-1. `AGENTS.md` is already in context — do not read README or whole directories.
-2. `git status -sb && git log --oneline -5` + `docs/agents/STATUS.md` (short current state).
-3. Find the row in `FEATURE_MAP.md`; open only the listed files. Search with `rg -n "<symbol>" <dir>` instead of listing trees.
-4. Read large files (list in `ARCHITECTURE.md`) in ranges: `rg -n` → read with offset.
-5. Skip: `do_usuniecia/`, `node_modules/`, `build/`, `dist/`, `test-results/`, `package-lock.json`, `api/generated/schema.ts` (grep only), `backend/src/main/resources/ai/prompts/` (unless the task is about prompts).
-6. Delegate broad research (> ~5 files) to a sub-agent when the tool supports it, so results do not flood the main context.
+- Claude Code: `AGENTS.md` + `STATUS.md` are imported and git status is injected — start from STATUS `## Now`.
+- Other tools: read `docs/agents/STATUS.md`, run `git status -sb && git log --oneline -5`.
+- Then grep your row in `FEATURE_MAP.md` or ask `graphify`; context rules are in `AGENTS.md` (single copy).
+
+## Session end (handoff)
+
+- Unfinished work → update STATUS `## Now`: branch, what is done, next step, blockers.
+- Work spanning sessions → approved plan in `docs/plans/<name>.md` with a checklist, linked from `## Now`; tick items as you go, delete the file when done.
 
 ## New feature
 
@@ -53,7 +55,8 @@ A failing test gets fixed right away, not later.
 | New screen / endpoint / service / moved files | row in `FEATURE_MAP.md` |
 | New rule, trade-off, "don't do X because Y" | item in `DECISIONS.md` |
 | Layers, flow, stack, commands | `ARCHITECTURE.md` / `AGENTS.md` |
-| Finished work / open threads | `STATUS.md` (max ~30 lines, drop the oldest — history is in git) |
+| Finished work / open threads | `STATUS.md` (≤ 25 lines, 5 newest finished, drop the oldest — history is in git) |
+| Any session with unfinished work | STATUS `## Now` |
 | User-visible or installation change | `docs/USAGE.md` / `docs/INSTALLATION.md` (README only for a new area) |
 | Operational procedure (LAN, backup, PWA) | the matching file in `docs/` |
 

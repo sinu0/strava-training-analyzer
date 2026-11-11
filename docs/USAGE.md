@@ -2,7 +2,7 @@
 
 [← README](../README.md)
 
-The UI is in Polish; Polish labels are given in parentheses.
+The UI is in Polish (default) and English; Polish labels are given in parentheses.
 
 ## First run
 

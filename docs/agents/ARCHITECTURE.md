@@ -7,7 +7,7 @@ Read only the section your task needs. Feature details → `FEATURE_MAP.md`.
 | Layer | Technology | Where |
 |---|---|---|
 | Backend | Java 21, Spring Boot 3.4, Gradle KTS, springdoc | `backend/` |
-| Database | PostgreSQL 16 + PostGIS + pgvector, Flyway (V1…V69, forward-only) | `backend/src/main/resources/db/migration/`, image `db/Dockerfile` |
+| Database | PostgreSQL 16 + PostGIS + pgvector, Flyway (forward-only; latest: `ls backend/src/main/resources/db/migration | sort -V | tail -1`) | `backend/src/main/resources/db/migration/`, image `db/Dockerfile` |
 | Frontend | React 19, TS, Vite, MUI 9, TanStack Query, Recharts, Leaflet | `frontend/` |
 | ML sidecar (optional) | Python 3.12, FastAPI, LightGBM, PyTorch CPU — stateless walk-forward training of the day-form model | `ml/` (compose profile `ml`, :8000) |
 | AI (optional) | Ollama/OpenAI/Anthropic/Gemini/Azure, prompts as files | `backend/src/main/resources/ai/prompts/` |
@@ -54,8 +54,8 @@ Dependency rules: `web → application → domain(port)`; `infrastructure.*` imp
 
 ```
 App.tsx          routing (lazy); /workout/:id and /design-system outside the layout
-features/<area>/ NEW code: page + hook + area types (today, history, analysis, plan, workout, data, segments, matched-rides, more, design-system)
-pages/           older pages (Profile, Health, Weight, Weather, RoutePlanner, Admin=/settings)
+features/<area>/ NEW code: page + hook + area types (list: `ls frontend/src/features`)
+pages/           older pages (Health, Profile, RoutePlanner, Weather, Weight, NotFound)
 components/<area>/ domain components of older pages
 hooks/           TanStack Query hooks (legacy + shared); useAnalytics.ts is a large aggregate hook
 ui/              design system @/ui (see docs/DESIGN_SYSTEM.md)
@@ -70,3 +70,22 @@ Tests: vitest (`src/__tests__/`, `features/*/__tests__`), Playwright `e2e/tests`
 ## Large files — read in ranges (grep + offset)
 
 `AnalyticsService` (87 kB), `TrainingPlanService` (71 kB), `WorkoutEvaluationService`, `TrainingPrioritiesService`, `SyncService`, `application/ai/*Service`, `WeatherService`, `theme.ts`, `schema.ts`, `hooks/useAnalytics.ts`.
+
+## Optional tooling setup
+
+```bash
+# ml sidecar
+cd ml && uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -r requirements.txt -r requirements-dev.txt \
+  && uv pip install --python .venv/bin/python -r requirements-torch.txt
+.venv/bin/python -m pytest -q              # walk-forward + models on synthetic data
+
+# illustrations (needs GPU — tell the user)
+./image-gen/setup.sh && /tmp/z-image-studio/.venv/bin/python image-gen/generate.py <prefix> [--force]
+node tools/llm-svg-studio/serve.mjs        # asset studio :4177 (SVG via LM Studio :1234, images via Z-Image)
+```
+
+## Code graph (Graphify)
+
+- Graph: `graphify-out/graph.json` (local, git-ignored; ~10k nodes, AST only, no LLM). Build: `GRAPHIFY_BACKEND=none graphify extract . --code-only` (~20 s); refresh: `graphify update .` (git hooks via `graphify hook install` do it after commit/checkout/merge).
+- Ignored: `.graphifyignore` (generated API types, `do_usuniecia/`, `.opencode/`, `image-gen/`, `tools/`, `backups/`, `frontend/public/`, e2e snapshots) + `.gitignore`. SQL migrations are not parsed (no `tree_sitter_sql`).
+- Trust the graph for who-calls / imports / impact (`explain`, `affected`, `path` give `file:line`); use `rg` for string literals, config keys, endpoint paths, Spring wiring by annotation and anything changed since the last refresh.

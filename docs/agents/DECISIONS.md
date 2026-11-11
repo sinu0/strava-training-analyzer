@@ -35,6 +35,10 @@ Every item is binding until the user changes it. A new decision = a new item (1�
 - **API contract** is generated from OpenAPI into `frontend/src/api/generated/schema.ts`; DTO change ⇒ regenerate (CI: `api:check`).
 - **Hexagonal** enforced by ArchUnit — `domain` without Spring/JPA.
 - **Design system `@/ui`** is the only source of look; tokens in `theme.ts`; ESLint blocks color literals and `Card`/`Paper` outside `src/ui`.
-- **Bundle budget**: `npm run budget` (total initial JS ~210 kB gzip). Startup files import concrete `@/ui/...` modules, not the barrel. React 19.3 on hold because of the budget.
+- **Bundle budget**: `npm run budget` (total initial JS ~210 kB gzip). Startup files import concrete `@/ui/...` modules, not the barrel.
+- **Dependencies on hold**: React 19.3 (bundle budget), ESLint 10 (plugins incompatible), TypeScript 7 (`@typescript-eslint`).
+- **No Storybook**: the hidden in-app `/design-system` catalogue (+ snapshot test) is the only component preview.
+- **Trainer cockpit** is built only from `@/ui`, layout inspired by a TrainingPeaks Virtual HUD — controls and numbers only, no video or avatars.
+- **Polish comments/docs in code**: translate to English when touching the file.
 - **Trainer/BLE**: Web Bluetooth (FTMS + HR), needs a secure origin (localhost or HTTPS on the LAN); ride recordings export as FIT.
 - **HTTP security**: `SecurityConfig` = `permitAll`; cross-site writes (`Sec-Fetch-Site: cross-site`) are rejected by `frontend/nginx.conf`; a new endpoint that needs protection ⇒ change the rules explicitly.

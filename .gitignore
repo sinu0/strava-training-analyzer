@@ -74,3 +74,6 @@ do_usuniecia/
 ml/.venv/
 ml/**/__pycache__/
 ml/.pytest_cache/
+
+# === Code graph (graphify, rebuilt locally) ===
+graphify-out/

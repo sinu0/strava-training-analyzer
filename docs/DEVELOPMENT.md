@@ -42,7 +42,7 @@ Interactive docs: http://localhost:8080/swagger-ui.html
 ## Rules in short
 
 - TDD, conventional commits (`feat:`, `fix:`, `chore:`, `docs:`), each new feature on its own branch.
-- Code and docs in English; UI text in Polish.
+- Code and docs in English; UI text in Polish (default) and English via i18n.
 - Flyway migrations are append-only (`V<n+1>__description.sql`).
 - UI built only from `@/ui` components and theme tokens.
 - After changes: `docker compose up -d --build`.
