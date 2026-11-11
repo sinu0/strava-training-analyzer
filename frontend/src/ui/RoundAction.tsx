@@ -8,8 +8,9 @@ import type { ReactNode } from 'react';
 export interface RoundActionProps extends Omit<IconButtonProps, 'children' | 'size'> {
   'aria-label': string;
   icon?: ReactNode;
-  /** media — white disc over photography; accent — primary disc; bubble — quiet icon bubble. */
-  variant?: 'media' | 'accent' | 'bubble';
+  /** media — white disc over photography; accent — primary disc; bubble — quiet icon bubble;
+   *  outline — bordered icon action next to buttons (sheet "Ikonowy", use `size="md"`). */
+  variant?: 'media' | 'accent' | 'bubble' | 'outline';
   size?: 'md' | 'lg' | 'xl';
 }
 
@@ -26,6 +27,7 @@ export default function RoundAction({ icon, variant = 'media', size = 'lg', sx, 
             media: { bg: tokens.media.actionBg, ink: tokens.media.actionInk, shadow: tokens.media.actionShadow },
             accent: { bg: theme.palette.primary.main, ink: theme.palette.primary.contrastText, shadow: tokens.cardShadowHover },
             bubble: { bg: tokens.iconBubble, ink: theme.palette.text.primary, shadow: 'none' },
+            outline: { bg: 'transparent', ink: theme.palette.text.primary, shadow: 'none' },
           }[variant];
           return {
             width: dimension,
@@ -34,6 +36,7 @@ export default function RoundAction({ icon, variant = 'media', size = 'lg', sx, 
             bgcolor: palette.bg,
             color: palette.ink,
             boxShadow: palette.shadow,
+            ...(variant === 'outline' && { border: `1px solid ${tokens.surfaceStrongBorder}` }),
             transition: tokens.transition,
             '& .MuiSvgIcon-root': { fontSize: size === 'xl' ? tokens.icon.xl + 8 : tokens.icon.lg },
             '&:hover': { bgcolor: palette.bg, transform: 'translateY(-2px)', filter: 'brightness(0.96)' },

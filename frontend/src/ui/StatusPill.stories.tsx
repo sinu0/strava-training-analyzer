@@ -1,4 +1,5 @@
 import BoltIcon from '@mui/icons-material/Bolt';
+import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined';
 import { Box, Stack } from '@mui/material';
 
 import MediaBackdrop from '@/storybook/fixtures/MediaBackdrop';
@@ -11,8 +12,9 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 
 /**
  * Short status or category label. `tone` for meaning (success, warning…), `color` only for data
- * categories such as training zones. Use `soft` by default, `solid` for the single most important
- * status on a card, `outline` for secondary meta information.
+ * categories such as training zones. Use `soft` by default (status chips: tinted with a coloured outline),
+ * `solid` for the selected filter or the single most important status on a card, `outline` for tags and
+ * secondary meta information. Missing data is a `neutral` chip with a dot, never a warning.
  */
 const meta = {
   title: 'UI/StatusPill',
@@ -46,6 +48,24 @@ export const Variants: Story = {
       {(['soft', 'solid', 'outline', 'glass'] as const).map((variant) => (
         <StatusPill key={variant} {...args} label={variant} variant={variant} tone="primary" />
       ))}
+    </Stack>
+  ),
+};
+
+/** The sheet's "Chipy": selected filter + tags, then statuses with an icon or a dot. */
+export const SheetChips: Story = {
+  render: () => (
+    <Stack useFlexGap sx={{ gap: 1.5 }}>
+      <Stack direction="row" useFlexGap sx={{ gap: 1, flexWrap: 'wrap' }}>
+        <StatusPill label="All" tone="primary" variant="solid" />
+        <StatusPill label="Tempo" tone="primary" variant="outline" />
+        <StatusPill label="Sweet Spot" tone="primary" variant="outline" />
+      </Stack>
+      <Stack direction="row" useFlexGap sx={{ gap: 1, flexWrap: 'wrap' }}>
+        <StatusPill label="Completed" tone="success" icon={<CheckCircleOutlinedIcon />} />
+        <StatusPill label="Planned" tone="info" dot />
+        <StatusPill label="No data" tone="neutral" dot />
+      </Stack>
     </Stack>
   ),
 };

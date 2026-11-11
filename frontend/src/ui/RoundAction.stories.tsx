@@ -1,6 +1,7 @@
 import MoreHorizIcon from '@mui/icons-material/MoreHoriz';
 import PauseIcon from '@mui/icons-material/Pause';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
+import StarBorderIcon from '@mui/icons-material/StarBorder';
 import { Stack } from '@mui/material';
 
 import MediaBackdrop from '@/storybook/fixtures/MediaBackdrop';
@@ -14,7 +15,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  * (`features/workout/cockpit/ControlDock`). Icon-only, so `aria-label` is required.
  *
  * - `media`: white disc over photography (hero cards). `accent`: the one primary action of a screen
- *   (start workout). `bubble`: quiet secondary action (more, skip).
+ *   (start workout). `bubble`: quiet secondary action (more, skip). `outline`: icon action in a row of
+ *   buttons (favourite, more) — `size="md"` matches the button height.
  * - Do: use `xl` only for the main transport control of the cockpit.
  * - Don't: put two `accent` discs next to each other — demote the second to `bubble`.
  * - Don't: use it for text actions; use a `Button`.
@@ -24,7 +26,7 @@ const meta = {
   component: RoundAction,
   args: { 'aria-label': 'Open the plan', variant: 'accent', size: 'lg', disabled: false },
   argTypes: {
-    variant: { control: 'inline-radio', options: ['media', 'accent', 'bubble'] },
+    variant: { control: 'inline-radio', options: ['media', 'accent', 'bubble', 'outline'] },
     size: { control: 'inline-radio', options: ['md', 'lg', 'xl'] },
     icon: { control: false },
     onClick: { action: 'click' },
@@ -50,6 +52,16 @@ export const CockpitControls: Story = {
       <RoundAction aria-label="More options" variant="bubble" size="md" icon={<MoreHorizIcon />} />
       <RoundAction aria-label="Pause workout" variant="accent" size="xl" icon={<PauseIcon />} />
       <RoundAction aria-label="Skip step" variant="bubble" size="md" />
+    </Stack>
+  ),
+};
+
+/** Sheet "Ikonowy": bordered icon actions beside a primary and an outline button. */
+export const OutlineIconActions: Story = {
+  render: () => (
+    <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+      <RoundAction aria-label="Add to favourites" variant="outline" size="md" icon={<StarBorderIcon />} />
+      <RoundAction aria-label="More options" variant="outline" size="md" icon={<MoreHorizIcon />} />
     </Stack>
   ),
 };
