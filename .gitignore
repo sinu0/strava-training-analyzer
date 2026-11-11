@@ -62,6 +62,7 @@ AI_PROGRESS.md
 !frontend/public/illustrations/*.jpg
 !frontend/public/illustrations/v4/*.webp
 !docs/images/*.webp
+!docs/design/redesign/*.webp
 !/image-gen/*.py
 .playwright-mcp/
 
