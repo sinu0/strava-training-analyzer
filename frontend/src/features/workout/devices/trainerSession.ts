@@ -177,6 +177,8 @@ export class TrainerSession {
       }
       this.setControlError(null);
     } catch (error) {
+      // the write did not land: forget what we think the trainer holds so the next tick resends
+      this.resetControl();
       this.setControlError(error instanceof Error ? error.message : devicesMessages.t('controlCommandFailed'));
     }
   }

@@ -120,4 +120,30 @@ describe('TrainerSession', () => {
     expect(calls).toBeGreaterThanOrEqual(2);
     expect(session.snapshot(0).devices.trainer?.state).toBe('RECONNECTING');
   });
+
+  it('resends ERG, resistance and release after a failed write instead of assuming the trainer holds it', async () => {
+    const session = new TrainerSession({ ftpWatts: 250 });
+    const trainer = stubDevice('trainer', { erg: true, resistance: true });
+    session.attach(trainer);
+
+    trainer.setTargetPower.mockRejectedValueOnce(new Error('GATT write failed'));
+    await session.syncControl(controlInput());
+    expect(session.snapshot(0).controlError).toBe('GATT write failed');
+    await session.syncControl(controlInput({ nowMs: 300 }));
+    expect(trainer.setTargetPower).toHaveBeenCalledTimes(2);
+    expect(session.snapshot(300).controlError).toBeNull();
+
+    session.setMode('resistance');
+    session.setResistance(35);
+    trainer.setResistance.mockRejectedValueOnce(new Error('GATT write failed'));
+    await session.syncControl(controlInput({ nowMs: 600 }));
+    await session.syncControl(controlInput({ nowMs: 900 }));
+    expect(trainer.setResistance).toHaveBeenCalledTimes(2);
+
+    session.setMode('free');
+    trainer.release.mockRejectedValueOnce(new Error('GATT write failed'));
+    await session.syncControl(controlInput({ nowMs: 1_200 }));
+    await session.syncControl(controlInput({ nowMs: 1_500 }));
+    expect(trainer.release).toHaveBeenCalledTimes(2);
+  });
 });
