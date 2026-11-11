@@ -16,8 +16,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 const meta = {
   title: 'Features/fitness/ForecastCard',
   component: ForecastCard,
-  // a11y todo (component defect): heading-order — a `subtitle2` Typography renders as <h6> right after the Widget title.
-  parameters: { a11y: { test: 'todo' }, queryData: [[['v2', 'fitness', 'forecast'], forecast]] },
+  parameters: { queryData: [[['v2', 'fitness', 'forecast'], forecast]] },
 } satisfies Meta<typeof ForecastCard>;
 
 export default meta;

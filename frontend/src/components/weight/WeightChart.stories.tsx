@@ -25,5 +25,4 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 export const WithoutGoal: Story = { args: { goal: null } };
-// a11y todo: heading-order — ChartFrame empty-state title is an h6 (component defect)
-export const Empty: Story = { args: { history: [], goal: null }, parameters: { a11y: { test: 'todo' } } };
+export const Empty: Story = { args: { history: [], goal: null } };

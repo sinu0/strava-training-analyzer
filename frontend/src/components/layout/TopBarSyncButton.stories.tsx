@@ -34,8 +34,7 @@ export const Default: Story = {};
 export const NewActivities: Story = { parameters: { queryData: shellQueries({ check: threeNewActivities }) } };
 
 export const Syncing: Story = {
-  // a11y todo: the syncing CircularProgress has no accessible name (aria-progressbar-name).
-  parameters: { queryData: shellQueries({ sync: syncInProgress }), a11y: { test: 'todo' } },
+  parameters: { queryData: shellQueries({ sync: syncInProgress }) },
 };
 
 export const RateLimited: Story = { parameters: { queryData: shellQueries({ sync: syncRateLimited }) } };

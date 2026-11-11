@@ -70,8 +70,6 @@ export const Empty: Story = { args: { routeName: '', routePreview: null, waypoin
 
 export const Busy: Story = {
   args: { isGenerating: true, isRouting: true, createRoutePending: true },
-  // Component defect: the routing CircularProgress has no accessible name (axe `aria-progressbar-name`).
-  parameters: { a11y: { test: 'todo' } },
 };
 
 export const Generated: Story = { args: { generationInfo: { strategy: 'Reversed favourite loop' } } };

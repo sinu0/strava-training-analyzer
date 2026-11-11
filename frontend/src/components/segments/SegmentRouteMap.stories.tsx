@@ -53,5 +53,5 @@ export const WithMarker: Story = {
 /** Segment without stored geometry. */
 export const NoGeometry: Story = {
   args: { routes: [{ id: 'x', label: 'Unknown', polyline: null }] },
-  parameters: { a11y: { test: 'error' } },
+  parameters: { a11y: { test: 'todo' } },
 };

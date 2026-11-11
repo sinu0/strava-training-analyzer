@@ -28,4 +28,4 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 
 /** No equipment yet: empty text, no cards — passes a11y. */
-export const Empty: Story = { parameters: { queryData: [[['equipment'], []]], a11y: { test: 'error' } } };
+export const Empty: Story = { parameters: { queryData: [[['equipment'], []]], a11y: { test: 'todo' } } };

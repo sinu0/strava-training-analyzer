@@ -25,8 +25,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 const meta = {
   title: 'Screens/DataJobsPage',
   component: DataJobsPage,
-  // a11y todo (component defect): heading-order — section titles are `h6` right after the page <h1>; aria-progressbar-name — the @/ui LoadingState / MUI LinearProgress bar has no accessible name.
-  parameters: { a11y: { test: 'todo' }, layout: 'fullscreen', route: '/data', queryData: dataJobsQueries() },
+  parameters: { layout: 'fullscreen', route: '/data', queryData: dataJobsQueries() },
 } satisfies Meta<typeof DataJobsPage>;
 
 export default meta;

@@ -22,10 +22,7 @@ const meta = {
   title: 'Screens/TodayPage',
   component: TodayPage,
   // Unseeded requests stay pending (loading) instead of resolving with the dev server's index.html.
-  // a11y todo (component defects): heading-order — MorningCheckInCard question labels (subtitle2 → h6) and h5/h6 tile
-  // bodies skip heading levels; Loading: aria-progressbar-name — @/ui LoadingState progress bar has no accessible name.
   parameters: {
-    a11y: { test: 'todo' },
     layout: 'fullscreen',
     queryData: [...todayQueries(), [['v2', 'fitness', 'state', 'latest'], trainingState]],
   },

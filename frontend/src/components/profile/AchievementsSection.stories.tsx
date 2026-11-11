@@ -32,6 +32,5 @@ export const AllLocked: Story = {
 export const Empty: Story = { parameters: { queryData: [[['achievements'], []]] } };
 
 export const Loading: Story = {
-  // a11y todo: the spinner (and the global fetch LinearProgress in AppUiContext) have no accessible name (aria-progressbar-name).
-  parameters: { queryData: [], a11y: { test: 'todo' } },
+  parameters: { queryData: [] },
 };

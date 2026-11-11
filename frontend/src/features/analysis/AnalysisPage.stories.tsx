@@ -27,10 +27,7 @@ const meta = {
   title: 'Screens/AnalysisPage',
   component: AnalysisPage,
   // Unseeded requests stay pending (loading) instead of resolving with the dev server's index.html.
-  // a11y todo (component defects): heading-order — the period card date range (h6) and subtitle1/subtitle2 labels in the
-  // form/fitness panels render as <h6> after an h2; Loading: aria-progressbar-name — @/ui LoadingState has no accessible name.
   parameters: {
-    a11y: { test: 'todo' },
     layout: 'fullscreen',
     route: base,
     queryData: [

@@ -25,8 +25,6 @@ const meta = {
   args: { gradient: weatherGradient, view: 'today', onViewChange: fn() },
   argTypes: { view: { control: 'inline-radio', options: ['today', 'week'] } },
   decorators: [(Story) => <Box sx={{ maxWidth: 640 }}><Story /></Box>],
-  // Component defect: the outdoor-score LinearProgress has no accessible name (axe `aria-progressbar-name`).
-  parameters: { a11y: { test: 'todo' } },
 } satisfies Meta<typeof WeatherForecastViews>;
 
 export default meta;

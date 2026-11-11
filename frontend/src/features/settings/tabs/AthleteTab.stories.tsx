@@ -25,6 +25,5 @@ export const Default: Story = {};
 
 /** Profile unseeded: skeleton. */
 export const Loading: Story = {
-  // a11y todo (component defect): aria-progressbar-name — the @/ui LoadingState / MUI LinearProgress bar has no accessible name.
-  parameters: { a11y: { test: 'todo' }, queryData: [] },
+  parameters: { queryData: [] },
 };

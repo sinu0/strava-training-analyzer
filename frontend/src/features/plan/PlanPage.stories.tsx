@@ -22,9 +22,7 @@ const meta = {
   title: 'Screens/PlanPage',
   component: PlanPage,
   // Unseeded requests stay pending (loading) instead of resolving with the dev server's index.html.
-  // a11y todo (component defects): heading-order — tab panels start with an h6 Typography right after the hero h2;
-  // Loading: aria-progressbar-name — @/ui LoadingState progress bar has no accessible name.
-  parameters: { a11y: { test: 'todo' }, layout: 'fullscreen', route: '/training', queryData: planQueries() },
+  parameters: { layout: 'fullscreen', route: '/training', queryData: planQueries() },
 } satisfies Meta<typeof PlanPage>;
 
 export default meta;

@@ -28,8 +28,7 @@ export const Default: Story = {};
 /** No minutes, no RPE, no reasons. */
 export const MissingData: Story = { parameters: { queryData: [[key, weeklyReviewMissing]] } };
 /** Request in flight. */
-// a11y todo: aria-progressbar-name — LoadingState's LinearProgress has no accessible name (@/ui defect)
-export const Loading: Story = { parameters: { queryData: [], a11y: { test: 'todo' } } };
+export const Loading: Story = { parameters: { queryData: [] } };
 
 /** Backend unavailable: error with retry. */
 export const LoadError: Story = { parameters: { queryData: [] }, beforeEach: apiResponds('error') };

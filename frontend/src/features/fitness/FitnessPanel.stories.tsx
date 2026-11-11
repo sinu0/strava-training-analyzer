@@ -18,9 +18,7 @@ const meta = {
   title: 'Features/fitness/FitnessPanel',
   component: FitnessPanel,
   args: { ...FITNESS_RANGE },
-  // a11y todo (component defects): heading-order — `subtitle2`/`subtitle1` render as <h6> after the Widget/ChartFrame title;
-  // Loading: aria-progressbar-name — the @/ui LoadingState progress bar has no accessible name.
-  parameters: { a11y: { test: 'todo' }, queryData: fitnessQueries() },
+  parameters: { queryData: fitnessQueries() },
 } satisfies Meta<typeof FitnessPanel>;
 
 export default meta;

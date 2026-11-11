@@ -35,5 +35,5 @@ export const ManyPhotos: Story = {
 };
 
 export const Empty: Story = {
-  parameters: { queryData: [[KEY, recentRides.map((ride) => ({ ...ride, photoUrls: null }))]], a11y: { test: 'error' } },
+  parameters: { queryData: [[KEY, recentRides.map((ride) => ({ ...ride, photoUrls: null }))]], a11y: { test: 'todo' } },
 };

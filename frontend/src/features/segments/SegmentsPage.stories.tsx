@@ -33,12 +33,10 @@ export const Default: Story = {};
 
 /** New user: no segments imported yet. */
 export const Empty: Story = {
-  // a11y todo (component defect): heading-order — the @/ui EmptyState title (subtitle1 → h6) skips levels under the page h1.
-  parameters: { a11y: { test: 'todo' }, queryData: [[['v2', 'segments', segmentFilters], emptySegmentPage], ...backfillQueries] },
+  parameters: { queryData: [[['v2', 'segments', segmentFilters], emptySegmentPage], ...backfillQueries] },
 };
 
 /** Requests never resolve (default in preview.tsx), so the list stays loading. */
 export const Loading: Story = {
-  // a11y todo (component defect): aria-progressbar-name — the @/ui LoadingState progress bar has no accessible name.
-  parameters: { a11y: { test: 'todo' }, queryData: [] },
+  parameters: { queryData: [] },
 };

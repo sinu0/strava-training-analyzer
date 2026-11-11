@@ -18,8 +18,6 @@ const meta = {
   title: 'Components/training/CalendarDayDialog',
   component: CalendarDayDialog,
   args: { day: plannedDay, open: true, onClose: fn() },
-  // a11y todo: heading-order — DialogTitle (h2) is followed by h6 section titles (component defect)
-  parameters: { a11y: { test: 'todo' } },
 } satisfies Meta<typeof CalendarDayDialog>;
 
 export default meta;

@@ -37,8 +37,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
-// a11y todo: the button's CircularProgress spinner has no accessible name (aria-progressbar-name) — component defect.
-export const Running: Story = { parameters: { a11y: { test: 'todo' } }, args: { runAiBatchPending: true } };
+export const Running: Story = { args: { runAiBatchPending: true } };
 
 export const BatchResult: Story = {
   args: { runAiBatchData: { message: 'Batch zakończony', success: 26, skipped: 3, failed: 1 } },

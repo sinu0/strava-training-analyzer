@@ -1,4 +1,4 @@
-import { Button, Typography } from '@mui/material';
+import { Button, CircularProgress, LinearProgress, Typography } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -50,5 +50,20 @@ describe('ThemeModeProvider', () => {
     renderProbe();
 
     expect(screen.getByTestId('mode').textContent).toBe('dark:dark');
+  });
+
+  it('names every progress indicator and keeps small headings out of the outline', () => {
+    render(
+      <ThemeModeProvider>
+        <CircularProgress />
+        <LinearProgress />
+        <Typography variant="h6">Section</Typography>
+        <Typography variant="subtitle2">Caption</Typography>
+      </ThemeModeProvider>,
+    );
+
+    expect(screen.getAllByRole('progressbar', { name: 'Ładowanie…' })).toHaveLength(2);
+    expect(screen.queryByRole('heading')).toBeNull();
+    expect(screen.getByText('Section').tagName).toBe('P');
   });
 });

@@ -21,8 +21,6 @@ const meta = {
   title: 'Features/form/FormModelCard',
   component: FormModelCard,
   args: { model: formModel, training: false, onTrain: fn(), trainPending: false, trainError: false },
-  // a11y todo (component defect): heading-order — target rows use `subtitle2` (<h6>) right after the Widget title.
-  parameters: { a11y: { test: 'todo' } },
 } satisfies Meta<typeof FormModelCard>;
 
 export default meta;

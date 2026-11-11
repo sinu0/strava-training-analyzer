@@ -24,8 +24,6 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const NotDoneYet: Story = {
-  // a11y todo (component defect): heading-order — question labels use `subtitle2` (<h6>) right after the Widget title.
-  parameters: { a11y: { test: 'todo' } },
 };
 
 export const DoneToday: Story = { parameters: { queryData: [[readinessQueryKey, readinessCheckedIn]] } };

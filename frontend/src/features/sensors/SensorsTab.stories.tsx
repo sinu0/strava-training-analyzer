@@ -15,8 +15,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 const meta = {
   title: 'Features/sensors/SensorsTab',
   component: SensorsTab,
-  // a11y todo (component defect): heading-order — subtitle2/subtitle1/h6 Typography renders as <h6> after a higher-level title.
-  parameters: { a11y: { test: 'todo' }, queryData: sensorQueries() },
+  parameters: { queryData: sensorQueries() },
 } satisfies Meta<typeof SensorsTab>;
 
 export default meta;

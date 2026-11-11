@@ -19,8 +19,7 @@ const meta = {
   title: 'Features/sensors/ActivitySensorCard',
   component: ActivitySensorCard,
   args: { activityId: 'demo-ride-1' },
-  // a11y todo (component defect): heading-order — sensor names use `subtitle2` (<h6>) right after the Widget title.
-  parameters: { a11y: { test: 'todo' }, queryData: [[sensorQueryKeys.activity('demo-ride-1'), activitySensorQuality]] },
+  parameters: { queryData: [[sensorQueryKeys.activity('demo-ride-1'), activitySensorQuality]] },
 } satisfies Meta<typeof ActivitySensorCard>;
 
 export default meta;

@@ -157,6 +157,7 @@ function EquipmentCard({ item, onDelete }: { item: Equipment; onDelete: () => vo
           <LinearProgress
             variant="determinate"
             value={Math.min(pct, 100)}
+            aria-label={item.name}
             sx={{
               height: 6, borderRadius: 3,
               '& .MuiLinearProgress-bar': {

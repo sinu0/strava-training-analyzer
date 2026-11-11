@@ -19,8 +19,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 const meta = {
   title: 'Features/feedback/RpeRequiredDialog',
   component: RpeRequiredDialog,
-  // a11y todo (component defect): heading-order — DialogTitle <h2> is followed by an `h6` ride name and `subtitle2` (<h6>) labels.
-  parameters: { a11y: { test: 'todo' }, queryData: [[feedbackQueryKeys.pending, pendingFeedback]] },
+  parameters: { queryData: [[feedbackQueryKeys.pending, pendingFeedback]] },
 } satisfies Meta<typeof RpeRequiredDialog>;
 
 export default meta;

@@ -24,8 +24,6 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const CheaperThanUsual: Story = {
-  // a11y todo (component defect): heading-order — a `subtitle2` Typography renders as <h6> right after the Widget title.
-  parameters: { a11y: { test: 'todo' } },
 };
 
 export const Costlier: Story = {

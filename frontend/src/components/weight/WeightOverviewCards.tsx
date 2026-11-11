@@ -255,6 +255,7 @@ export default function WeightOverviewCards({
                   <LinearProgress
                     variant="determinate"
                     value={goalProgress}
+                    aria-label={t('overview.goalProgress')}
                     sx={{
                       height: 6,
                       borderRadius: 3,

@@ -26,16 +26,14 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-// a11y todo: heading-order — projection chart title (h6) without a preceding heading level (component defect)
-export const Default: Story = { parameters: { a11y: { test: 'todo' } } };
+export const Default: Story = {};
 
 /** Nothing planned this month: grid only, the projection chart is hidden. */
 export const Empty: Story = { parameters: { queryData: [[['training-calendar', from, to], []]] } };
 
 /** Request in flight (nothing seeded). */
-// a11y todo: aria-progressbar-name — LoadingState's LinearProgress has no accessible name (@/ui defect)
 export const Loading: Story = {
-  parameters: { queryData: [], a11y: { test: 'todo' } },
+  parameters: { queryData: [] },
 };
 
 /** Request failed: the grid still renders, without days or projection. */

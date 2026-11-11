@@ -18,9 +18,7 @@ const meta = {
   title: 'Screens/MorePage',
   component: MorePage,
   // Unseeded requests stay pending (loading) instead of resolving with the dev server's index.html.
-  // a11y todo (component defects): heading-order — MobileNavigationSettings title (subtitle1 → h6) skips levels;
-  // Loading: aria-progressbar-name — the settings section's progress bar has no accessible name.
-  parameters: { a11y: { test: 'todo' }, layout: 'fullscreen', route: '/more', queryData: [[['v2', 'ui-preferences'], DEFAULT_UI_PREFERENCES]] },
+  parameters: { layout: 'fullscreen', route: '/more', queryData: [[['v2', 'ui-preferences'], DEFAULT_UI_PREFERENCES]] },
 } satisfies Meta<typeof MorePage>;
 
 export default meta;

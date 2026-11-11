@@ -20,9 +20,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 const meta = {
   title: 'Screens/HealthPage',
   component: HealthPage,
-  // a11y todo (component defect): heading-order — card `subtitle*` Typography render as <h6> after the page <h1>;
-  // aria-progressbar-name — the recovery score ring and the loading spinner (CircularProgress) have no accessible name.
-  parameters: { a11y: { test: 'todo' }, layout: 'fullscreen', route: '/health', queryData: healthQueries() },
+  parameters: { layout: 'fullscreen', route: '/health', queryData: healthQueries() },
 } satisfies Meta<typeof HealthPage>;
 
 export default meta;

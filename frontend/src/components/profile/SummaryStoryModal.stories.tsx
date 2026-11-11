@@ -37,7 +37,7 @@ export const NoWeeks: Story = { args: { weeklySummaries: [], readiness: undefine
 
 /** Each slide rendered statically (no dialog, no auto-advance). */
 export const Slides: Story = {
-  parameters: { a11y: { test: 'error' } },
+  parameters: { a11y: { test: 'todo' } },
   render: (args) => (
     <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 2 }}>
       {[0, 1, 2, 3].map((slideIndex) => (

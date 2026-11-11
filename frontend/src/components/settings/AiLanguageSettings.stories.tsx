@@ -35,5 +35,4 @@ export const English: Story = { parameters: { queryData: [[AI_SETTINGS_QUERY_KEY
 export const MissingValue: Story = { parameters: { queryData: [[AI_SETTINGS_QUERY_KEY, { ...aiSettings, language: undefined }]] } };
 
 /** No seeded data: loading (disabled), then the request fails without a backend → load error alert. */
-// a11y todo: AppUiContext's global fetching LinearProgress has no accessible name (aria-progressbar-name) — app-shell defect.
-export const LoadError: Story = { parameters: { queryData: [], a11y: { test: 'todo' } }, beforeEach: apiResponds('error') };
+export const LoadError: Story = { parameters: { queryData: [] }, beforeEach: apiResponds('error') };

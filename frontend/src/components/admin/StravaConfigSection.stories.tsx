@@ -46,8 +46,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
-// a11y todo: the loading CircularProgress spinner has no accessible name (aria-progressbar-name) — component defect.
-export const Loading: Story = { parameters: { a11y: { test: 'todo' } }, args: { configLoading: true } };
+export const Loading: Story = { args: { configLoading: true } };
 
 /** Fresh install: nothing configured, account not connected. */
 export const NotConfigured: Story = {
@@ -61,5 +60,4 @@ export const NotConfigured: Story = {
 /** Config request failed / not loaded. */
 export const MissingData: Story = { args: { stravaConfig: undefined, profileConnected: undefined } };
 
-// a11y todo: the button's CircularProgress spinner has no accessible name (aria-progressbar-name) — component defect.
-export const Saving: Story = { parameters: { a11y: { test: 'todo' } }, args: { clientId: '654321', clientSecret: 'secret', updatePending: true } };
+export const Saving: Story = { args: { clientId: '654321', clientSecret: 'secret', updatePending: true } };

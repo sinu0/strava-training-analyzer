@@ -26,12 +26,10 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 
 export const Empty: Story = {
-  // a11y todo (component defect): heading-order — the ChartFrame empty state title is `subtitle1` (<h6>).
-  parameters: { a11y: { test: 'todo' }, queryData: [[sensorQueryKeys.calibration, []]] },
+  parameters: { queryData: [[sensorQueryKeys.calibration, []]] },
 };
 
 /** The query never settles (default in preview.tsx). */
 export const Loading: Story = {
-  // a11y todo (component defect): aria-progressbar-name — the @/ui LoadingState / MUI LinearProgress bar has no accessible name.
-  parameters: { a11y: { test: 'todo' }, queryData: [] },
+  parameters: { queryData: [] },
 };

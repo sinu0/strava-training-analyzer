@@ -78,6 +78,7 @@ function RecoveryGauge({ score }: { score: number }) {
       <CircularProgress
         variant="determinate"
         value={score}
+        aria-label={t('recoveryLevel')}
         size={150}
         thickness={5}
         sx={{ color, '& .MuiCircularProgress-circle': { strokeLinecap: 'round' } }}

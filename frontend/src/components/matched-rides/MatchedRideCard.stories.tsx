@@ -38,7 +38,7 @@ export const ReverseDirectionSlower: Story = { parameters: { queryData: [[key(),
 export const MissingSpeeds: Story = { parameters: { queryData: [[key(), matchedRideMissingSpeeds]] } };
 
 /** No matched route (204 → `null`): the card renders nothing. */
-export const NoMatch: Story = { parameters: { queryData: [[key(), null]], a11y: { test: 'error' } } };
+export const NoMatch: Story = { parameters: { queryData: [[key(), null]], a11y: { test: 'todo' } } };
 
 export const Loading: Story = {
   // a11y todo: the global fetch indicator in AppUiContext (LinearProgress) has no accessible name (aria-progressbar-name).

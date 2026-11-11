@@ -149,7 +149,7 @@ export default function DataJobsPage() {
                 }}>{t('job.attempt', { jobType: activeJob.jobType, attempt: activeJob.attempt })}</Typography><Typography variant="h6">{activeJob.stage}</Typography></Box>
                 <Chip label={activeJob.status} color={activeJob.status === 'COMPLETED' ? 'success' : activeJob.status === 'FAILED' ? 'error' : 'primary'} variant="outlined" />
               </Stack>
-              <LinearProgress variant="determinate" value={progress} sx={{ mt: 2, height: 8, borderRadius: 4 }} />
+              <LinearProgress variant="determinate" value={progress} aria-label={activeJob.stage} sx={{ mt: 2, height: 8, borderRadius: 4 }} />
               {activeJob.status === 'RETRYABLE' && activeJob.retryAt ? (
                 <Alert severity="info" sx={{ mt: 2 }}>
                   {t('job.retryInfo', { time: new Date(activeJob.retryAt).toLocaleString(getLocale()) })}

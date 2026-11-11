@@ -18,8 +18,6 @@ const meta = {
   title: 'Features/form/FormValidationCard',
   component: FormValidationCard,
   args: { validation: formValidation },
-  // a11y todo (component defect): heading-order — "rest days" `subtitle2` renders as <h6> after the Widget title.
-  parameters: { a11y: { test: 'todo' } },
 } satisfies Meta<typeof FormValidationCard>;
 
 export default meta;

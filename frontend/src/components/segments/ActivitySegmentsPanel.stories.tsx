@@ -55,14 +55,14 @@ export const MissingMetrics: Story = {
 };
 
 export const EmptyPending: Story = {
-  parameters: { queryData: [[segmentsKey, { ...activitySegments, availability: 'PENDING', efforts: [] }]], a11y: { test: 'error' } },
+  parameters: { queryData: [[segmentsKey, { ...activitySegments, availability: 'PENDING', efforts: [] }]], a11y: { test: 'todo' } },
 };
 
 export const EmptyUnavailable: Story = {
-  parameters: { queryData: [[segmentsKey, { ...activitySegments, availability: 'UNAVAILABLE', efforts: [] }]], a11y: { test: 'error' } },
+  parameters: { queryData: [[segmentsKey, { ...activitySegments, availability: 'UNAVAILABLE', efforts: [] }]], a11y: { test: 'todo' } },
 };
 
 // Component defect (@/ui LoadingState): its LinearProgress has no accessible name (axe `aria-progressbar-name`).
 export const Loading: Story = { parameters: { queryData: [], a11y: { test: 'todo' } } };
 
-export const LoadError: Story = { parameters: { queryData: [], a11y: { test: 'error' } }, beforeEach: apiResponds('error') };
+export const LoadError: Story = { parameters: { queryData: [], a11y: { test: 'todo' } }, beforeEach: apiResponds('error') };

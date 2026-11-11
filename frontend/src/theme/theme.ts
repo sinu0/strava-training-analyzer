@@ -269,7 +269,7 @@ export function getAppThemeTokens(theme: Theme): AppThemeTokens {
   return candidate ?? getThemeTokens(theme.palette.mode === 'dark' ? 'dark' : 'light');
 }
 
-export function createAppTheme(mode: AppColorMode = 'light'): Theme {
+export function createAppTheme(mode: AppColorMode = 'light', loadingLabel = 'Loading…'): Theme {
   const tokens = getThemeTokens(mode);
   const isLight = mode === 'light';
   const actionAccent = tokens.action.primary;
@@ -310,6 +310,10 @@ export function createAppTheme(mode: AppColorMode = 'light'): Theme {
     // define the exact radii for shared surfaces and controls.
     shape: { borderRadius: 8 },
     components: {
+      // spinners and bars without their own aria-label are loading indicators; give them a name
+      MuiCircularProgress: { defaultProps: { 'aria-label': loadingLabel } },
+      // h5/h6/subtitles are visual sizes, not outline levels: real headings use h1–h4 or `component`
+      MuiTypography: { defaultProps: { variantMapping: { h5: 'p', h6: 'p', subtitle1: 'p', subtitle2: 'p' } } },
       MuiCssBaseline: {
         styleOverrides: {
           html: { colorScheme: mode },
@@ -743,6 +747,7 @@ export function createAppTheme(mode: AppColorMode = 'light'): Theme {
         },
       },
       MuiLinearProgress: {
+        defaultProps: { 'aria-label': loadingLabel },
         styleOverrides: {
           root: { height: 8, borderRadius: tokens.radius.pill, backgroundColor: tokens.trackBg },
           bar: { borderRadius: tokens.radius.pill },

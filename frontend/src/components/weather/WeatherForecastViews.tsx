@@ -329,6 +329,7 @@ export default function WeatherForecastViews({
         <LinearProgress
           variant="determinate"
           value={current.outdoorScore}
+          aria-label={t('forecastViews.outdoorScore')}
           sx={{
             height: 8,
             borderRadius: 4,

@@ -25,17 +25,13 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
-  // a11y todo (component defect): heading-order — period rows use `subtitle2` (<h6>) after the Widget title.
-  parameters: { a11y: { test: 'todo' } },
 };
 
 export const Empty: Story = {
-  // a11y todo (component defect): heading-order — the add-form title is `subtitle2` (<h6>) after the Widget title.
-  parameters: { a11y: { test: 'todo' }, queryData: [[sensorQueryKeys.periods, []]] },
+  parameters: { queryData: [[sensorQueryKeys.periods, []]] },
 };
 
 /** The query never settles (default in preview.tsx). */
 export const Loading: Story = {
-  // a11y todo (component defect): aria-progressbar-name — the @/ui LoadingState / SkeletonCard progress bar has no accessible name.
-  parameters: { a11y: { test: 'todo' }, queryData: [] },
+  parameters: { queryData: [] },
 };

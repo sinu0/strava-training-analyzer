@@ -20,9 +20,7 @@ const meta = {
   title: 'Features/form/FormAnalysisPanel',
   component: FormAnalysisPanel,
   args: { ...FORM_RANGE },
-  // a11y todo (component defects): heading-order — `subtitle2`/`subtitle1` render as <h6> after Widget/EmptyState titles;
-  // Loading: aria-progressbar-name — the @/ui LoadingState progress bar has no accessible name.
-  parameters: { a11y: { test: 'todo' }, queryData: formQueries() },
+  parameters: { queryData: formQueries() },
 } satisfies Meta<typeof FormAnalysisPanel>;
 
 export default meta;

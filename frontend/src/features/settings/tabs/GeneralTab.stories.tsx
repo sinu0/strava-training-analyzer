@@ -22,12 +22,9 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
-  // a11y todo (component defect): heading-order — settings sections use `h6` titles with no preceding heading.
-  parameters: { a11y: { test: 'todo' } },
 };
 
 /** Preferences unseeded: shortcuts show a skeleton. */
 export const Loading: Story = {
-  // a11y todo (component defect): aria-progressbar-name — the @/ui LoadingState / SkeletonCard progress bar has no accessible name.
-  parameters: { a11y: { test: 'todo' }, queryData: [] },
+  parameters: { queryData: [] },
 };

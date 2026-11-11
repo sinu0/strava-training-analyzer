@@ -40,19 +40,13 @@ export const Recovery: Story = { args: { widget: widget('recovery') } };
 export const Load: Story = { args: { widget: widget('load') } };
 export const LoadNoHistory: Story = { args: { widget: widget('load'), data: emptyToday } };
 export const LastActivity: Story = {
-  // a11y todo (component defect): heading-order — an h5/h6 Typography in the tile body skips levels after the Widget title.
   args: { widget: widget('lastActivity') },
-  parameters: { a11y: { test: 'todo' } },
 };
 export const NoLastActivity: Story = {
-  // a11y todo (component defect): heading-order — an h5/h6 Typography in the tile body skips levels after the Widget title.
   args: { widget: widget('lastActivity'), data: emptyToday },
-  parameters: { a11y: { test: 'todo' } },
 };
 export const NextWorkout: Story = {
-  // a11y todo (component defect): heading-order — an h5/h6 Typography in the tile body skips levels after the Widget title.
   args: { widget: widget('nextWorkout') },
-  parameters: { a11y: { test: 'todo' } },
 };
 export const Weather: Story = { args: { widget: widget('weather') } };
 export const WeeklyVolume: Story = { args: { widget: widget('weeklyVolume') } };

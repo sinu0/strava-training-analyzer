@@ -1,6 +1,7 @@
 import { ThemeProvider } from '@mui/material/styles';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
+import { useI18n } from '@/i18n';
 import { createAppTheme, type AppColorMode } from '@/theme/theme';
 
 const STORAGE_KEY = 'strava-analizator.color-mode';
@@ -30,7 +31,9 @@ function getInitialMode(): AppColorMode {
 
 export function ThemeModeProvider({ children }: { children: ReactNode }) {
   const [mode, setModeState] = useState<AppColorMode>(getInitialMode);
-  const theme = useMemo(() => createAppTheme(mode), [mode]);
+  const { t } = useI18n();
+  const loadingLabel = t('common.loading');
+  const theme = useMemo(() => createAppTheme(mode, loadingLabel), [mode, loadingLabel]);
 
   const setMode = useCallback((nextMode: AppColorMode) => {
     setModeState(nextMode);
