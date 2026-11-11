@@ -1,5 +1,5 @@
 import CssBaseline from '@mui/material/CssBaseline';
-import '@fontsource-variable/manrope';
+import '@/theme/fonts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React from 'react';
 import ReactDOM from 'react-dom/client';

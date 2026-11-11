@@ -38,6 +38,8 @@ Every item is binding until the user changes it. A new decision = a new item (1�
 - **API contract** is generated from OpenAPI into `frontend/src/api/generated/schema.ts`; DTO change ⇒ regenerate (CI: `api:check`).
 - **Hexagonal** enforced by ArchUnit — `domain` without Spring/JPA.
 - **Design system `@/ui`** is the only source of look; tokens in `theme.ts`; ESLint blocks color literals and `Card`/`Paper` outside `src/ui`.
+- **Display font**: screen titles and hero values use Plus Jakarta Sans Variable italic (`tokens.type.display`, only the italic file is loaded, `frontend/src/theme/fonts.ts`); Manrope stays the text face. Chosen because its skeleton is closest to Manrope, which has no italic.
+- **Status colours stay AA-tuned** (`tokens.action.*`), not the redesign sheet's hex — e.g. `#3B82F6` / `#EF4444` as small text on surface+ are ~4.1–4.2:1. `theme.test.ts` guards muted/accent text contrast on canvas and surfaces in both modes.
 - **Bundle budget**: `npm run budget` (total initial JS ~210 kB gzip). Startup files import concrete `@/ui/...` modules, not the barrel.
 - **Dependencies on hold**: React 19.3 (bundle budget), ESLint 10 (plugins incompatible), TypeScript 7 (`@typescript-eslint`).
 - **Storybook 10 is the component catalogue** (decided 2026-11-11, replaces the in-app `/design-system`): stories next to each component, rendered in the app's real providers; every story is a browser test with axe (`test:stories`). Dev-only — nothing of it ships to users.

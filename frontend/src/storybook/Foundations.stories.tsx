@@ -157,6 +157,19 @@ export const TypographyScale: Story = {
             );
           })}
         </Stack>
+        <Group title="Display italic (tokens.type.display over h1–h3 sizes)">
+          {(['h1', 'h2', 'h3'] as const).map((variant, index) => (
+            <Typography key={variant} variant={variant} component="p" sx={tokens.type.display}>
+              {['Dzisiaj', 'Ustaw dostępność', '78%'][index]}
+            </Typography>
+          ))}
+          <Typography component="p" sx={{ ...tokens.type.display, fontWeight: 400 }}>Zażółć gęślą jaźń · Brak oceny</Typography>
+        </Group>
+        <Group title="Sheet step → variant">
+          {[['H1 48/700', 'h1'], ['H2 32/700', 'h3'], ['H3 24/700', 'h4'], ['H4 18/600', 'h5'], ['Body 16/400', 'body1'], ['Body S 14/400', 'body2'], ['Caption 12/600', 'caption']].map(([sheet, variant]) => (
+            <Typography key={sheet} variant="body2" component="p">{sheet} → {variant}</Typography>
+          ))}
+        </Group>
         <Group title="Font weights (tokens.type.weight)">
           {Object.entries(tokens.type.weight).map(([name, weight]) => (
             <Typography key={name} component="p" sx={{ fontWeight: weight }}>{name} · {weight}</Typography>

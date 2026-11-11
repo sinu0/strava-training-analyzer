@@ -2,6 +2,10 @@ import { createTheme, type Theme } from '@mui/material/styles';
 
 export type AppColorMode = 'light' | 'dark';
 
+/** Text face; the display italic (`tokens.type.display`) comes from a second family, see `theme/fonts.ts`. */
+const TEXT_FONT = '"Manrope Variable", Manrope, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+const DISPLAY_FONT = `"Plus Jakarta Sans Variable", ${TEXT_FONT}`;
+
 const STATUS = {
   accent: '#FC4C02',
   success: '#2E9E5B',
@@ -25,18 +29,20 @@ const STATUS = {
  */
 export const getThemeTokens = (mode: AppColorMode) => {
   const isLight = mode === 'light';
-  const canvas = isLight ? '#F3F4FA' : '#081018';
+  const canvas = isLight ? '#FBF6F1' : '#081018';
   const elevated = isLight ? '#FFFFFF' : '#121B26';
-  const muted = isLight ? '#ECF0F7' : '#182433';
+  const muted = isLight ? '#F6EEE7' : '#182433';
   const ink = isLight ? '#111827' : '#F4F7FB';
   const quietInk = isLight ? '#5F6B7A' : '#A5B1C2';
-  const border = isLight ? 'rgba(26, 43, 62, 0.07)' : 'rgba(255,255,255,0.085)';
+  const border = isLight ? 'rgba(62, 43, 26, 0.08)' : 'rgba(255,255,255,0.085)';
   const fastMotion = '160ms cubic-bezier(0.2, 0, 0, 1)';
   const standardMotion = '220ms cubic-bezier(0.2, 0, 0, 1)';
   const action = {
     primary: isLight ? '#D93F00' : '#FF8051',
     /** Accent used for small text (eyebrows, links) where it must reach 4.5:1 on the canvas. */
     primaryInk: isLight ? '#B23600' : '#FF8051',
+    /** Light accent (sheet "Akcent (jasny)"): gradient ends, highlights, soft fills — never small text. */
+    primarySoft: isLight ? '#FF9F66' : '#FFB48A',
     primaryContrast: isLight ? '#FFFFFF' : '#081018',
     secondary: isLight ? '#08758D' : '#54D0EB',
     secondaryContrast: '#081018',
@@ -57,8 +63,8 @@ export const getThemeTokens = (mode: AppColorMode) => {
     surfaceElevated: elevated,
     surfaceMuted: muted,
     canvas,
-    topBar: isLight ? 'rgba(243,244,250,0.88)' : 'rgba(8,16,24,0.82)',
-    iconBubble: isLight ? '#F2F4FA' : 'rgba(255,255,255,0.05)',
+    topBar: isLight ? 'rgba(251,246,241,0.88)' : 'rgba(8,16,24,0.82)',
+    iconBubble: isLight ? '#FCEFE6' : 'rgba(255,255,255,0.05)',
     /** Frosted surfaces placed over photography (hero pills, floating stats). */
     glass: {
       bg: 'rgba(255,255,255,0.18)',
@@ -107,7 +113,7 @@ export const getThemeTokens = (mode: AppColorMode) => {
         'linear-gradient(135deg, #BF360C 0%, #880E4F 100%)',
       ],
     },
-    trackBg: isLight ? '#E9EDF5' : 'rgba(255,255,255,0.08)',
+    trackBg: isLight ? '#EDE4DC' : 'rgba(255,255,255,0.08)',
     searchPill: elevated,
     radius: {
       control: 14,
@@ -136,6 +142,8 @@ export const getThemeTokens = (mode: AppColorMode) => {
       xl: 28,
     },
     type: {
+      /** Italic bold display for screen titles and hero values; apply over an `h1`–`h3` size. */
+      display: { fontFamily: DISPLAY_FONT, fontStyle: 'italic', fontWeight: 800, letterSpacing: '-0.03em' },
       weight: {
         regular: 450,
         medium: 550,
@@ -162,8 +170,8 @@ export const getThemeTokens = (mode: AppColorMode) => {
     heroScrim: isLight
       ? 'linear-gradient(90deg, rgba(8,16,24,0.78) 0%, rgba(8,16,24,0.38) 56%, rgba(8,16,24,0.12) 100%)'
       : 'linear-gradient(90deg, rgba(5,10,16,0.86) 0%, rgba(5,10,16,0.48) 57%, rgba(5,10,16,0.18) 100%)',
-    cardShadow: isLight ? '0 24px 56px rgba(49, 56, 90, 0.10)' : '0 12px 34px rgba(0,0,0,0.18)',
-    cardShadowHover: isLight ? '0 32px 68px rgba(49, 56, 90, 0.15)' : '0 20px 48px rgba(0,0,0,0.28)',
+    cardShadow: isLight ? '0 24px 56px rgba(90, 60, 40, 0.10)' : '0 12px 34px rgba(0,0,0,0.18)',
+    cardShadowHover: isLight ? '0 32px 68px rgba(90, 60, 40, 0.15)' : '0 20px 48px rgba(0,0,0,0.28)',
     transition: `all ${standardMotion}`,
     focusRing: `0 0 0 3px ${isLight ? 'rgba(252,76,2,0.20)' : 'rgba(255,128,81,0.28)'}`,
     status: STATUS,
@@ -288,7 +296,7 @@ export function createAppTheme(mode: AppColorMode = 'light', loadingLabel = 'Loa
       info: { main: tokens.action.info, contrastText: tokens.action.statusContrast },
     },
     typography: {
-      fontFamily: '"Manrope Variable", Manrope, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+      fontFamily: TEXT_FONT,
       allVariants: { fontVariantNumeric: 'tabular-nums', textRendering: 'optimizeLegibility' },
       h1: { fontWeight: tokens.type.weight.display, fontSize: 'clamp(2rem, 1.55rem + 1.8vw, 3rem)', letterSpacing: tokens.type.tracking.tight, lineHeight: 1.08 },
       h2: { fontWeight: tokens.type.weight.display, fontSize: 'clamp(1.8rem, 1.45rem + 1.3vw, 2.5rem)', letterSpacing: tokens.type.tracking.tight, lineHeight: 1.1 },

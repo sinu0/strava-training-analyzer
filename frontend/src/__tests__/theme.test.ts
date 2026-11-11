@@ -1,6 +1,7 @@
+import { getContrastRatio } from '@mui/material/styles';
 import { describe, expect, it } from 'vitest';
 
-import theme, { createAppTheme } from '@/theme/theme';
+import theme, { createAppTheme, getThemeTokens } from '@/theme/theme';
 
 describe('theme', () => {
   it('uses the light reference palette as the default', () => {
@@ -20,7 +21,7 @@ describe('theme', () => {
     expect(light.tokens.action.secondary).toBe(light.palette.secondary.main);
     expect(light.tokens.action.success).toBe(light.palette.success.main);
     expect(light.tokens.action.info).toBe(light.palette.info.main);
-    expect(light.palette.background.default).toBe('#F3F4FA');
+    expect(light.palette.background.default).toBe('#FBF6F1');
     expect(light.palette.background.paper).toBe('#FFFFFF');
     expect(light.palette.text.secondary).toBe('#5F6B7A');
     expect(light.tokens.mode).toBe('light');
@@ -28,8 +29,8 @@ describe('theme', () => {
 
   it('matches the soft reference surfaces: large radius, diffuse shadows, pill buttons', () => {
     expect(theme.shape.borderRadius).toBe(8);
-    expect(theme.tokens.cardShadow).toBe('0 24px 56px rgba(49, 56, 90, 0.10)');
-    expect(theme.tokens.cardShadowHover).toBe('0 32px 68px rgba(49, 56, 90, 0.15)');
+    expect(theme.tokens.cardShadow).toBe('0 24px 56px rgba(90, 60, 40, 0.10)');
+    expect(theme.tokens.cardShadowHover).toBe('0 32px 68px rgba(90, 60, 40, 0.15)');
 
     const buttonRadius = theme.components?.MuiButton?.styleOverrides?.root as { borderRadius?: number };
     expect(buttonRadius.borderRadius).toBe(999);
@@ -38,8 +39,8 @@ describe('theme', () => {
   it('exposes reference surface tokens for icon bubbles, tracks, and search pills', () => {
     const dark = createAppTheme('dark');
 
-    expect(theme.tokens.iconBubble).toBe('#F2F4FA');
-    expect(theme.tokens.trackBg).toBe('#E9EDF5');
+    expect(theme.tokens.iconBubble).toBe('#FCEFE6');
+    expect(theme.tokens.trackBg).toBe('#EDE4DC');
     expect(theme.tokens.searchPill).toBe('#FFFFFF');
     expect(dark.tokens.iconBubble).not.toBe(theme.tokens.iconBubble);
     expect(dark.tokens.trackBg).not.toBe(theme.tokens.trackBg);
@@ -125,5 +126,22 @@ describe('theme', () => {
     expect(theme.typography.h3?.fontSize).toContain('clamp');
     expect(theme.typography.body2?.fontSize).toContain('clamp');
     expect(theme.typography.caption?.fontSize).toContain('clamp');
+  });
+
+  it('offers an italic display face and a soft accent in both modes', () => {
+    for (const mode of ['light', 'dark'] as const) {
+      const tokens = getThemeTokens(mode);
+      expect(tokens.type.display).toMatchObject({ fontStyle: 'italic', fontWeight: 800 });
+      expect(tokens.type.display.fontFamily).toContain('Plus Jakarta Sans Variable');
+      expect(tokens.action.primarySoft).toMatch(/^#[0-9A-F]{6}$/);
+    }
+  });
+
+  it.each(['light', 'dark'] as const)('keeps small muted and accent text at AA on %s surfaces', (mode) => {
+    const t = createAppTheme(mode);
+    for (const bg of [t.tokens.canvas, t.tokens.surfaceMuted, t.tokens.surfaceElevated]) {
+      expect(getContrastRatio(t.palette.text.secondary, bg)).toBeGreaterThanOrEqual(4.5);
+      expect(getContrastRatio(t.tokens.action.primaryInk, bg)).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });

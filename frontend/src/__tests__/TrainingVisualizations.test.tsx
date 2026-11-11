@@ -34,7 +34,7 @@ describe('training visualizations', () => {
     );
 
     const track = screen.getByRole('img', { name: /Skala formy/ }).firstElementChild as HTMLElement;
-    expect(window.getComputedStyle(track).backgroundColor).toBe('rgb(233, 237, 245)');
+    expect(window.getComputedStyle(track).backgroundColor).toBe('rgb(237, 228, 220)');
   });
 
   it('paints inactive load dots with the theme track color', () => {
@@ -45,7 +45,7 @@ describe('training visualizations', () => {
     );
 
     const trackDots = Array.from(container.querySelectorAll('div')).filter(
-      (element) => window.getComputedStyle(element).backgroundColor === 'rgb(233, 237, 245)',
+      (element) => window.getComputedStyle(element).backgroundColor === 'rgb(237, 228, 220)',
     );
     expect(trackDots.length).toBeGreaterThan(0);
   });

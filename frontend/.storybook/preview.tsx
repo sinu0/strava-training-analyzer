@@ -12,6 +12,7 @@ import type { AppColorMode } from '@/theme/theme';
 import type { QueryKey } from '@tanstack/react-query';
 
 import '@/styles/animations.css';
+import '@/theme/fonts';
 
 /** Keeps the app providers in step with the toolbar (theme, language). */
 function Sync({ mode, language, children }: { mode: AppColorMode; language: Language; children: ReactNode }) {
