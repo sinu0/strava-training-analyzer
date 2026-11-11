@@ -53,6 +53,10 @@ interface EditableDashboardProps {
   renderWidget: (widget: DashboardWidget) => ReactNode;
   saving?: boolean;
   toolbarStart?: ReactNode;
+  /** Read-only layout of the saved widgets (e.g. sections + one status list); the sortable grid is used only while editing. */
+  renderView?: (widgets: DashboardWidget[]) => ReactNode;
+  /** False when the view ignores widget sizes: editing becomes a one-column sortable list without resize buttons. */
+  resizable?: boolean;
 }
 
 interface SortableWidgetProps {
@@ -62,6 +66,7 @@ interface SortableWidgetProps {
   onRemove: () => void;
   onResize: (span: number) => void;
   onConfigure: () => void;
+  resizable: boolean;
 }
 
 function SortableWidget({
@@ -71,6 +76,7 @@ function SortableWidget({
   onRemove,
   onResize,
   onConfigure,
+  resizable,
 }: SortableWidgetProps) {
   const {
     attributes,
@@ -88,11 +94,11 @@ function SortableWidget({
     <Box
       ref={setNodeRef}
       sx={{
-        gridColumn: {
+        gridColumn: resizable ? {
           xs: '1 / -1',
           sm: `span ${Math.min(widget.span, 6)}`,
           lg: `span ${widget.span}`,
-        },
+        } : '1 / -1',
         minWidth: 0,
         opacity: isDragging ? 0.55 : 1,
         transform: CSS.Transform.toString(transform),
@@ -127,22 +133,26 @@ function SortableWidget({
           >
             <DragIndicatorIcon fontSize="small" />
           </IconButton>
-          <IconButton
-            size="small"
-            color="inherit"
-            aria-label={t('shrink', { label })}
-            onClick={() => onResize(widget.span - 1)}
-          >
-            <RemoveIcon fontSize="small" />
-          </IconButton>
-          <IconButton
-            size="small"
-            color="inherit"
-            aria-label={t('grow', { label })}
-            onClick={() => onResize(widget.span + 1)}
-          >
-            <AddIcon fontSize="small" />
-          </IconButton>
+          {resizable ? (
+            <>
+              <IconButton
+                size="small"
+                color="inherit"
+                aria-label={t('shrink', { label })}
+                onClick={() => onResize(widget.span - 1)}
+              >
+                <RemoveIcon fontSize="small" />
+              </IconButton>
+              <IconButton
+                size="small"
+                color="inherit"
+                aria-label={t('grow', { label })}
+                onClick={() => onResize(widget.span + 1)}
+              >
+                <AddIcon fontSize="small" />
+              </IconButton>
+            </>
+          ) : null}
           <IconButton
             size="small"
             color="inherit"
@@ -168,6 +178,7 @@ function SortableWidget({
           outline: editing ? '1px dashed' : 'none',
           outlineColor: (theme) => alpha(theme.palette.primary.main, 0.45),
           outlineOffset: editing ? 3 : 0,
+          pt: editing ? 6 : 0,
         }}
       >
         {children}
@@ -182,6 +193,8 @@ export default function EditableDashboard({
   renderWidget,
   saving = false,
   toolbarStart,
+  renderView,
+  resizable = true,
 }: EditableDashboardProps) {
   const t = dashboardMessages.useT();
   const [editing, setEditing] = useState(false);
@@ -279,7 +292,7 @@ export default function EditableDashboard({
               {t('restoreDefault')}
             </Button>
             <Button
-              variant="contained"
+              variant="outlined"
               startIcon={<SaveOutlinedIcon />}
               disabled={saving}
               onClick={() => void handleSave()}
@@ -332,7 +345,7 @@ export default function EditableDashboard({
             <Button onClick={restoreDefaults}>{t('restoreDefaultLayout')}</Button>
           </Stack>
         </Surface>
-      ) : (
+      ) : !editing && renderView ? renderView(widgets) : (
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
           <SortableContext items={widgets.map((widget) => widget.id)} strategy={verticalListSortingStrategy}>
             <Box
@@ -357,6 +370,7 @@ export default function EditableDashboard({
                     item.id === widget.id ? resizeDashboardWidget(item, span) : item
                   )))}
                   onConfigure={() => openConfiguration(widget)}
+                  resizable={resizable}
                 >
                   {renderWidget(widget)}
                 </SortableWidget>
