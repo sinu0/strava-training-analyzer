@@ -1,7 +1,7 @@
 
 import AddIcon from '@mui/icons-material/Add';
 import FlagIcon from '@mui/icons-material/Flag';
-import { Box, Button, Grid, Stack, Typography } from '@mui/material';
+import { Button, Stack } from '@mui/material';
 import { useQueryClient } from '@tanstack/react-query';
 
 import PullToRefreshPanel from '@/components/common/PullToRefreshPanel';
@@ -10,7 +10,7 @@ import { weightMessages } from '@/components/weight/messages';
 import WeightChart from '@/components/weight/WeightChart';
 import WeightGoalDialog from '@/components/weight/WeightGoalDialog';
 import WeightHistoryTable from '@/components/weight/WeightHistoryTable';
-import WeightOverviewCards from '@/components/weight/WeightOverviewCards';
+import WeightOverview from '@/components/weight/WeightOverview';
 import { useFormDialog } from '@/hooks/useFormDialog';
 import {
   useAddWeight,
@@ -19,8 +19,7 @@ import {
   useWeightOverview,
 } from '@/hooks/useWeight';
 import { getLocale } from '@/i18n';
-import { getAppThemeTokens } from '@/theme/theme';
-import { ErrorState, Page, SkeletonCard, Widget } from '@/ui';
+import { ErrorState, Page, SkeletonCard } from '@/ui';
 import { getApiErrorMessage } from '@/utils/errorHandling';
 import { localDate } from '@/utils/localDate';
 
@@ -52,8 +51,19 @@ export default function WeightPage() {
   const goal = overview?.goal ?? null;
   const history = overview?.history ?? [];
 
-  const latestWeight = history[history.length - 1];
   const weeklyChange = overview?.weeklyWeightChange ?? null;
+  const currentWeight = overview?.currentWeightKg ?? null;
+  const kg = new Intl.NumberFormat(getLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const verdict = (() => {
+    if (currentWeight == null) return t('page.verdictEmpty');
+    if (!goal) return t('page.verdictNoGoal');
+    const target = kg.format(Number(goal.targetWeightKg));
+    const remaining = Math.abs(Number(currentWeight) - Number(goal.targetWeightKg));
+    if (remaining < 0.05) return t('page.verdictGoalReached', { target });
+    return weeklyChange != null
+      ? t('page.verdictGoalPace', { target, remaining: kg.format(remaining), pace: new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 2, signDisplay: 'exceptZero' }).format(Number(weeklyChange)) })
+      : t('page.verdictGoal', { target, remaining: kg.format(remaining) });
+  })();
 
   const openAddWeightDialog = () => {
     addWeightDialog.openDialog({ recordedDate: getTodayDate() });
@@ -124,45 +134,24 @@ export default function WeightPage() {
   if (overviewQuery.isLoading) {
     return (
       <Page
+        maxWidth={1200}
         title={t('page.title')}
         breadcrumbs={[
           { label: t('page.breadcrumbDashboard'), href: '/' },
           { label: t('page.title') },
         ]}
       >
-        <Grid container spacing={3}>
-          <Grid size={12}>
-            <SkeletonCard height={220} />
-          </Grid>
-          <Grid
-            size={{
-              xs: 12,
-              md: 4
-            }}>
-            <SkeletonCard height={260} />
-          </Grid>
-          <Grid
-            size={{
-              xs: 12,
-              md: 4
-            }}>
-            <SkeletonCard height={260} />
-          </Grid>
-          <Grid
-            size={{
-              xs: 12,
-              md: 4
-            }}>
-            <SkeletonCard height={260} />
-          </Grid>
-        </Grid>
+        <Stack spacing={3}>
+          <SkeletonCard height={260} />
+          <SkeletonCard height={300} />
+        </Stack>
       </Page>
     );
   }
 
   if (overviewQuery.isError) {
     return (
-      <Page title={t('page.title')}>
+      <Page maxWidth={1200} title={t('page.title')}>
         <ErrorState
           message={getApiErrorMessage(
             overviewQuery.error,
@@ -178,8 +167,9 @@ export default function WeightPage() {
 
   return (
     <Page
+      maxWidth={1200}
       title={t('page.title')}
-      subtitle={t('page.subtitle')}
+      subtitle={verdict}
       breadcrumbs={[
         { label: t('page.breadcrumbDashboard'), href: '/' },
         { label: t('page.title') },
@@ -210,46 +200,8 @@ export default function WeightPage() {
           await queryClient.refetchQueries();
         }}
       >
-        <Grid container spacing={3}>
-          <Grid size={12}>
-            <Widget title={t('page.todayTitle')} subtitle={t('page.todaySubtitle')}>
-              <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
-                <Box>
-                  <Typography variant="h3">
-                    {overview?.currentWeightKg != null ? `${Number(overview.currentWeightKg).toFixed(1)} kg` : '—'}
-                  </Typography>
-                  <Typography
-                    variant="body2"
-                    sx={{
-                      color: "text.secondary",
-                      mt: 0.5
-                    }}>
-                    {t('page.lastMeasurement', { date: latestWeight ? new Date(latestWeight.recordedDate).toLocaleDateString(getLocale()) : t('page.noData') })}
-                  </Typography>
-                </Box>
-                <Stack spacing={0.5} sx={{ minWidth: { xs: '100%', sm: 280 } }}>
-                  <Typography variant="body2" sx={{
-                    color: "text.secondary"
-                  }}>
-                    {goal
-                      ? t('page.goalSummary', { weight: Number(goal.targetWeightKg).toFixed(1), date: new Date(goal.targetDate).toLocaleDateString(getLocale()) })
-                      : t('page.noGoalSet')}
-                  </Typography>
-                  <Typography variant="body2" sx={{ fontWeight: (theme) => getAppThemeTokens(theme).type.weight.label }}>
-                    {weeklyChange != null
-                      ? t('page.weeklyChange', { sign: weeklyChange > 0 ? '+' : '', value: weeklyChange.toFixed(1) })
-                      : t('page.noWeeklyTrend')}
-                  </Typography>
-                  <Typography variant="caption" sx={{
-                    color: "text.secondary"
-                  }}>
-                    {t('page.refreshHint')}
-                  </Typography>
-                </Stack>
-              </Box>
-            </Widget>
-          </Grid>
-          <WeightOverviewCards
+        <Stack spacing={{ xs: 4, md: 5 }}>
+          <WeightOverview
             overview={overview}
             isDeletingGoal={deleteGoal.isPending}
             onOpenGoalDialog={openGoalDialog}
@@ -257,7 +209,7 @@ export default function WeightPage() {
           />
           <WeightChart history={history} goal={goal} />
           <WeightHistoryTable history={history} />
-        </Grid>
+        </Stack>
       </PullToRefreshPanel>
       <AddWeightDialog
         dialog={addWeightDialog}
