@@ -27,6 +27,9 @@ Every item is binding until the user changes it. A new decision = a new item (1�
 - **Dates**: one configurable "athlete day", timezone `Europe/Warsaw`, local dates without UTC conversion, half-open ranges `[from, to)`.
 - **A metric result** stores the calculator version, input fingerprint, `computedAt`, `asOf`. A new metric = a new calculator in the pipeline, not calculations in a controller/DTO.
 - **Import and recalculation are persistent jobs** with stage, attempt, error; one active job per type; resumable.
+- **No defaults posing as data**: missing FTP / HR anchor / power meter → the derived value is `null` (no 200 W, 185 bpm, TSS 30, IF 0.70). Strava-estimated power (`deviceWatts=false`) is never a measurement.
+- **Time, not samples**: stream windows and zone times run on elapsed seconds (`PowerTimeline`: hold ≤ 10 s, longer gap = stop); devices record every 1–3 s and auto-pause drops samples.
+- **Zones**: power % FTP (Coggan 7), HR % LTHR (Coggan 5) or, without LTHR, % HRmax — never relative to the ride's own maximum.
 - **Execution evaluation** (`workout-compliance-v3`): rebuilds the timeline from the persistent event log; an inconsistent log or missing power → `UNKNOWN`.
 
 ## Technical
@@ -40,5 +43,6 @@ Every item is binding until the user changes it. A new decision = a new item (1�
 - **No Storybook**: the hidden in-app `/design-system` catalogue (+ snapshot test) is the only component preview.
 - **Trainer cockpit** is built only from `@/ui`, layout inspired by a TrainingPeaks Virtual HUD — controls and numbers only, no video or avatars.
 - **Polish comments/docs in code**: translate to English when touching the file.
+- **No long transactions over activities**: a `@Transactional` method that loads `Activity` rows makes Hibernate flush them (streams included) before every query; bulk rebuilds (`DailyMetricsService.recalculateAll`) use short per-call transactions.
 - **Trainer/BLE**: Web Bluetooth (FTMS + HR), needs a secure origin (localhost or HTTPS on the LAN); ride recordings export as FIT.
 - **HTTP security**: `SecurityConfig` = `permitAll`; cross-site writes (`Sec-Fetch-Site: cross-site`) are rejected by `frontend/nginx.conf`; a new endpoint that needs protection ⇒ change the rules explicitly.

@@ -33,17 +33,19 @@ recalculation) postponed until a container memory limit or > 5000 rides; of the 
 - [x] #11 `EncryptionUtil`: fail start on non-hex / wrong length (32/48/64) / repo default key; no default in yml; fix `.env.example`
 
 ## Stage 5 — metrics (changes stored numbers → new calculator versions + one RECALCULATION)
-- [ ] #5 `DailyMetricsService.recalculateAll` deletes derived rows first (`deleteByNames`), transactional
-- [ ] #12 NP and power curve on 1 Hz time base (share the resampling step with `HrSeriesBuilder`)
-- [ ] #13 time in zones vs FTP and HRmax from profile
-- [ ] #14 training effect: `null` instead of invented 200 W / TSS 30 / IF 0.70; use stored `normalized_power`
-- [ ] compare 3 rides before/after (auto-pause, HR only, sprint)
+- [x] #5 `DailyMetricsService.recalculateAll` deletes derived rows first (`deleteByNames`), transactional
+- [x] #12 NP and power curve on 1 Hz time base (share the resampling step with `HrSeriesBuilder`)
+- [x] #13 time in zones vs FTP and HRmax from profile
+- [x] #14 training effect: `null` instead of invented 200 W / TSS 30 / IF 0.70; use stored `normalized_power`
+- [x] compare 3 rides before/after (auto-pause, HR only, sprint)
+
+Stage 5 result (2026-11-11, RECALCULATION 49 s): auto-pause ride NP 208→189 W, IF 0.90→0.82, TSS 102→85; power zones spread over Z1–Z7 instead of ~99 % Z1; HR zones on LTHR (profile has no HRmax) and their sum = moving time; a ride without a power meter lost its invented training score.
 
 ## Stage 6 — FTP over time (#1) — needs the user's decision (dated FTP entries in `ftp_history`)
 
 ## Stage 7 — dead code (#19)
 - [x] legacy controllers/services (done on `chore/remove-legacy-backend`)
-- [ ] rest of 7a: `domain/coach/**`, `evaluate()` in `WorkoutEvaluationService`, `/api/training/adapt`, unused FE hooks/utils, 6 npm packages (`canvas-confetti`, `@types/canvas-confetti`, `@geoman-io/leaflet-geoman-free`, `react-markdown`, `react-querybuilder`, `@react-querybuilder/material`)
+- [ ] rest of 7a (`evaluate()` in `WorkoutEvaluationService` done): `domain/coach/**`, `/api/training/adapt`, unused FE hooks/utils, 6 npm packages (`canvas-confetti`, `@types/canvas-confetti`, `@geoman-io/leaflet-geoman-free`, `react-markdown`, `react-querybuilder`, `@react-querybuilder/material`)
 - [ ] 7b (user decision): journal + challenges + migration dropping empty tables
 
 ## Stage 8 — AI rebuilt narrowly (day explanation + ride comment, local model only)
