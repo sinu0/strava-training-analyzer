@@ -38,10 +38,14 @@ describe('MobileBottomNav', () => {
     expect(screen.getByRole('button', { name: 'Historia' })).toBeDefined();
     expect(screen.getByRole('button', { name: 'Plan' })).toBeDefined();
     expect(screen.getByRole('button', { name: 'Trasy' })).toBeDefined();
-    expect(screen.getByRole('button', { name: 'Więcej' })).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Profil' })).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Analiza' })).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'Trasy' }));
     expect(screen.getByText('/routes')).toBeDefined();
+
+    // "Profil" opens the /more hub (profile, health, data, settings)
+    fireEvent.click(screen.getByRole('button', { name: 'Profil' }));
+    expect(screen.getByText('/more')).toBeDefined();
   });
 });

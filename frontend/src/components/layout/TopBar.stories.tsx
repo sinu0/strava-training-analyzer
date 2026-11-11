@@ -5,12 +5,12 @@ import TopBar from './TopBar';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 /**
- * Sticky app bar: sidebar toggle, optional brand, global activity search (Enter →
- * `/activities?q=…`, hidden below `sm`), LOCAL chip, the lazy `TopBarSyncButton`, language and colour
- * mode toggles and the profile menu. Used by `AppLayout` (`<TopBar onToggleSidebar=… showBrand=… />`).
+ * Slim sticky app bar: menu toggle (phones only — opens the navigation drawer), wordmark, centred
+ * activity search pill (Enter → `/activities?q=…`, hidden below `sm`), LOCAL chip, the lazy
+ * `TopBarSyncButton`, language and colour mode toggles and the profile menu. Used by `AppLayout`.
  *
- * Props: `onToggleSidebar`, `showBrand` (true when the sidebar is hidden or on mobile).
- * Do: keep new actions in the right-hand round-button cluster (`roundActionButtonSx`).
+ * Props: `onToggleSidebar`, `showBrand` (wordmark; the brand mark itself sits in the desktop rail).
+ * Do: keep new actions in the right-hand compact round-button cluster (`layout/roundButtonSx.ts`).
  * Don't: import analytics hooks directly here — that is why the sync button is lazy (entry bundle budget).
  */
 const meta = {
@@ -25,7 +25,8 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
-/** Desktop with the sidebar open: the brand lives in the sidebar. */
+export const Light: Story = { globals: { theme: 'light' } };
+
 export const WithoutBrand: Story = { args: { showBrand: false } };
 
 export const NewActivities: Story = { parameters: { queryData: shellQueries({ check: threeNewActivities }) } };

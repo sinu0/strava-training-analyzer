@@ -15,14 +15,10 @@ it('renders the decision-first primary and secondary navigation', () => {
     </ThemeProvider>,
   );
 
-  expect(screen.getByText('Dzisiaj')).toBeDefined();
-  expect(screen.getByText('Historia')).toBeDefined();
-  expect(screen.getByText('Analiza')).toBeDefined();
-  expect(screen.getByText('Plan')).toBeDefined();
-  expect(screen.getByText('Trasy')).toBeDefined();
-  expect(screen.getByText('Pogoda')).toBeDefined();
-  expect(screen.getByText('Zdrowie')).toBeDefined();
-  expect(screen.getByText('Profil')).toBeDefined();
-  expect(screen.getByText('Dane')).toBeDefined();
-  expect(screen.getByText('Ustawienia')).toBeDefined();
+  // desktop icon rail: labels are the links' accessible names (shown as tooltips)
+  for (const label of ['Dzisiaj', 'Historia', 'Analiza', 'Plan', 'Trasy', 'Pogoda', 'Zdrowie', 'Profil', 'Dane', 'Ustawienia']) {
+    expect(screen.getByRole('link', { name: label })).toBeDefined();
+  }
+  expect(screen.getByRole('link', { name: 'Dzisiaj' }).getAttribute('aria-current')).toBe('page');
+  expect(screen.getByRole('link', { name: 'Plan' }).getAttribute('aria-current')).toBeNull();
 });

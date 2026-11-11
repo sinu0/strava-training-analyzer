@@ -23,7 +23,8 @@ export default function AppLayout() {
   const theme = useTheme();
   const { t } = useI18n();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
-  const [sidebarOpen, setSidebarOpen] = useState(() => !isMobile);
+  // Only the phone drawer opens and closes; the desktop icon rail is always shown.
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [oauthNoticeOpen, setOauthNoticeOpen] = useState(true);
   const location = useLocation();
   const navigate = useNavigate();
@@ -47,7 +48,7 @@ export default function AppLayout() {
   };
 
   useEffect(() => {
-    setSidebarOpen(!isMobile);
+    setSidebarOpen(false);
   }, [isMobile]);
 
   return (
@@ -95,17 +96,10 @@ export default function AppLayout() {
       <Sidebar
         width={SIDEBAR_WIDTH}
         open={sidebarOpen}
-        onNavigateComplete={() => {
-          if (isMobile) {
-            setSidebarOpen(false);
-          }
-        }}
+        onNavigateComplete={() => setSidebarOpen(false)}
       />
       <Box sx={{ flexGrow: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-        <TopBar
-          onToggleSidebar={() => setSidebarOpen((prev) => !prev)}
-          showBrand={isMobile || !sidebarOpen}
-        />
+        <TopBar onToggleSidebar={() => setSidebarOpen((prev) => !prev)} />
         <Box
           component="main"
           id="main-content"

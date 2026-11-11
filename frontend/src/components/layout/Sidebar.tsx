@@ -9,6 +9,7 @@ import {
   Typography,
   Box,
   Stack,
+  Tooltip,
 } from '@mui/material';
 import { alpha, useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
@@ -18,6 +19,7 @@ import { useI18n, type TranslationKey } from '@/i18n';
 import { PRIMARY_NAVIGATION, SECONDARY_NAVIGATION, type AppNavigationItem } from '@/navigation/appNavigation';
 import { getAppThemeTokens } from '@/theme/theme';
 import BrandMark from '@/ui/BrandMark';
+import IconRail from '@/ui/IconRail';
 
 interface SidebarProps {
   width: number;
@@ -101,8 +103,22 @@ function GroupLabel({ label }: { label: string }) {
   );
 }
 
+function PrivacyDot() {
+  const { t } = useI18n();
+  return (
+    <Tooltip title={t('sidebar.privacy')} placement="right">
+      <Box
+        role="img"
+        aria-label={t('sidebar.privacy')}
+        sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: 'success.main', boxShadow: (theme) => getAppThemeTokens(theme).glow.success }}
+      />
+    </Tooltip>
+  );
+}
+
 /**
- * Renders the grouped primary navigation used by the application shell.
+ * Desktop: the `@/ui` IconRail (labels as tooltips, the current section as an orange tile).
+ * Below `md`: a temporary drawer with labelled groups, opened from the TopBar menu button.
  */
 export default function Sidebar({
   width,
@@ -123,19 +139,40 @@ export default function Sidebar({
     onNavigateComplete?.();
   };
 
+  if (!isMobile) {
+    const groups = [PRIMARY_NAVIGATION, SECONDARY_NAVIGATION].map((items) =>
+      items.map((item) => ({ key: item.key, label: t(`nav.${item.key}.label`), to: item.path, icon: item.icon })),
+    );
+    return (
+      <Box
+        sx={{
+          position: 'sticky',
+          top: 0,
+          height: '100vh',
+          flexShrink: 0,
+          overflowY: 'auto',
+          borderRight: '1px solid',
+          borderColor: (theme) => getAppThemeTokens(theme).surfaceBorder,
+        }}
+      >
+        <IconRail
+          ariaLabel={t('nav.mobileAriaLabel')}
+          groups={groups}
+          header={<Box sx={{ mb: 1 }}><BrandMark size={40} icon={<SpeedOutlinedIcon />} /></Box>}
+          footer={<Box sx={{ pb: 1 }}><PrivacyDot /></Box>}
+        />
+      </Box>
+    );
+  }
+
   return (
     <Drawer
-      variant={isMobile ? 'temporary' : 'persistent'}
+      variant="temporary"
       open={open}
       onClose={onNavigateComplete}
       ModalProps={{ keepMounted: true }}
-      // only the temporary (mobile) drawer is a dialog that needs a name
-      slotProps={{ paper: isMobile ? { 'aria-label': t('nav.mobileAriaLabel') } : {} }}
+      slotProps={{ paper: { 'aria-label': t('nav.mobileAriaLabel') } }}
       sx={{
-        display: { xs: 'block', md: 'block' },
-        width: !isMobile && open ? width : 0,
-        flexShrink: 0,
-        transition: 'width 225ms cubic-bezier(0.4, 0, 0.6, 1)',
         '& .MuiDrawer-paper': {
           width,
           boxSizing: 'border-box',
