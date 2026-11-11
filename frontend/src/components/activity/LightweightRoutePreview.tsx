@@ -20,7 +20,7 @@ interface RouteGeometry {
   end: [number, number];
 }
 
-function toRouteGeometry(points: [number, number][]): RouteGeometry | null {
+export function toRouteGeometry(points: [number, number][]): RouteGeometry | null {
   if (points.length < 2) return null;
   const latitudes = points.map(([lat]) => lat);
   const longitudes = points.map(([, lng]) => lng);

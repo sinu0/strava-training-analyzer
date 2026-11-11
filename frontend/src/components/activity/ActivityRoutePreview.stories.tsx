@@ -7,7 +7,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 /**
  * Static (non-interactive) Leaflet map of an activity's summary polyline with a "GPS route" badge.
  * Leaflet is lazy-loaded and, unless `priority`, only mounted when the box scrolls near the viewport.
- * Used by `ActivityListCardV2` and `features/history/ActivityDetailV2Page.tsx`.
+ * Used by `features/history/ActivityDetailV2Page.tsx`.
  *
  * Props: `summaryPolyline`, `activityName` (aria label), `height`, `priority`,
  * `showEmptyState` (false → render nothing without a route).

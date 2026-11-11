@@ -4,7 +4,8 @@ export const historyMessages = defineMessages({
   pl: {
     page: {
       title: 'Historia treningów',
-      subtitle: 'Trasy, liczby i kontekst każdej sesji. Mapa jest widoczna od razu, strumienie dopiero w szczególe.',
+      subtitle: 'Każda jazda w jednym miejscu: trasa, liczby i kontekst sesji.',
+      listAriaLabel: 'Lista jazd',
       loadingMap: 'Ładowanie mapy historii…',
       loading: 'Ładowanie historii…',
       fetchError: 'Nie udało się pobrać aktywności.',
@@ -29,8 +30,11 @@ export const historyMessages = defineMessages({
         many: '{count} aktywności',
         other: '{count} aktywności',
       },
-      summaryNote: 'mapy wykorzystują lekką geometrię podsumowania',
       pageOf: 'Strona {page} z {total}',
+    },
+    row: {
+      noData: 'Brak danych',
+      score: 'Score',
     },
     detail: {
       history: 'Historia',
@@ -71,7 +75,8 @@ export const historyMessages = defineMessages({
   en: {
     page: {
       title: 'Training history',
-      subtitle: 'Routes, numbers and context for every session. The map shows straight away, streams once you open a detail.',
+      subtitle: 'Every ride in one place: route, numbers and session context.',
+      listAriaLabel: 'Ride list',
       loadingMap: 'Loading history map…',
       loading: 'Loading history…',
       fetchError: 'Could not fetch activities.',
@@ -94,8 +99,11 @@ export const historyMessages = defineMessages({
         one: '{count} activity',
         other: '{count} activities',
       },
-      summaryNote: 'maps use lightweight summary geometry',
       pageOf: 'Page {page} of {total}',
+    },
+    row: {
+      noData: 'No data',
+      score: 'Score',
     },
     detail: {
       history: 'History',

@@ -122,7 +122,7 @@ test('Dzisiaj pokazuje jedną decyzję i status synchronizacji', async ({ page }
 test('Historia prowadzi do lekkiego szczegółu aktywności', async ({ page }) => {
   await openApp(page, '/activities');
   await expect(page.locator('main:visible').getByText('Jazda kontrolna V2').first()).toBeVisible();
-  await expect(page.locator('main:visible').getByLabel('Mapa trasy: Jazda kontrolna V2')).toBeVisible();
+  await expect(page.locator('main:visible').getByLabel('Ślad trasy: Jazda kontrolna V2')).toBeVisible();
   await openApp(page, `/activities/${activityId}`);
   await expect(page.locator('main:visible').getByText('Jazda kontrolna V2').first()).toBeVisible();
   await expect(page.locator('main:visible').getByLabel('Mapa trasy: Jazda kontrolna V2')).toBeVisible();

@@ -15,14 +15,14 @@ import {
   Typography,
 } from '@mui/material';
 import { lazy, Suspense } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 
-import ActivityListCardV2 from '@/components/activity/ActivityListCardV2';
 import PolishDateField from '@/components/common/PolishDateField';
 import { getLocale } from '@/i18n';
 import { EmptyState, ErrorState, LoadingState, Page, SegmentedTabs, StatusList, StatusRow, useTokens } from '@/ui';
 import { getPolishPaginationAriaLabel } from '@/utils/accessibility';
 
+import HistoryRideRow from './HistoryRideRow';
 import { historyMessages } from './messages';
 import { useHistoryActivities } from './useHistory';
 
@@ -41,7 +41,6 @@ function dateBoundary(value: string | null, end = false) {
 }
 
 export default function HistoryPage() {
-  const navigate = useNavigate();
   const t = historyMessages.useT();
   const tokens = useTokens();
   const distance = new Intl.NumberFormat(getLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -115,31 +114,14 @@ export default function HistoryPage() {
     }
 
     return (
-      <Stack spacing={2}>
-        <Stack
-          direction="row"
-          sx={{
-            justifyContent: "space-between",
-            alignItems: "center",
-            px: 0.5
-          }}>
-          <Typography variant="body2" sx={{
-            color: "text.secondary"
-          }}>
-            {t('page.activitiesTotal', { count: activities.data.total })} · {t('page.summaryNote')}
-          </Typography>
-          <Typography variant="caption" sx={{
-            color: "text.secondary"
-          }}>{t('page.pageOf', { page: page + 1, total: activities.data.totalPages })}</Typography>
+      <Stack spacing={1}>
+        <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline', px: 1 }}>
+          <Typography variant="body2" sx={{ color: 'text.secondary' }}>{t('page.activitiesTotal', { count: activities.data.total })}</Typography>
+          <Typography variant="caption" sx={{ color: 'text.secondary' }}>{t('page.pageOf', { page: page + 1, total: activities.data.totalPages })}</Typography>
         </Stack>
-        {activities.data.items.map((activity, index) => (
-          <ActivityListCardV2
-            key={activity.id}
-            activity={activity}
-            priority={index < 2}
-            onOpen={activityId => navigate(`/activities/${activityId}`)}
-          />
-        ))}
+        <StatusList ariaLabel={t('page.listAriaLabel')}>
+          {activities.data.items.map(activity => <HistoryRideRow key={activity.id} activity={activity} />)}
+        </StatusList>
         {activities.data.totalPages > 1 && (
           <Pagination
             count={activities.data.totalPages}
