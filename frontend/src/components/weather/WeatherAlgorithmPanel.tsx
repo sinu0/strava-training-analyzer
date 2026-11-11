@@ -5,8 +5,6 @@ import ThermostatIcon from '@mui/icons-material/Thermostat';
 import { Box, Slider, Stack, TextField, Typography } from '@mui/material';
 
 import { weatherMessages } from '@/components/weather/messages';
-import { Surface } from '@/ui';
-import { alphaColor, CHART_COLORS, STATUS_COLORS, WEATHER_METRIC_COLORS } from '@/utils/colors';
 
 interface WeatherAlgorithmPanelProps {
   profile: {
@@ -28,47 +26,15 @@ interface WeatherAlgorithmPanelProps {
   onChange: (key: keyof WeatherAlgorithmPanelProps['profile'], value: number) => void;
 }
 
-function GroupCard({
-  title,
-  accentColor,
-  children,
-}: {
-  title: string;
-  accentColor: string;
-  children: React.ReactNode;
-}) {
+/** Quiet group: neutral overline over its fields, no accent bar or card. */
+function GroupCard({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <Surface
-      padding="none"
-      radius="panel"
-      sx={{
-        '&::before': {
-          content: '""',
-          position: 'absolute',
-          inset: '0 auto 0 0',
-          width: 4,
-          bgcolor: accentColor,
-        },
-      }}
-    >
-      <Box sx={{ pl: 2, pr: 1.5, py: 1.25 }}>
-        <Typography
-          variant="caption"
-          sx={{
-            textTransform: 'uppercase',
-            letterSpacing: '0.07em',
-            fontWeight: 800,
-            color: accentColor,
-            fontSize: '0.7rem',
-            display: 'block',
-            mb: 1,
-          }}
-        >
-          {title}
-        </Typography>
-        {children}
-      </Box>
-    </Surface>
+    <Box component="fieldset" sx={{ border: 0, m: 0, p: 0, minWidth: 0 }}>
+      <Typography component="legend" variant="overline" sx={{ color: 'text.secondary', display: 'block', mb: 1, p: 0 }}>
+        {title}
+      </Typography>
+      {children}
+    </Box>
   );
 }
 
@@ -121,57 +87,23 @@ function CompactNumberField({
 function WeightSlider({
   label,
   value,
-  color,
   onChange,
 }: {
   label: string;
   value: number;
-  color: string;
   onChange: (v: number) => void;
 }) {
   return (
     <Box>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.5 }}>
-        <Typography variant="body2" sx={{ fontWeight: 600, fontSize: '0.8rem' }}>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Typography variant="body2" sx={{ fontWeight: 600 }}>
           {label}
         </Typography>
-        <Box
-          sx={{
-            px: 1,
-            py: 0.25,
-            borderRadius: 1,
-            bgcolor: alphaColor(color, 0.12),
-            color,
-            fontWeight: 700,
-            fontSize: '0.75rem',
-            minWidth: 28,
-            textAlign: 'center',
-          }}
-        >
+        <Typography variant="body2" sx={{ color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }}>
           {value}
-        </Box>
+        </Typography>
       </Box>
-      <Slider
-        size="small"
-        aria-label={label}
-        min={0}
-        max={3}
-        step={0.1}
-        value={value}
-        onChange={(_, v) => onChange(v as number)}
-        sx={{
-          color,
-          '& .MuiSlider-thumb': {
-            width: 14,
-            height: 14,
-            bgcolor: color,
-          },
-          '& .MuiSlider-rail': {
-            opacity: 0.25,
-            bgcolor: color,
-          },
-        }}
-      />
+      <Slider size="small" aria-label={label} min={0} max={100} step={5} value={value} onChange={(_, v) => onChange(v as number)} />
     </Box>
   );
 }
@@ -179,12 +111,12 @@ function WeightSlider({
 export default function WeatherAlgorithmPanel({ profile, onChange }: WeatherAlgorithmPanelProps) {
   const t = weatherMessages.useT();
   return (
-    <Stack spacing={1.5}>
-      <GroupCard title={t('algorithmPanel.rideWindow')} accentColor={STATUS_COLORS.info}>
+    <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: '1fr', md: 'repeat(2, minmax(0, 1fr))' } }}>
+      <GroupCard title={t('algorithmPanel.rideWindow')}>
         <Stack direction="row" spacing={1} sx={{
           alignItems: "center"
         }}>
-          <AccessTimeIcon sx={{ color: STATUS_COLORS.info, fontSize: 18 }} />
+          <AccessTimeIcon sx={{ color: 'text.secondary', fontSize: 18 }} />
           <CompactNumberField
             label={t('algorithmPanel.start')}
             value={profile.rideWindowStartHour}
@@ -206,12 +138,12 @@ export default function WeatherAlgorithmPanel({ profile, onChange }: WeatherAlgo
         </Stack>
       </GroupCard>
 
-      <GroupCard title={t('algorithmPanel.temperature')} accentColor={WEATHER_METRIC_COLORS.temperature}>
+      <GroupCard title={t('algorithmPanel.temperature')}>
         <Stack spacing={1}>
           <Stack direction="row" spacing={1} sx={{
             alignItems: "center"
           }}>
-            <ThermostatIcon sx={{ color: WEATHER_METRIC_COLORS.temperature, fontSize: 18 }} />
+            <ThermostatIcon sx={{ color: 'text.secondary', fontSize: 18 }} />
             <CompactNumberField
               label={t('algorithmPanel.idealMin')}
               value={profile.idealTemperatureMin}
@@ -245,12 +177,12 @@ export default function WeatherAlgorithmPanel({ profile, onChange }: WeatherAlgo
         </Stack>
       </GroupCard>
 
-      <GroupCard title={t('algorithmPanel.windAndPrecipitation')} accentColor={WEATHER_METRIC_COLORS.wind}>
+      <GroupCard title={t('algorithmPanel.windAndPrecipitation')}>
         <Stack spacing={1}>
           <Stack direction="row" spacing={1} sx={{
             alignItems: "center"
           }}>
-            <AirIcon sx={{ color: WEATHER_METRIC_COLORS.wind, fontSize: 18 }} />
+            <AirIcon sx={{ color: 'text.secondary', fontSize: 18 }} />
             <CompactNumberField
               label={t('algorithmPanel.comfortable')}
               value={profile.comfortableWindMax}
@@ -267,7 +199,7 @@ export default function WeatherAlgorithmPanel({ profile, onChange }: WeatherAlgo
           <Stack direction="row" spacing={1} sx={{
             alignItems: "center"
           }}>
-            <OpacityIcon sx={{ color: WEATHER_METRIC_COLORS.precipitation, fontSize: 18 }} />
+            <OpacityIcon sx={{ color: 'text.secondary', fontSize: 18 }} />
             <CompactNumberField
               label={t('algorithmPanel.maxDrizzle')}
               value={profile.drizzleMmMax}
@@ -284,34 +216,30 @@ export default function WeatherAlgorithmPanel({ profile, onChange }: WeatherAlgo
         </Stack>
       </GroupCard>
 
-      <GroupCard title={t('algorithmPanel.weightsTitle')} accentColor={CHART_COLORS.primary}>
+      <GroupCard title={t('algorithmPanel.weightsTitle')}>
         <Stack spacing={0.75}>
           <WeightSlider
             label={t('algorithmPanel.weightTemperature')}
             value={profile.temperatureWeight}
-            color={WEATHER_METRIC_COLORS.temperature}
             onChange={(v) => onChange('temperatureWeight', v)}
           />
           <WeightSlider
             label={t('algorithmPanel.weightWind')}
             value={profile.windWeight}
-            color={WEATHER_METRIC_COLORS.wind}
             onChange={(v) => onChange('windWeight', v)}
           />
           <WeightSlider
             label={t('algorithmPanel.weightPrecipitation')}
             value={profile.precipitationWeight}
-            color={WEATHER_METRIC_COLORS.precipitation}
             onChange={(v) => onChange('precipitationWeight', v)}
           />
           <WeightSlider
             label={t('algorithmPanel.weightCondition')}
             value={profile.conditionWeight}
-            color={STATUS_COLORS.success}
             onChange={(v) => onChange('conditionWeight', v)}
           />
         </Stack>
       </GroupCard>
-    </Stack>
+    </Box>
   );
 }

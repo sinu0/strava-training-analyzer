@@ -1,9 +1,7 @@
 
 import { localized } from '@/i18n';
 import type { GradientDay } from '@/types/analytics';
-import { WEATHER_SCORE_COLORS } from '@/utils/colors';
 import { localDate } from '@/utils/localDate';
-import { getScoreColor, getScoreLabel } from '@/utils/scoreColor';
 
 export type CyclistType =
   | 'sunny'
@@ -16,15 +14,6 @@ export type CyclistType =
   | 'stormy'
   | 'partly_cloudy'
   | 'hot';
-
-// Labels are pulled from the already-localized score scale (see utils/scoreColor.ts) so both
-// stay in sync without duplicating the translated strings here.
-export const WEATHER_SCORE_LEGEND = [
-  { color: WEATHER_SCORE_COLORS.excellent, get label() { return getScoreLabel(75); } },
-  { color: WEATHER_SCORE_COLORS.good, get label() { return getScoreLabel(50); } },
-  { color: WEATHER_SCORE_COLORS.poor, get label() { return getScoreLabel(25); } },
-  { color: WEATHER_SCORE_COLORS.severe, get label() { return getScoreLabel(0); } },
-] as const;
 
 export function getCyclistType(weatherCode: number, windSpeed: number, temperature?: number): CyclistType {
   const currentHour = new Date().getHours();
@@ -111,10 +100,6 @@ export function getCyclistForDay(weatherCode: number, windSpeed: number, tempMax
   }
 
   return 'sunny';
-}
-
-export function getGradientColor(score: number): string {
-  return getScoreColor(score);
 }
 
 const SHORT_WEEKDAYS = localized({

@@ -1,30 +1,20 @@
-import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
+import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
+import ExpandLessIcon from '@mui/icons-material/ExpandLess';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined';
 import RefreshIcon from '@mui/icons-material/Refresh';
-import TerrainOutlinedIcon from '@mui/icons-material/TerrainOutlined';
-import {
-  Alert,
-  Box,
-  Button,
-  Chip,
-  Grid,
-  IconButton,
-  Stack,
-  Tooltip,
-  Typography,
-} from '@mui/material';
-import { useTheme } from '@mui/material/styles';
+import TuneIcon from '@mui/icons-material/Tune';
+import { Box, Button, Collapse, Divider, Stack, Typography } from '@mui/material';
 import { useQueryClient } from '@tanstack/react-query';
-import { useMemo, useState, type MouseEvent } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { weatherMessages } from '@/components/weather/messages';
 import WeatherAlgorithmPanel from '@/components/weather/WeatherAlgorithmPanel';
-import WeatherForecastViews from '@/components/weather/WeatherForecastViews';
+import WeatherConditionIcon from '@/components/weather/WeatherConditionIcon';
+import { HourlyForecast, WeekForecast } from '@/components/weather/WeatherForecastViews';
 import WeatherLocationMenu from '@/components/weather/WeatherLocationMenu';
 import WeatherStudioMap from '@/components/weather/WeatherStudioMap';
-import WeatherWidgetHeader from '@/components/weather/WeatherWidgetHeader';
-import { getCyclistType } from '@/components/weather/weatherWidgetUtils';
 import {
   useAddWeatherLocation,
   useActivateWeatherLocation,
@@ -35,9 +25,7 @@ import {
   useWeatherPointGradient,
 } from '@/hooks/useAnalytics';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
-import { getAppThemeTokens } from '@/theme/theme';
-import { Page, PageHeader, Widget } from '@/ui';
-import { alphaColor, STATUS_COLORS } from '@/utils/colors';
+import { Metric, Page, RoundAction, StatusPill, Surface, WidgetCell, WidgetGrid, useTokens } from '@/ui';
 import {
   buildWeatherComparison,
   buildWeatherDecision,
@@ -47,8 +35,7 @@ import {
 
 export default function WeatherPage() {
   const t = weatherMessages.useT();
-  const theme = useTheme();
-  const themeTokens = getAppThemeTokens(theme);
+  const tokens = useTokens();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { data: locations = [] } = useWeatherLocations();
@@ -57,6 +44,7 @@ export default function WeatherPage() {
   const deleteLocation = useDeleteWeatherLocation();
   const refreshCache = useRefreshWeatherCache();
   const [locationMenuAnchor, setLocationMenuAnchor] = useState<HTMLElement | null>(null);
+  const [algorithmOpen, setAlgorithmOpen] = useState(false);
   const activeLocation = locations.find((location) => location.active) ?? locations[0];
   const [selectedPoint, setSelectedPoint] = useLocalStorage('weather-studio-point-v1', {
     lat: activeLocation?.latitude ?? 50.0614,
@@ -66,10 +54,6 @@ export default function WeatherPage() {
   const [profile, setProfile] = useLocalStorage(
     'weather-studio-profile-v1',
     defaultWeatherScoringProfile,
-  );
-  const [forecastView, setForecastView] = useLocalStorage<'today' | 'week'>(
-    'weather-studio-view-v1',
-    'today',
   );
 
   const { data: activeGradient } = useWeatherGradient(activeLocation?.name);
@@ -91,17 +75,11 @@ export default function WeatherPage() {
   const comparison = buildWeatherComparison(pointGradient, activeGradient);
   const today = pointGradient?.days[0];
   const tomorrow = pointGradient?.days[1];
-  const cyclistType = pointGradient
-    ? getCyclistType(
-        pointGradient.current.weatherCode,
-        pointGradient.current.windSpeed,
-        pointGradient.current.temperature,
-      )
-    : 'cloudy';
+  const current = pointGradient?.current;
 
   const handleProfileChange = (key: keyof typeof profile, value: number) => {
-    setProfile((current) => ({
-      ...current,
+    setProfile((currentProfile) => ({
+      ...currentProfile,
       [key]: value,
     }));
   };
@@ -126,224 +104,152 @@ export default function WeatherPage() {
     activateLocation.mutate(name);
   };
 
+  const sectionTitle = { ...tokens.type.display, mb: 1.5 };
+
   return (
-    <Page breadcrumbs={[{ label: t('page.breadcrumbHome') }, { label: t('page.title') }]}>
-      <PageHeader
-        eyebrow={t('page.overline')}
-        title={<Box component="span" sx={themeTokens.type.display}>{t('page.title')}</Box>}
-        description={t('page.subtitle')}
+    <Page
+        eyebrow={`${t('page.overline')} · ${pointGradient?.locationName ?? selectedPoint.label}`}
+      title={t('page.title')}
+        subtitle={decision ? `${decision.title}. ${decision.detail}` : t('page.subtitle')}
+        actions={(
+          <>
+            <RoundAction
+              variant="outline"
+              size="md"
+              aria-label={t('widgetHeader.manageLocations')}
+              icon={<PlaceOutlinedIcon />}
+              onClick={(event) => setLocationMenuAnchor(event.currentTarget)}
+            />
+            <RoundAction
+              variant="outline"
+              size="md"
+              aria-label={t('page.refreshTooltip')}
+              icon={<RefreshIcon />}
+              onClick={handleRefresh}
+              disabled={refreshCache.isPending}
+            />
+          </>
+        )}
+    >
+      <WeatherLocationMenu
+        anchorEl={locationMenuAnchor}
+        open={Boolean(locationMenuAnchor)}
+        locations={locations}
+        activeLocationName={activeLocation?.name}
+        onClose={() => setLocationMenuAnchor(null)}
+        onActivateLocation={handleActivateLocation}
+        onAddLocation={(name, lat, lon) => {
+          addLocation.mutate({ name, lat, lon });
+        }}
+        onDeleteLocation={(name) => deleteLocation.mutate(name)}
+        onRefresh={(name) => refreshCache.mutate(name)}
       />
-      <Stack spacing={2.5}>
-        <Grid container spacing={2.5}>
-          {/* Main column — map and forecast */}
-          <Grid
-            size={{
-              xs: 12,
-              xl: 8
-            }}>
-            <Stack spacing={2.5}>
-              <Widget
-                title={t('page.focusPointTitle')}
-                subtitle={t('page.focusPointSubtitle')}
-              >
-                <Stack spacing={1.5}>
-                  <WeatherStudioMap
-                    selectedPoint={selectedPoint}
-                    locations={locations}
-                    onSelectPoint={setSelectedPoint}
-                  />
-                  <Stack direction="row" spacing={1} useFlexGap sx={{
-                    flexWrap: "wrap"
-                  }}>
-                    <Chip icon={<PlaceOutlinedIcon />} label={selectedPoint.label} />
-                    <Chip label={`${selectedPoint.lat.toFixed(4)}, ${selectedPoint.lon.toFixed(4)}`} />
-                    {!!comparison && <Chip icon={<TerrainOutlinedIcon />} label={comparison} />}
-                  </Stack>
-                </Stack>
-              </Widget>
 
-              <Widget
-                title={t('page.dayWeekTitle')}
-                subtitle={t('page.dayWeekSubtitle')}
-              >
-                {pointGradient ? (
-                  <WeatherForecastViews
-                    gradient={pointGradient}
-                    view={forecastView}
-                    onViewChange={setForecastView}
-                  />
-                ) : (
-                  <Typography sx={{
-                    color: "text.secondary"
-                  }}>{t('page.loadingForecast')}</Typography>
-                )}
-              </Widget>
+      <Stack spacing={{ xs: 4, md: 5 }}>
+        {/* Hero: current conditions | decision with the best window */}
+        {current ? (
+        <Stack direction={{ xs: 'column', md: 'row' }} sx={{ gap: { xs: 3, md: 5 }, alignItems: { md: 'center' } }}>
+          <Box sx={{ flexShrink: 0 }}>
+            <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
+              <WeatherConditionIcon code={current.weatherCode} size={56} />
+              <Typography component="p" sx={{ ...tokens.type.display, fontSize: { xs: '4rem', md: '5.5rem' }, lineHeight: 1 }}>
+                {Math.round(current.temperature)}°
+              </Typography>
             </Stack>
-          </Grid>
+            <Typography variant="body1" sx={{ color: 'text.secondary', mt: 1 }}>{current.weatherDescription}</Typography>
+            <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 4, mt: 2 }}>
+              <Metric variant="stat" label={t('page.wind')} value={Math.round(current.windSpeed)} unit="km/h" />
+              <Metric variant="stat" label={t('page.rain')} value={current.precipitation} unit="mm" />
+              <Metric variant="stat" label={t('page.outdoorScore')} value={current.outdoorScore} unit="/100" />
+            </Stack>
+          </Box>
+          <Divider orientation="vertical" flexItem sx={{ display: { xs: 'none', md: 'block' } }} />
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            <Typography variant="overline" sx={{ color: tokens.action.primaryInk, display: 'block' }}>{t('page.decisionTitle')}</Typography>
+            <Typography component="h2" variant="h3" sx={tokens.type.display}>
+              {today?.bestWindowStart
+                ? t('page.bestWindowVerdict', { start: today.bestWindowStart, end: today.bestWindowEnd ?? '' })
+                : decision?.title}
+            </Typography>
+            <Typography variant="body1" sx={{ color: 'text.secondary', mt: 0.75 }}>
+              {tomorrow?.bestWindowStart
+                ? t('page.tomorrowLine', { start: tomorrow.bestWindowStart, end: tomorrow.bestWindowEnd ?? '', score: tomorrow.bestWindowScore })
+                : t('page.subtitle')}
+            </Typography>
+            {current.warnings.length ? (
+              <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 1, mt: 1.5 }}>
+                {current.warnings.map((warning) => <StatusPill key={warning} label={warning} tone="warning" variant="outline" size="sm" />)}
+              </Stack>
+            ) : null}
+            <Button variant="contained" endIcon={<ArrowForwardIcon />} onClick={() => navigate('/routes?showWeather=1')} sx={{ mt: 2.5 }}>
+              {t('page.openPlannerWithWeather')}
+            </Button>
+          </Box>
+        </Stack>
+        ) : <Typography sx={{ color: 'text.secondary' }}>{t('page.loadingFullAnalysis')}</Typography>}
 
-          {/* Side rail — decision, algorithm, actions */}
-          <Grid
-            size={{
-              xs: 12,
-              xl: 4
-            }}>
-            <Stack
-              spacing={2.5}
-              sx={{
-                position: { xs: 'static', xl: 'sticky' },
-                top: { xl: 24 },
-                alignSelf: 'flex-start',
-              }}
-            >
-              <Widget
-                title={t('page.decisionTitle')}
-                subtitle={t('page.decisionSubtitle')}
-                action={
-                  <Tooltip title={t('page.refreshTooltip')}>
-                    <IconButton
-                      size="small"
-                      onClick={handleRefresh}
-                      disabled={refreshCache.isPending}
-                    >
-                      <RefreshIcon sx={{ fontSize: 18 }} />
-                    </IconButton>
-                  </Tooltip>
+        {/* Today hour by hour */}
+        <Box>
+          <Typography component="h2" variant="h5" sx={sectionTitle}>{t('page.hourlyTitle')}</Typography>
+          {today ? <HourlyForecast day={today} /> : <Typography sx={{ color: 'text.secondary' }}>{t('page.loadingForecast')}</Typography>}
+        </Box>
+
+        {/* Map panel | week list */}
+        <WidgetGrid>
+          <WidgetCell span={7} tablet={12}>
+            <Typography component="h2" variant="h5" sx={sectionTitle}>{t('page.focusPointTitle')}</Typography>
+            <Surface padding="none" radius="panel" sx={{ boxShadow: 'none' }}>
+              <WeatherStudioMap selectedPoint={selectedPoint} locations={locations} onSelectPoint={setSelectedPoint} />
+            </Surface>
+            <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 1.5, mt: 1.5, alignItems: { sm: 'center' }, justifyContent: 'space-between' }}>
+              <Typography variant="body2" sx={{ color: 'text.secondary', minWidth: 0 }}>
+                {selectedPoint.label} · {selectedPoint.lat.toFixed(4)}, {selectedPoint.lon.toFixed(4)}
+                {comparison ? ` · ${comparison}` : ''}
+              </Typography>
+              <Button
+                variant="outlined"
+                startIcon={<PlaceOutlinedIcon />}
+                sx={{ flexShrink: 0 }}
+                onClick={() =>
+                  addLocation.mutate({
+                    name: selectedPoint.label,
+                    lat: selectedPoint.lat,
+                    lon: selectedPoint.lon,
+                  })
                 }
               >
-                {pointGradient ? (
-                  <Stack spacing={2}>
-                    <WeatherWidgetHeader
-                      locationName={pointGradient.locationName}
-                      weatherDescription={pointGradient.current.weatherDescription}
-                      temperature={pointGradient.current.temperature}
-                      weatherCode={pointGradient.current.weatherCode}
-                      windSpeed={pointGradient.current.windSpeed}
-                      precipitation={pointGradient.current.precipitation}
-                      outdoorScore={pointGradient.current.outdoorScore}
-                      cyclistType={cyclistType}
-                      onOpenSettings={(event: MouseEvent<HTMLButtonElement>) => {
-                        setLocationMenuAnchor(event.currentTarget);
-                      }}
-                    />
-                    <WeatherLocationMenu
-                      anchorEl={locationMenuAnchor}
-                      open={Boolean(locationMenuAnchor)}
-                      locations={locations}
-                      activeLocationName={activeLocation?.name}
-                      onClose={() => setLocationMenuAnchor(null)}
-                      onActivateLocation={handleActivateLocation}
-                      onAddLocation={(name, lat, lon) => {
-                        addLocation.mutate({ name, lat, lon });
-                      }}
-                      onDeleteLocation={(name) => deleteLocation.mutate(name)}
-                      onRefresh={(name) => refreshCache.mutate(name)}
-                    />
-                    {!!decision && (
-                      <Alert severity={decision.variant === 'indoor' ? 'warning' : 'success'}>
-                        <strong>{decision.title}</strong> — {decision.detail}
-                      </Alert>
-                    )}
-                    <Grid container spacing={1.5}>
-                      <Grid
-                        size={{
-                          xs: 12,
-                          sm: 6
-                        }}>
-                        <Box
-                          sx={{
-                            p: 1.5,
-                            borderRadius: 3,
-                            border: '1px solid',
-                            borderColor: 'divider',
-                            bgcolor: alphaColor(STATUS_COLORS.accent, 0.04),
-                          }}
-                        >
-                          <Typography variant="body2" sx={{ fontWeight: (currentTheme) => getAppThemeTokens(currentTheme).type.weight.label }}>
-                            {t('page.bestWindowToday')}
-                          </Typography>
-                          <Typography variant="h5" sx={{ mt: 0.5 }}>
-                            {today?.bestWindowStart ?? '—'} — {today?.bestWindowEnd ?? '—'}
-                          </Typography>
-                          <Typography variant="body2" sx={{
-                            color: "text.secondary"
-                          }}>
-                            {t('page.score', { score: today?.bestWindowScore ?? 0 })}
-                          </Typography>
-                        </Box>
-                      </Grid>
-                      <Grid
-                        size={{
-                          xs: 12,
-                          sm: 6
-                        }}>
-                        <Box
-                          sx={{
-                            p: 1.5,
-                            borderRadius: 3,
-                            border: '1px solid',
-                            borderColor: 'divider',
-                            bgcolor: alphaColor(STATUS_COLORS.accent, 0.04),
-                          }}
-                        >
-                          <Typography variant="body2" sx={{ fontWeight: (currentTheme) => getAppThemeTokens(currentTheme).type.weight.label }}>
-                            {t('page.bestWindowTomorrow')}
-                          </Typography>
-                          <Typography variant="h5" sx={{ mt: 0.5 }}>
-                            {tomorrow?.bestWindowStart ?? '—'} — {tomorrow?.bestWindowEnd ?? '—'}
-                          </Typography>
-                          <Typography variant="body2" sx={{
-                            color: "text.secondary"
-                          }}>
-                            {t('page.score', { score: tomorrow?.bestWindowScore ?? 0 })}
-                          </Typography>
-                        </Box>
-                      </Grid>
-                    </Grid>
-                  </Stack>
-                ) : (
-                  <Typography sx={{
-                    color: "text.secondary"
-                  }}>{t('page.loadingFullAnalysis')}</Typography>
-                )}
-              </Widget>
-
-              <Widget
-                title={t('page.algorithmTitle')}
-                subtitle={t('page.algorithmSubtitle')}
-              >
-                <WeatherAlgorithmPanel profile={profile} onChange={handleProfileChange} />
-              </Widget>
-
-              <Widget
-                title={t('page.quickActionsTitle')}
-                subtitle={t('page.quickActionsSubtitle')}
-              >
-                <Stack spacing={1.2}>
-                  <Button
-                    variant="contained"
-                    startIcon={<PlaceOutlinedIcon />}
-                    onClick={() =>
-                      addLocation.mutate({
-                        name: selectedPoint.label,
-                        lat: selectedPoint.lat,
-                        lon: selectedPoint.lon,
-                      })
-                    }
-                  >
-                    {t('page.saveAsLocation')}
-                  </Button>
-                  <Button
-                    variant="outlined"
-                    startIcon={<AutoAwesomeIcon />}
-                    onClick={() => navigate('/routes?showWeather=1')}
-                  >
-                    {t('page.openPlannerWithWeather')}
-                  </Button>
-                </Stack>
-              </Widget>
+                {t('page.saveAsLocation')}
+              </Button>
             </Stack>
-          </Grid>
-        </Grid>
+            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.5 }}>{t('page.focusPointSubtitle')}</Typography>
+          </WidgetCell>
+          <WidgetCell span={5} tablet={12}>
+            <Typography component="h2" variant="h5" sx={sectionTitle}>{t('page.weekTitle')}</Typography>
+            {pointGradient ? <WeekForecast days={pointGradient.days} /> : <Typography sx={{ color: 'text.secondary' }}>{t('page.loadingForecast')}</Typography>}
+          </WidgetCell>
+        </WidgetGrid>
+
+        {/* Secondary: scoring profile */}
+        <Box>
+          <Button
+            variant="text"
+            startIcon={<TuneIcon />}
+            endIcon={algorithmOpen ? <ExpandLessIcon /> : <ExpandMoreIcon />}
+            aria-expanded={algorithmOpen}
+            aria-controls="weather-algorithm"
+            onClick={() => setAlgorithmOpen((open) => !open)}
+          >
+            {t('page.algorithmTitle')}
+          </Button>
+          <Typography variant="body2" sx={{ color: 'text.secondary', ml: 1 }}>
+            {t('page.algorithmSubtitle')}
+          </Typography>
+          <Collapse in={algorithmOpen} id="weather-algorithm">
+            <Box sx={{ mt: 2.5, maxWidth: 1000 }}>
+              <WeatherAlgorithmPanel profile={profile} onChange={handleProfileChange} />
+            </Box>
+          </Collapse>
+        </Box>
       </Stack>
     </Page>
   );

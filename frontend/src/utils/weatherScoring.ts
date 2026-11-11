@@ -10,10 +10,10 @@ import type {
 const { t } = defineMessages({
   pl: {
     rideNow: 'Jedź teraz',
-    rideNowDetail: 'Warunki już są dobre. Aktualny score to {score}/100.',
+    rideNowDetail: 'Warunki już są dobre. Aktualna ocena to {score}/100.',
     waitUntil: 'Poczekaj do {time}',
     waitDetail: 'Najlepsze okno daje dziś {score}/100.',
-    indoor: 'Rozważ indoor lub lżejszy dzień',
+    indoor: 'Rozważ trenażer lub lżejszy dzień',
     indoorDetail: 'Najlepsze okno nie przebija dziś sensownego progu ({score}/100).',
     same: 'Tu i w {location} warunki są praktycznie takie same.',
     better: 'Tu jest lepiej niż w {location} o {diff} pkt.',

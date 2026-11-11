@@ -1,46 +1,34 @@
 import { Box } from '@mui/material';
-import { useState } from 'react';
-import { fn } from 'storybook/test';
 
 import { weatherGradient } from '@/storybook/fixtures/weather';
 
-import WeatherForecastViews from './WeatherForecastViews';
+import { HourlyForecast, WeekForecast } from './WeatherForecastViews';
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 /**
- * Riding forecast body of the weather widget: outdoor-score bar, then either "today" (24 h score
- * gradient with the best ride window, tap an hour for details) or "week" (one row per day with
- * score, temperatures and best window). Used in `pages/WeatherPage.tsx`.
- *
- * Props: `gradient` (current + days, today matched by local date), `view` ('today' | 'week'),
- * `onViewChange`.
+ * Forecast parts of `pages/WeatherPage.tsx`: `HourlyForecast` (today 05–22 as a scrollable row — hour, condition,
+ * temperature, an orange score bar, wind; the best window is highlighted, each hour has a tooltip with details) and
+ * `WeekForecast` (a divided `StatusList`, one row per day with temperatures, wind, rain, best window and a score track).
  *
  * Do: keep the day matching on `localDate()` — fixtures generate dates relative to today. Don't:
- * compute scores here; they come from the backend (or the studio profile adapter).
+ * compute scores here or colour hours by score bands; they come from the backend (or the studio profile adapter).
  */
 const meta = {
   title: 'Components/weather/WeatherForecastViews',
-  component: WeatherForecastViews,
-  args: { gradient: weatherGradient, view: 'today', onViewChange: fn() },
-  argTypes: { view: { control: 'inline-radio', options: ['today', 'week'] } },
-  decorators: [(Story) => <Box sx={{ maxWidth: 640 }}><Story /></Box>],
-} satisfies Meta<typeof WeatherForecastViews>;
+  component: HourlyForecast,
+  args: { day: weatherGradient.days[0]! },
+  decorators: [(Story) => <Box sx={{ maxWidth: 900 }}><Story /></Box>],
+} satisfies Meta<typeof HourlyForecast>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Default: Story = {};
+export const Hourly: Story = {};
 
-export const Week: Story = { args: { view: 'week' } };
+export const Week: Story = { render: () => <WeekForecast days={weatherGradient.days} /> };
 
-/** Interactive: the view toggle switches between today and week. */
-export const Toggle: Story = {
-  render: function Render(args) {
-    const [view, setView] = useState<'today' | 'week'>('today');
-    return <WeatherForecastViews {...args} view={view} onViewChange={setView} />;
-  },
+/** A day without a best window shows a calm dash. */
+export const WeekNoWindow: Story = {
+  render: () => <WeekForecast days={weatherGradient.days.map((day) => ({ ...day, bestWindowStart: '' }))} />,
 };
-
-/** No forecast days (stale cache): only the current score is shown. */
-export const NoDays: Story = { args: { gradient: { ...weatherGradient, days: [] } } };
