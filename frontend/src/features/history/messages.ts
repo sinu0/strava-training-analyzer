@@ -62,6 +62,10 @@ export const historyMessages = defineMessages({
       loadingLaps: 'Ładowanie okrążeń…',
       lapsError: 'Nie udało się pobrać okrążeń.',
       noLapsTitle: 'Brak okrążeń',
+      noData: 'Brak danych',
+      elevationProfile: 'Profil wysokości',
+      elevationProfileAriaLabel: 'Profil wysokości trasy, od {min} do {max} m n.p.m.',
+      elevationRange: '{min}–{max} m n.p.m.',
     },
   },
   en: {
@@ -123,6 +127,10 @@ export const historyMessages = defineMessages({
       loadingLaps: 'Loading laps…',
       lapsError: 'Could not fetch laps.',
       noLapsTitle: 'No laps',
+      noData: 'No data',
+      elevationProfile: 'Elevation profile',
+      elevationProfileAriaLabel: 'Route elevation profile, from {min} to {max} m above sea level',
+      elevationRange: '{min}–{max} m a.s.l.',
     },
   },
 });

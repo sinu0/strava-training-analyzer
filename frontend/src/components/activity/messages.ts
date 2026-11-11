@@ -26,7 +26,6 @@ export const activityMessages = defineMessages({
     },
     metricGrid: {
       noMetrics: 'Brak policzonych metryk.',
-      infoAriaLabel: 'Informacje: {label}',
     },
     routePreview: {
       mapAriaLabel: 'Mapa trasy: {name}',
@@ -99,7 +98,6 @@ export const activityMessages = defineMessages({
     },
     metricGrid: {
       noMetrics: 'No calculated metrics.',
-      infoAriaLabel: 'Info: {label}',
     },
     routePreview: {
       mapAriaLabel: 'Route map: {name}',
