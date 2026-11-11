@@ -16,7 +16,7 @@ Missing data is a calm state (dash, "Brak oceny", thin empty bar), never a warni
 ### 0. Before the UI
 - [x] Data gap checked: Today without load/readiness and Scenario without a CTL/ATL start point are real — the user
       has a long break (last ride 2026-09-06). Empty states are the everyday case, not an edge case.
-- [ ] "Back after a break" state: when the last ride is weeks old, Today says so (e.g. „9 tygodni przerwy — zacznij
+- [x] "Back after a break" state: when the last ride is weeks old, Today says so (e.g. „9 tygodni przerwy — zacznij
       spokojnie") instead of a row of "Brak oceny"; Scenario offers a start from zero / an estimated CTL.
 - [x] Display font with a real italic (Manrope has none) — pick one free variable font (`@fontsource-variable/*`),
       decision row in `DECISIONS.md`.
@@ -27,21 +27,28 @@ Missing data is a calm state (dash, "Brak oceny", thin empty bar), never a warni
 - [x] Type scale H1–Caption + display italic for screen titles and hero values.
 - [x] New parts with stories: `IconRail`, `ReadinessGauge` (value / no score), `ProfileBand`, `StatusList` +
       `StatusRow`, `PowerProfileThumb` (zone colours), `CheckInScale`, `SegmentedTabs`, `EmptyValue`.
-- [ ] Restyle existing: buttons (primary / outline / icon), `StatusPill` → chips, `PageHeader` (eyebrow + display title).
+- [x] Restyle existing: buttons (primary / outline / icon), `StatusPill` → chips, `PageHeader` (eyebrow + display title).
 
 ### 2. Shell
-- [ ] Desktop: `Sidebar` → `IconRail` (labels as tooltips, active = orange tile); slimmer top bar.
-- [ ] Phone: `MobileBottomNav` in the new style (Dzisiaj, Plan, Analiza, Trasy, Profil).
+- [x] Desktop: `Sidebar` → `IconRail` (labels as tooltips, active = orange tile); slimmer top bar.
+- [x] Phone: `MobileBottomNav` in the new style (Dzisiaj, Plan, Analiza, Trasy, Profil).
 
 ### 3. Screens (each: empty + full data, phone, light theme, story + test)
-- [ ] Today — `today-mix-1-2.webp`, `today-full.webp`, `today-mobile.webp`, `today-light.webp`
-- [ ] Plan → Calendar — `plan-calendar.webp`
-- [ ] Plan → Library — `plan-library.webp`
-- [ ] Workout player (fullscreen, read from 1–2 m) — `workout-player.webp`
-- [ ] Plan → Load scenario — `plan-scenario.webp`
-- [ ] Ride detail — `activity-detail.webp`
-- [ ] Analysis → compare periods — `analysis-compare.webp`
-- [ ] Remaining screens follow the sheet (no mockup): segments, routes, weather, health, settings.
+- [x] Today — `today-mix-1-2.webp`, `today-full.webp`, `today-mobile.webp`, `today-light.webp`
+- [x] Plan → Calendar — `plan-calendar.webp`
+- [x] Plan → Library — `plan-library.webp`
+- [x] Workout player (fullscreen, read from 1–2 m) — `workout-player.webp`
+- [x] Plan → Load scenario — `plan-scenario.webp`
+- [x] Ride detail — `activity-detail.webp`
+- [x] Analysis → compare periods — `analysis-compare.webp`
+- [x] Remaining screens follow the sheet (no mockup): segments, routes, weather, health, settings.
+
+Status 2026-11-11: stages 0–3 merged into `feat/ui-redesign` (8 parallel branches). Known gaps vs the mockups (need
+backend data or were left on purpose): Today keeps the editable widget grid below the hero and has no weather window;
+Analysis compare lacks CTL/ATL A-vs-B, power-curve overlay and "Wnioski" (compare endpoint returns only counts/distance/
+time/elevation); Plan lacks month/week/list toggle, favourites/filters, race picker; ride detail has no streams on
+Overview (streams load lazily on the Analysis tab); workout dock unchanged; inner parts of weather, settings tabs,
+route controls and segment detail keep the old styling.
 
 ### 4. Finish
 - [ ] Showcase stories rebuilt in the new look; axe passes on all stories; `npm run quality`.
