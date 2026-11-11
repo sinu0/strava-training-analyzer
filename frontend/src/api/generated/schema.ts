@@ -1391,22 +1391,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/training/adapt": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["adapt"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/training/adjustments/feedback": {
         parameters: {
             query?: never;
@@ -3192,19 +3176,6 @@ export interface components {
             /** Format: date-time */
             updatedAt?: string;
         };
-        AdaptiveTrainingRequest: {
-            fatigueSignals?: components["schemas"]["FatigueSignalsDto"];
-            plannedWorkouts?: components["schemas"]["PlannedWorkoutDto"][];
-            progressionState?: components["schemas"]["ProgressionStateDto"];
-            recentWorkouts?: components["schemas"]["RecentWorkoutDto"][];
-            trainingLoad?: components["schemas"]["TrainingLoadStateDto"];
-        };
-        AdaptiveTrainingResponse: {
-            adjustments?: components["schemas"]["WorkoutAdjustmentDto"][];
-            insight?: string;
-            strategy?: components["schemas"]["StrategyDto"];
-            warnings?: string[];
-        };
         AddWeightRequest: {
             notes?: string;
             /** Format: date */
@@ -3687,13 +3658,6 @@ export interface components {
             code?: string;
             message?: string;
             source?: string;
-        };
-        FatigueSignalsDto: {
-            hrvTrend?: string;
-            restingHrTrend?: string;
-            sleepQuality?: string;
-            /** Format: int32 */
-            subjectiveReadiness?: number;
         };
         FatigueStateDto: {
             /** Format: int32 */
@@ -4196,11 +4160,6 @@ export interface components {
             /** Format: date-time */
             lastSyncedAt?: string;
         };
-        NewWorkoutDto: {
-            intensityAdjustment?: string;
-            type?: string;
-            volumeAdjustment?: string;
-        };
         OptimizedSessionDto: {
             /** Format: date */
             day?: string;
@@ -4301,15 +4260,6 @@ export interface components {
             /** Format: date-time */
             updatedAt?: string;
             waypoints?: components["schemas"]["RouteWaypoint"][];
-        };
-        PlannedWorkoutDto: {
-            /** Format: int32 */
-            duration?: number;
-            /** Format: int32 */
-            intervals?: number;
-            /** Format: int32 */
-            targetPower?: number;
-            type?: string;
         };
         PlanResultDto: {
             /** Format: double */
@@ -4435,15 +4385,6 @@ export interface components {
             targetLoad?: number;
             trend?: string;
         };
-        ProgressionStateDto: {
-            /** Format: int32 */
-            enduranceLevel?: number;
-            recentIntensityDistribution?: string;
-            /** Format: int32 */
-            thresholdLevel?: number;
-            /** Format: int32 */
-            vo2Level?: number;
-        };
         ReadinessCheckInDto: {
             /** Format: date */
             date?: string;
@@ -4514,14 +4455,6 @@ export interface components {
             recommendation?: string;
             /** Format: int32 */
             score?: number;
-        };
-        RecentWorkoutDto: {
-            fatigueDrift?: string;
-            hrResponse?: string;
-            outcome?: string;
-            /** Format: int32 */
-            score?: number;
-            workoutType?: string;
         };
         RecommendationDto: {
             algorithmVersion?: string;
@@ -4887,11 +4820,6 @@ export interface components {
             /** Format: date-time */
             occurredAt?: string;
         };
-        StrategyDto: {
-            fatigueState?: string;
-            performanceTrend?: string;
-            progressionAction?: string;
-        };
         StravaConfigDto: {
             clientId?: string;
             clientIdSource?: string;
@@ -5042,11 +4970,6 @@ export interface components {
             weekEnd?: string;
             /** Format: date */
             weekStart?: string;
-        };
-        TrainingLoadStateDto: {
-            atl?: number;
-            ctl?: number;
-            tsb?: number;
         };
         TrainingPlanDto: {
             activityMatchStatus?: string;
@@ -5397,12 +5320,6 @@ export interface components {
         WorkoutActivityLinkRequest: {
             /** Format: uuid */
             activityId?: string;
-        };
-        WorkoutAdjustmentDto: {
-            action?: string;
-            day?: string;
-            newWorkout?: components["schemas"]["NewWorkoutDto"];
-            reason?: string;
         };
         WorkoutDeliveryCapabilityDto: {
             method?: string;
@@ -7767,30 +7684,6 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SyncStatus"];
-                };
-            };
-        };
-    };
-    adapt: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AdaptiveTrainingRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["AdaptiveTrainingResponse"];
                 };
             };
         };

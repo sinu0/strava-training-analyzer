@@ -45,7 +45,8 @@ Stage 5 result (2026-11-11, RECALCULATION 49 s): auto-pause ride NP 208→189 W,
 
 ## Stage 7 — dead code (#19)
 - [x] legacy controllers/services (done on `chore/remove-legacy-backend`)
-- [ ] rest of 7a (`evaluate()` in `WorkoutEvaluationService` done): `domain/coach/**`, `/api/training/adapt`, unused FE hooks/utils, 6 npm packages (`canvas-confetti`, `@types/canvas-confetti`, `@geoman-io/leaflet-geoman-free`, `react-markdown`, `react-querybuilder`, `@react-querybuilder/material`)
+- [x] rest of 7a: `evaluate()`, `domain/coach/**`, `/api/training/adapt`, 74 unused FE hooks/utils, 6 npm packages
+- [ ] 7c (user decision): backend endpoints whose last UI caller went with those hooks: `/activities/timeline`, `/activities/{}`, `/activities/{}/map`, `/activities/{}/recalculate-metrics`, `/analytics/block-health`, `/analytics/compare`, `/analytics/daily-optimal-load`, `/analytics/durability`, `/analytics/pmc`, `/analytics/power-curve`, `/analytics/progression-levels`, `/analytics/summary`, `/analytics/training-status`, `/analytics/trends`, `/analytics/weekly-brief`, `/analytics/weekly-budget`, `/analytics/weekly-optimal-load`, `/analytics/zones`, `/equipment/alerts`, `/events`, `/events/active`, `/events/active/projection`, `/events/{}`, `/fatigue-energy/load-focus`, `/fatigue-energy/state`, `/routes/generate`, `/training/programs`, `/training/programs/{}`, `/weather/forecast`, `/weight/history`, `/weight/{}` (AI ones — `/activities/{}/ai-note`, `/activities/{}/ai-note/generate`, `/activities/{}/ai-note/refresh`, `/ai/today-tips` — belong to stage 8)
 - [ ] 7b (user decision): journal + challenges + migration dropping empty tables
 
 ## Stage 8 — AI rebuilt narrowly (day explanation + ride comment, local model only)
