@@ -38,17 +38,14 @@ import {
 import apiClient from '@/api/client';
 import PullToRefreshPanel from '@/components/common/PullToRefreshPanel';
 import SwipeableContent from '@/components/common/SwipeableContent';
-import TabsNav from '@/components/common/TabsNav';
 import { useHealthOverview, useHealthTimeline, useRecoveryStatus } from '@/hooks/useHealth';
 import { getLocale } from '@/i18n';
 import { healthMessages } from '@/pages/HealthPage.messages';
-import { getAppThemeTokens } from '@/theme/theme';
-import { EmptyState, Page, SkeletonCard, Widget } from '@/ui';
+import { EmptyState, EmptyValue, Page, PageHeader, SegmentedTabs, SkeletonCard, StatusList, StatusRow, useTokens, Widget } from '@/ui';
 import { CHART_ACTIVE_DOT, getChartVisuals } from '@/utils/chartStyles';
 import {
   HEALTH_COLORS,
   STATUS_COLORS,
-  alphaColor,
 } from '@/utils/colors';
 import { localDate } from '@/utils/localDate';
 
@@ -114,9 +111,9 @@ function formatDate(dateStr: string): string {
   return date.toLocaleDateString(getLocale(), { day: '2-digit', month: '2-digit' });
 }
 
-function formatSleepHours(seconds: number | null): string {
+function formatSleepHours(seconds: number | null): string | null {
   if (seconds == null) {
-    return '—';
+    return null;
   }
 
   const hours = Math.floor(seconds / 3600);
@@ -124,57 +121,9 @@ function formatSleepHours(seconds: number | null): string {
   return `${hours}h ${minutes}m`;
 }
 
-function MetricSummary({
-  title,
-  primary,
-  secondary,
-  icon,
-  trend,
-  color,
-}: {
-  title: string;
-  primary: string;
-  secondary: string;
-  icon: React.ReactNode;
-  trend?: string;
-  color: string;
-}) {
-  return (
-    <Box
-      sx={{
-        flex: 1,
-        minWidth: 0,
-        p: { xs: 1.5, sm: 2 },
-        borderRadius: 2.5,
-        bgcolor: alphaColor(color, 0.08),
-        border: `1px solid ${alphaColor(color, 0.18)}`,
-      }}
-    >
-      <Stack
-        direction="row"
-        spacing={1}
-        sx={{
-          alignItems: "center",
-          mb: 1
-        }}>
-        <Box sx={{ color, display: 'flex' }}>{icon}</Box>
-        <Typography sx={{ fontWeight: (theme) => getAppThemeTokens(theme).type.weight.label }}>{title}</Typography>
-        {trend ? <TrendIcon direction={trend} /> : null}
-      </Stack>
-      <Typography variant="h5" sx={{ color }}>
-        {primary}
-      </Typography>
-      <Typography variant="body2" sx={{
-        color: "text.secondary"
-      }}>
-        {secondary}
-      </Typography>
-    </Box>
-  );
-}
-
 export default function HealthPage() {
   const t = healthMessages.useT();
+  const tokens = useTokens();
   const chart = getChartVisuals(useTheme());
   const queryClient = useQueryClient();
   const [tab, setTab] = useState(0);
@@ -230,76 +179,20 @@ export default function HealthPage() {
       ? chartData.some((day) => day.sleepScore != null || day.sleepHours != null) || sleepStageData.length > 0
       : chartData.some((day) => day.bodyBattery != null || day.stress != null);
 
-  const groupCards = overview
+  const metricRows = overview
     ? [
-        {
-          title: t('groups.heart'),
-          accentColor: STATUS_COLORS.success,
-          items: (
-            <Stack spacing={1.5}>
-              <MetricSummary
-                title="HRV (RMSSD)"
-                primary={overview.hrvTrend.current != null ? `${Math.round(overview.hrvTrend.current)} ms` : '—'}
-                secondary={t('metrics.hrvSecondary')}
-                icon={<MonitorHeartIcon />}
-                trend={overview.hrvTrend.direction}
-                color={STATUS_COLORS.successLight}
-              />
-              <MetricSummary
-                title={t('metrics.restingHr')}
-                primary={overview.restingHrTrend.current != null ? `${overview.restingHrTrend.current} bpm` : '—'}
-                secondary={t('metrics.restingHrSecondary')}
-                icon={<FavoriteIcon />}
-                trend={overview.restingHrTrend.direction}
-                color={STATUS_COLORS.error}
-              />
-            </Stack>
-          ),
-        },
-        {
-          title: t('groups.sleep'),
-          accentColor: STATUS_COLORS.info,
-          items: (
-            <Stack spacing={1.5}>
-              <MetricSummary
-                title={t('metrics.sleepScore')}
-                primary={overview.sleepTrend.latestScore != null ? `${overview.sleepTrend.latestScore}` : '—'}
-                secondary={t('metrics.sleepScoreSecondary')}
-                icon={<HotelIcon />}
-                color={STATUS_COLORS.info}
-              />
-              <MetricSummary
-                title={t('metrics.sleepDuration')}
-                primary={formatSleepHours(overview.sleepTrend.avgDurationSeconds)}
-                secondary={t('metrics.sleepDurationSecondary')}
-                icon={<HotelIcon />}
-                color={STATUS_COLORS.highlight}
-              />
-            </Stack>
-          ),
-        },
-        {
-          title: t('groups.energy'),
-          accentColor: STATUS_COLORS.warning,
-          items: (
-            <Stack spacing={1.5}>
-              <MetricSummary
-                title="Body Battery"
-                primary={overview.latest?.bodyBattery != null ? `${overview.latest.bodyBattery}` : '—'}
-                secondary={t('metrics.bodyBatterySecondary')}
-                icon={<BatteryChargingFullIcon />}
-                color={STATUS_COLORS.warningStrong}
-              />
-              <MetricSummary
-                title={t('metrics.stress')}
-                primary={overview.stressTrend.current != null ? `${overview.stressTrend.current}` : '—'}
-                secondary={t('metrics.stressSecondary')}
-                icon={<SelfImprovementIcon />}
-                color={STATUS_COLORS.warning}
-              />
-            </Stack>
-          ),
-        },
+        { key: 'hrv', icon: <MonitorHeartIcon />, label: 'HRV (RMSSD)', description: t('metrics.hrvSecondary'), trend: overview.hrvTrend.direction,
+          value: overview.hrvTrend.current != null ? `${Math.round(overview.hrvTrend.current)} ms` : null },
+        { key: 'rhr', icon: <FavoriteIcon />, label: t('metrics.restingHr'), description: t('metrics.restingHrSecondary'), trend: overview.restingHrTrend.direction,
+          value: overview.restingHrTrend.current != null ? `${overview.restingHrTrend.current} bpm` : null },
+        { key: 'sleepScore', icon: <HotelIcon />, label: t('metrics.sleepScore'), description: t('metrics.sleepScoreSecondary'),
+          value: overview.sleepTrend.latestScore != null ? `${overview.sleepTrend.latestScore}` : null },
+        { key: 'sleepDuration', icon: <HotelIcon />, label: t('metrics.sleepDuration'), description: t('metrics.sleepDurationSecondary'),
+          value: formatSleepHours(overview.sleepTrend.avgDurationSeconds) },
+        { key: 'bodyBattery', icon: <BatteryChargingFullIcon />, label: 'Body Battery', description: t('metrics.bodyBatterySecondary'),
+          value: overview.latest?.bodyBattery != null ? `${overview.latest.bodyBattery}` : null },
+        { key: 'stress', icon: <SelfImprovementIcon />, label: t('metrics.stress'), description: t('metrics.stressSecondary'),
+          value: overview.stressTrend.current != null ? `${overview.stressTrend.current}` : null },
       ]
     : [];
 
@@ -343,7 +236,8 @@ export default function HealthPage() {
 
   if (isLoading) {
     return (
-      <Page title={t('title')}>
+      <Page>
+        <PageHeader title={<Box component="span" sx={tokens.type.display}>{t('title')}</Box>} />
         <Stack spacing={2.5}>
           <Box sx={{ display: 'flex', justifyContent: 'center', py: 1 }}>
             <CircularProgress />
@@ -383,10 +277,8 @@ export default function HealthPage() {
   }
 
   return (
-    <Page
-      title={t('title')}
-      subtitle={t('subtitle')}
-    >
+    <Page>
+      <PageHeader title={<Box component="span" sx={tokens.type.display}>{t('title')}</Box>} description={t('subtitle')} />
       <PullToRefreshPanel
         onRefresh={async () => {
           await queryClient.refetchQueries();
@@ -466,22 +358,25 @@ export default function HealthPage() {
             </Stack>
           </Widget>
 
-          <Grid container spacing={2.5}>
-            {groupCards.map((group) => (
-              <Grid
-                key={group.title}
-                size={{
-                  xs: 12,
-                  md: 4
-                }}>
-                <Widget title={group.title}>
-                  {group.items}
-                </Widget>
-              </Grid>
-            ))}
-          </Grid>
+          {metricRows.length ? (
+            <StatusList ariaLabel={t('metricsListLabel')}>
+              {metricRows.map((row) => (
+                <StatusRow key={row.key} icon={row.icon} label={row.label} description={row.description}>
+                  {row.value != null
+                    ? <Typography variant="h6" component="span">{row.value}</Typography>
+                    : <EmptyValue label={t('noData')} showLabel />}
+                  {row.trend && row.value != null ? <Box sx={{ ml: 1, display: 'flex' }}><TrendIcon direction={row.trend} /></Box> : null}
+                </StatusRow>
+              ))}
+            </StatusList>
+          ) : null}
 
-          <TabsNav tabs={tabs} value={tab} onChange={setTab} />
+          <SegmentedTabs
+            ariaLabel={t('chartsTabsLabel')}
+            items={tabs.map((item) => ({ ...item, value: String(item.value) }))}
+            value={String(tab)}
+            onChange={(value) => setTab(Number(value))}
+          />
 
           {!selectedTabHasData ? (
             <Widget title={t('empty.widgetTitle')} subtitle={t('empty.widgetSubtitle')}>
