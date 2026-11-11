@@ -37,9 +37,6 @@ async function mockApi(page: Page) {
     if (path === '/api/v2/activities') {
       return route.fulfill({ json: { items: [activity], total: 1, page: 0, size: 20, totalPages: 1 } });
     }
-    if (path === `/api/activities/${activityId}`) {
-      return route.fulfill({ json: activity });
-    }
     if (path === `/api/v2/activities/${activityId}`) {
       return route.fulfill({ json: { ...activity, metrics: [], trainingEffect: null } });
     }
@@ -48,9 +45,6 @@ async function mockApi(page: Page) {
     }
     if (path === `/api/v2/activities/${activityId}/laps`) return route.fulfill({ json: [] });
     if (path === `/api/v2/matched-rides/activity/${activityId}`) return route.fulfill({ status: 204 });
-    if (path === `/api/activities/${activityId}/map`) {
-      return route.fulfill({ json: { type: 'FeatureCollection', features: [] } });
-    }
     if (path === '/api/v2/today') {
       return route.fulfill({
         json: {
@@ -72,25 +66,6 @@ async function mockApi(page: Page) {
         },
       });
     }
-    if (path === '/api/coach/today') {
-      return route.fulfill({
-        json: {
-          decision: 'TRAIN',
-          insight: 'Dane są wystarczające do lekkiej sesji.',
-          reasoning: ['Obciążenie i regeneracja są stabilne.'],
-          alternatives: [],
-          allScoredSessions: [],
-          bestSession: {
-            type: 'ENDURANCE',
-            durationMinutes: 60,
-            targetTss: 45,
-            difficulty: 'MODERATE',
-            description: 'Spokojna jazda Z2.',
-            indoor: false,
-          },
-        },
-      });
-    }
     if (path === '/api/weather/locations') {
       return route.fulfill({ json: [{ name: 'Warszawa', latitude: 52.23, longitude: 21.01, active: true }] });
     }
@@ -103,7 +78,6 @@ async function mockApi(page: Page) {
         },
       });
     }
-    if (path === '/api/analytics/pmc') return route.fulfill({ json: [] });
     if (path === '/api/v2/analytics/compare') {
       return route.fulfill({
         json: {
@@ -113,7 +87,6 @@ async function mockApi(page: Page) {
         },
       });
     }
-    if (path === '/api/analytics/recent-activities') return route.fulfill({ json: [activity] });
     if (path === '/api/sync/status') return route.fulfill({ json: { status: 'completed', imported: 1, skipped: 0 } });
     if (path === '/api/training/calendar') return route.fulfill({ json: [] });
 

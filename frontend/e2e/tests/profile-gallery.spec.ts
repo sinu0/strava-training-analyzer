@@ -85,7 +85,7 @@ test.describe('Profile gallery', () => {
     });
 
     // Go to profile page
-    await page.goto('http://localhost:5173/profile');
+    await page.goto('/profile');
     // Wait for gallery header
     await page.waitForSelector('text=Galeria zdjęć', { timeout: 10000 });
   });
