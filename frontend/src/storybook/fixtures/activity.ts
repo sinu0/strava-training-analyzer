@@ -1,12 +1,6 @@
 import type { ActivityMetricValue } from '@/features/history/types';
 import type { ActivityLap, ActivitySummary, GeoJsonFeature } from '@/types/activity';
 
-/**
- * Story `play` for Leaflet maps: lets the animated `fitBounds` finish before the story unmounts —
- * otherwise Leaflet throws `_leaflet_pos` of an unmounted map (ActivityMap does not `map.stop()` on cleanup).
- */
-export const waitForMapAnimation = () => new Promise<void>((resolve) => setTimeout(resolve, 700));
-
 /** ~48 km loop east of Kraków (Google encoded polyline). */
 export const demoPolyline =
   'wrppHomuxB_n@y@}b@wD{RuIkF{OuCkWyJw_@uUch@}[so@qWku@sHkx@rHkx@pWku@|[so@tUch@xJw_@tCkWjF{OzRuI|b@wD~m@y@~m@x@|b@vDzRtIjFzOtCjWxJv_@tUbh@|[ro@pWju@rHjx@sHjx@qWju@}[ro@uUbh@yJv_@uCjWkFzO{RtI}b@vD_n@x@';

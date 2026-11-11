@@ -1,4 +1,4 @@
-import { demoPolyline, waitForMapAnimation } from '@/storybook/fixtures/activity';
+import {demoPolyline} from '@/storybook/fixtures/activity';
 
 import ActivityRoutePreview from './ActivityRoutePreview';
 
@@ -19,7 +19,6 @@ const meta = {
   title: 'Components/activity/ActivityRoutePreview',
   component: ActivityRoutePreview,
   args: { activityName: 'Tempo przez Wieliczkę', summaryPolyline: demoPolyline, height: 240, priority: true },
-  play: waitForMapAnimation,
 } satisfies Meta<typeof ActivityRoutePreview>;
 
 export default meta;

@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -6,6 +7,21 @@ import { playwright } from '@vitest/browser-playwright';
 import { defineConfig } from 'vitest/config';
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
+
+/**
+ * Deep MUI imports (one file per icon) and leaflet used anywhere in src. Vite cannot know them before a
+ * story imports them and reloads the browser mid-run when it finds one; listing them up front keeps the
+ * story run stable on a cold cache (CI).
+ */
+function lateDiscoveredDeps(): string[] {
+  const found = new Set<string>(['leaflet']);
+  for (const entry of readdirSync(path.join(dirname, 'src'), { recursive: true, withFileTypes: true })) {
+    if (!entry.isFile() || !/\.tsx?$/.test(entry.name)) continue;
+    const source = readFileSync(path.join(entry.parentPath, entry.name), 'utf8');
+    for (const match of source.matchAll(/from '(@mui\/(?:icons-material|material)\/[\w/]+)'/g)) found.add(match[1]!);
+  }
+  return [...found].sort();
+}
 
 export default defineConfig({
   resolve: {
@@ -31,6 +47,7 @@ export default defineConfig({
         // every Storybook story runs as a browser test: it must render and pass the a11y check
         extends: true,
         plugins: [storybookTest({ configDir: path.join(dirname, '.storybook') })],
+        optimizeDeps: { include: lateDiscoveredDeps() },
         test: {
           name: 'storybook',
           browser: { enabled: true, headless: true, provider: playwright(), instances: [{ browser: 'chromium' }] },

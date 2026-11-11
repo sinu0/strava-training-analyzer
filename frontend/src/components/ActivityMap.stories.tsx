@@ -1,4 +1,4 @@
-import { demoGeoJson, demoPolyline, demoStreams, waitForMapAnimation } from '@/storybook/fixtures/activity';
+import {demoGeoJson, demoPolyline, demoStreams} from '@/storybook/fixtures/activity';
 
 import ActivityMap from './ActivityMap';
 
@@ -21,7 +21,6 @@ const meta = {
   title: 'Components/ActivityMap',
   component: ActivityMap,
   args: { summaryPolyline: demoPolyline, minHeight: 320 },
-  play: waitForMapAnimation,
 } satisfies Meta<typeof ActivityMap>;
 
 export default meta;

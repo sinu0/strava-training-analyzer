@@ -1,6 +1,5 @@
 import { Box } from '@mui/material';
 
-import { waitForMapAnimation } from '@/storybook/fixtures/activity';
 import { segmentComparison } from '@/storybook/fixtures/segments';
 
 import SegmentComparisonVisual from './SegmentComparisonVisual';
@@ -26,7 +25,6 @@ const meta = {
   // the map's role="img" wrapper contains focusable Leaflet controls (axe `nested-interactive`).
   parameters: { a11y: { test: 'todo' } },
   // the map's animated fitBounds must finish before unmount, or Leaflet throws _leaflet_pos
-  play: waitForMapAnimation,
 } satisfies Meta<typeof SegmentComparisonVisual>;
 
 export default meta;

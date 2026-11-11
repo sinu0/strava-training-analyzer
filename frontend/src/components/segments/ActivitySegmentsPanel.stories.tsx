@@ -1,7 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import { waitForMapAnimation } from '@/storybook/fixtures/activity';
 import { activitySegments } from '@/storybook/fixtures/segments';
 
 import ActivitySegmentsPanel from './ActivitySegmentsPanel';
@@ -42,7 +41,6 @@ const meta = {
     a11y: { test: 'todo' },
   },
   // the map's animated fitBounds must finish before unmount, or Leaflet throws _leaflet_pos
-  play: waitForMapAnimation,
 } satisfies Meta<typeof ActivitySegmentsPanel>;
 
 export default meta;

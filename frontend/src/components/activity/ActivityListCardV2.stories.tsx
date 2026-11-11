@@ -1,6 +1,6 @@
 import { fn } from 'storybook/test';
 
-import { demoActivity, demoActivityMinimal, waitForMapAnimation } from '@/storybook/fixtures/activity';
+import {demoActivity, demoActivityMinimal} from '@/storybook/fixtures/activity';
 
 import ActivityListCardV2 from './ActivityListCardV2';
 
@@ -20,7 +20,6 @@ const meta = {
   title: 'Components/activity/ActivityListCardV2',
   component: ActivityListCardV2,
   args: { activity: demoActivity, onOpen: fn(), priority: true },
-  play: waitForMapAnimation,
 } satisfies Meta<typeof ActivityListCardV2>;
 
 export default meta;
