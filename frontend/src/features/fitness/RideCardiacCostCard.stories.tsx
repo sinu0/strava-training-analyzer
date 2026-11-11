@@ -9,7 +9,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  * work done (kJ bins). Shown on the activity detail overview.
  *
  * Data: `useRideCardiacCost(activityId)` → `GET /v2/fitness/activities/{id}` (key `['v2','fitness','ride',id]`).
- * Built from `@/ui` `Widget`, `Metric`, `StatusPill`.
+ * Built from `@/ui` `Widget`, `Metric`, `StatusPill`, `StatusList` (durability bins).
  *
  * Do: use tone only for the ±3 bpm "usual" band. Don't: render without a model result (it returns null).
  */

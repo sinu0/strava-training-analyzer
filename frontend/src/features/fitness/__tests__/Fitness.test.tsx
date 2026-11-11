@@ -69,7 +69,8 @@ describe('RideCardiacCostCard', () => {
 
     expect(screen.getByText('Taniej niż zwykle')).toBeDefined();
     expect(screen.getByText('-4,2 bpm')).toBeDefined();
-    expect(screen.getByText('1000–2000 kJ: +1,2 bpm · 40 min')).toBeDefined();
+    expect(screen.getByText('1000–2000 kJ')).toBeDefined();
+    expect(screen.getByText('+1,2 bpm')).toBeDefined();
   });
 
   it('renders nothing without a result', () => {
@@ -107,7 +108,8 @@ describe('ForecastCard and TrainingBlocksCard', () => {
     const { default: Card } = await import('../ForecastCard');
     renderUi(<Card />);
     expect(screen.getByText(/-2,4 bpm/)).toBeDefined();
-    expect(screen.getByText('Busso (zmienna dawka): 5,78 bpm')).toBeDefined();
+    expect(screen.getByText('Busso (zmienna dawka)')).toBeDefined();
+    expect(screen.getByText('5,78 bpm')).toBeDefined();
     vi.doUnmock('../useFitness');
   });
 

@@ -60,6 +60,7 @@ export const fitnessMessages = defineMessages({
       nextHint: 'Ujemny = oczekiwane niższe tętno przy tej samej mocy (np. zmęczenie po ciężkich dniach), dodatni = świeżość / wyższe tętno.',
       notTrusted: 'Żaden model nie bije prostych baz o 5% — prognoza ukryta.',
       mae: 'Średni błąd',
+      champion: 'Najlepszy',
       algorithms: {
         busso: 'Busso (zmienna dawka)',
         banister: 'Banister (fitness–fatigue)',
@@ -74,6 +75,9 @@ export const fitnessMessages = defineMessages({
       subtitle: 'Obciążenie bloku i zmiana mocy przy 80% HRmax od jego początku do końca. To asocjacje, nie dowód przyczyny.',
       columns: { period: 'Okres', hours: 'h/tydz.', tss: 'TSS/tydz.', gym: 'Siłownia/tydz.', intensity: 'Średnie IF', change: 'Zmiana mocy' },
       associations: 'Związek ze zmianą sprawności (Spearman, 95% CI)',
+      row: '{hours} h/tydz. · {tss} TSS/tydz. · siłownia {gym}/tydz. · IF {intensity}',
+      ci: '95% CI: {low}…{high}',
+      noChange: 'Brak oceny zmiany',
       notEnough: 'Za mało bloków z oceną zmiany ({blocks} z minimum {min}) — zależności pojawią się z kolejnymi tygodniami.',
       features: {
         cyclingHoursPerWeek: 'Godziny na rowerze',
@@ -155,6 +159,7 @@ export const fitnessMessages = defineMessages({
       nextHint: 'Negative = lower heart rate expected at the same power (e.g. fatigue after hard days), positive = freshness / higher heart rate.',
       notTrusted: 'No model beats the simple baselines by 5% — forecast hidden.',
       mae: 'Mean error',
+      champion: 'Best',
       algorithms: {
         busso: 'Busso (variable dose)',
         banister: 'Banister (fitness–fatigue)',
@@ -169,6 +174,9 @@ export const fitnessMessages = defineMessages({
       subtitle: 'Block load and the change of power at 80% HRmax from its start to its end. Associations, not proof of cause.',
       columns: { period: 'Period', hours: 'h/week', tss: 'TSS/week', gym: 'Gym/week', intensity: 'Mean IF', change: 'Power change' },
       associations: 'Relation with the fitness change (Spearman, 95% CI)',
+      row: '{hours} h/week · {tss} TSS/week · gym {gym}/week · IF {intensity}',
+      ci: '95% CI: {low}…{high}',
+      noChange: 'No measured change',
       notEnough: 'Too few blocks with a measured change ({blocks} of at least {min}) — relations appear with more weeks.',
       features: {
         cyclingHoursPerWeek: 'Hours on the bike',

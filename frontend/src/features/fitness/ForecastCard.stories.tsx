@@ -9,7 +9,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  * baselines (the champion is highlighted). Part of Analysis → Fitness.
  *
  * Data: `useForecast` → `GET /v2/fitness/forecast` (key `['v2','fitness','forecast']`).
- * Built from `@/ui` `Widget`, `Metric`, `StatusPill`.
+ * Built from `@/ui` `Widget`, `Metric`, `StatusList`/`StatusRow` (one row per algorithm), `StatusPill` (champion).
  *
  * Do: show the forecast value only when `trusted`. Don't: hide the baselines — the honest comparison is the point.
  */

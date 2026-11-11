@@ -1,8 +1,7 @@
-import PsychologyOutlinedIcon from '@mui/icons-material/PsychologyOutlined';
-import { Grid, Typography } from '@mui/material';
+import { Box, Stack, Typography } from '@mui/material';
 
 import { getLocale } from '@/i18n';
-import { Metric, StatusPill, Widget, type Tone } from '@/ui';
+import { EmptyValue, Metric, StatusPill, useTokens, type Tone } from '@/ui';
 
 import { fitnessMessages } from './messages';
 import { useLatestTrainingState } from './useFitness';
@@ -24,30 +23,40 @@ function tone(state: State): Tone {
   }
 }
 
-function signed(value: number | null | undefined, digits: number, unit = '') {
-  if (value == null) return '—';
+function signed(value: number, digits: number, unit = '') {
   return `${new Intl.NumberFormat(getLocale(), { maximumFractionDigits: digits, minimumFractionDigits: digits, signDisplay: 'exceptZero' }).format(value)}${unit}`;
 }
 
-/** Latest training state with the reasoning signals; renders nothing before the first assessment. */
+/**
+ * Latest training state as a flat band: display title + state pill, the advice as the verdict line,
+ * then the four signals. Renders nothing before the first assessment.
+ */
 export default function TrainingStateCard() {
   const t = fitnessMessages.useT();
+  const tokens = useTokens();
   const latest = useLatestTrainingState();
   const data = latest.data;
   if (!data) return null;
   const state = toState(data.state);
   const date = data.date ? new Date(`${data.date}T12:00:00Z`).toLocaleDateString(getLocale()) : '';
+  const signal = (value: number | null | undefined, digits: number, unit = '') =>
+    (value == null ? <EmptyValue label={t('panel.noValue')} /> : signed(value, digits, unit));
   return (
-    <Widget title={t('state.title')} subtitle={t('state.subtitle')} icon={<PsychologyOutlinedIcon />}
-      action={<StatusPill tone={tone(state)} label={t(`state.states.${state}`)} />}>
-      <Typography variant="body2" sx={{ mb: 2 }}>{t(`state.advice.${state}`)}</Typography>
-      <Grid container spacing={2}>
-        <Grid size={{ xs: 6, sm: 3 }}><Metric label={t('state.signals.cardiac')} value={signed(data.cardiacCostBpm, 1, ' bpm')} /></Grid>
-        <Grid size={{ xs: 6, sm: 3 }}><Metric label={t('state.signals.rpe')} value={signed(data.rpeResidual, 1)} /></Grid>
-        <Grid size={{ xs: 6, sm: 3 }}><Metric label={t('state.signals.form')} value={signed(data.formPct, 1, '%')} /></Grid>
-        <Grid size={{ xs: 6, sm: 3 }}><Metric label={t('state.signals.wellness')} value={signed(data.wellness, 1)} /></Grid>
-      </Grid>
-      <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 1.5 }}>{t('state.asOf', { date })}</Typography>
-    </Widget>
+    <Box component="section" aria-label={t('state.title')} sx={{ minWidth: 0 }}>
+      <Stack direction="row" spacing={2} sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
+        <Typography component="h2" variant="h5" sx={tokens.type.display}>{t('state.title')}</Typography>
+        <StatusPill variant="outline" tone={tone(state)} label={t(`state.states.${state}`)} />
+      </Stack>
+      <Typography variant="body1" sx={{ mt: 0.75, maxWidth: 760 }}>{t(`state.advice.${state}`)}</Typography>
+      <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', columnGap: 4, rowGap: 2, mt: 2 }}>
+        <Metric variant="stat" size="md" label={t('state.signals.cardiac')} value={signal(data.cardiacCostBpm, 1, ' bpm')} />
+        <Metric variant="stat" size="md" label={t('state.signals.rpe')} value={signal(data.rpeResidual, 1)} />
+        <Metric variant="stat" size="md" label={t('state.signals.form')} value={signal(data.formPct, 1, '%')} />
+        <Metric variant="stat" size="md" label={t('state.signals.wellness')} value={signal(data.wellness, 1)} />
+      </Stack>
+      <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 1.5 }}>
+        {t('state.asOf', { date })} · {t('state.subtitle')}
+      </Typography>
+    </Box>
   );
 }

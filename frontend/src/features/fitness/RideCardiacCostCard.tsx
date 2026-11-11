@@ -1,8 +1,8 @@
 import MonitorHeartOutlinedIcon from '@mui/icons-material/MonitorHeartOutlined';
-import { Box, Stack, Typography } from '@mui/material';
+import { Box, Typography } from '@mui/material';
 
 import { getLocale } from '@/i18n';
-import { Metric, StatusPill, Widget, type Tone } from '@/ui';
+import { Metric, StatusList, StatusPill, StatusRow, Widget, type Tone } from '@/ui';
 
 import { fitnessMessages } from './messages';
 import { useRideCardiacCost } from './useFitness';
@@ -29,18 +29,21 @@ export default function RideCardiacCostCard({ activityId }: { activityId: string
   const bins = data.durability ?? [];
   return (
     <Widget title={t('ride.title')} subtitle={t('ride.explanation')} icon={<MonitorHeartOutlinedIcon />}
-      action={<StatusPill tone={tone(value)} label={label} />}>
-      <Metric label={t('ride.title')} value={t('ride.value', { value: signed(value) })} tone={tone(value)} />
+      action={<StatusPill variant="outline" tone={tone(value)} label={label} />}>
+      <Metric variant="stat" size="lg" label={t('ride.title')} value={t('ride.value', { value: signed(value) })} />
       {bins.length > 1 ? (
         <Box sx={{ mt: 2 }}>
-          <Typography variant="subtitle2">{t('ride.durability')}</Typography>
+          <Typography variant="subtitle2" component="h3" sx={{ color: 'text.secondary' }}>{t('ride.durability')}</Typography>
           <Typography variant="caption" sx={{ color: 'text.secondary' }}>{t('ride.durabilityHint')}</Typography>
-          <Stack direction="row" spacing={0.75} sx={{ mt: 1, flexWrap: 'wrap', rowGap: 0.75 }}>
+          <StatusList ariaLabel={t('ride.durability')}>
             {bins.map(bin => (
-              <StatusPill key={bin.fromKj} size="sm" tone={tone(bin.residualBpm ?? 0)}
-                label={`${bin.toKj == null ? t('ride.binOpen', { from: bin.fromKj ?? 0 }) : t('ride.bin', { from: bin.fromKj ?? 0, to: bin.toKj })}: ${signed(bin.residualBpm ?? 0)} bpm · ${t('ride.minutes', { minutes: Math.round(bin.minutes ?? 0) })}`} />
+              <StatusRow key={bin.fromKj}
+                label={bin.toKj == null ? t('ride.binOpen', { from: bin.fromKj ?? 0 }) : t('ride.bin', { from: bin.fromKj ?? 0, to: bin.toKj })}
+                description={t('ride.minutes', { minutes: Math.round(bin.minutes ?? 0) })}>
+                <Typography variant="body2" component="span" sx={{ fontVariantNumeric: 'tabular-nums' }}>{`${signed(bin.residualBpm ?? 0)} bpm`}</Typography>
+              </StatusRow>
             ))}
-          </Stack>
+          </StatusList>
         </Box>
       ) : null}
     </Widget>

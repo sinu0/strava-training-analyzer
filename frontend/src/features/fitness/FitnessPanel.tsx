@@ -1,24 +1,25 @@
 import FavoriteBorderOutlinedIcon from '@mui/icons-material/FavoriteBorderOutlined';
 import MonitorHeartOutlinedIcon from '@mui/icons-material/MonitorHeartOutlined';
-import { Grid, Stack, Typography } from '@mui/material';
-import { useTheme } from '@mui/material/styles';
+import { Box, Stack, Typography } from '@mui/material';
 import {
   CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Scatter, ComposedChart, Tooltip, XAxis, YAxis,
 } from 'recharts';
 
 import { getLocale } from '@/i18n';
-import { ChartFrame, EmptyValue, ErrorState, LoadingState, StatusList, StatusPill, StatusRow, Widget, useChartVisuals } from '@/ui';
+import {
+  ChartFrame, EmptyValue, ErrorState, LoadingState, StatusList, StatusPill, StatusRow, Widget, WidgetCell, WidgetGrid, useChartVisuals, useTokens,
+} from '@/ui';
 
 import ForecastCard from './ForecastCard';
 import { fitnessMessages } from './messages';
 import TrainingBlocksCard from './TrainingBlocksCard';
 import TrainingStateCard from './TrainingStateCard';
-import { useHrModelHistory } from './useFitness';
+import { useForecast, useHrModelHistory } from './useFitness';
 
 import type { HrModelDay } from './types';
 
 function formatNumber(value: number | null | undefined, digits = 0) {
-  return value == null ? '—' : new Intl.NumberFormat(getLocale(), { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(value);
+  return value == null ? '–' : new Intl.NumberFormat(getLocale(), { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(value);
 }
 
 function signedPct(value: number | null) {
@@ -31,10 +32,20 @@ function LatestValue({ value, unit, emptyLabel }: { value: number | null | undef
   return <Typography variant="h6" component="span">{`${formatNumber(value)} ${unit}`}</Typography>;
 }
 
+function LegendDot({ color, label }: { color: string; label: string }) {
+  return (
+    <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
+      <Box aria-hidden sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: color }} />
+      <Typography variant="caption" sx={{ color: 'text.secondary' }}>{label}</Typography>
+    </Stack>
+  );
+}
+
 /** Analysis → Fitness: heart-rate model markers against a fixed reference period. */
 export default function FitnessPanel({ from, to }: { from: string; to: string }) {
   const t = fitnessMessages.useT();
-  const theme = useTheme();
+  const tokens = useTokens();
+  const forecast = useForecast();
   const chart = useChartVisuals();
   const history = useHrModelHistory(from, to);
   const locale = getLocale();
@@ -63,12 +74,36 @@ export default function FitnessPanel({ from, to }: { from: string; to: string })
     );
   }
 
+  const hasForecast = Boolean(forecast.data);
   return (
-    <Grid container spacing={2}>
-      <Grid size={12}><TrainingStateCard /></Grid>
-      <Grid size={12}>
+    <WidgetGrid>
+      <WidgetCell span={12}><TrainingStateCard /></WidgetCell>
+      <WidgetCell span={8} tablet={12}>
+        <ChartFrame title={t('panel.title')} subtitle={t('panel.subtitle')} icon={<MonitorHeartOutlinedIcon />}
+          legend={<Stack direction="row" spacing={2}>
+            <LegendDot color={tokens.chart.primary} label={t('panel.trusted')} />
+            <LegendDot color={tokens.chart.tick} label={t('panel.suspect')} />
+          </Stack>}>
+          <ResponsiveContainer width="100%" height={260}>
+            <ComposedChart data={points} margin={{ top: 10, right: 12, left: -6, bottom: 0 }}>
+              <CartesianGrid {...chart.grid} />
+              <XAxis dataKey="time" type="number" domain={['dataMin', 'dataMax']} tickFormatter={formatDate} {...chart.axis} />
+              <YAxis domain={['auto', 'auto']} width={46} tickFormatter={(value: number) => `${value}`} {...chart.axis} />
+              {reference?.powerAt80HrMax != null ? (
+                <ReferenceLine y={reference.powerAt80HrMax} stroke={tokens.chart.tick} strokeDasharray="4 4" />
+              ) : null}
+              <Tooltip {...chart.tooltip} labelFormatter={value => new Date(Number(value)).toLocaleDateString(locale)}
+                formatter={value => [`${formatNumber(Number(value))} W`, t('panel.series.power')]} />
+              <Line dataKey="power" type="monotone" connectNulls dot={false} stroke={tokens.chart.primary} strokeWidth={2} />
+              <Scatter dataKey="power" fill={tokens.chart.tick}
+                data={points.filter(point => !point.trusted)} />
+            </ComposedChart>
+          </ResponsiveContainer>
+        </ChartFrame>
+      </WidgetCell>
+      <WidgetCell span={4} tablet={12}>
         <Widget title={t('panel.latest')} icon={<FavoriteBorderOutlinedIcon />}
-          action={history.data.hrMax != null ? <StatusPill size="sm" label={t('panel.hrMax', { value: formatNumber(history.data.hrMax) })} /> : undefined}>
+          action={history.data.hrMax != null ? <StatusPill size="sm" variant="outline" label={t('panel.hrMax', { value: formatNumber(history.data.hrMax) })} /> : undefined}>
           <StatusList ariaLabel={t('panel.latest')}>
             <StatusRow label={t('panel.title')}
               description={reference ? t('panel.vsReference', { value: signedPct(powerChange) }) : undefined}>
@@ -88,52 +123,27 @@ export default function FitnessPanel({ from, to }: { from: string; to: string })
             {reference ? t('panel.reference', { from: formatDay(reference.from), to: formatDay(reference.to) }) : t('panel.noReference')}
           </Typography>
         </Widget>
-      </Grid>
-      <Grid size={{ xs: 12, lg: 6 }}>
-        <ChartFrame title={t('panel.title')} subtitle={t('panel.subtitle')} icon={<MonitorHeartOutlinedIcon />}
-          action={<Stack direction="row" spacing={0.75}>
-            <StatusPill size="sm" tone="primary" label={t('panel.trusted')} />
-            <StatusPill size="sm" label={t('panel.suspect')} />
-          </Stack>}>
-          <ResponsiveContainer width="100%" height={260}>
-            <ComposedChart data={points} margin={{ top: 10, right: 12, left: -6, bottom: 0 }}>
-              <CartesianGrid {...chart.grid} />
-              <XAxis dataKey="time" type="number" domain={['dataMin', 'dataMax']} tickFormatter={formatDate} {...chart.axis} />
-              <YAxis domain={['auto', 'auto']} width={46} tickFormatter={(value: number) => `${value}`} {...chart.axis} />
-              {reference?.powerAt80HrMax != null ? (
-                <ReferenceLine y={reference.powerAt80HrMax} stroke={theme.palette.text.secondary} strokeDasharray="4 4" />
-              ) : null}
-              <Tooltip {...chart.tooltip} labelFormatter={value => new Date(Number(value)).toLocaleDateString(locale)}
-                formatter={value => [`${formatNumber(Number(value))} W`, t('panel.series.power')]} />
-              <Line dataKey="power" type="monotone" connectNulls dot={false} stroke={theme.palette.primary.main} strokeWidth={2} />
-              <Scatter dataKey="power" fill={theme.palette.text.disabled}
-                data={points.filter(point => !point.trusted)} />
-            </ComposedChart>
-          </ResponsiveContainer>
-        </ChartFrame>
-      </Grid>
-      <Grid size={{ xs: 12, lg: 6 }}>
+      </WidgetCell>
+      <WidgetCell span={hasForecast ? 8 : 12} tablet={12}>
         <ChartFrame title={t('panel.hrTitle')} subtitle={t('panel.hrSubtitle')} icon={<FavoriteBorderOutlinedIcon />}>
-          <ResponsiveContainer width="100%" height={260}>
+          <ResponsiveContainer width="100%" height={hasForecast ? 400 : 260}>
             <LineChart data={points} margin={{ top: 10, right: 12, left: -6, bottom: 0 }}>
               <CartesianGrid {...chart.grid} />
               <XAxis dataKey="time" type="number" domain={['dataMin', 'dataMax']} tickFormatter={formatDate} {...chart.axis} />
               <YAxis domain={['auto', 'auto']} width={46} {...chart.axis} />
               {reference?.hrAt200 != null ? (
-                <ReferenceLine y={reference.hrAt200} stroke={theme.palette.text.secondary} strokeDasharray="4 4" />
+                <ReferenceLine y={reference.hrAt200} stroke={tokens.chart.tick} strokeDasharray="4 4" />
               ) : null}
               <Tooltip {...chart.tooltip} labelFormatter={value => new Date(Number(value)).toLocaleDateString(locale)}
                 formatter={value => [`${formatNumber(Number(value))} bpm`, t('panel.series.hr')]} />
-              <Line dataKey="hr" type="monotone" connectNulls dot={false} stroke={theme.palette.error.main} strokeWidth={2} />
+              <Line dataKey="hr" type="monotone" connectNulls dot={false} stroke={tokens.chart.tertiary} strokeWidth={2} />
             </LineChart>
           </ResponsiveContainer>
+          <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 1.5 }}>{t('panel.interpretation')}</Typography>
         </ChartFrame>
-      </Grid>
-      <Grid size={12}>
-        <Typography variant="body2" sx={{ color: 'text.secondary' }}>{t('panel.interpretation')}</Typography>
-      </Grid>
-      <Grid size={{ xs: 12, lg: 5 }}><ForecastCard /></Grid>
-      <Grid size={{ xs: 12, lg: 7 }}><TrainingBlocksCard /></Grid>
-    </Grid>
+      </WidgetCell>
+      {hasForecast ? <WidgetCell span={4} tablet={12}><ForecastCard /></WidgetCell> : null}
+      <WidgetCell span={12}><TrainingBlocksCard /></WidgetCell>
+    </WidgetGrid>
   );
 }
