@@ -39,7 +39,7 @@ export default function DeviceBar({ devices, recording, onOpen }: DeviceBarProps
         label={strap?.state === 'CONNECTED' ? `${strap.name ?? t('deviceBar.hrFallback')}${strap.batteryPct != null ? ` · ${strap.batteryPct}%` : ''}` : t('deviceBar.hrStatus', { status: deviceStateText(strap) })}
       />
       {recording ? <StatusPill size="sm" tone="error" variant="solid" icon={<FiberManualRecordIcon />} label="REC" /> : null}
-      <Button size="small" variant="outlined" startIcon={<BluetoothIcon />} onClick={onOpen}>{t('deviceBar.devicesButton')}</Button>
+      <Button size="small" variant="outlined" color="inherit" startIcon={<BluetoothIcon />} onClick={onOpen}>{t('deviceBar.devicesButton')}</Button>
     </Stack>
   );
 }

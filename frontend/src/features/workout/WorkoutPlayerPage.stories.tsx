@@ -1,7 +1,7 @@
 import { fn } from 'storybook/test';
 
 import {
-  actualPower, completedExecution, fakeSessionApi, finishedRideMetrics, workoutExecution,
+  actualPower, completedExecution, fakeSessionApi, finishedRideMetrics, noDevicesSnapshot, pausedExecution, workoutExecution,
 } from '@/storybook/fixtures/workout';
 
 import TrainerCockpit from './cockpit/TrainerCockpit';
@@ -35,10 +35,41 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** Riding in ERG: very large power / countdown / cadence / HR, profile with the position marker. */
 export const Default: Story = {
 };
 
-export const Summary: Story = {
+/** Before pairing: numbers show a calm dash, the connect hint sits above the cockpit. */
+export const NotConnected: Story = {
+  args: { api: fakeSessionApi(noDevicesSnapshot), actualPower: [], recording: false, wakeMode: 'OFF' },
+};
+
+export const Paused: Story = {
+  args: { execution: pausedExecution },
+};
+
+/** The same cockpit in the light theme (a bright room or daylight). */
+export const Light: Story = {
+  globals: { theme: 'light' },
+};
+
+/** Phone in portrait: power across the full width, cadence and HR below it. */
+export const Phone: Story = {
+  globals: { viewport: { value: 'mobile1', isRotated: false } },
+};
+
+/** Phone on the handlebar in landscape: numbers scale with the short screen side. */
+export const PhoneLandscape: Story = {
+  globals: { viewport: { value: 'mobile2', isRotated: true } },
+};
+
+/** Tablet in landscape — the typical 1–2 m setup. */
+export const TabletLandscape: Story = {
+  globals: { viewport: { value: 'tablet', isRotated: true } },
+};
+
+/** Finished: the summary with RPE and notes replaces the cockpit. */
+export const Finished: Story = {
   render: () => (
     <WorkoutSummary execution={completedExecution} ride={finishedRideMetrics} recordingState="ready" saving={false}
       fitDownloadUrl="/api/v2/workouts/executions/execution-1/export/activity.fit" onSave={fn(async () => undefined)} />

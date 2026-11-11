@@ -3,8 +3,9 @@ import LoopIcon from '@mui/icons-material/Loop';
 import { Box, Stack, Typography } from '@mui/material';
 
 import { localized } from '@/i18n';
-import { Metric, StatusPill, Surface, type Tone } from '@/ui';
+import { StatusPill, type Tone } from '@/ui';
 
+import BigReadout from './BigReadout';
 import { cockpitMessages } from './messages';
 
 import type { ErgTarget } from '../devices/ergController';
@@ -29,51 +30,49 @@ interface LiveMetricClusterProps {
   compliance: Compliance;
 }
 
-/** Cadence | power | heart rate — the three numbers read from the saddle. */
+/** Cadence | power | heart rate — the three numbers read from the saddle, sized for 1–2 m. */
 export default function LiveMetricCluster({ live, step, session, target, compliance }: LiveMetricClusterProps) {
   const t = cockpitMessages.useT();
+  const powerTone = live.powerWatts == null ? undefined : compliance === 'in' || compliance === 'unknown' ? 'primary' : COMPLIANCE_TONE[compliance];
   return (
-    <Surface variant="accent" radius="hero" padding="sm" aria-label={t('liveMetrics.ariaLabel')} component="section">
-      <Box sx={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', gap: { xs: 1, sm: 3 } }}>
-        <Metric
-          align="center"
-          size="lg"
+    <Box
+      component="section"
+      aria-label={t('liveMetrics.ariaLabel')}
+      sx={{
+        display: 'grid',
+        alignItems: 'end',
+        rowGap: 2,
+        columnGap: { xs: 2, md: 4 },
+        gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'minmax(0, 1fr) auto minmax(0, 1fr)' },
+        gridTemplateAreas: { xs: '"power power" "cadence hr"', md: '"cadence power hr"' },
+      }}
+    >
+      <Box sx={{ gridArea: 'cadence' }}>
+        <BigReadout
           icon={<LoopIcon />}
           label={t('liveMetrics.cadence')}
           value={live.cadenceRpm ?? '—'}
           unit="rpm"
-          hint={t('liveMetrics.avg', { value: step.avgCadence ?? '—' })}
+          hint={<Typography variant="body2">{t('liveMetrics.avg', { value: step.avgCadence ?? '—' })}</Typography>}
         />
-        <Stack spacing={0.75} sx={{ alignItems: 'center', minWidth: { xs: 120, sm: 200 } }}>
-          <Box aria-live="off" sx={{ lineHeight: 1 }}>
-            <Metric
-              variant="hero"
-              size="display"
-              align="center"
-              label={t('liveMetrics.power')}
-              value={live.powerWatts ?? '—'}
-              unit="W"
-              tone={live.powerWatts == null ? undefined : COMPLIANCE_TONE[compliance]}
-            />
-          </Box>
-          <Stack direction="row" spacing={0.75} useFlexGap sx={{ flexWrap: 'wrap', justifyContent: 'center' }}>
-            {target ? <StatusPill size="sm" dot tone={COMPLIANCE_TONE[compliance]} label={t('liveMetrics.targetCompliance', { watts: target.watts, compliance: COMPLIANCE_LABEL[compliance] })} /> : null}
-          </Stack>
-          <Typography variant="caption" sx={{ color: 'text.secondary', textAlign: 'center' }}>
-            {t('liveMetrics.stepSummary', { summary: summary(step.avgPower, step.maxPower), np: session.normalizedPower ?? '—' })}
-          </Typography>
-        </Stack>
-        <Metric
-          align="center"
-          size="lg"
+      </Box>
+      <Stack spacing={1} aria-live="off" sx={{ gridArea: 'power', alignItems: 'center', minWidth: 0 }}>
+        <BigReadout size="hero" label={t('liveMetrics.power')} value={live.powerWatts ?? '—'} unit="W" tone={powerTone} />
+        {target ? <StatusPill dot variant="outline" tone={COMPLIANCE_TONE[compliance]} label={t('liveMetrics.targetCompliance', { watts: target.watts, compliance: COMPLIANCE_LABEL[compliance] })} /> : null}
+        <Typography variant="body2" sx={{ color: 'text.secondary', textAlign: 'center' }}>
+          {t('liveMetrics.stepSummary', { summary: summary(step.avgPower, step.maxPower), np: session.normalizedPower ?? '—' })}
+        </Typography>
+      </Stack>
+      <Box sx={{ gridArea: 'hr' }}>
+        <BigReadout
           icon={<FavoriteIcon />}
           tone={live.heartRateBpm == null ? undefined : 'error'}
           label={t('liveMetrics.heartRate')}
           value={live.heartRateBpm ?? '—'}
           unit="bpm"
-          hint={summary(step.avgHeartRate, session.maxHeartRate)}
+          hint={<Typography variant="body2">{summary(step.avgHeartRate, session.maxHeartRate)}</Typography>}
         />
       </Box>
-    </Surface>
+    </Box>
   );
 }

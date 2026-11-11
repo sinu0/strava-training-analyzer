@@ -9,7 +9,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  * plus step and session averages.
  *
  * Data: pure props from `useTrainerSession().snapshot` (`live`, `metrics`, `target`, `compliance`; Bluetooth, no REST).
- * Built from `@/ui` `Surface`, `Metric`, `StatusPill` (compliance tone).
+ * Built from the feature's `BigReadout` (display italic, sized on `vmin`) and `@/ui` `StatusPill` (compliance tone).
  *
  * Do: keep power the largest number. Don't: show averages with decimals — riders read it at a glance.
  */

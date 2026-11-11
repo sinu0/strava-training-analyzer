@@ -5,11 +5,11 @@ import SessionStats from './SessionStats';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 /**
- * Session totals in the cockpit side column: elapsed / total time with progress, kJ, distance, NP, IF and TSS.
+ * Session totals in the cockpit side column: elapsed / total time, virtual distance, kJ and TSS.
  *
  * Data: pure props — `execution.workoutElapsedMs`, `totalWorkoutDurationMs(steps)` and
  * `useTrainerSession().snapshot.metrics.session` (no REST).
- * Built from `@/ui` `Surface` and `StatRow`.
+ * A plain `<dl>` column (icon, label, value + small unit) — no surface, no accent colours.
  *
  * Do: keep the units small next to the number. Don't: add charts here — the profile chart is below.
  */

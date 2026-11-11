@@ -1,13 +1,15 @@
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import ShowChartIcon from '@mui/icons-material/ShowChart';
 import WifiOffIcon from '@mui/icons-material/WifiOff';
-import { Alert, Box, Button, Stack, Typography } from '@mui/material';
+import { Alert, Box, Button, IconButton, Stack, Typography } from '@mui/material';
 import { useEffect, useMemo, useState } from 'react';
 
 import WorkoutPowerChart, { type ActualPowerPoint } from '@/components/training/WorkoutPowerChart';
+import { getAppThemeTokens } from '@/theme/theme';
 import type { WorkoutExecution } from '@/types/training';
-import { StatusPill, Widget } from '@/ui';
+import { StatusPill } from '@/ui';
 
+import { SHORT_LANDSCAPE } from './BigReadout';
 import ControlDock from './ControlDock';
 import ControlModeSwitch from './ControlModeSwitch';
 import CuePill, { useSustainedCue } from './CuePill';
@@ -44,7 +46,7 @@ function isTyping(target: EventTarget | null) {
   return target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
 }
 
-/** Trainer HUD: live numbers, current step, plan, profile and controls — layout inspired by TrainingPeaks Virtual. */
+/** Fullscreen trainer HUD read from 1–2 m: live numbers, current step, plan, profile and controls. */
 export default function TrainerCockpit({
   execution, api, online, saving, wakeMode, actualPower, recording, recordingLocked, recordingDegraded = false, onRecordingChange, onAction, onAbort, onBack,
 }: TrainerCockpitProps) {
@@ -78,11 +80,15 @@ export default function TrainerCockpit({
   }, [onAction, paused, sheetOpen]);
 
   return (
-    <Box sx={{ minHeight: '100dvh', bgcolor: 'background.default', px: { xs: 2, sm: 3 }, pt: { xs: 1.5, sm: 2 }, display: 'flex', flexDirection: 'column' }}>
-      <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5} sx={{ justifyContent: 'space-between', alignItems: { md: 'center' }, mb: 2 }}>
+    <Box sx={{ minHeight: '100dvh', bgcolor: 'background.default', px: { xs: 2, sm: 3 }, pt: { xs: 1, sm: 1.5 }, display: 'flex', flexDirection: 'column' }}>
+      <Stack
+        direction={{ xs: 'column', md: 'row' }}
+        spacing={1}
+        sx={{ justifyContent: 'space-between', alignItems: { md: 'center' }, pb: 1.5, mb: 2, borderBottom: 1, borderColor: 'divider', [SHORT_LANDSCAPE]: { flexDirection: 'row', alignItems: 'center', pb: 1, mb: 1.5 } }}
+      >
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 0 }}>
-          <Button startIcon={<ArrowBackIcon />} onClick={onBack} sx={{ flexShrink: 0 }}>{t('trainerCockpit.workoutButton')}</Button>
-          <Typography variant="overline" noWrap sx={{ color: 'text.secondary' }}>{execution.workoutNameSnapshot}</Typography>
+          <IconButton aria-label={t('trainerCockpit.back')} onClick={onBack} edge="start"><ArrowBackIcon /></IconButton>
+          <Typography variant="h5" component="p" noWrap sx={(theme) => ({ ...getAppThemeTokens(theme).type.display, minWidth: 0 })}>{execution.workoutNameSnapshot}</Typography>
         </Stack>
         <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', alignItems: 'center' }}>
           <DeviceBar devices={snapshot.devices} recording={recording} onOpen={() => setSheetOpen(true)} />
@@ -113,25 +119,33 @@ export default function TrainerCockpit({
       <Box
         sx={{
           display: 'grid',
-          gap: { xs: 2, md: 2.5 },
-          gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'minmax(0, 3fr) minmax(0, 6fr) minmax(0, 3fr)' },
+          gap: { xs: 2.5, md: 3 },
+          gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'minmax(0, 1fr) minmax(280px, 0.42fr)' },
           gridTemplateAreas: {
-            xs: '"center" "chart" "control" "side"',
-            md: '"side center control" "chart chart chart"',
+            xs: '"live" "step" "control" "chart" "stats" "side"',
+            md: '"live stats" "step side" "control side" "chart chart"',
           },
           alignItems: 'start',
           flex: 1,
+          [SHORT_LANDSCAPE]: {
+            gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+            gridTemplateAreas: '"live step" "control chart" "stats side"',
+          },
         }}
       >
-        <Stack spacing={2} sx={{ gridArea: 'center', minWidth: 0 }}>
+        <Stack spacing={1.5} sx={{ gridArea: 'live', minWidth: 0 }}>
           <LiveMetricCluster live={snapshot.live} step={snapshot.metrics.step} session={snapshot.metrics.session} target={snapshot.target} compliance={snapshot.compliance} />
           <CuePill cue={cue} />
-          <StepCard execution={execution} stepMetrics={snapshot.metrics.step} />
         </Stack>
-        <Stack spacing={2} sx={{ gridArea: 'side', minWidth: 0 }}>
+        <Box sx={{ gridArea: 'stats', minWidth: 0, alignSelf: 'center', pl: { md: 3 }, borderLeft: { md: 1 }, borderColor: { md: 'divider' } }}>
           <SessionStats elapsedMs={execution.workoutElapsedMs} totalMs={totalMs} session={snapshot.metrics.session} />
+        </Box>
+        <Box sx={{ gridArea: 'step', minWidth: 0 }}>
+          <StepCard execution={execution} />
+        </Box>
+        <Box sx={{ gridArea: 'side', minWidth: 0 }}>
           <IntervalList execution={execution} />
-        </Stack>
+        </Box>
         <Box sx={{ gridArea: 'control', minWidth: 0 }}>
           <ControlModeSwitch
             mode={snapshot.mode}
@@ -142,10 +156,15 @@ export default function TrainerCockpit({
             onResistance={api.setResistance}
           />
         </Box>
-        <Box sx={{ gridArea: 'chart', minWidth: 0 }}>
-          <Widget title={t('trainerCockpit.trainingProfile')} icon={<ShowChartIcon />} action={<StatusPill size="sm" label={`${Math.round((execution.workoutElapsedMs / Math.max(totalMs, 1)) * 100)}%`} />}>
-            <WorkoutPowerChart steps={execution.stepsSnapshot} actual={actualPower} playheadSec={execution.workoutElapsedMs / 1000} height={200} />
-          </Widget>
+        <Box component="section" aria-label={t('trainerCockpit.trainingProfile')} sx={{ gridArea: 'chart', minWidth: 0 }}>
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'flex-end', color: 'text.secondary', mb: 0.5 }}>
+            <ShowChartIcon fontSize="small" />
+            <Typography variant="subtitle2" component="h2">{t('trainerCockpit.trainingProfile')}</Typography>
+            <Typography variant="subtitle2" component="span" sx={{ color: 'text.primary', fontVariantNumeric: 'tabular-nums' }}>
+              {`${Math.round((execution.workoutElapsedMs / Math.max(totalMs, 1)) * 100)}%`}
+            </Typography>
+          </Stack>
+          <WorkoutPowerChart steps={execution.stepsSnapshot} actual={actualPower} playheadSec={execution.workoutElapsedMs / 1000} height={180} />
         </Box>
       </Box>
 
