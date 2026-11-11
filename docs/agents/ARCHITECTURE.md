@@ -40,7 +40,7 @@ Dependency rules: `web → application → domain(port)`; `infrastructure.*` imp
 
 - **Strava import**: `SyncController`/`V2JobController` → `ImportJobService` + `ImportJobRunner` (persistent jobs, stages `FETCH_SUMMARY → FETCH_DETAIL → STORE_ACTIVITY → CALCULATE_METRICS → UPDATE_DAILY → DERIVE_INSIGHTS → COMPLETE`) → `SyncService` → `StravaSyncAdapter`. Jobs: retry (`ProcessingJobRetryScheduler`), recovery after restart, no parallel jobs of the same type.
 - **Metrics**: `MetricRegistry` runs every `ActivityMetricCalculator` bean → `MetricResult` (calculator version, fingerprint, `computedAt`, `asOf`) → `MetricPersistenceService`. Daily: `DailyMetricsService`, load: `TrainingLoadService` (CTL/ATL/TSB). Reads (`AnalyticsService`) use stored values, no recalculation. Recalculation: `RecalculationJobService`.
-- **Planning and coaching**: `TrainingPlanService` (calendar, programs, templates), `CoachService`/`CoachingService` (deterministic policy over the `AthleteSnapshotService` snapshot), `LoadScenarioService`, `WeeklyReviewService`.
+- **Planning and coaching**: `TrainingPlanService` (calendar, programs, templates), `CoachService` → `AdaptiveCoachService` (deterministic policy over the `AthleteSnapshotService` snapshot), `LoadScenarioService`, `WeeklyReviewService`.
 - **Workout execution**: `WorkoutExecutionService` (event log, offline sync), `WorkoutEvaluationService` + `domain/workout/WorkoutComplianceEvaluator` (`workout-compliance-v3`, timeline reconstruction), `RideRecordingService` + `infrastructure/export/FitActivityEncoder` (trainer recording → FIT).
 - **Day form (ML)**: job `FORM_MODEL` (manual via `/api/v2/form/jobs`, automatic after an import with new rides) → `FormDatasetService` builds one row per cycling segment effort (oldest ride first, streams loaded one ride at a time, Open-Meteo archive weather cached in `activity_weather_history`) → sidecar `POST /v1/form/walk-forward` returns out-of-sample expectations → residuals `log(actual/expected)` → `FormAggregator` (ride = shrunk weighted mean, day, 90-day prior trend, z-score vs prior spread) → tables `segment_effort_form`, `activity_form_scores`, `daily_form_scores`, run log `ml_model_runs`.
 - **Monitoring pipeline** (job `FORM_MODEL`, stages): `ASSESS_QUALITY` (`SensorQualityService`: stream anomalies + climb calibration per ride, once per detector/check version; drift proposals) → `BUILD_FEATURES`/`TRAIN_SCORE`/`PERSIST` (day form, trust-weighted) → `HR_MODEL` (`HrModelService` → sidecar `/v1/hr-model/rolling`) → `TRAINING_STATE` (`TrainingStateService`) → `FORECAST` (`ForecastService` → sidecar `/v1/forecast/walk-forward`). Each later stage fails soft (recorded in `ml_model_runs.metrics`), never discarding earlier results. Validation report of the day form is stored with every run. Science and thresholds: `docs/FORM_MONITORING_SCIENCE.md`.
@@ -69,7 +69,7 @@ Tests: vitest (`src/__tests__/`, `features/*/__tests__`), Playwright `e2e/tests`
 
 ## Large files — read in ranges (grep + offset)
 
-`AnalyticsService` (87 kB), `TrainingPlanService` (71 kB), `WorkoutEvaluationService`, `TrainingPrioritiesService`, `SyncService`, `application/ai/*Service`, `WeatherService`, `theme.ts`, `schema.ts`, `hooks/useAnalytics.ts`.
+`AnalyticsService` (87 kB), `TrainingPlanService` (71 kB), `WorkoutEvaluationService`, `SyncService`, `application/ai/*Service`, `WeatherService`, `theme.ts`, `schema.ts`, `hooks/useAnalytics.ts`.
 
 ## Optional tooling setup
 

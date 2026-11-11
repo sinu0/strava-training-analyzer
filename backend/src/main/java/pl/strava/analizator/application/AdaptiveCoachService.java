@@ -5,7 +5,6 @@ import org.springframework.stereotype.Service;
 import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.application.dto.AdaptiveCoachRequest;
 import pl.strava.analizator.application.dto.AdaptiveCoachResponse;
-import pl.strava.analizator.domain.coach.model.PostSessionFeedback;
 import pl.strava.analizator.domain.model.TrainingDecision;
 import pl.strava.analizator.domain.model.TrainingDecisionEngine;
 
@@ -13,7 +12,6 @@ import pl.strava.analizator.domain.model.TrainingDecisionEngine;
 @Service
 @RequiredArgsConstructor
 public class AdaptiveCoachService {
-    private final CoachingService coaching;
     private final AthleteSnapshotService snapshots;
 
     public AdaptiveCoachResponse decideWithRealData(AdaptiveCoachRequest request) {
@@ -25,10 +23,6 @@ public class AdaptiveCoachService {
             snapshot = snapshot.toBuilder().availableMinutes(request.getTimeAvailableMinutes()).build();
         }
         return response(new TrainingDecisionEngine().decide(snapshot));
-    }
-
-    public void processFeedback(PostSessionFeedback feedback) {
-        coaching.record(feedback);
     }
 
     private AdaptiveCoachResponse response(TrainingDecision decision) {

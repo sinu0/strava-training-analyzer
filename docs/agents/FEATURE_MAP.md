@@ -41,13 +41,13 @@ Tests sit alongside: FE `__tests__/<Name>.test.tsx`, BE `backend/src/test/java/.
 | Metric calculators | `BE domain/metrics/calculator/`, `app/MetricRegistry`, `app/DailyMetricsService` |
 | Events / goals | `EventController` → `EventService`; FE `useAnalytics` → `/events/*` |
 | Fatigue / energy | `FatigueAndEnergyController` → `FatigueAndEnergyService` |
-| AI predictions, notes, tips | `AiPredictionController`, `AiActivityNoteController`, `AiV2Controller`, `OllamaManagementController` → `app/ai/*`; FE `hooks/useAi`; prompts `backend/src/main/resources/ai/prompts/` |
+| AI predictions, notes, tips | `AiPredictionController`, `AiActivityNoteController`, `AiSettingsController` → `app/ai/*`; FE `hooks/useAi`; prompts `backend/src/main/resources/ai/prompts/` |
 | AI language + coaching style | FE `components/settings/AiLanguageSettings`, `AiCoachingStyleSettings` (Settings → AI) → `useAiSettings` → `/v2/ai/settings` → `web/AiSettingsController` → `app/ai/AiSettingsService` (table `ai_settings`); `domain/ai/AiLanguage` holds the language directive; `app/ai/AiPromptDirectives` appends persona + language to V1 predictions and notes, `PromptEngine` gets both for V2 |
 | i18n (PL/EN) | `FE i18n/` — `I18nContext` (`useI18n`: core `t`, `language`, `locale`, `setLanguage`), `defineMessages` (feature namespaces, `messages.ts` next to each feature), `localized` (label maps), `runtime` (`getLocale`), `translate.ts` (dotted keys, `{param}`, plurals via `Intl.PluralRules`), core `locales/pl.ts` + lazy `en.ts`; toggle in `components/layout/TopBar`, `components/settings/LanguageSettings` |
 | Security | `BE infrastructure/config/SecurityConfig` — `permitAll` (protection only via loopback / nginx basic auth in the HTTPS variant) |
 | Backup | `scripts/backup.sh`, `scripts/verify-backup.sh`, doc `docs/BACKUP_AND_RECOVERY.md` |
 
-## Backend without UI (legacy after the V2 consolidation — do not extend without a decision)
+## Removed legacy backend (2026-11-11)
 
-`/api/adaptive-coach`, `/api/coach`, `/api/daily-decision`, `/api/nudges`, `/api/timeline`, `/api/challenges`, `/api/journal`, `/api/discover`, `/api/performance`, `/api/training-priorities`, `/api/evaluation`, `/api/mcp`, `/api/ai/prompts`, `/api/ai/ollama`, `/api/v2/ai`.
+Endpoints without UI were deleted (`/api/adaptive-coach`, `/api/coach`, `/api/daily-decision`, `/api/nudges`, `/api/timeline`, `/api/challenges`, `/api/journal`, `/api/discover`, `/api/performance`, `/api/training-priorities`, `/api/evaluation`, `/api/mcp`, `/api/ai/prompts`, `/api/ai/ollama`, `/api/v2/ai/*` except `settings`) — recover from git history (commit `chore: remove legacy backend without UI`) when rebuilding. Kept read-only remnants: `JournalService` (AI context from existing entries), `ChallengeService.updateAllProgress` (after sync), `CustomPromptService.getActiveForType`; DB tables stay (forward-only).
 Old FE routes (`/coach`, `/priorities`, `/performance`, `/ai-*`, `/timeline`, `/admin`, `/dashboard`) are only redirects in `App.tsx`.

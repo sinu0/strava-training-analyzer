@@ -6,11 +6,8 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
-import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
 import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
@@ -19,10 +16,8 @@ import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import pl.strava.analizator.application.dto.ChallengeDto;
-import pl.strava.analizator.application.dto.SaveChallengeRequest;
 import pl.strava.analizator.domain.challenge.Challenge;
 import pl.strava.analizator.domain.challenge.ChallengeStatus;
-import pl.strava.analizator.domain.challenge.ChallengeType;
 import pl.strava.analizator.domain.model.Activity;
 import pl.strava.analizator.domain.port.ActivityMetricRepository;
 import pl.strava.analizator.domain.port.ActivityRepository;
@@ -36,68 +31,6 @@ public class ChallengeService {
     private final ChallengeRepository challengeRepository;
     private final ActivityRepository activityRepository;
     private final ActivityMetricRepository metricRepository;
-
-    public List<ChallengeDto> getAll() {
-        return challengeRepository.findAll().stream()
-                .sorted(Comparator.comparing(Challenge::getCreatedAt).reversed())
-                .map(this::toDto)
-                .toList();
-    }
-
-    public List<ChallengeDto> getActiveChallenges() {
-        return challengeRepository.findByStatus("ACTIVE").stream()
-                .map(this::toDto)
-                .toList();
-    }
-
-    @Transactional
-    public ChallengeDto create(SaveChallengeRequest request) {
-        ChallengeType type = ChallengeType.valueOf(request.getType().toUpperCase());
-        Instant now = Instant.now();
-
-        Challenge challenge = Challenge.builder()
-                .name(request.getName())
-                .description(request.getDescription())
-                .type(type)
-                .targetValue(request.getTargetValue())
-                .targetUnit(request.getTargetUnit())
-                .startDate(request.getStartDate())
-                .endDate(request.getEndDate())
-                .status(ChallengeStatus.ACTIVE)
-                .createdAt(now)
-                .build();
-
-        return toDto(challengeRepository.save(challenge));
-    }
-
-    @Transactional
-    public ChallengeDto update(UUID id, SaveChallengeRequest request) {
-        var existing = challengeRepository.findById(id).orElse(null);
-        if (existing == null) return null;
-
-        ChallengeType type = ChallengeType.valueOf(request.getType().toUpperCase());
-
-        Challenge updated = Challenge.builder()
-                .id(id)
-                .name(request.getName())
-                .description(request.getDescription())
-                .type(type)
-                .targetValue(request.getTargetValue())
-                .targetUnit(request.getTargetUnit())
-                .startDate(request.getStartDate())
-                .endDate(request.getEndDate())
-                .status(existing.getStatus())
-                .completedAt(existing.getCompletedAt())
-                .createdAt(existing.getCreatedAt())
-                .build();
-
-        return toDto(challengeRepository.save(updated));
-    }
-
-    @Transactional
-    public void delete(UUID id) {
-        challengeRepository.deleteById(id);
-    }
 
     @Transactional
     public void updateAllProgress() {
@@ -143,36 +76,6 @@ public class ChallengeService {
                 challengeRepository.save(failed);
             }
         }
-    }
-
-    public List<Map<String, Object>> getTemplates() {
-        return List.of(
-                Map.of(
-                        "name", "500 km w miesiącu",
-                        "description", "Przejedź 500 km w ciągu 30 dni",
-                        "type", "DISTANCE", "targetValue", 500.0, "targetUnit", "KM"
-                ),
-                Map.of(
-                        "name", "3 sesje progowe w tygodniu",
-                        "description", "Wykonaj 3 treningi progowe (THRESHOLD) każdego tygodnia",
-                        "type", "FREQUENCY", "targetValue", 12.0, "targetUnit", "SESSIONS"
-                ),
-                Map.of(
-                        "name", "10 000 m przewyższenia",
-                        "description", "Zdobądź 10 000 metrów przewyższenia w miesiącu",
-                        "type", "ELEVATION", "targetValue", 10000.0, "targetUnit", "M"
-                ),
-                Map.of(
-                        "name", "30 dni bez przerwy",
-                        "description", "Jeździj codziennie przez 30 dni",
-                        "type", "STREAK", "targetValue", 30.0, "targetUnit", "DAYS"
-                ),
-                Map.of(
-                        "name", "2000 TSS w miesiącu",
-                        "description", "Zbierz 2000 punktów TSS w ciągu 30 dni",
-                        "type", "TSS", "targetValue", 2000.0, "targetUnit", "TSS"
-                )
-        );
     }
 
     private double computeProgress(Challenge challenge, List<Activity> activities) {
