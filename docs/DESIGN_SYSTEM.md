@@ -10,7 +10,21 @@ The single place that defines how the app looks. The reference is the "Granger" 
 | Look and structure of UI parts | `frontend/src/ui/*` (always import from `@/ui`) |
 | Overrides of raw MUI components (Button, Chip, Tabs, Slider…) | `createAppTheme()` in `theme.ts` |
 
-Preview of all parts in both themes: route `/design-system` (hidden from navigation). The test `e2e/tests/design-system.spec.ts` compares it against baseline screenshots.
+## Component catalogue (Storybook)
+
+Every part of the app — tokens, `@/ui`, domain components, whole screens — is in Storybook, rendered in the app's real providers with toolbar switches for light/dark and PL/EN. Use it to change the look or behaviour without clicking through the app.
+
+```bash
+cd frontend
+npm run storybook          # http://localhost:6006 — live catalogue with controls and docs
+npm run storybook:build    # static site in storybook-static/ (shareable HTML)
+npm run test:stories       # every story renders in headless Chromium and passes axe
+```
+
+- **Where stories live:** `<Name>.stories.tsx` next to the component; titles `Foundations/*`, `UI/*`, `Components/*`, `Features/*`, `Screens/*`. Usage rules (when to use which variant, do/don't) are in the JSDoc above each story's `meta` and show on its docs page.
+- **Data:** demo data in `src/storybook/fixtures/`; hook-driven components and screens get it through `parameters.queryData` (pre-filled TanStack Query cache, no backend).
+- **New or changed component:** add or update its story (Playground + variants + states: loading, empty, error, `null` data).
+- **Visual reference:** the original "Granger" sports-dashboard mockup the look is based on is a third-party image, kept locally only (`~/Pobrane/original-10a76fe50d8882072547bc3438510161.webp`), not in the repo.
 
 ## Parts
 

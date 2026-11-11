@@ -40,7 +40,7 @@ Every item is binding until the user changes it. A new decision = a new item (1�
 - **Design system `@/ui`** is the only source of look; tokens in `theme.ts`; ESLint blocks color literals and `Card`/`Paper` outside `src/ui`.
 - **Bundle budget**: `npm run budget` (total initial JS ~210 kB gzip). Startup files import concrete `@/ui/...` modules, not the barrel.
 - **Dependencies on hold**: React 19.3 (bundle budget), ESLint 10 (plugins incompatible), TypeScript 7 (`@typescript-eslint`).
-- **No Storybook**: the hidden in-app `/design-system` catalogue (+ snapshot test) is the only component preview.
+- **Storybook 10 is the component catalogue** (decided 2026-11-11, replaces the in-app `/design-system`): stories next to each component, rendered in the app's real providers; every story is a browser test with axe (`test:stories`). Dev-only — nothing of it ships to users.
 - **Trainer cockpit** is built only from `@/ui`, layout inspired by a TrainingPeaks Virtual HUD — controls and numbers only, no video or avatars.
 - **Polish comments/docs in code**: translate to English when touching the file.
 - **No long transactions over activities**: a `@Transactional` method that loads `Activity` rows makes Hibernate flush them (streams included) before every query; bulk rebuilds (`DailyMetricsService.recalculateAll`) use short per-call transactions.

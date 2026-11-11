@@ -28,7 +28,7 @@
 - **Metric** (`metric-calculator`): `ActivityMetricCalculator` in `domain/metrics/calculator/`, `@Bean` in `infrastructure/config/MetricsConfig`; bump the version when the algorithm changes.
 - **External integration** (`external-integration`): port → adapter in `infrastructure/<area>/` → env config (`application.yml` + `.env.example`), WireMock tests.
 - **Frontend area** (`frontend-feature`): `features/<name>/` page + hook + types + `messages.ts` + tests, lazy route in `App.tsx`.
-- **UI** (`ui-component`): only `@/ui` + tokens; a missing component goes to `src/ui` + `index.ts` + `DesignSystemPage` + test.
+- **UI** (`ui-component`): only `@/ui` + tokens; a missing component goes to `src/ui` + `index.ts` + a `<Name>.stories.tsx` next to it + test.
 - **Images**: `image-gen/` or `tools/llm-svg-studio/` (needs GPU — tell the user before running).
 
 ## Verification (run what the change touches)
@@ -39,7 +39,7 @@
 | Single BE test | `./gradlew test --tests '*NameTest'` |
 | Frontend | `cd frontend && npx tsc --noEmit && npm run test -- <file>`; before commit `npm run lint && npm run test` |
 | Full CI gate | `cd frontend && npm run quality && npm run api:check` |
-| UI / design system | `npm run test:e2e -- e2e/tests/design-system.spec.ts` |
+| UI / design system | `npm run test:stories` (every story renders + a11y), `npm run storybook` to look |
 
 A failing test gets fixed right away, not later.
 

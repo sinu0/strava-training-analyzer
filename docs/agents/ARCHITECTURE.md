@@ -55,7 +55,7 @@ Dependency rules: `web → application → domain(port)`; `infrastructure.*` imp
 ## Frontend — `frontend/src`
 
 ```
-App.tsx          routing (lazy); /workout/:id and /design-system outside the layout
+App.tsx          routing (lazy); /workout/:id outside the layout
 features/<area>/ NEW code: page + hook + area types (list: `ls frontend/src/features`)
 pages/           older pages (Health, Profile, RoutePlanner, Weather, Weight, NotFound)
 components/<area>/ domain components of older pages

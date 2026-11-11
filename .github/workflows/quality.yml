@@ -28,6 +28,8 @@ jobs:
         working-directory: frontend
       - run: npx playwright install --with-deps chromium
         working-directory: frontend
+      - run: npm run test:stories && npm run storybook:build  # component catalogue: every story renders + axe
+        working-directory: frontend
       - run: docker compose -f docker-compose.test.yml up -d --build --wait
       - run: npm run test:e2e:real
         working-directory: frontend

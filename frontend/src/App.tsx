@@ -24,7 +24,6 @@ const SegmentDetailPage = lazy(() => import('@/features/segments/SegmentDetailPa
 const MatchedRidesPage = lazy(() => import('@/features/matched-rides/MatchedRidesPage'));
 const ScheduledWorkoutPage = lazy(() => import('@/features/workout/ScheduledWorkoutPage'));
 const WorkoutPlayerPage = lazy(() => import('@/features/workout/WorkoutPlayerPage'));
-const DesignSystemPage = lazy(() => import('@/features/design-system/DesignSystemPage'));
 
 type LazyPageComponent = LazyExoticComponent<ComponentType>;
 
@@ -45,7 +44,6 @@ export default function App() {
   return (
     <Routes>
       <Route path="/workout/:executionId" element={renderLazyPage(WorkoutPlayerPage)} />
-      <Route path="/design-system" element={renderLazyPage(DesignSystemPage)} />
       <Route element={<AppLayout />}>
         <Route path="/" element={renderLazyPage(TodayPage)} />
         <Route path="/dashboard" element={<Navigate to="/" replace />} />

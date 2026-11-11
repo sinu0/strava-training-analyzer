@@ -77,3 +77,6 @@ ml/.pytest_cache/
 
 # === Code graph (graphify, rebuilt locally) ===
 graphify-out/
+
+# Agent worktrees (Claude Code)
+.claude/worktrees/

@@ -30,30 +30,31 @@ Context-saving rules (the only copy):
 
 ```bash
 # backend
-cd backend && ./gradlew compileJava        # compile
-./gradlew test                             # unit (no Docker)
-./gradlew test --tests '*NameTest'         # single test
-./gradlew integrationTest                  # PostgreSQL + OpenAPI contract (Docker) → build/openapi.json
-./gradlew bootRun                          # dev :8080
+cd backend && ./gradlew compileJava  # compile
+./gradlew test  # unit (no Docker)
+./gradlew test --tests '*NameTest'  # single test
+./gradlew integrationTest  # PostgreSQL + OpenAPI contract (Docker) → build/openapi.json
+./gradlew bootRun  # dev :8080
 
 # frontend
-cd frontend && npx tsc --noEmit            # typecheck
-npm run test -- <path>                     # vitest (all: npm run test)
-npm run lint                               # ESLint + design-system guard
-npm run api:generate                       # TS types from openapi.json
-npm run quality                            # lint+typecheck+test+build+budget (as CI)
-npm run dev                                # :5173, proxy /api → :8080
+cd frontend && npx tsc --noEmit  # typecheck
+npm run test -- <path>  # vitest (all: npm run test)
+npm run lint  # ESLint + design-system guard
+npm run api:generate  # TS types from openapi.json
+npm run quality  # lint+typecheck+test+build+budget (as CI)
+npm run dev  # :5173, proxy /api → :8080
+npm run storybook  # component catalogue :6006; test:stories = story tests (docs/DESIGN_SYSTEM.md)
 
 # stack
-docker compose up -d --build               # :80 frontend, :8080 backend, :5432 db (loopback)
-docker compose --profile ai up -d          # + Ollama
+docker compose up -d --build  # :80 frontend, :8080 backend, :5432 db (loopback)
+docker compose --profile ai up -d  # + Ollama
 docker compose --profile ml up -d --build  # + ML sidecar (day-form model; ML_ENABLED=true)
 
 # code graph (graphify-out/, local; details in ARCHITECTURE.md)
-graphify explain "X"                       # node + neighbours (file:line); also affected "X", path "A" "B", query "<q>"
-graphify update .                          # refresh after edits (no LLM)
+graphify explain "X"  # node + neighbours (file:line); also affected "X", path "A" "B", query "<q>"
+graphify update .  # refresh after edits (no LLM)
 
-node scripts/check-agent-docs.mjs          # dead-path lint of agent docs (CI)
+node scripts/check-agent-docs.mjs  # dead-path lint of agent docs (CI)
 ```
 
 `ml/` venv setup and illustrations (`image-gen/`, GPU) → `ARCHITECTURE.md`.
