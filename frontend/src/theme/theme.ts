@@ -213,7 +213,7 @@ export const getThemeTokens = (mode: AppColorMode) => {
     },
     /** Route drawings, previews and interactive maps. */
     map: {
-      route: isLight ? '#FC4C02' : '#4ECDC4',
+      route: isLight ? '#FC4C02' : '#FF8051',
       road: isLight ? '#DCE3E9' : '#2A3948',
       canvas: isLight ? '#F7F9FB' : 'rgba(8,13,19,0.65)',
       canvasGlow: isLight
@@ -236,7 +236,7 @@ export const getThemeTokens = (mode: AppColorMode) => {
       /** Colours for comparing several routes or efforts on one map. */
       series: ['#FF6B35', '#31C4F3', '#8B5CF6', '#22C55E'],
       context: '#64748B',
-      location: { active: '#FF6B35', inactive: '#58A6FF', route: '#4ECDC4' },
+      location: { active: '#FF6B35', inactive: '#58A6FF', route: '#FF8051' },
       densityStops: [
         { stop: 0, color: '#1A237E' },
         { stop: 0.35, color: STATUS.accent },
