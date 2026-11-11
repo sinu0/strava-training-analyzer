@@ -8,14 +8,6 @@ export function formatDuration(seconds: number): string {
   return `${s}s`;
 }
 
-export function formatPace(metersPerSecond: number): string {
-  if (metersPerSecond <= 0) return '-';
-  const minPerKm = 1000 / 60 / metersPerSecond;
-  const mins = Math.floor(minPerKm);
-  const secs = Math.round((minPerKm - mins) * 60);
-  return `${mins}:${secs.toString().padStart(2, '0')} /km`;
-}
-
 export function formatDistance(meters: number): string {
   if (meters >= 1000) return `${(meters / 1000).toFixed(1)} km`;
   return `${Math.round(meters)} m`;

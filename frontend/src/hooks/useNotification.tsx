@@ -1,18 +1,6 @@
-import {
-  AppUiProvider,
-  emitNotification,
-  useAppUi,
-  type NotificationSeverity,
-} from '@/context/AppUiContext';
-
-import type { ReactNode } from 'react';
-
+import { emitNotification, useAppUi, type NotificationSeverity } from '@/context/AppUiContext';
 
 export { emitNotification, type NotificationSeverity };
-
-export function NotificationProvider({ children }: { children: ReactNode }) {
-  return <AppUiProvider>{children}</AppUiProvider>;
-}
 
 export function useNotification() {
   const {

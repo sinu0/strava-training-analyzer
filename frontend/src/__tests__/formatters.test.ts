@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest';
 
 import {
   formatDuration,
-  formatPace,
   formatDistance,
   formatPower,
   formatDate,
@@ -18,15 +17,6 @@ describe('formatDuration', () => {
   });
   it('formats hours and minutes', () => {
     expect(formatDuration(3725)).toBe('1h 2m');
-  });
-});
-
-describe('formatPace', () => {
-  it('formats pace per km', () => {
-    expect(formatPace(3.33)).toBe('5:00 /km');
-  });
-  it('returns dash for zero speed', () => {
-    expect(formatPace(0)).toBe('-');
   });
 });
 

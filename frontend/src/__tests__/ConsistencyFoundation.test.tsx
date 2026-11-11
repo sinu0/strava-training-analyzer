@@ -5,10 +5,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import ConfirmDialog from '@/components/common/ConfirmDialog';
 import FormDialog from '@/components/common/FormDialog';
+import { AppUiProvider } from '@/context/AppUiContext';
 import { useCountdown } from '@/hooks/useCountdown';
 import { useFormDialog } from '@/hooks/useFormDialog';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
-import { NotificationProvider, useNotification } from '@/hooks/useNotification';
+import { useNotification } from '@/hooks/useNotification';
 import theme from '@/theme/theme';
 import { ChartFrame, ErrorState } from '@/ui';
 import { STATUS_COLORS, WEATHER_SCORE_COLORS } from '@/utils/colors';
@@ -25,7 +26,7 @@ function renderWithTheme(ui: React.ReactElement) {
 function renderWithNotifications(ui: React.ReactElement) {
   return render(
     <ThemeProvider theme={theme}>
-      <NotificationProvider>{ui}</NotificationProvider>
+      <AppUiProvider>{ui}</AppUiProvider>
     </ThemeProvider>,
   );
 }

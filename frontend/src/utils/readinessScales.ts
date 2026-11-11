@@ -122,29 +122,6 @@ export const READINESS_SCALES: ReadinessScale[] = [
   },
 ];
 
-function normalizeValue(value: string): string {
-  return value.trim().toLocaleLowerCase('pl-PL');
-}
-
 export function getReadinessScale(score: number): ReadinessScale {
   return READINESS_SCALES.find((scale) => score >= scale.min) ?? READINESS_SCALES[READINESS_SCALES.length - 1]!;
-}
-
-export function getReadinessColor(score: number): string {
-  return getReadinessScale(score).color;
-}
-
-export function getReadinessLabel(score: number): string {
-  return getReadinessScale(score).label;
-}
-
-export function getReadinessImage(score: number): ReadinessImage {
-  return getReadinessScale(score).image;
-}
-
-export function getReadinessLevelLabel(level: string): string {
-  const normalized = normalizeValue(level);
-  const scale = READINESS_SCALES.find((entry) => entry.level === normalized)
-    ?? READINESS_SCALES[READINESS_SCALES.length - 1]!;
-  return `${scale.emoji} ${scale.label}`;
 }

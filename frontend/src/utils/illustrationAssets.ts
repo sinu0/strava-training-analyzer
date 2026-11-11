@@ -1,8 +1,6 @@
 import type { CyclistType } from '@/components/weather/weatherWidgetUtils';
 import type { WeatherIconKind } from '@/constants/weatherIcons';
 
-import type { ReadinessImage } from './readinessScales';
-
 export type EmptyStateType =
   | 'activities'
   | 'analytics'
@@ -30,28 +28,12 @@ const WEATHER_FILE_MAP: Record<CyclistType, string> = {
   hot: 'weather-hot',
 };
 
-export function getReadinessIllustrationPath(image: ReadinessImage): string {
-  return `/illustrations/readiness-${image}.png`;
-}
-
 export function getWeatherIllustrationPath(cyclistType: CyclistType): string {
   return `/illustrations/${WEATHER_FILE_MAP[cyclistType]}.png`;
 }
 
 export function getWeatherUiIconPath(kind: WeatherIconKind): string {
   return `/illustrations/weather-ui-${kind}.svg`;
-}
-
-export function getEmptyStateIllustrationPath(type: EmptyStateType): string {
-  return `/illustrations/empty-${type}.png`;
-}
-
-export function getHomeWidgetIllustrationPath(type: HomeWidgetIllustration): string {
-  return `/illustrations/home-${type}.jpg`;
-}
-
-export function getPageHeroIllustrationPath(type: PageHeroIllustration): string {
-  return `/illustrations/hero-${type}.png`;
 }
 
 /** Original V4 editorial photography, delivered as lightweight WebP assets. */

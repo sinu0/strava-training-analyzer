@@ -9,7 +9,6 @@ import {
 import apiClient from '@/api/client';
 import { lookupElevation } from '@/api/externalApis';
 import { STALE_SLOW } from '@/constants/queryConfig';
-import { invalidateActivityQueries } from '@/hooks/queryInvalidation';
 import { defineMessages } from '@/i18n';
 import type { WeatherData } from '@/types/analytics';
 import type {
@@ -34,17 +33,6 @@ export function useRoutes() {
       const { data } = await apiClient.get<PlannedRoute[]>('/routes');
       return data;
     },
-  });
-}
-
-export function useRoute(id: string | null) {
-  return useQuery<PlannedRoute>({
-    queryKey: ['route', id],
-    queryFn: async () => {
-      const { data } = await apiClient.get<PlannedRoute>(`/routes/${id}`);
-      return data;
-    },
-    enabled: !!id,
   });
 }
 
@@ -156,13 +144,6 @@ export async function fetchRoute(
   }
 }
 
-export async function generateRouteFromHistory(
-  request: GeneratedRouteRequest,
-): Promise<GeneratedRouteSuggestion> {
-  const { data } = await apiClient.post<GeneratedRouteSuggestion>('/routes/generate', request);
-  return data;
-}
-
 export async function generateRouteAlternativesFromHistory(
   request: GeneratedRouteRequest,
 ): Promise<GeneratedRouteSuggestion[]> {
@@ -175,15 +156,4 @@ export async function generateAndPersistFromHistory(
 ): Promise<PlannedRoute> {
   const { data } = await apiClient.post<PlannedRoute>('/routes/generate/persist', request);
   return data;
-}
-
-export function useGenerateAndPersistRoute() {
-  const queryClient = useQueryClient();
-  return useMutation<PlannedRoute, Error, GeneratedRouteRequest>({
-    mutationFn: generateAndPersistFromHistory,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['routes'] });
-      invalidateActivityQueries(queryClient);
-    },
-  });
 }

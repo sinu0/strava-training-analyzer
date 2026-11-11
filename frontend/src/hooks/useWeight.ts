@@ -1,10 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
 import apiClient from '@/api/client';
-import {
-  invalidateProfileQueries,
-  invalidateWeightQueries,
-} from '@/hooks/queryInvalidation';
+import { invalidateProfileQueries, invalidateWeightQueries } from '@/hooks/queryInvalidation';
 import type {
   WeightOverview,
   WeightRecord,
@@ -23,18 +20,6 @@ export function useWeightOverview() {
   });
 }
 
-export function useWeightHistory(from?: string, to?: string) {
-  return useQuery<WeightRecord[]>({
-    queryKey: ['weightHistory', from, to],
-    queryFn: async () => {
-      const { data } = await apiClient.get<WeightRecord[]>('/weight/history', {
-        params: { from, to },
-      });
-      return data;
-    },
-  });
-}
-
 export function useAddWeight() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -45,18 +30,6 @@ export function useAddWeight() {
     onSuccess: () => {
       invalidateWeightQueries(queryClient);
       invalidateProfileQueries(queryClient);
-    },
-  });
-}
-
-export function useDeleteWeight() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (id: string) => {
-      await apiClient.delete(`/weight/${id}`);
-    },
-    onSuccess: () => {
-      invalidateWeightQueries(queryClient);
     },
   });
 }

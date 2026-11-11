@@ -41,16 +41,6 @@ export function useEquipment() {
   });
 }
 
-export function useEquipmentAlerts() {
-  return useQuery<Equipment[]>({
-    queryKey: ['equipment-alerts'],
-    queryFn: async () => {
-      const { data } = await apiClient.get<Equipment[]>('/equipment/alerts');
-      return data;
-    },
-  });
-}
-
 export function useCreateEquipment() {
   const queryClient = useQueryClient();
   return useMutation({

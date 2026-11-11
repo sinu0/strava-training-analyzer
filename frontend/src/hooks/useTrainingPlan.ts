@@ -8,8 +8,6 @@ import type {
   WorkoutStep,
   CalendarDay,
   TrainingPlan,
-  TrainingPlanProgram,
-  GeneratePlanRequest,
   PlanStatus,
   RecordAdjustmentFeedbackRequest,
 } from '../types/training';
@@ -21,30 +19,6 @@ export function useWorkoutTemplates(category?: WorkoutCategory) {
       const params = category ? { category } : {};
       const { data } = await apiClient.get<WorkoutTemplate[]>('/training/templates', { params });
       return data;
-    },
-  });
-}
-
-export function useWorkoutTemplate(id: string) {
-  return useQuery<WorkoutTemplate>({
-    queryKey: ['workout-templates', id],
-    queryFn: async () => {
-      const { data } = await apiClient.get<WorkoutTemplate>(`/training/templates/${id}`);
-      return data;
-    },
-    enabled: !!id,
-  });
-}
-
-export function useCreateWorkoutTemplate() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (template: Omit<WorkoutTemplate, 'id' | 'createdAt' | 'createdBy'>) => {
-      const { data } = await apiClient.post<WorkoutTemplate>('/training/templates', template);
-      return data;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['workout-templates'] });
     },
   });
 }
@@ -73,33 +47,6 @@ export function useCalendarView(from: string, to: string) {
       return data;
     },
     enabled: !!from && !!to,
-  });
-}
-
-export function useTrainingPlans(from: string, to: string) {
-  return useQuery<TrainingPlan[]>({
-    queryKey: ['training-plans', from, to],
-    queryFn: async () => {
-      const { data } = await apiClient.get<TrainingPlan[]>('/training/plans', {
-        params: { from, to },
-      });
-      return data;
-    },
-    enabled: !!from && !!to,
-  });
-}
-
-export function useCreateTrainingPlan() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (plan: Omit<TrainingPlan, 'id'>) => {
-      const { data } = await apiClient.post<TrainingPlan>('/training/plans', plan);
-      return data;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['training-calendar'] });
-      queryClient.invalidateQueries({ queryKey: ['training-plans'] });
-    },
   });
 }
 
@@ -169,71 +116,6 @@ export function useCreateWorkoutEntry() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['training-calendar'] });
       queryClient.invalidateQueries({ queryKey: ['training-plans'] });
-    },
-  });
-}
-
-
-export function usePrograms() {
-  return useQuery<TrainingPlanProgram[]>({
-    queryKey: ['training-programs'],
-    queryFn: async () => {
-      const { data } = await apiClient.get<TrainingPlanProgram[]>('/training/programs');
-      return data;
-    },
-  });
-}
-
-export function useGenerateProgram() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (request: GeneratePlanRequest) => {
-      const { data } = await apiClient.post<TrainingPlanProgram>(
-        '/training/programs/generate',
-        request,
-      );
-      return data;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['training-programs'] });
-      queryClient.invalidateQueries({ queryKey: ['training-calendar'] });
-      queryClient.invalidateQueries({ queryKey: ['training-plans'] });
-    },
-  });
-}
-
-export function useDeleteProgram() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (id: string) => {
-      await apiClient.delete(`/training/programs/${id}`);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['training-programs'] });
-      queryClient.invalidateQueries({ queryKey: ['training-calendar'] });
-    },
-  });
-}
-
-export function useExportWorkout(templateId: string, format: 'zwo' | 'fit') {
-  return useMutation({
-    mutationFn: async () => {
-      const { data, headers } = await apiClient.get(
-        `/training/templates/${templateId}/export/${format}`,
-        { responseType: 'blob' },
-      );
-      const blob = new Blob([data]);
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      const ext = format === 'zwo' ? 'zwo' : 'fit';
-      const filename =
-        headers['content-disposition']?.match(/filename="?(.+?)"?$/)?.[1] ?? `workout.${ext}`;
-      link.download = filename;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.URL.revokeObjectURL(url);
     },
   });
 }
