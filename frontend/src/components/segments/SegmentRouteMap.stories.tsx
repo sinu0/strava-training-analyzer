@@ -1,5 +1,6 @@
 import { fn } from 'storybook/test';
 
+import { waitForMapAnimation } from '@/storybook/fixtures/activity';
 import { routePolyline } from '@/storybook/fixtures/route';
 import { activityRoutePolyline, segmentEfforts } from '@/storybook/fixtures/segments';
 import { tokens } from '@/theme/theme';
@@ -33,6 +34,8 @@ const meta = {
   },
   // Component defect: the role="img" wrapper contains Leaflet's focusable map and zoom buttons (axe `nested-interactive`).
   parameters: { a11y: { test: 'todo' } },
+  // the map's animated fitBounds must finish before unmount, or Leaflet throws _leaflet_pos
+  play: waitForMapAnimation,
 } satisfies Meta<typeof SegmentRouteMap>;
 
 export default meta;
