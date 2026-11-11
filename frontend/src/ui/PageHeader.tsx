@@ -13,7 +13,7 @@ export interface PageHeaderProps {
   actions?: ReactNode;
 }
 
-/** Page title block: h1, description, optional status pills and actions. */
+/** Page title block: eyebrow, display-italic h1, description, optional status pills (`meta`) and actions. */
 export default function PageHeader({ title, description, eyebrow, meta, actions }: PageHeaderProps) {
   return (
     <Stack
@@ -23,7 +23,7 @@ export default function PageHeader({ title, description, eyebrow, meta, actions 
     >
       <Box sx={{ minWidth: 0 }}>
         {eyebrow ? <Typography variant="overline" sx={(theme) => ({ color: getAppThemeTokens(theme).action.primaryInk, display: 'block' })}>{eyebrow}</Typography> : null}
-        <Typography component="h1" variant="h3">{title}</Typography>
+        <Typography component="h1" variant="h3" sx={(theme) => getAppThemeTokens(theme).type.display}>{title}</Typography>
         {description ? <Typography variant="body1" sx={{ color: 'text.secondary', mt: 0.75, maxWidth: 760 }}>{description}</Typography> : null}
       </Box>
       {meta || actions ? (

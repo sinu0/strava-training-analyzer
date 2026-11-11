@@ -36,6 +36,15 @@ describe('theme', () => {
     expect(buttonRadius.borderRadius).toBe(999);
   });
 
+  it('fills the primary button with a gradient that keeps the button ink readable', () => {
+    for (const mode of ['light', 'dark'] as const) {
+      const { gradients, action } = getThemeTokens(mode);
+      const stops = [...gradients.action.matchAll(/rgb\([^)]*\)|#[0-9A-F]{6}/gi)].map((m) => m[0]);
+      expect(stops).toHaveLength(2);
+      for (const stop of stops) expect(getContrastRatio(stop, action.primaryContrast)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
   it('exposes reference surface tokens for icon bubbles, tracks, and search pills', () => {
     const dark = createAppTheme('dark');
 

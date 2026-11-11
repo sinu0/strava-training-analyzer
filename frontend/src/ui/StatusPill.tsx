@@ -12,7 +12,8 @@ export interface StatusPillProps {
   tone?: Tone;
   /** Explicit colour for data categories (zones, benefits); wins over `tone`. */
   color?: string;
-  /** soft — tinted (default); solid — filled accent (e.g. "● 87%"); outline — quiet border; glass — over photography. */
+  /** soft — tinted chip with a coloured outline (default, statuses); solid — filled (selected filter, "● 87%");
+   *  outline — coloured border, no fill (tags); glass — over photography. */
   variant?: 'soft' | 'solid' | 'outline' | 'glass';
   dot?: boolean;
   icon?: ReactNode;
@@ -22,7 +23,7 @@ export interface StatusPillProps {
   title?: string;
 }
 
-/** Rounded status label. Use instead of ad-hoc Chips for state, freshness and badges. */
+/** Rounded status chip (redesign sheet "Chipy"). Use instead of ad-hoc Chips for state, freshness, tags and badges. */
 export default function StatusPill({
   label, tone = 'neutral', color: customColor, variant = 'soft', dot = false, icon, size = 'md', eyebrow = false, title,
 }: StatusPillProps) {
@@ -55,11 +56,11 @@ export default function StatusPill({
           border: '1px solid',
           ...(variant === 'solid' && { bgcolor: color, color: solidInk, borderColor: color }),
           ...(variant === 'soft' && {
-            bgcolor: neutral ? tokens.iconBubble : alpha(color, 0.12),
+            bgcolor: neutral ? tokens.iconBubble : alpha(color, 0.1),
             color: neutral ? 'text.primary' : ink,
-            borderColor: neutral ? tokens.surfaceBorder : alpha(color, 0.24),
+            borderColor: neutral ? tokens.surfaceStrongBorder : alpha(color, 0.5),
           }),
-          ...(variant === 'outline' && { bgcolor: 'transparent', color: neutral ? color : ink, borderColor: alpha(color, 0.5) }),
+          ...(variant === 'outline' && { bgcolor: 'transparent', color: neutral ? color : ink, borderColor: neutral ? tokens.surfaceStrongBorder : alpha(color, 0.85) }),
           ...(variant === 'glass' && {
             bgcolor: tokens.glass.bg, color: tokens.media.ink, borderColor: tokens.glass.border, backdropFilter: tokens.glass.blur,
           }),

@@ -7,7 +7,8 @@ import StatusPill from './StatusPill';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 /**
- * The page title block (h1 + description + status pills + actions). Normally rendered by `Page` from its
+ * The page title block (eyebrow + display-italic h1 from `tokens.type.display` + description + status pills +
+ * actions). Normally rendered by `Page` from its
  * `title`/`subtitle`/`meta`/`actions` props; use it directly only for a page that does not use `Page`.
  *
  * - Do: keep one primary action; put secondary ones in a menu.

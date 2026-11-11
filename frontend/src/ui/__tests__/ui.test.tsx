@@ -117,9 +117,12 @@ describe.each<AppColorMode>(['light', 'dark'])('@/ui in %s mode', (mode) => {
           <WidgetCell span={4}><StatRow items={[{ id: 'km', icon: <BoltIcon />, value: '63.71', unit: 'km' }]} /></WidgetCell>
         </WidgetGrid>
         <RoundAction aria-label="Start" variant="accent" />
+        <RoundAction aria-label="Więcej" variant="outline" size="md" />
       </Surface>
     ));
-    expect(screen.getByRole('heading', { level: 1, name: 'Dzisiaj' })).toBeInTheDocument();
+    const title = screen.getByRole('heading', { level: 1, name: 'Dzisiaj' });
+    expect(getComputedStyle(title).fontStyle).toBe('italic');
+    expect(screen.getByRole('button', { name: 'Więcej' })).toBeInTheDocument();
     expect(screen.getByText('63.71')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Start' })).toBeInTheDocument();
   });
