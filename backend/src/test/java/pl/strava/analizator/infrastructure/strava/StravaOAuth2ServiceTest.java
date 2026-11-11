@@ -44,7 +44,7 @@ class StravaOAuth2ServiceTest {
     @BeforeEach
     void setUp() {
         objectMapper = new ObjectMapper();
-        encryptionUtil = new EncryptionUtil("0123456789abcdef0123456789abcdef");
+        encryptionUtil = new EncryptionUtil("8f3c1a9e0b7d4c62a5e1f09d3b6c7a48");
         StravaProperties stravaProperties = new StravaProperties(
                 "test-client-id", "test-client-secret",
                 "http://localhost:8080/api/auth/strava/callback", "verify-token");

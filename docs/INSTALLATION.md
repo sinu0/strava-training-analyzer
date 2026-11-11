@@ -24,8 +24,9 @@ openssl rand -hex 32      # → ENCRYPTION_KEY (encrypts Strava tokens — keep 
 | `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET` | yes* | Strava app credentials (*or set in Settings) |
 | `STRAVA_WEBHOOK_TOKEN` | yes | any random string |
 | `JWT_SECRET`, `ENCRYPTION_KEY` | yes | secrets from the commands above |
+| `ENCRYPTION_KEY_PREVIOUS` | no | key rotation: the old key for one start — stored secrets are re-encrypted, then remove it. The backend refuses to start with a missing, malformed or the old public default key |
 | `APP_TIMEZONE` | no | default `Europe/Warsaw` |
-| `APP_FRONTEND_URL` | no | where to return after Strava authorization (default `http://localhost:5173`) |
+| `APP_FRONTEND_URL` | no | CORS origin and return address after Strava authorization (default in Compose `http://localhost`) |
 | `AI_*`, `COMPOSE_PROFILES` | no | AI module — see below |
 
 ### AI (optional)

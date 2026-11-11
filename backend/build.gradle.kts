@@ -69,6 +69,8 @@ dependencies {
 
 tasks.withType<Test> {
     useJUnitPlatform()
+    // test-only key; production has no default (see EncryptionUtil)
+    systemProperty("app.encryption-key", "5a1f0c9e7b3d2a6481e4c0f97d2b5a3e")
 }
 
 tasks.test {

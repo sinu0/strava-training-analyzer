@@ -25,6 +25,7 @@ services:
       AI_ENABLED: "false"
       APP_TIMEZONE: Europe/Warsaw
       APP_FRONTEND_URL: http://127.0.0.1:18081
+      ENCRYPTION_KEY: 5a1f0c9e7b3d2a6481e4c0f97d2b5a3e # isolated test stack only
       TZ: Europe/Warsaw
     ports: ["127.0.0.1:18080:8080"]
     healthcheck:
