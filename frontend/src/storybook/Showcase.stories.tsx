@@ -1,38 +1,42 @@
-import AppsIcon from '@mui/icons-material/Apps';
-import BedtimeOutlinedIcon from '@mui/icons-material/BedtimeOutlined';
+import AddIcon from '@mui/icons-material/Add';
+import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
+import BarChartIcon from '@mui/icons-material/BarChart';
 import BoltIcon from '@mui/icons-material/Bolt';
+import CalendarMonthOutlinedIcon from '@mui/icons-material/CalendarMonthOutlined';
+import CloudOutlinedIcon from '@mui/icons-material/CloudOutlined';
+import CompareArrowsIcon from '@mui/icons-material/CompareArrows';
 import DirectionsBikeOutlinedIcon from '@mui/icons-material/DirectionsBikeOutlined';
 import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorder';
-import FitnessCenterIcon from '@mui/icons-material/FitnessCenter';
-import LandscapeOutlinedIcon from '@mui/icons-material/LandscapeOutlined';
-import LocalFireDepartmentOutlinedIcon from '@mui/icons-material/LocalFireDepartmentOutlined';
-import NorthEastIcon from '@mui/icons-material/NorthEast';
-import NotificationsNoneIcon from '@mui/icons-material/NotificationsNone';
-import PlayArrowIcon from '@mui/icons-material/PlayArrow';
+import HomeOutlinedIcon from '@mui/icons-material/HomeOutlined';
+import HotelOutlinedIcon from '@mui/icons-material/HotelOutlined';
+import LayersOutlinedIcon from '@mui/icons-material/LayersOutlined';
+import MonitorHeartOutlinedIcon from '@mui/icons-material/MonitorHeartOutlined';
+import PauseIcon from '@mui/icons-material/Pause';
+import PersonOutlineIcon from '@mui/icons-material/PersonOutlineOutlined';
+import RemoveIcon from '@mui/icons-material/Remove';
 import RouteOutlinedIcon from '@mui/icons-material/RouteOutlined';
-import SearchIcon from '@mui/icons-material/Search';
+import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import ShowChartIcon from '@mui/icons-material/ShowChart';
+import SkipNextIcon from '@mui/icons-material/SkipNext';
 import SpeedOutlinedIcon from '@mui/icons-material/SpeedOutlined';
 import TimerOutlinedIcon from '@mui/icons-material/TimerOutlined';
-import { Box, Stack, Typography } from '@mui/material';
+import { Box, Button, Divider, Stack, Typography } from '@mui/material';
+import { useState } from 'react';
 
-import LightweightRoutePreview from '@/components/activity/LightweightRoutePreview';
-import { demoPolyline } from '@/storybook/fixtures/activity';
-import { CTL_TREND, DAILY_TSS, LOAD, RIDE, noop, workoutSegments } from '@/storybook/fixtures/ui';
+import { CTL_TREND, LOAD, RIDE, WORKOUT_PROFILE, noop } from '@/storybook/fixtures/ui';
 import {
-  BrandMark, ChartFrame, DotMatrixChart, DotMatrixRow, HeroCard, IconBubble, LegendStat, Metric,
-  PageHeader, ProgressTrack, RoundAction, SectionHeader, Sparkline, StatRow, StatusPill, Surface, Widget,
-  WidgetCell, WidgetGrid, useTokens,
+  BrandMark, ChartFrame, CheckInScale, EmptyValue, IconRail, LegendStat, Metric, PageHeader, PowerProfileThumb,
+  ProfileBand, ProgressTrack, ReadinessGauge, RoundAction, SegmentedTabs, Sparkline, StatusList, StatusPill, StatusRow,
+  Surface, Widget, WidgetCell, WidgetGrid, useTokens,
 } from '@/ui';
-import { getCyclingHeroIllustrationPath } from '@/utils/illustrationAssets';
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { ReactNode } from 'react';
 
 /**
- * Presentation shots: whole screens composed only from `@/ui` parts and the demo fixtures, laid out like
- * the reference dashboard the look is based on. Use them to see how the parts work together (spacing,
- * type scale, colour roles) and as a starting point for a new screen.
+ * Presentation shots: whole screens composed only from `@/ui` parts and the demo fixtures, in the redesign look
+ * (`docs/plans/ui-redesign.md`): display-italic titles, readiness gauge instead of a photo hero, status lists
+ * instead of card mosaics, power profiles, and a calm dash (`EmptyValue`) wherever a value is missing.
  *
  * - Do: copy a composition into a feature and replace the fixtures with query data.
  * - Don't: import these screens in the app — they are a catalogue page, not a feature.
@@ -45,214 +49,162 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Grey backdrop + floating canvas, like a design-presentation shot. */
-function Shot({ children }: { children: ReactNode }) {
+const RAIL = [
+  [
+    { key: 'today', label: 'Dzisiaj', to: '/', icon: <HomeOutlinedIcon /> },
+    { key: 'history', label: 'Historia', to: '/activities', icon: <DirectionsBikeOutlinedIcon /> },
+    { key: 'analysis', label: 'Analiza', to: '/analytics', icon: <BarChartIcon /> },
+    { key: 'plan', label: 'Plan', to: '/training', icon: <CalendarMonthOutlinedIcon /> },
+    { key: 'routes', label: 'Trasy', to: '/routes', icon: <RouteOutlinedIcon /> },
+  ],
+  [
+    { key: 'segments', label: 'Segmenty', to: '/segments', icon: <LayersOutlinedIcon /> },
+    { key: 'weather', label: 'Pogoda', to: '/weather', icon: <CloudOutlinedIcon /> },
+    { key: 'health', label: 'Zdrowie', to: '/health', icon: <FavoriteBorderIcon /> },
+  ],
+  [
+    { key: 'profile', label: 'Profil', to: '/profile', icon: <PersonOutlineIcon /> },
+    { key: 'settings', label: 'Ustawienia', to: '/settings', icon: <SettingsOutlinedIcon /> },
+  ],
+];
+
+/** App frame of the redesign: icon rail on the left, flat canvas, no floating cards around the page. */
+function Shot({ children, rail = true }: { children: ReactNode; rail?: boolean }) {
   const tokens = useTokens();
   return (
-    <Box sx={{ bgcolor: tokens.trackBg, p: { xs: 0, md: 6 }, minHeight: '100vh' }}>
-      <Box
-        sx={{
-          maxWidth: 1600,
-          mx: 'auto',
-          bgcolor: tokens.canvas,
-          backgroundImage: tokens.pageGlow,
-          boxShadow: tokens.cardShadowHover,
-          borderRadius: { md: `${tokens.radius.hero}px` },
-          p: tokens.space.page,
-          display: 'grid',
-          gap: 3,
-        }}
-      >
-        <ShotTopBar />
+    <Box sx={{ display: 'flex', minHeight: '100vh', bgcolor: tokens.canvas, backgroundImage: tokens.pageGlow }}>
+      {rail ? (
+        <Box sx={{ display: { xs: 'none', md: 'block' }, borderRight: `1px solid ${tokens.surfaceBorder}` }}>
+          <IconRail groups={RAIL} ariaLabel="Nawigacja główna" header={<BrandMark icon={<SpeedOutlinedIcon />} />} />
+        </Box>
+      ) : null}
+      <Box component="main" sx={{ flex: 1, minWidth: 0, p: tokens.space.page, display: 'grid', gap: 3, alignContent: 'start' }}>
         {children}
       </Box>
     </Box>
   );
 }
 
-function ShotTopBar() {
-  const tokens = useTokens();
-  return (
-    <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
-      <BrandMark icon={<SpeedOutlinedIcon />} />
-      <Typography sx={{ fontWeight: tokens.type.weight.display, letterSpacing: tokens.type.tracking.eyebrow }}>TRAINING LAB</Typography>
-      <Box sx={{ display: { xs: 'none', md: 'flex' }, gap: 1, pl: 2 }}>
-        <StatusPill label="Strava · zsynchronizowano" tone="success" dot size="sm" />
-        <StatusPill label="Elite Suito" variant="outline" size="sm" />
-      </Box>
-      <Box sx={{ flex: 1 }} />
-      <Stack
-        direction="row"
-        spacing={1}
-        sx={{
-          display: { xs: 'none', sm: 'flex' },
-          alignItems: 'center',
-          bgcolor: tokens.searchPill,
-          borderRadius: `${tokens.radius.pill}px`,
-          px: 2,
-          height: tokens.control.md,
-          color: 'text.secondary',
-        }}
-      >
-        <SearchIcon fontSize="small" />
-        <Typography variant="body2">Szukaj aktywności…</Typography>
-      </Stack>
-      <RoundAction variant="bubble" size="md" aria-label="Powiadomienia" icon={<NotificationsNoneIcon />} />
-      <RoundAction variant="bubble" size="md" aria-label="Menu" icon={<AppsIcon />} />
-    </Stack>
-  );
-}
+const CHECK_IN = [
+  { key: 'sleep', label: 'Sen' }, { key: 'legs', label: 'Nogi' },
+  { key: 'motivation', label: 'Motywacja' }, { key: 'soreness', label: 'Bolesność mięśni' },
+];
 
-function RouteWidget() {
-  return (
-    <Widget
-      title="Ulubiona pętla"
-      subtitle="Kraków → Ojców → Kraków"
-      icon={<RouteOutlinedIcon />}
-      media={<LightweightRoutePreview activityName="Ulubiona pętla" summaryPolyline={demoPolyline} height={230} />}
-      sx={{ height: '100%' }}
-    >
-      <Stack direction="row" spacing={4}>
-        <Metric variant="stat" label="Dystans" value={RIDE.distanceKm} unit="km" />
-        <Metric variant="stat" label="Przewyższenie" value={RIDE.elevationM} unit="m" />
-        <Metric variant="stat" label="Czas" value={RIDE.duration} unit="h" />
-      </Stack>
-      <Box sx={{ mt: 2 }}>
-        <StatRow
-          items={[
-            { id: 'km', icon: <RouteOutlinedIcon />, value: '63.7', unit: 'km', label: 'Tydzień' },
-            { id: 'min', icon: <TimerOutlinedIcon />, value: '298', unit: 'min', tone: 'warning', label: 'Czas jazdy' },
-            { id: 'kcal', icon: <LocalFireDepartmentOutlinedIcon />, value: '9 277', unit: 'kcal', tone: 'error', label: 'Energia' },
-          ]}
-        />
-      </Box>
-    </Widget>
-  );
-}
-
-function ActivityWidget() {
-  const tokens = useTokens();
-  return (
-    <Widget
-      title="Aktywność"
-      icon={<LocalFireDepartmentOutlinedIcon />}
-      action={<StatusPill label="87%" variant="solid" tone="primary" dot />}
-      sx={{ height: '100%' }}
-    >
-      <Metric variant="hero" label="Energia z ostatniej jazdy" value={RIDE.kcal} unit="kcal" hint="Lepiej niż średnia z 4 tygodni" />
-      <Box sx={{ my: 2 }}>
-        <Sparkline values={CTL_TREND} markerIndex={9} ariaLabel={`CTL rośnie z ${CTL_TREND[0]} do ${LOAD.ctl}`} />
-      </Box>
-      <Stack direction="row" sx={{ justifyContent: 'space-between' }}>
-        <LegendStat label="Z2" value="127" unit="min" color={tokens.chart.zone.Z2} />
-        <LegendStat label="Z3" value="38" unit="min" color={tokens.chart.zone.Z3} />
-        <LegendStat label="Z4" value="36" unit="min" color={tokens.chart.zone.Z4} />
-      </Stack>
-    </Widget>
-  );
-}
-
-function TrainingWidget() {
-  const tokens = useTokens();
-  return (
-    <Widget
-      title="Obciążenie"
-      icon={<FitnessCenterIcon />}
-      action={<Box sx={{ width: 110 }}><ProgressTrack value={68} size="xs" valueLabel="ATL 40" ariaLabel="Zmęczenie 68% progu" /></Box>}
-      sx={{ height: '100%' }}
-    >
-      <Metric variant="hero" label="TSS ostatniej jazdy" value={RIDE.tss} unit="TSS" hint="Trzymaj regularność w tym tygodniu" />
-      <Box sx={{ mt: 2 }}>
-        <DotMatrixChart
-          columns={DAILY_TSS}
-          color={tokens.chart.secondary}
-          activeId="d12"
-          axis={['2 tyg. temu', 'tydzień temu', 'dziś']}
-          ariaLabel="Dzienny TSS z ostatnich dwóch tygodni"
-        />
-      </Box>
-    </Widget>
-  );
-}
-
-function RecoveryWidget() {
-  return (
-    <Widget
-      title="Regeneracja"
-      icon={<BedtimeOutlinedIcon />}
-      action={<StatusPill label="HRV w normie" tone="success" icon={<BoltIcon />} size="sm" />}
-      sx={{ height: '100%' }}
-    >
-      <Typography variant="h6" component="p" sx={{ mt: 1 }}>Forma na jutro</Typography>
-      <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
-        Lekki dzień dziś da świeżość na sobotnią długą jazdę.
-      </Typography>
-      <Surface variant="muted" padding="sm">
-        <Stack direction="row" sx={{ alignItems: 'flex-end', justifyContent: 'space-between', gap: 2 }}>
-          <Metric variant="hero" size="xl" label="Gotowość" value="89" unit="%" />
-          <Box sx={{ flex: 1, maxWidth: 140 }}>
-            <ProgressTrack value={72} tone="primary" label="TSB" valueLabel={LOAD.tsb} ariaLabel={`Forma ${LOAD.tsb}`} />
-          </Box>
-        </Stack>
-      </Surface>
-      <Stack direction="row" sx={{ justifyContent: 'space-between', mt: 2.5 }}>
-        <Metric variant="stat" label="Sen" value="7:40" unit="h" />
-        <Metric variant="stat" label="HRV" value="62" unit="ms" />
-        <Metric variant="stat" label="Tętno spocz." value="48" unit="bpm" />
-      </Stack>
-    </Widget>
-  );
-}
-
-/** The reference layout: hero + route card on top, three metric widgets below. */
+/** Today: readiness gauge + recommendation, morning check-in, training state band, last ride and a status list. */
 export const Dashboard: Story = {
-  render: () => (
-    <Shot>
-      <WidgetGrid>
-        <WidgetCell span={8} tablet={12}>
-          <HeroCard
-            image={{ src: getCyclingHeroIllustrationPath('today'), alt: 'Szosa o świcie' }}
-            headingComponent="h1"
-            eyebrow="Rekomendacja dnia"
-            tags={['Sweet spot']}
-            title={<>Moc progowa<br />buduje się dziś</>}
-            caption="Kraków · trenażer · 90 min"
-            stat={{ label: 'FTP', value: '265', unit: 'W', icon: <BoltIcon /> }}
-            action={{ label: 'Otwórz plan', onClick: noop, icon: <NorthEastIcon /> }}
-            minHeight={{ xs: 360, md: 460 }}
-          />
-        </WidgetCell>
-        <WidgetCell span={4} tablet={12}><RouteWidget /></WidgetCell>
-        <WidgetCell span={4} tablet={6}><ActivityWidget /></WidgetCell>
-        <WidgetCell span={4} tablet={6}><TrainingWidget /></WidgetCell>
-        <WidgetCell span={4} tablet={12}><RecoveryWidget /></WidgetCell>
-      </WidgetGrid>
-    </Shot>
-  ),
-};
-
-/** Analysis: page header, load chart, zone distribution and the form scale. */
-export const Analysis: Story = {
   render: function Render() {
     const tokens = useTokens();
-    const zones = tokens.chart.zone;
+    const [checkIn, setCheckIn] = useState<Record<string, number | null>>({ sleep: 4, legs: null, motivation: null, soreness: null });
     return (
       <Shot>
-        <PageHeader
-          eyebrow="Analiza"
-          title="Laboratorium wydolności"
-          description="Ostatnie 6 tygodni: obciążenie, strefy i forma."
-          meta={<StatusPill label="Dane z 5 min temu" tone="success" dot size="sm" />}
-        />
         <WidgetGrid>
           <WidgetCell span={8} tablet={12}>
-            <ChartFrame
-              title="Kondycja (CTL)"
-              subtitle="Ostatnie 6 tygodni"
-              icon={<ShowChartIcon />}
-              legend={<StatusPill label={`CTL ${LOAD.ctl}`} tone="info" size="sm" />}
-            >
-              <Sparkline values={CTL_TREND} color={tokens.chart.pmc.CTL} height={200} ariaLabel={`CTL rośnie do ${LOAD.ctl}`} />
+            <PageHeader eyebrow="Środa, 11 listopada" title="Dzisiaj" description="Sprawdź gotowość, uzupełnij check-in i zobacz rekomendację na dziś." />
+            <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 3, alignItems: 'center' }}>
+              <ReadinessGauge value={null} label="Gotowość" emptyLabel="Brak oceny" size={200} />
+              <Divider orientation="vertical" flexItem sx={{ display: { xs: 'none', sm: 'block' } }} />
+              <Box sx={{ flex: 1, minWidth: 0 }}>
+                <Typography variant="overline" sx={{ color: tokens.action.primaryInk, display: 'block' }}>Rekomendacja dnia</Typography>
+                <Typography component="h2" variant="h3" sx={tokens.type.display}>Ustaw dostępność</Typography>
+                <Typography variant="body1" sx={{ color: 'text.secondary', mt: 0.75 }}>
+                  Brakuje informacji o dostępnym czasie, aby dobrać optymalny trening.
+                </Typography>
+                <Button variant="contained" endIcon={<ArrowForwardIcon />} onClick={noop} sx={{ mt: 2.5 }}>Ustal czas jazdy</Button>
+              </Box>
+            </Stack>
+          </WidgetCell>
+          <WidgetCell span={4} tablet={12}>
+            <Widget title="Poranny check-in" subtitle="Jak się dziś czujesz? 1 – słabo … 5 – świetnie" icon={<MonitorHeartOutlinedIcon />} sx={{ height: '100%' }}>
+              <Stack spacing={1.25}>
+                {CHECK_IN.map(({ key, label }) => (
+                  <CheckInScale key={key} label={label} value={checkIn[key] ?? null} onChange={value => setCheckIn(prev => ({ ...prev, [key]: value }))} />
+                ))}
+              </Stack>
+              <Button variant="outlined" onClick={noop} sx={{ mt: 2 }}>Zapisz check-in</Button>
+            </Widget>
+          </WidgetCell>
+        </WidgetGrid>
+
+        <Box>
+          <Stack direction={{ xs: 'column', md: 'row' }} sx={{ gap: { xs: 2, md: 4 }, alignItems: { md: 'center' } }}>
+            <Box sx={{ flex: 1 }}>
+              <Typography component="h2" variant="h5" sx={tokens.type.display}>Stan treningowy</Typography>
+              <Typography variant="body2" sx={{ color: 'text.secondary' }}>Tętno, odczucia (RPE, check-in) i forma.</Typography>
+            </Box>
+            <Metric variant="stat" label="Tętno przy mocy" value="−0,7" unit="bpm" hint="Stan z 6.09.2026" />
+            <Metric variant="stat" label="RPE vs oczekiwane" value={<EmptyValue label="Brak danych" />} />
+            <Metric variant="stat" label="Forma" value="+2,0" unit="%" />
+            <Metric variant="stat" label="Check-in" value="+0,6" />
+            <StatusPill label="Stabilnie" variant="outline" />
+          </Stack>
+          <ProfileBand values={CTL_TREND} markerIndex={9} height={64} ariaLabel={`CTL z ${CTL_TREND[0]} do ${LOAD.ctl} w 6 tygodni`} />
+        </Box>
+
+        <WidgetGrid>
+          <WidgetCell span={6} tablet={12}>
+            <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', color: 'text.secondary' }}>
+              <DirectionsBikeOutlinedIcon />
+              <Typography component="h2" variant="h6" sx={tokens.type.display}>Ostatni trening</Typography>
+            </Stack>
+            <Typography component="p" variant="h3" sx={{ ...tokens.type.display, mt: 1 }}>Morning Ride</Typography>
+            <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 4, mt: 2 }}>
+              <Metric variant="stat" label="Dystans" value={RIDE.distanceKm} unit="km" />
+              <Metric variant="stat" label="Przewyższenie" value={RIDE.elevationM} unit="m" />
+              <Metric variant="stat" label="Czas jazdy" value={RIDE.duration} unit="h" />
+            </Stack>
+            <Button endIcon={<ArrowForwardIcon />} onClick={noop} sx={{ mt: 2 }}>Zobacz szczegóły</Button>
+          </WidgetCell>
+          <WidgetCell span={6} tablet={12}>
+            <StatusList ariaLabel="Stan na dziś">
+              <StatusRow icon={<HotelOutlinedIcon />} label="Regeneracja"><EmptyValue label="Brak oceny" showLabel /></StatusRow>
+              <StatusRow icon={<LayersOutlinedIcon />} label="Obciążenie" description="7/42 dni danych">
+                <Box sx={{ width: 140 }}><ProgressTrack value={17} size="xs" ariaLabel="Historia obciążenia: 7 z 42 dni" /></Box>
+              </StatusRow>
+              <StatusRow icon={<CalendarMonthOutlinedIcon />} label="Następny trening" description={`Jutro · ${RIDE.name}`}>
+                <Box sx={{ width: 140 }}><PowerProfileThumb segments={WORKOUT_PROFILE} height={32} ariaLabel={`Profil mocy: ${RIDE.name}`} /></Box>
+              </StatusRow>
+              <StatusRow icon={<CloudOutlinedIcon />} label="Pogoda treningowa" description="Sprawdź okno pogodowe, wiatr i opady." to="/weather" />
+            </StatusList>
+          </WidgetCell>
+        </WidgetGrid>
+      </Shot>
+    );
+  },
+};
+
+/** Analysis: period comparison — load chart, key differences and power table as status lists, conclusions. */
+export const Analysis: Story = {
+  parameters: { route: '/analytics' },
+  render: function Render() {
+    const tokens = useTokens();
+    const [tab, setTab] = useState('compare');
+    const better = (label: string) => <StatusPill label={label} tone="success" size="sm" variant="outline" />;
+    return (
+      <Shot>
+        <Box>
+          <PageHeader
+            eyebrow="Analiza"
+            title="Laboratorium wydolności"
+            description="Porównuj okresy, obserwuj obciążenie i analizuj moc bez ukrywania jakości danych."
+            meta={(
+              <>
+                <StatusPill label="A · 28.05–19.08.2026" color={tokens.chart.pmc.CTL} variant="outline" dot />
+                <StatusPill label="B · 20.08–11.11.2026" color={tokens.chart.primary} variant="outline" dot />
+              </>
+            )}
+          />
+          <SegmentedTabs value={tab} onChange={setTab} ariaLabel="Widok analizy" items={[
+            { value: 'compare', label: 'Porównanie okresów', icon: <CompareArrowsIcon /> },
+            { value: 'load', label: 'Obciążenie i regeneracja', icon: <ShowChartIcon /> },
+            { value: 'power', label: 'Moc', icon: <BoltIcon /> },
+            { value: 'form', label: 'Forma dnia', icon: <MonitorHeartOutlinedIcon /> },
+          ]} />
+        </Box>
+        <WidgetGrid>
+          <WidgetCell span={8} tablet={12}>
+            <ChartFrame title="Obciążenie treningowe (CTL)" subtitle="Okres B" icon={<LayersOutlinedIcon />}
+              legend={<StatusPill label={`CTL ${LOAD.ctl}`} tone="info" size="sm" />}>
+              <Sparkline values={CTL_TREND} color={tokens.chart.pmc.CTL} height={200} grid ariaLabel={`CTL rośnie do ${LOAD.ctl}`} />
               <Stack direction="row" spacing={4} sx={{ mt: 2 }}>
                 <LegendStat label="CTL · kondycja" value={LOAD.ctl} color={tokens.chart.pmc.CTL} />
                 <LegendStat label="ATL · zmęczenie" value={LOAD.atl} color={tokens.chart.pmc.ATL} />
@@ -261,41 +213,32 @@ export const Analysis: Story = {
             </ChartFrame>
           </WidgetCell>
           <WidgetCell span={4} tablet={12}>
-            <HeroCard
-              image={{ src: getCyclingHeroIllustrationPath('analytics'), alt: 'Kokpit z danymi treningowymi' }}
-              eyebrow="Rekord"
-              action={{ label: 'Otwórz krzywą mocy', onClick: noop, icon: <NorthEastIcon /> }}
-              title="Krzywa mocy"
-              description="Nowy rekord 20 min — zaktualizuj FTP."
-              metrics={[
-                { id: 'p20', label: '20 min', value: '279', unit: 'W' },
-                { id: 'p5', label: '5 min', value: '318', unit: 'W' },
-              ]}
-              minHeight={{ xs: 320, md: 384 }}
-            />
-          </WidgetCell>
-          <WidgetCell span={6} tablet={12}>
-            <Widget title="Czas w strefach" subtitle="Ten tydzień" icon={<SpeedOutlinedIcon />}>
-              <Stack spacing={1.5}>
-                <DotMatrixRow label="Z1" valueLabel="42 min" filled={3} color={zones.Z1} />
-                <DotMatrixRow label="Z2" valueLabel="3 h 10" filled={11} color={zones.Z2} />
-                <DotMatrixRow label="Z3" valueLabel="38 min" filled={3} color={zones.Z3} />
-                <DotMatrixRow label="Z4" valueLabel="36 min" filled={3} color={zones.Z4} />
-                <DotMatrixRow label="Z5" valueLabel="8 min" filled={1} color={zones.Z5} />
-              </Stack>
+            <Widget title="Kluczowe różnice (B vs A)" icon={<CompareArrowsIcon />} sx={{ height: '100%' }}>
+              <StatusList ariaLabel="Różnice między okresami">
+                <StatusRow label="Średnie CTL" description="67 → 73">{better('+6 (+9%)')}</StatusRow>
+                <StatusRow label="Obciążenie (TSS)" description="4 820 → 5 460">{better('+640 (+13%)')}</StatusRow>
+                <StatusRow label="Czas treningu" description="67 h → 76 h">{better('+9 h (+13%)')}</StatusRow>
+                <StatusRow label="Śr. RPE" description="Brak ocen w okresie A"><EmptyValue label="Brak danych" /></StatusRow>
+              </StatusList>
             </Widget>
           </WidgetCell>
           <WidgetCell span={6} tablet={12}>
-            <Widget title="Forma" subtitle="TSB −30…+30" icon={<FavoriteBorderIcon />} action={<StatusPill label="Produktywnie" tone="warning" size="sm" />}>
-              <Metric variant="hero" label="Bilans formy" value={LOAD.tsb} hint="Zmęczenie po bloku — planowany luz w niedzielę" />
-              <Box sx={{ mt: 3 }}>
-                <ProgressTrack mode="marker" value={26} scale={['−30', '+30']} ariaLabel={`Forma ${LOAD.tsb} na skali od −30 do +30`} />
-              </Box>
-              <Stack direction="row" spacing={4} sx={{ mt: 3 }}>
-                <Metric label="Śr. moc" value={RIDE.avgPowerW} unit="W" size="md" />
-                <Metric label="NP" value={RIDE.normalizedPowerW} unit="W" size="md" />
-                <Metric label="Śr. tętno" value={RIDE.avgHr} unit="bpm" size="md" />
-              </Stack>
+            <Widget title="Moc — kluczowe czasy" subtitle="Okres A → okres B" icon={<BoltIcon />}>
+              <StatusList ariaLabel="Porównanie mocy">
+                <StatusRow label="5 s" description="1 176 W → 1 270 W">{better('+94 W')}</StatusRow>
+                <StatusRow label="1 min" description="543 W → 582 W">{better('+39 W')}</StatusRow>
+                <StatusRow label="20 min (FTP)" description="258 W → 273 W">{better('+15 W (+5,8%)')}</StatusRow>
+                <StatusRow label="60 min" description="Brak wysiłku w okresie A"><EmptyValue label="Brak danych" /></StatusRow>
+              </StatusList>
+            </Widget>
+          </WidgetCell>
+          <WidgetCell span={6} tablet={12}>
+            <Widget title="Wnioski" icon={<ShowChartIcon />} sx={{ height: '100%' }}>
+              <StatusList ariaLabel="Wnioski">
+                <StatusRow label="Wyższe obciążenie przełożyło się na FTP" description="+13% objętości, FTP +15 W (+5,8%)." />
+                <StatusRow label="Poprawa w całym zakresie czasów" description="Największa w krótkich wysiłkach (+8%)." />
+                <StatusRow label="Forma stabilna" description="ATL i CTL rosną w zdrowym tempie." to="/analytics" />
+              </StatusList>
             </Widget>
           </WidgetCell>
         </WidgetGrid>
@@ -304,73 +247,95 @@ export const Analysis: Story = {
   },
 };
 
-/** Workout: today's session hero, its zone profile and the step list. */
+/** Workout player: big live numbers, the current step, plan list, control mode and the session's power profile. */
 export const Workout: Story = {
   render: function Render() {
     const tokens = useTokens();
-    const zones = tokens.chart.zone;
-    const steps = [
-      { id: 'w', name: 'Rozgrzewka', detail: '15 min · 55–70% FTP', zone: 'Z2', color: zones.Z2 },
-      { id: 's1', name: 'Sweet spot 1', detail: '12 min · 88–94% FTP', zone: 'Z4', color: zones.Z4 },
-      { id: 'r1', name: 'Przerwa', detail: '5 min · 50% FTP', zone: 'Z1', color: zones.Z1 },
-      { id: 's2', name: 'Sweet spot 2', detail: '12 min · 88–94% FTP', zone: 'Z4', color: zones.Z4 },
+    const [mode, setMode] = useState('erg');
+    const plan = [
+      { id: 'w', name: 'Rozgrzewka', detail: '15 min', target: '140–196 W' },
+      { id: 's1', name: 'Sweet spot 1', detail: '12 min', target: '233–249 W', current: true },
+      { id: 'r1', name: 'Przerwa', detail: '5 min', target: '133 W' },
+      { id: 's2', name: 'Sweet spot 2', detail: '12 min', target: '233–249 W' },
+      { id: 'free', name: 'Swobodnie', detail: 'LAP', target: null },
     ];
     return (
-      <Shot>
-        <HeroCard
-          image={{ src: getCyclingHeroIllustrationPath('training'), alt: 'Rower na trenażerze gotowy do jazdy' }}
-          headingComponent="h1"
-          eyebrow="Trening na dziś"
-          title={RIDE.name}
-          caption="Wt 11 lis · trenażer · ERG"
-          description="Trzy 12-minutowe bloki na 88–94% FTP z 5 minutami luzu pomiędzy."
-          tags={['ERG', 'FTP 265 W']}
-          metrics={[
-            { id: 'tss', label: 'Cel obciążenia', value: RIDE.tss, unit: 'TSS' },
-            { id: 'if', label: 'Intensywność', value: '0.86', unit: 'IF' },
-            { id: 'time', label: 'Czas', value: '90', unit: 'min' },
-          ]}
-          action={{ label: 'Start treningu', onClick: noop, icon: <PlayArrowIcon /> }}
-          minHeight={{ xs: 380, md: 420 }}
-        />
-        <SectionHeader eyebrow="Profil" title="Przebieg sesji" description="Strefy wg FTP 265 W." />
+      <Shot rail={false}>
+        <Stack direction="row" spacing={2} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 1 }}>
+          <BrandMark icon={<SpeedOutlinedIcon />} />
+          <Typography component="h1" variant="h4" sx={{ ...tokens.type.display, flex: 1 }}>{RIDE.name}</Typography>
+          <StatusPill label="Elite Suito" tone="success" variant="outline" dot />
+          <StatusPill label="HRM · 82%" tone="success" variant="outline" dot />
+          <StatusPill label="REC 14:12" tone="error" variant="solid" dot />
+        </Stack>
+
+        <Stack direction={{ xs: 'column', md: 'row' }} useFlexGap divider={<Divider orientation="vertical" flexItem />} sx={{ gap: 3, justifyContent: 'space-around' }}>
+          <Metric variant="hero" size="xl" align="center" label="Kadencja" value="91" unit="rpm" />
+          <Metric variant="hero" size="xl" align="center" label="Moc" value="241" unit="W" badge={<StatusPill label="cel 240 W ±5%" tone="success" size="sm" variant="outline" />} />
+          <Metric variant="hero" size="xl" align="center" label="Tętno" value={RIDE.avgHr} unit="bpm" hint="śr. 138 · maks 151" />
+          <Stack spacing={0.5} sx={{ minWidth: 200 }}>
+            <Metric label="Czas treningu" value="14:12" unit="/ 1:30:00" size="sm" icon={<TimerOutlinedIcon />} />
+            <Metric label="Dystans" value="7,4" unit="km" size="sm" />
+            <Metric label="TSS" value="16" size="sm" />
+          </Stack>
+        </Stack>
+
         <WidgetGrid>
           <WidgetCell span={8} tablet={12}>
-            <Widget title="Strefy w czasie" icon={<ShowChartIcon />} action={<StatusPill label="57.5 km wirtualnie" variant="outline" size="sm" />}>
-              <ProgressTrack value={38} size="md" segments={workoutSegments(tokens)} scale={['0:00', '1:30']} ariaLabel="Postęp treningu 38%" />
-              <Stack direction="row" spacing={4} sx={{ mt: 3 }}>
-                <Metric variant="stat" label="Moc docelowa" value="240" unit="W" size="lg" />
-                <Metric variant="stat" label="Kadencja" value="92" unit="rpm" size="lg" />
-                <Metric variant="stat" label="Tętno" value={RIDE.avgHr} unit="bpm" size="lg" />
+            <Surface variant="accent" padding="md" sx={{ height: '100%' }}>
+              <Stack direction="row" spacing={1}>
+                <StatusPill label="Krok 2 z 7" variant="outline" size="sm" />
+                <StatusPill label="Z4 · 88–94%" color={tokens.chart.zone.Z4} variant="outline" size="sm" />
               </Stack>
-              <Box sx={{ mt: 3 }}>
-                <StatRow
-                  items={[
-                    { id: 'ftp', icon: <BoltIcon />, value: '265', unit: 'W', label: 'FTP' },
-                    { id: 'wkg', icon: <SpeedOutlinedIcon />, value: '3.6', unit: 'W/kg', tone: 'info', label: 'Moc względna' },
-                    { id: 'streak', icon: <LocalFireDepartmentOutlinedIcon />, value: '12', unit: 'dni', tone: 'error', label: 'Seria' },
-                  ]}
-                />
+              <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ justifyContent: 'space-between', alignItems: { sm: 'flex-end' }, gap: 2, mt: 1.5 }}>
+                <Box>
+                  <Typography component="h2" variant="h2" sx={tokens.type.display}>Sweet spot 1</Typography>
+                  <Typography variant="h6" component="p" sx={{ color: 'text.secondary' }}>12 min @ 233–249 W</Typography>
+                </Box>
+                <Box sx={{ textAlign: { sm: 'right' } }}>
+                  <Typography component="p" variant="h1" sx={tokens.type.display}>05:48</Typography>
+                  <Typography variant="body2" sx={{ color: 'text.secondary' }}>do końca kroku</Typography>
+                </Box>
+              </Stack>
+              <Box sx={{ mt: 2.5 }}>
+                <ProgressTrack value={52} size="sm" scale={['06:12', '12:00']} ariaLabel="Postęp kroku 52%" />
               </Box>
-            </Widget>
+              <Typography variant="body2" sx={{ color: 'text.secondary', mt: 1.5 }}>Następny: Przerwa · 5 min @ 133 W</Typography>
+            </Surface>
           </WidgetCell>
           <WidgetCell span={4} tablet={12}>
-            <Widget title="Kroki" icon={<DirectionsBikeOutlinedIcon />} sx={{ height: '100%' }}>
-              <Stack spacing={1.25}>
-                {steps.map((step) => (
-                  <Stack key={step.id} direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-                    <IconBubble size="sm"><LandscapeOutlinedIcon fontSize="small" /></IconBubble>
-                    <Box sx={{ flex: 1, minWidth: 0 }}>
-                      <Typography variant="body2" sx={{ fontWeight: tokens.type.weight.label }}>{step.name}</Typography>
-                      <Typography variant="caption" sx={{ color: 'text.secondary' }}>{step.detail}</Typography>
-                    </Box>
-                    <StatusPill label={step.zone} color={step.color} size="sm" />
-                  </Stack>
+            <Widget title="Plan treningu" action={<Typography variant="body2" sx={{ color: 'text.secondary' }}>zostało 1:15:48</Typography>} sx={{ height: '100%' }}>
+              <StatusList ariaLabel="Kroki treningu">
+                {plan.map(step => (
+                  <StatusRow key={step.id} label={step.name} description={step.detail}>
+                    {step.current ? <StatusPill label="Teraz" tone="primary" size="sm" /> : null}
+                    <Typography variant="body2" sx={{ ml: 1, fontWeight: tokens.type.weight.label }}>
+                      {step.target ?? <EmptyValue label="Moc dowolna" showLabel />}
+                    </Typography>
+                  </StatusRow>
                 ))}
-              </Stack>
+              </StatusList>
             </Widget>
           </WidgetCell>
         </WidgetGrid>
+
+        <Stack direction={{ xs: 'column', md: 'row' }} sx={{ gap: 2, alignItems: { md: 'center' } }}>
+          <SegmentedTabs value={mode} onChange={setMode} ariaLabel="Sterowanie trenażerem" items={[
+            { value: 'erg', label: 'ERG' }, { value: 'resistance', label: 'Opór' }, { value: 'free', label: 'Wolna' },
+          ]} />
+          <Typography variant="body2" sx={{ color: 'text.secondary' }}>Trenażer trzyma cel 240 W niezależnie od przełożenia i kadencji.</Typography>
+        </Stack>
+
+        <PowerProfileThumb segments={WORKOUT_PROFILE} height={120} ariaLabel={`Profil treningu ${RIDE.name}, 90 min`} />
+
+        <Stack direction="row" spacing={2} sx={{ justifyContent: 'center', alignItems: 'center' }}>
+          <RoundAction variant="bubble" size="lg" aria-label="Zmniejsz intensywność" icon={<RemoveIcon />} onClick={noop} />
+          <Typography variant="h6" component="p">+0%</Typography>
+          <RoundAction variant="bubble" size="lg" aria-label="Zwiększ intensywność" icon={<AddIcon />} onClick={noop} />
+          <RoundAction variant="accent" size="xl" aria-label="Pauza" icon={<PauseIcon />} onClick={noop} />
+          <RoundAction variant="bubble" size="lg" aria-label="Następny krok" icon={<SkipNextIcon />} onClick={noop} />
+          <Button color="error" variant="outlined" onClick={noop}>Zakończ</Button>
+        </Stack>
       </Shot>
     );
   },

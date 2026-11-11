@@ -3,6 +3,7 @@
  * Colours are never stored here — stories read them from the active theme's tokens.
  */
 import { getThemeTokens, type AppThemeTokens } from '@/theme/theme';
+import type { PowerProfileSegment } from '@/ui';
 import { getCyclingHeroIllustrationPath } from '@/utils/illustrationAssets';
 
 /** The app's "no data" form: a missing value is shown as a dash, never as 0. */
@@ -51,5 +52,16 @@ export function workoutSegments(tokens: AppThemeTokens = getThemeTokens('dark'))
     { weight: 10, color: zone.Z1, label: 'Z1 cool-down' },
   ];
 }
+
+/** The same 3×12 sweet spot as `PowerProfileThumb` segments (level = % FTP). */
+export const WORKOUT_PROFILE: PowerProfileSegment[] = [
+  { durationSec: 900, level: 62, zone: 'Z2' },
+  { durationSec: 720, level: 91, zone: 'Z4' },
+  { durationSec: 300, level: 50, zone: 'Z1' },
+  { durationSec: 720, level: 91, zone: 'Z4' },
+  { durationSec: 300, level: 50, zone: 'Z1' },
+  { durationSec: 720, level: 91, zone: 'Z4' },
+  { durationSec: 600, level: 45, zone: 'Z1' },
+];
 
 export const noop = () => undefined;
