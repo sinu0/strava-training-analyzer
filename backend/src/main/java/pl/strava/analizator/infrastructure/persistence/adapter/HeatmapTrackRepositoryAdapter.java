@@ -43,7 +43,12 @@ public class HeatmapTrackRepositoryAdapter implements HeatmapTrackRepository {
     @Override
     public List<HeatmapTrackSource> findPending(int matcherVersion, boolean matcherEnabled, int limit) {
         return jdbc.query("""
-                SELECT a.id, a.strava_sport_type, a.device_name,
+                SELECT a.id,
+                       -- older imports have no Strava sport type; map the generic one so they still get a profile
+                       COALESCE(a.strava_sport_type, CASE a.sport_type WHEN 'cycling' THEN 'Ride'
+                           WHEN 'running' THEN 'Run' WHEN 'walking' THEN 'Walk'
+                           WHEN 'virtual_ride' THEN 'VirtualRide' END) AS strava_sport_type,
+                       a.device_name,
                        (a.streams -> 'lat')::text AS lat, (a.streams -> 'lng')::text AS lng
                 """ + PENDING + " ORDER BY a.started_at, a.id LIMIT ?",
                 (rs, row) -> new HeatmapTrackSource(rs.getObject("id", UUID.class), rs.getString("strava_sport_type"),

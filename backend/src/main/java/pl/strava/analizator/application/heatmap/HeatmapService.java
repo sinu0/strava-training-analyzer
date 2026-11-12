@@ -223,7 +223,10 @@ public class HeatmapService {
     private void publish() {
         working.maxCount(); // settle lazy max/bounds so the published copy is never mutated by readers
         double totalKm = trackMeters.values().stream().mapToDouble(Double::doubleValue).sum() / 1000;
-        snapshot = new Snapshot(working.copy(), snapshot.version() + 1, totalKm);
+        long started = System.nanoTime();
+        snapshot = new Snapshot(working.mergedParallel(), snapshot.version() + 1, totalKm);
+        log.debug("Heatmap published: {} segments → {} after merging, {} ms", working.segmentCount(),
+                snapshot.aggregate().segmentCount(), (System.nanoTime() - started) / 1_000_000);
     }
 
     private record Snapshot(HeatmapAggregator aggregate, long version, double totalKm) {

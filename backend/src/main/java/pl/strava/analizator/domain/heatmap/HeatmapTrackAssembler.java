@@ -18,7 +18,7 @@ import pl.strava.analizator.domain.heatmap.MatchedTrace.PointType;
 public final class HeatmapTrackAssembler {
 
     /** Bump when the assembly rules change — every track is rematched. */
-    public static final int VERSION = 1;
+    public static final int VERSION = 2;
     /** An edge is accepted only if every vertex lies this close to the raw trace (probe: vertex p99 13 m). */
     public static final double MAX_EDGE_DISTANCE_M = 25;
     /**

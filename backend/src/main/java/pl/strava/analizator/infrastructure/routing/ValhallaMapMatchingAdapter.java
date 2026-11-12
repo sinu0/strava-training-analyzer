@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.CancellationException;
 
 import org.springframework.boot.web.client.RestTemplateBuilder;
 import org.springframework.http.HttpEntity;
@@ -133,7 +134,8 @@ public class ValhallaMapMatchingAdapter implements MapMatcher {
             log.warn("Valhalla rejected a trace of {} points: HTTP {}, error_code {}", chunk.size(),
                     exception.getStatusCode().value(), errorCode);
             throw new Rejected();
-        } catch (RestClientException exception) {
+        } catch (RestClientException | CancellationException exception) {
+            // the JDK client may surface a read timeout as an unwrapped CancellationException
             throw new MapMatcherUnavailableException("Valhalla request failed: " + exception.getMessage(), exception);
         }
         return Optional.of(parse(response, chunk.size()));

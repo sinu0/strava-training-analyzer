@@ -90,6 +90,19 @@ class HeatmapTrackRepositoryAdapterIntegrationTest {
     }
 
     @Test
+    void missingStravaSportTypeFallsBackToGenericSportType() {
+        UUID run = jdbc.queryForObject("""
+                INSERT INTO activities (source, started_at, sport_type, streams)
+                VALUES ('integration', DATE '2024-01-01', 'running', CAST(? AS jsonb)) RETURNING id
+                """, UUID.class, GPS);
+
+        HeatmapTrackSource source = repository.findPending(1, false, 10).get(0);
+
+        assertThat(source.activityId()).isEqualTo(run);
+        assertThat(source.stravaSportType()).isEqualTo("Run");
+    }
+
+    @Test
     void saveUpsertsAndFindAllRoundTripsAtMicroDegrees() {
         UUID id = activity("2024-01-01", GPS);
         repository.save(track(id, null));
