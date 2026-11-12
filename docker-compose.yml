@@ -106,7 +106,8 @@ services:
     devices:
       - nvidia.com/gpu=all
 
-  # Map matching for the heatmap (Valhalla/Meili). First start downloads the OSM extract and builds tiles (~2 min/region).
+  # Local routing, elevation and heatmap map matching (Valhalla). First start downloads the OSM extract + SRTM
+  # elevation tiles and builds routing tiles (~15–25 min for Poland).
   valhalla:
     image: ghcr.io/valhalla/valhalla-scripted:latest
     container_name: strava-analizator-valhalla
@@ -117,8 +118,10 @@ services:
       # space-separated .osm.pbf URLs, built together; read only on the first build (see .env.example)
       tile_urls: ${VALHALLA_TILE_URLS:-https://download.geofabrik.de/europe/poland-latest.osm.pbf}
       server_threads: ${VALHALLA_SERVER_THREADS:-4}
-      build_elevation: "False"
+      build_elevation: "True"
       build_transit: "False"
+      # one-off rebuild from the stored .pbf (e.g. to add elevation): VALHALLA_FORCE_REBUILD=True, then recreate without it
+      force_rebuild: ${VALHALLA_FORCE_REBUILD:-False}
     healthcheck:
       test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8002/status"]
       interval: 30s
