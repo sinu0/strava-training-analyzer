@@ -3496,13 +3496,18 @@ export interface components {
             /** @enum {string} */
             climbPreference?: "flatter" | "balanced" | "hillier";
             /** @enum {string} */
+            cycleRoutePreference?: "off" | "prefer" | "strong";
+            /** @enum {string} */
             distancePreference?: "shortest" | "balanced" | "longer";
+            /** @enum {string} */
+            familiarRoadsPreference?: "off" | "prefer" | "strong";
             /** @enum {string} */
             surfacePreference?: "asphalt" | "balanced" | "gravel";
             /** @enum {string} */
             trafficPreference?: "quieter" | "balanced" | "direct";
         };
         RoutePreviewDto: {
+            cycleRouteDistanceM?: number;
             cyclewayDistanceM?: number;
             distanceM?: number;
             elevationGainM?: number;
@@ -3510,6 +3515,7 @@ export interface components {
             estimatedTimeSec?: number;
             /** Format: int32 */
             estimatedTss?: number;
+            familiarDistanceM?: number;
             notices?: string[];
             pavedDistanceM?: number;
             polyline?: number[][];

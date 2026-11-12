@@ -20,6 +20,21 @@ public final class Geo {
         return distanceMeters(a.lat(), a.lng(), b.lat(), b.lng());
     }
 
+    /** Metres per degree of latitude. */
+    public static final double METERS_PER_DEGREE = EARTH_RADIUS_M * Math.PI / 180;
+
+    /** Distance from a point to segment 1–2; local equirectangular projection around the point (short distances). */
+    public static double pointToSegmentMeters(double lat, double lng, double lat1, double lng1, double lat2, double lng2) {
+        double cosLat = Math.cos(Math.toRadians(lat));
+        double x1 = (lng1 - lng) * cosLat;
+        double y1 = lat1 - lat;
+        double dx = (lng2 - lng1) * cosLat;
+        double dy = lat2 - lat1;
+        double lengthSq = dx * dx + dy * dy;
+        double t = lengthSq == 0 ? 0 : Math.max(0, Math.min(1, -(x1 * dx + y1 * dy) / lengthSq));
+        return Math.hypot(x1 + t * dx, y1 + t * dy) * METERS_PER_DEGREE;
+    }
+
     /** Initial bearing a → b in degrees [0, 360); local flat approximation, fine for one road edge. */
     static double bearingDegrees(double lat1, double lng1, double lat2, double lng2) {
         double east = (lng2 - lng1) * Math.cos(Math.toRadians((lat1 + lat2) / 2));

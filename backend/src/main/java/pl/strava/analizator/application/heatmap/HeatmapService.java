@@ -55,6 +55,8 @@ import pl.strava.analizator.domain.port.MapMatcher.MapMatcherUnavailableExceptio
 public class HeatmapService {
 
     static final int BATCH_SIZE = 25;
+    /** A planned route point counts as "my road" within this distance of a ridden (map-matched) segment. */
+    static final double FAMILIAR_RADIUS_M = 25;
 
     private final HeatmapTrackRepository repository;
     private final MapMatcher mapMatcher;
@@ -112,6 +114,11 @@ public class HeatmapService {
 
     public int maxCount() {
         return snapshot.aggregate().maxCount();
+    }
+
+    /** Empty aggregate while the first load runs → 0, so routing never waits for the heatmap. */
+    public double familiarMeters(List<double[]> polyline) {
+        return snapshot.aggregate().familiarMeters(polyline, FAMILIAR_RADIUS_M);
     }
 
     /** Async through the proxy so a long rematch never blocks the shared scheduler thread. */

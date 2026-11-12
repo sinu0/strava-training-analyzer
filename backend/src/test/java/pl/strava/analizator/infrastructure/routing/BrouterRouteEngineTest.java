@@ -58,8 +58,21 @@ class BrouterRouteEngineTest {
         assertThat(preview.getUnpavedDistanceM().intValue()).isEqualTo(50);
         assertThat(preview.getCyclewayDistanceM().intValue()).isEqualTo(100);
         assertThat(preview.getQuietDistanceM().intValue()).isEqualTo(150);
+        assertThat(preview.getCycleRouteDistanceM()).isNull(); // no cycle-route tags → unknown
         assertThat(preview.getNotices()).isEmpty();
         server.verify();
+    }
+
+    @Test
+    void cycleRouteDistanceComesFromRouteTags() {
+        String response = brouterResponse(1500, 80, 300, "safety", 0)
+                .replace("highway=cycleway surface=asphalt", "highway=cycleway surface=asphalt route_bicycle_rcn=yes");
+        server.expect(requestTo(containsString("alternativeidx=0")))
+                .andRespond(withSuccess(response, MediaType.APPLICATION_JSON));
+
+        RoutePreview preview = engine.candidates(sampleWaypoints(), RoutePlanningPreferences.defaults()).get(0);
+
+        assertThat(preview.getCycleRouteDistanceM().intValue()).isEqualTo(100);
     }
 
     @Test

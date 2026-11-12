@@ -5,28 +5,35 @@ import java.util.Locale;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 
-import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.extern.jackson.Jacksonized;
 
 @Getter
 @Builder(toBuilder = true)
-@AllArgsConstructor
 @Jacksonized
 public class RoutePlanningPreferences {
 
-    @Builder.Default
-    private TrafficPreference trafficPreference = TrafficPreference.QUIETER;
+    private final TrafficPreference trafficPreference;
+    private final SurfacePreference surfacePreference;
+    private final DistancePreference distancePreference;
+    private final ClimbPreference climbPreference;
+    private final RoutePreferenceStrength familiarRoadsPreference;
+    private final RoutePreferenceStrength cycleRoutePreference;
 
-    @Builder.Default
-    private SurfacePreference surfacePreference = SurfacePreference.ASPHALT;
-
-    @Builder.Default
-    private DistancePreference distancePreference = DistancePreference.BALANCED;
-
-    @Builder.Default
-    private ClimbPreference climbPreference = ClimbPreference.BALANCED;
+    /** Defaults live here, so an unset field and an explicit JSON {@code null} both get them (no NPE in switches). */
+    public RoutePlanningPreferences(TrafficPreference trafficPreference, SurfacePreference surfacePreference,
+                                    DistancePreference distancePreference, ClimbPreference climbPreference,
+                                    RoutePreferenceStrength familiarRoadsPreference,
+                                    RoutePreferenceStrength cycleRoutePreference) {
+        this.trafficPreference = trafficPreference == null ? TrafficPreference.QUIETER : trafficPreference;
+        this.surfacePreference = surfacePreference == null ? SurfacePreference.ASPHALT : surfacePreference;
+        this.distancePreference = distancePreference == null ? DistancePreference.BALANCED : distancePreference;
+        this.climbPreference = climbPreference == null ? ClimbPreference.BALANCED : climbPreference;
+        this.familiarRoadsPreference = familiarRoadsPreference == null
+                ? RoutePreferenceStrength.PREFER : familiarRoadsPreference;
+        this.cycleRoutePreference = cycleRoutePreference == null ? RoutePreferenceStrength.PREFER : cycleRoutePreference;
+    }
 
     public static RoutePlanningPreferences defaults() {
         return RoutePlanningPreferences.builder().build();
@@ -100,6 +107,23 @@ public class RoutePlanningPreferences {
         @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
         public static ClimbPreference fromJson(String value) {
             return parseEnum(ClimbPreference.class, value);
+        }
+
+        @JsonValue
+        public String toJson() {
+            return name().toLowerCase(Locale.ROOT);
+        }
+    }
+
+    /** How strongly a route bonus (own roads, cycle routes) pulls the candidate choice. */
+    public enum RoutePreferenceStrength {
+        OFF,
+        PREFER,
+        STRONG;
+
+        @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
+        public static RoutePreferenceStrength fromJson(String value) {
+            return parseEnum(RoutePreferenceStrength.class, value);
         }
 
         @JsonValue
