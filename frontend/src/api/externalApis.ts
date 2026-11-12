@@ -1,4 +1,6 @@
+import apiClient from '@/api/client';
 import { defineMessages, getLanguage } from '@/i18n';
+
 export interface GeocodingResult {
   name: string;
   latitude: number;
@@ -12,17 +14,15 @@ interface GeocodingApiResponse {
 }
 
 interface ElevationApiResponse {
-  results: { elevation: number }[];
+  elevations: (number | null)[];
 }
 
 const { t } = defineMessages({
   pl: {
     geocodingError: 'Błąd wyszukiwania lokalizacji: {status}',
-    elevationError: 'Błąd pobierania wysokości: {status}',
   },
   en: {
     geocodingError: 'Location search failed: {status}',
-    elevationError: 'Elevation lookup failed: {status}',
   },
 });
 
@@ -44,20 +44,17 @@ export async function searchGeocodingLocations(
   return json.results ?? [];
 }
 
+/** Elevation per point from the backend (local Valhalla); `null` = no data for that point. */
 export async function lookupElevation(
   points: { lat: number; lng: number }[],
   signal?: AbortSignal,
-): Promise<number[]> {
+): Promise<(number | null)[]> {
   if (points.length === 0) return [];
 
-  const locations = points.map((p) => `${p.lat},${p.lng}`).join('|');
-  const url = `https://api.open-elevation.com/api/v1/lookup?locations=${locations}`;
-  const resp = await fetch(url, { signal });
-
-  if (!resp.ok) {
-    throw new Error(t('elevationError', { status: resp.status }));
-  }
-
-  const data: ElevationApiResponse = await resp.json();
-  return data.results.map((r) => r.elevation);
+  const { data } = await apiClient.post<ElevationApiResponse>(
+    '/v2/elevation',
+    { points: points.map((p) => [p.lat, p.lng]) },
+    { signal },
+  );
+  return data.elevations;
 }
