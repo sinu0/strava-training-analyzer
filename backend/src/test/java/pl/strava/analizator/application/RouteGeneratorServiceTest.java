@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -276,6 +277,92 @@ class RouteGeneratorServiceTest {
                 RoutePlanningPreferences.defaults())))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Brak historycznych tras");
+    }
+
+    @Test
+    void outAndBackActivityEndingAtStartIsNotTreatedAsLoop() {
+        List<double[]> outAndBack = densePath(KRAKOW, new double[]{50.0647, 20.1550}, KRAKOW);
+        Activity activity = Activity.builder()
+                .id(UUID.randomUUID())
+                .sportType("cycling")
+                .name("Out and Back")
+                .startedAt(OffsetDateTime.parse("2024-06-01T08:00:00Z"))
+                .distanceM(BigDecimal.valueOf(30_000))
+                .elevationGainM(BigDecimal.valueOf(100))
+                .latStream(outAndBack.stream().mapToDouble(point -> point[0]).toArray())
+                .lngStream(outAndBack.stream().mapToDouble(point -> point[1]).toArray())
+                .build();
+
+        when(plannedRouteRepository.findAll()).thenReturn(List.of());
+        when(activityRepository.findRecentActivities(anyInt())).thenReturn(List.of(activity));
+        when(routePlannerService.previewRoute(any(), any())).thenReturn(preview("BRouter", "trekking#0"));
+
+        GeneratedRouteSuggestion suggestion = service.generateHistoricalRoute(new RouteGenerationRequestDto(
+                startPoint(KRAKOW),
+                30,
+                "balanced",
+                5,
+                7L,
+                RoutePlanningPreferences.defaults()));
+
+        // a loop template gets 3 inner waypoints plus a closing one back to start (5); a one-way template gets 4
+        assertThat(suggestion.getWaypoints()).hasSize(4);
+    }
+
+    @Test
+    void generatedLoopBeatsOutAndBackPreviewOfSimilarDistance() {
+        PlannedRoute template = PlannedRoute.builder()
+                .id(UUID.randomUUID())
+                .name("Weekend Loop")
+                .polyline(List.of(
+                        new double[]{50.0647, 19.9450},
+                        new double[]{50.0790, 19.9810},
+                        new double[]{50.0580, 20.0260},
+                        new double[]{50.0180, 19.9970},
+                        new double[]{50.0647, 19.9450}))
+                .totalDistanceM(BigDecimal.valueOf(40_000))
+                .totalElevationGainM(BigDecimal.valueOf(300))
+                .createdAt(Instant.now())
+                .updatedAt(Instant.now())
+                .build();
+        RoutePreview outAndBack = preview("BRouter", "out-and-back").toBuilder()
+                .polyline(densePath(KRAKOW, new double[]{50.0647, 20.2250}, KRAKOW))
+                .distanceM(BigDecimal.valueOf(40_000))
+                .build();
+        RoutePreview loop = preview("BRouter", "loop").toBuilder()
+                .polyline(densePath(KRAKOW, new double[]{50.0647, 20.0850}, new double[]{50.1547, 20.0850},
+                        new double[]{50.1547, 19.9450}, KRAKOW))
+                .distanceM(BigDecimal.valueOf(42_000))
+                .build();
+
+        when(plannedRouteRepository.findAll()).thenReturn(List.of(template));
+        when(activityRepository.findRecentActivities(anyInt())).thenReturn(List.of());
+        when(routePlannerService.previewRoute(any(), any())).thenReturn(outAndBack, loop);
+
+        GeneratedRouteSuggestion suggestion = service.generateHistoricalRoute(new RouteGenerationRequestDto(
+                startPoint(KRAKOW),
+                40,
+                "balanced",
+                20,
+                5L,
+                RoutePlanningPreferences.defaults()));
+
+        assertThat(suggestion.getPreview().getProfile()).isEqualTo("loop");
+    }
+
+    private static List<double[]> densePath(double[]... corners) {
+        List<double[]> points = new ArrayList<>();
+        points.add(corners[0]);
+        for (int c = 1; c < corners.length; c++) {
+            double[] from = corners[c - 1];
+            double[] to = corners[c];
+            int steps = (int) (Math.hypot((to[0] - from[0]) * 110_540d, (to[1] - from[1]) * 71_500d) / 10d);
+            for (int s = 1; s <= steps; s++) {
+                double t = (double) s / steps;
+                points.add(new double[]{from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t});
+            }
+        }
+        return points;
     }
 
     private RoutePreview preview(String provider, String profile) {

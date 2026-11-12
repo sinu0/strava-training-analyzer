@@ -16,6 +16,7 @@ import pl.strava.analizator.application.dto.RouteGenerationRequestDto;
 import pl.strava.analizator.domain.model.Activity;
 import pl.strava.analizator.domain.model.GeneratedRouteSuggestion;
 import pl.strava.analizator.domain.model.PlannedRoute;
+import pl.strava.analizator.domain.model.RouteOverlap;
 import pl.strava.analizator.domain.model.RoutePlanningPreferences;
 import pl.strava.analizator.domain.model.RoutePreview;
 import pl.strava.analizator.domain.port.ActivityRepository;
@@ -32,6 +33,8 @@ public class RouteGeneratorService {
     private static final double NON_LOOP_ENDPOINT_PROXIMITY_M = 4_000d;
     private static final int DEFAULT_DISTANCE_KM = 40;
     private static final int DEFAULT_VARIATION = 35;
+    private static final int ATTEMPTS_PER_STYLE = 8;
+    private static final double MAX_LOOP_REPEATED_FRACTION = 0.4d;
 
     private final ActivityRepository activityRepository;
     private final PlannedRouteRepository plannedRouteRepository;
@@ -168,7 +171,7 @@ public class RouteGeneratorService {
         Random random = new Random(seed);
         GeneratedRouteSuggestion bestSuggestion = null;
         double bestScore = Double.MAX_VALUE;
-        for (int attempt = 0; attempt < 4; attempt++) {
+        for (int attempt = 0; attempt < ATTEMPTS_PER_STYLE; attempt++) {
             List<double[]> candidateWaypoints = buildCandidateWaypoints(
                     selectedTemplate,
                     context.requestedStart(),
@@ -435,6 +438,7 @@ public class RouteGeneratorService {
         if (preview.getPolyline() == null || preview.getPolyline().size() < 6) {
             score += 100_000d;
         }
+        score += RouteOverlap.repeatedFraction(preview.getPolyline()) * targetDistanceM;
 
         return score;
     }
@@ -518,8 +522,10 @@ public class RouteGeneratorService {
     }
 
     private boolean isLoop(List<double[]> polyline) {
+        // an out-and-back also ends at its start; retracing it would make a ridden-twice "loop"
         return polyline.size() > 2
-                && haversineDistance(polyline.getFirst(), polyline.getLast()) <= LOOP_THRESHOLD_M;
+                && haversineDistance(polyline.getFirst(), polyline.getLast()) <= LOOP_THRESHOLD_M
+                && RouteOverlap.repeatedFraction(polyline) < MAX_LOOP_REPEATED_FRACTION;
     }
 
     private double calculateDistance(List<double[]> polyline) {
