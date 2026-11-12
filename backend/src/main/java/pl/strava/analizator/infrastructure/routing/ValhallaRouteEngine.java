@@ -28,6 +28,7 @@ import pl.strava.analizator.application.PolylineCodec;
 import pl.strava.analizator.domain.model.ElevationGain;
 import pl.strava.analizator.domain.model.RoutePlanningPreferences;
 import pl.strava.analizator.domain.model.RoutePlanningPreferences.DistancePreference;
+import pl.strava.analizator.domain.model.RoutePlanningPreferences.SurfacePreference;
 import pl.strava.analizator.domain.model.RoutePreview;
 
 /** Local Valhalla {@code /route} (costing bicycle) plus {@code /trace_attributes} for surface statistics. */
@@ -89,11 +90,13 @@ class ValhallaRouteEngine implements RouteEngine {
             case BALANCED -> 0.5;
             case GRAVEL -> 0.0;
         });
-        bicycle.put("use_roads", switch (prefs.getTrafficPreference()) {
+        double useRoads = switch (prefs.getTrafficPreference()) {
             case QUIETER -> 0.1;
             case BALANCED -> 0.4;
             case DIRECT -> 0.8;
-        });
+        };
+        // above ~0.25 Valhalla's Mountain bike stays on asphalt (measured: 6 km of gravel → 0 km)
+        bicycle.put("use_roads", prefs.getSurfacePreference() == SurfacePreference.GRAVEL ? Math.min(useRoads, 0.1) : useRoads);
         bicycle.put("use_hills", switch (prefs.getClimbPreference()) {
             // Valhalla can only avoid hills, never seek them: HILLIER relies on picking the hilliest alternate
             case FLATTER -> 0.0;

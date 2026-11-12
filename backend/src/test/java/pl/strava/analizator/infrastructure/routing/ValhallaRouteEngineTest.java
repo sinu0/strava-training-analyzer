@@ -149,7 +149,7 @@ class ValhallaRouteEngineTest {
         JsonNode bicycle = request.path("costing_options").path("bicycle");
         assertThat(bicycle.path("bicycle_type").asText()).isEqualTo("Mountain");
         assertThat(bicycle.path("avoid_bad_surfaces").asDouble()).isZero();
-        assertThat(bicycle.path("use_roads").asDouble()).isEqualTo(0.8);
+        assertThat(bicycle.path("use_roads").asDouble()).isEqualTo(0.1);
         assertThat(bicycle.path("use_hills").asDouble()).isEqualTo(1.0);
         assertThat(request.path("alternates").asInt()).isEqualTo(2);
     }
