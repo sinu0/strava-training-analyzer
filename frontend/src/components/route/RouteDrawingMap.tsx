@@ -18,7 +18,7 @@ import LeafletTeardownGuard from '@/components/common/LeafletTeardownGuard';
 import { routePlannerControlsMessages } from '@/components/route-planner/messages';
 import { tokens } from '@/theme/theme';
 
-import { CYCLE_ROUTES_OVERLAY, MAP_TILE_CONFIG, type MapTileVariant } from '../../constants/mapTiles';
+import { CYCLE_PATHS_OVERLAY, CYCLE_ROUTES_OVERLAY, MAP_TILE_CONFIG, type MapTileVariant } from '../../constants/mapTiles';
 import { getWeatherIconConfig } from '../../constants/weatherIcons';
 import { getAppThemeTokens } from '../../theme/theme';
 import { getWeatherUiIconPath } from '../../utils/illustrationAssets';
@@ -357,7 +357,10 @@ export default function RouteDrawingMap({
           attribution={MAP_TILE_CONFIG[mapVariant].attribution}
         />
         {showCycleRoutes ? (
-          <TileLayer url={CYCLE_ROUTES_OVERLAY.url} attribution={CYCLE_ROUTES_OVERLAY.attribution} />
+          <>
+            <TileLayer url={CYCLE_PATHS_OVERLAY.url} attribution={CYCLE_PATHS_OVERLAY.attribution} />
+            <TileLayer url={CYCLE_ROUTES_OVERLAY.url} attribution={CYCLE_ROUTES_OVERLAY.attribution} />
+          </>
         ) : null}
 
         <ClickHandler onAddWaypoint={onAddWaypoint} skipNextMapClickRef={skipNextMapClickRef} />

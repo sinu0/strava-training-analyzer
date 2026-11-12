@@ -81,7 +81,7 @@ describe('RouteControls familiar-road and cycle-route preferences', () => {
 
   it('toggles the cycle-route overlay', () => {
     const props = renderControls();
-    const toggle = screen.getByRole('switch', { name: 'Pokaż szlaki rowerowe' }) as HTMLInputElement;
+    const toggle = screen.getByRole('switch', { name: 'Pokaż szlaki i ścieżki rowerowe' }) as HTMLInputElement;
     expect(toggle.checked).toBe(true);
 
     fireEvent.click(toggle);

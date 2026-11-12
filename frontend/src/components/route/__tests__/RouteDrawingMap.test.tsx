@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { CYCLE_ROUTES_OVERLAY, MAP_TILE_CONFIG } from '@/constants/mapTiles';
+import { CYCLE_PATHS_OVERLAY, CYCLE_ROUTES_OVERLAY, MAP_TILE_CONFIG } from '@/constants/mapTiles';
 
 import RouteDrawingMap from '../RouteDrawingMap';
 
@@ -33,7 +33,7 @@ function tileUrls(showCycleRoutes?: boolean) {
 
 describe('RouteDrawingMap cycle-route overlay', () => {
   it('draws the cycle-route overlay above the base layer when enabled', () => {
-    expect(tileUrls(true)).toEqual([MAP_TILE_CONFIG.cycling.url, CYCLE_ROUTES_OVERLAY.url]);
+    expect(tileUrls(true)).toEqual([MAP_TILE_CONFIG.cycling.url, CYCLE_PATHS_OVERLAY.url, CYCLE_ROUTES_OVERLAY.url]);
   });
 
   it('draws only the base layer when disabled', () => {
