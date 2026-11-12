@@ -79,6 +79,51 @@ class HeatmapTileControllerTest {
     }
 
     @Test
+    void parallelLinesTenMetresApartGlowAsOneBand() {
+        assertThat(alphaBetweenParallelLines(10)).isGreaterThan(100);
+    }
+
+    @Test
+    void parallelStreetsSixtyMetresApartStaySeparate() {
+        assertThat(alphaBetweenParallelLines(60)).isZero();
+    }
+
+    @Test
+    void shortGapAlongALineIsFilled() {
+        double[] tile = HeatmapTileController.tileBounds(17, 72_800, 44_400);
+        double lat = (tile[0] + tile[1]) / 2;
+        double lngMid = (tile[2] + tile[3]) / 2;
+        double gap = 12 / (111_195 * Math.cos(Math.toRadians(lat))); // 12 m
+        List<HeatmapSegmentView> segments = List.of(
+                new HeatmapSegmentView(lat, tile[2], lat, lngMid - gap / 2, 5),
+                new HeatmapSegmentView(lat, lngMid + gap / 2, lat, tile[3], 5));
+
+        BufferedImage image = render(17, segments, 5);
+
+        assertThat(image.getRGB(128, 128) >>> 24).isGreaterThan(150);
+    }
+
+    /** Alpha midway between two east–west lines {@code metres} apart at z17. */
+    private static int alphaBetweenParallelLines(double metres) {
+        double[] tile = HeatmapTileController.tileBounds(17, 72_800, 44_400);
+        double lat = (tile[0] + tile[1]) / 2;
+        double offset = metres / 2 / 111_195;
+        List<HeatmapSegmentView> segments = List.of(
+                new HeatmapSegmentView(lat + offset, tile[2] - 0.001, lat + offset, tile[3] + 0.001, 3),
+                new HeatmapSegmentView(lat - offset, tile[2] - 0.001, lat - offset, tile[3] + 0.001, 3));
+        BufferedImage image = render(17, segments, 3);
+        int row = (int) Math.round(HeatmapTileController.latToPixel(lat, 17, 44_400));
+        return image.getRGB(128, row) >>> 24;
+    }
+
+    private static BufferedImage render(int z, List<HeatmapSegmentView> segments, int maxCount) {
+        double[] tile = HeatmapTileController.tileBounds(z, 72_800, 44_400);
+        double sigma = HeatmapTileController.sigmaPixels(z, (tile[0] + tile[1]) / 2);
+        return HeatmapTileController.renderDensity(z, 72_800, 44_400, segments, maxCount, sigma,
+                HeatmapTileController.padPixels(sigma));
+    }
+
+    @Test
     void colorRatioIsLogOfCountOverLogOfGlobalMax() {
         assertThat(HeatmapTileController.colorRatio(1, 1)).isZero();
         assertThat(HeatmapTileController.colorRatio(1, 100)).isZero();

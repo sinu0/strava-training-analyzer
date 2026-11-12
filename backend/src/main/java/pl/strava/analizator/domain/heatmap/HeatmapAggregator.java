@@ -1,7 +1,6 @@
 package pl.strava.analizator.domain.heatmap;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -13,7 +12,7 @@ import java.util.UUID;
 
 /**
  * In-memory heatmap: segment → number of activities that rode it. Incremental ({@link #add} / {@link #remove}).
- * Mutable and not thread-safe — the service mutates its own instance and publishes {@link #mergedParallel()}.
+ * Mutable and not thread-safe — the service mutates a {@link #copy()} and publishes it (copy-on-write).
  *
  * <p>Segment keys: an undirected pair of vertices rounded to {@link #COORD_SCALE}; each activity counts a segment once.
  * The first and last segment of a matched part are partial edges (they start/end mid-edge), so they are keyed by the
@@ -28,26 +27,6 @@ public final class HeatmapAggregator {
     public static final double BEARING_BUCKET_DEG = 15;
     /** Spatial index cell size (≈ 1.1 km north–south). */
     static final double CELL_DEG = 0.01;
-    /** Parallel lines closer than this are merged (sidewalk, cycleway, both carriageways of a dual road). */
-    public static final double MERGE_DISTANCE_M = 35;
-    /** Max direction difference of merged lines. */
-    public static final double MERGE_ANGLE_DEG = 20;
-    static final double MERGE_SAMPLE_M = 10;
-    static final double MERGE_END_SLACK_M = 2;
-    /** Two segments joined along the line within this distance, with gentle turns only, are one line (hairpin). */
-    // shortcut: a dual carriageway joined by a U-turn ramp looks like a hairpin, so it stays two lines within ~150 m
-    // of the ramp; distinguish by OSM way ids (Valhalla edge.way_id) if that shows on the map
-    static final double SAME_LINE_M = 300;
-    static final double SAME_LINE_TURN_DEG = 80;
-    /** Loose ends closer than this are bridged (route breaks of the matcher, a few GPS steps). */
-    static final double BRIDGE_M = 25;
-    /** Pieces shorter than this after vertices are pulled onto the absorbing line are not drawn (collapsed hops). */
-    static final double MIN_DRAWN_M = 1;
-    /** Shorter segments have no reliable direction — merged on proximity alone. */
-    static final double MERGE_MIN_ANGLE_LENGTH_M = 5;
-    /** Merge index cell (≈ 43 m east–west at 50°N) — one ring of neighbours covers {@link #MERGE_DISTANCE_M}. */
-    static final double MERGE_CELL_DEG = 0.0006;
-    private static final double METERS_PER_DEGREE = 111_195;
 
     private final Map<Key, Segment> segments;
     private final Map<UUID, Set<Key>> keysByActivity;
@@ -162,299 +141,19 @@ public final class HeatmapAggregator {
         return result;
     }
 
-    /**
-     * Read-only snapshot for publishing, with parallel lines merged. Segments are visited from the most ridden; one
-     * whose every ~{@link #MERGE_SAMPLE_M} m sample lies ≤ {@link #MERGE_DISTANCE_M} from already kept segments running
-     * within {@link #MERGE_ANGLE_DEG} of its direction (sidewalk, cycleway, other carriageway, raw GPS next to the road)
-     * is dropped and its riders are added to those segments — a ride on both lines counts once. Not when the two are
-     * one line bending back (a hairpin): reachable from each other along the line with gentle turns only.
-     * The dropped segment's vertices are pulled onto the line that absorbed it, so whatever touched them (the end of a
-     * cycleway joining the road, a hop from the sidewalk, the other line where the kept line switches sides) stays
-     * connected. Finally loose ends close together are bridged. Do not mutate the result.
-     */
-    public HeatmapAggregator mergedParallel() {
-        Map<Key, Set<UUID>> riders = new HashMap<>(segments.size() * 4 / 3 + 1);
-        keysByActivity.forEach((id, keys) -> keys.forEach(k -> riders.computeIfAbsent(k, x -> new HashSet<>()).add(id)));
-        Map<Long, List<Key>> byVertex = new HashMap<>();
-        segments.forEach((key, s) -> {
-            byVertex.computeIfAbsent(vertexId(s.lat1, s.lng1), v -> new ArrayList<>()).add(key);
-            byVertex.computeIfAbsent(vertexId(s.lat2, s.lng2), v -> new ArrayList<>()).add(key);
-        });
-        List<Key> order = new ArrayList<>(segments.keySet());
-        order.sort(Comparator.comparingInt((Key k) -> -segments.get(k).count)
-                .thenComparingDouble(k -> -segments.get(k).lengthMeters)
-                .thenComparingLong(Key::a).thenComparingLong(Key::b));
-
-        Map<Key, Segment> kept = new HashMap<>();
-        Map<Long, List<Key>> fine = new HashMap<>(); // kept segments by MERGE_CELL_DEG cell
-        Map<Long, double[]> snap = new HashMap<>();  // vertex of a dropped segment → point on the absorbing line
-        for (Key key : order) {
-            Segment s = segments.get(key);
-            Set<Key> along = keptAlong(s, kept, fine);
-            if (along == null || sameLine(key, along, byVertex)) {
-                Segment copy = s.copy();
-                copy.riders = new HashSet<>(riders.get(key));
-                kept.put(key, copy);
-                forEachFineCell(copy, cell -> fine.computeIfAbsent(cell, c -> new ArrayList<>()).add(key));
-                continue;
-            }
-            for (Key target : along) {
-                Segment line = kept.get(target);
-                line.riders.addAll(riders.get(key));
-                line.count = line.riders.size();
-            }
-            snap.putIfAbsent(vertexId(s.lat1, s.lng1), nearestPoint(s.lat1, s.lng1, along, kept));
-            snap.putIfAbsent(vertexId(s.lat2, s.lng2), nearestPoint(s.lat2, s.lng2, along, kept));
-        }
-
-        HeatmapAggregator out = new HeatmapAggregator(new HashMap<>(), new HashMap<>(keysByActivity), new HashMap<>());
-        kept.forEach((key, k) -> {
-            double[] a = snap.getOrDefault(vertexId(k.lat1, k.lng1), new double[] {k.lat1, k.lng1});
-            double[] b = snap.getOrDefault(vertexId(k.lat2, k.lng2), new double[] {k.lat2, k.lng2});
-            Segment moved = new Segment(round(a[0]), round(a[1]), round(b[0]), round(b[1]), k.count);
-            if (moved.lengthMeters >= MIN_DRAWN_M) {
-                out.segments.put(key, moved);
-            }
-        });
-        out.bridgeLooseEnds();
-        out.segments.forEach((key, k) -> {
-            out.totalMeters += k.lengthMeters;
-            out.maxCount = Math.max(out.maxCount, k.count);
-            forEachCell(k, cell -> out.index.computeIfAbsent(cell, c -> new HashSet<>()).add(key));
-            out.extendBounds(k);
-        });
-        return out;
-    }
-
-    /** True when {@code from} reaches one of {@code targets} along the line: ≤ {@link #SAME_LINE_M}, turns ≤ {@link #SAME_LINE_TURN_DEG}. */
-    private boolean sameLine(Key from, Set<Key> targets, Map<Long, List<Key>> byVertex) {
-        record Step(Key key, long exit, double travelled) {
-        }
-        Segment start = segments.get(from);
-        java.util.ArrayDeque<Step> queue = new java.util.ArrayDeque<>();
-        queue.add(new Step(from, vertexId(start.lat1, start.lng1), 0));
-        queue.add(new Step(from, vertexId(start.lat2, start.lng2), 0));
-        Set<Key> seen = new HashSet<>(Set.of(from));
-        while (!queue.isEmpty()) {
-            Step step = queue.poll();
-            Segment here = segments.get(step.key());
-            boolean exitAtEnd = vertexId(here.lat2, here.lng2) == step.exit();
-            double[] in = exitAtEnd
-                    ? new double[] {here.lat1, here.lng1, here.lat2, here.lng2}
-                    : new double[] {here.lat2, here.lng2, here.lat1, here.lng1};
-            for (Key next : byVertex.getOrDefault(step.exit(), List.of())) {
-                Segment n = segments.get(next);
-                if (seen.contains(next)) {
-                    continue;
-                }
-                boolean leaveFromStart = vertexId(n.lat1, n.lng1) == step.exit();
-                double[] out = leaveFromStart
-                        ? new double[] {n.lat1, n.lng1, n.lat2, n.lng2}
-                        : new double[] {n.lat2, n.lng2, n.lat1, n.lng1};
-                if (turnDegrees(in, out) > SAME_LINE_TURN_DEG || step.travelled() + n.lengthMeters > SAME_LINE_M) {
-                    continue;
-                }
-                if (targets.contains(next)) {
-                    return true;
-                }
-                seen.add(next);
-                queue.add(new Step(next, vertexId(out[2], out[3]), step.travelled() + n.lengthMeters));
-            }
-        }
-        return false;
-    }
-
-    /** Direction change between two consecutive pieces {from→to}, in degrees. */
-    private static double turnDegrees(double[] in, double[] out) {
-        double k = Math.cos(Math.toRadians(in[2]));
-        double ax = (in[3] - in[1]) * k;
-        double ay = in[2] - in[0];
-        double bx = (out[3] - out[1]) * k;
-        double by = out[2] - out[0];
-        double norm = Math.hypot(ax, ay) * Math.hypot(bx, by);
-        return norm == 0 ? 0 : Math.toDegrees(Math.acos(Math.max(-1, Math.min(1, (ax * bx + ay * by) / norm))));
-    }
-
-    private static double[] nearestPoint(double lat, double lng, Set<Key> lines, Map<Key, Segment> kept) {
-        double[] best = {lat, lng};
-        double bestDistance = Double.POSITIVE_INFINITY;
-        for (Key key : lines) {
-            Segment s = kept.get(key);
-            double kx = Math.cos(Math.toRadians(lat));
-            double dx = (s.lng2 - s.lng1) * kx;
-            double dy = s.lat2 - s.lat1;
-            double len2 = dx * dx + dy * dy;
-            double t = len2 == 0 ? 0
-                    : Math.max(0, Math.min(1, ((lng - s.lng1) * kx * dx + (lat - s.lat1) * dy) / len2));
-            double pLat = s.lat1 + t * (s.lat2 - s.lat1);
-            double pLng = s.lng1 + t * (s.lng2 - s.lng1);
-            double d = Geo.distanceMeters(lat, lng, pLat, pLng);
-            if (d < bestDistance) {
-                bestDistance = d;
-                best = new double[] {pLat, pLng};
-            }
-        }
-        return best;
-    }
-
-    /**
-     * Joins loose ends ≤ {@link #BRIDGE_M} apart (strongest lines first) — e.g. across a route break of the matcher —
-     * so the drawing stays continuous.
-     */
-    private void bridgeLooseEnds() {
-        Map<Long, Integer> degree = new HashMap<>();
-        Map<Long, double[]> ends = new HashMap<>(); // vertex → {lat, lng, count}
-        Map<Long, Long> parent = new HashMap<>(); // union-find over vertices: bridge only separate pieces
-        segments.forEach((key, s) -> {
-            long a = vertexId(s.lat1, s.lng1);
-            long b = vertexId(s.lat2, s.lng2);
-            for (double[] v : new double[][] {{s.lat1, s.lng1}, {s.lat2, s.lng2}}) {
-                long id = vertexId(v[0], v[1]);
-                degree.merge(id, 1, Integer::sum);
-                ends.put(id, new double[] {v[0], v[1], s.count});
-            }
-            union(parent, a, b);
-        });
-        List<Long> loose = new ArrayList<>(degree.entrySet().stream().filter(e -> e.getValue() == 1)
-                .map(Map.Entry::getKey).toList());
-        Map<Long, List<Long>> grid = new HashMap<>();
-        for (long id : loose) {
-            double[] v = ends.get(id);
-            grid.computeIfAbsent(fineCellId(cell(v[0], MERGE_CELL_DEG), cell(v[1], MERGE_CELL_DEG)),
-                    c -> new ArrayList<>()).add(id);
-        }
-        loose.sort(Comparator.comparingDouble((Long id) -> -ends.get(id)[2]).thenComparingLong(id -> id));
-        Set<Long> used = new HashSet<>();
-        for (long id : loose) {
-            if (used.contains(id)) {
-                continue;
-            }
-            double[] v = ends.get(id);
-            Long best = null;
-            double bestDistance = BRIDGE_M;
-            int row = cell(v[0], MERGE_CELL_DEG);
-            int col = cell(v[1], MERGE_CELL_DEG);
-            for (int r = row - 1; r <= row + 1; r++) {
-                for (int c = col - 1; c <= col + 1; c++) {
-                    for (long other : grid.getOrDefault(fineCellId(r, c), List.of())) {
-                        if (other == id || used.contains(other) || find(parent, other) == find(parent, id)) {
-                            continue;
-                        }
-                        double[] w = ends.get(other);
-                        double d = Geo.distanceMeters(v[0], v[1], w[0], w[1]);
-                        if (d <= bestDistance) {
-                            bestDistance = d;
-                            best = other;
-                        }
-                    }
-                }
-            }
-            if (best != null) {
-                used.add(id);
-                used.add(best);
-                union(parent, id, best);
-                double[] w = ends.get(best);
-                segments.putIfAbsent(new Key(Math.min(id, best), Math.max(id, best)),
-                        new Segment(v[0], v[1], w[0], w[1], (int) Math.min(v[2], w[2])));
-            }
-        }
-    }
-
-    private static long find(Map<Long, Long> parent, long v) {
-        long root = v;
-        while (parent.getOrDefault(root, root) != root) {
-            root = parent.get(root);
-        }
-        while (v != root) { // path compression
-            long next = parent.getOrDefault(v, v);
-            parent.put(v, root);
-            v = next;
-        }
-        return root;
-    }
-
-    private static void union(Map<Long, Long> parent, long a, long b) {
-        long ra = find(parent, a);
-        long rb = find(parent, b);
-        if (ra != rb) {
-            parent.put(ra, rb);
-        }
-    }
-
-    /** Kept segments that {@code s} runs along over its whole length, or null if any part of it is on its own. */
-    private static Set<Key> keptAlong(Segment s, Map<Key, Segment> kept, Map<Long, List<Key>> fine) {
-        int steps = Math.max(1, (int) Math.ceil(s.lengthMeters / MERGE_SAMPLE_M));
-        boolean checkAngle = s.lengthMeters >= MERGE_MIN_ANGLE_LENGTH_M;
-        Set<Key> along = new HashSet<>();
-        for (int i = 0; i < steps; i++) {
-            // interval midpoints, never the ends: an end shared with the next piece of the same road proves nothing
-            double t = (i + 0.5) / steps;
-            double lat = s.lat1 + (s.lat2 - s.lat1) * t;
-            double lng = s.lng1 + (s.lng2 - s.lng1) * t;
-            Key nearest = null;
-            double best = MERGE_DISTANCE_M;
-            int row = cell(lat, MERGE_CELL_DEG);
-            int col = cell(lng, MERGE_CELL_DEG);
-            for (int r = row - 1; r <= row + 1; r++) {
-                for (int c = col - 1; c <= col + 1; c++) {
-                    for (Key candidate : fine.getOrDefault(fineCellId(r, c), List.of())) {
-                        Segment other = kept.get(candidate);
-                        if (checkAngle && !parallel(s, other)) {
-                            continue;
-                        }
-                        double d = distanceToSegmentMeters(lat, lng, other);
-                        if (d <= best) {
-                            best = d;
-                            nearest = candidate;
-                        }
-                    }
-                }
-            }
-            if (nearest == null) {
-                return null;
-            }
-            along.add(nearest);
-        }
-        return along;
-    }
-
-    private static boolean parallel(Segment a, Segment b) {
-        double diff = Math.abs(axis(a) - axis(b));
-        return Math.min(diff, 180 - diff) <= MERGE_ANGLE_DEG;
-    }
-
-    /** Undirected direction in [0, 180), local flat projection. */
-    private static double axis(Segment s) {
-        double x = (s.lng2 - s.lng1) * Math.cos(Math.toRadians(s.lat1));
-        double y = s.lat2 - s.lat1;
-        double deg = Math.toDegrees(Math.atan2(y, x));
-        return ((deg % 180) + 180) % 180;
-    }
-
-    /**
-     * Point–segment distance on a local flat projection (fine at tens of metres); infinite when the point projects
-     * beyond the segment's ends (more than {@link #MERGE_END_SLACK_M}) — otherwise the next piece of the same road
-     * would count as "running along" the previous one and consecutive pieces would merge away.
-     */
-    private static double distanceToSegmentMeters(double lat, double lng, Segment s) {
-        double kx = Math.cos(Math.toRadians(lat)) * METERS_PER_DEGREE;
-        double ax = (s.lng1 - lng) * kx;
-        double ay = (s.lat1 - lat) * METERS_PER_DEGREE;
-        double bx = (s.lng2 - lng) * kx;
-        double by = (s.lat2 - lat) * METERS_PER_DEGREE;
-        double dx = bx - ax;
-        double dy = by - ay;
-        double len2 = dx * dx + dy * dy;
-        if (len2 == 0) {
-            return Math.hypot(ax, ay);
-        }
-        double t = -(ax * dx + ay * dy) / len2;
-        double slack = MERGE_END_SLACK_M / Math.sqrt(len2);
-        if (t < -slack || t > 1 + slack) {
-            return Double.POSITIVE_INFINITY;
-        }
-        t = Math.max(0, Math.min(1, t));
-        return Math.hypot(ax + t * dx, ay + t * dy);
+    /** Deep copy, for copy-on-write publishing. */
+    public HeatmapAggregator copy() {
+        Map<Key, Segment> segmentsCopy = new HashMap<>(segments.size() * 4 / 3 + 1);
+        segments.forEach((key, s) -> segmentsCopy.put(key, s.copy()));
+        Map<UUID, Set<Key>> activitiesCopy = new HashMap<>(keysByActivity); // per-activity sets are never mutated
+        Map<Long, Set<Key>> indexCopy = new HashMap<>(index.size() * 4 / 3 + 1);
+        index.forEach((cell, keys) -> indexCopy.put(cell, new HashSet<>(keys)));
+        HeatmapAggregator copy = new HeatmapAggregator(segmentsCopy, activitiesCopy, indexCopy);
+        copy.totalMeters = totalMeters;
+        copy.maxCount = maxCount;
+        copy.bounds = bounds;
+        copy.stale = stale;
+        return copy;
     }
 
     public record Bounds(double minLat, double minLng, double maxLat, double maxLng) {
@@ -574,11 +273,7 @@ public final class HeatmapAggregator {
     }
 
     private static int cell(double degrees) {
-        return cell(degrees, CELL_DEG);
-    }
-
-    private static int cell(double degrees, double size) {
-        return (int) Math.floor(degrees / size);
+        return (int) Math.floor(degrees / CELL_DEG);
     }
 
     private static long cellId(int row, int col) {
@@ -586,29 +281,13 @@ public final class HeatmapAggregator {
     }
 
     private static void forEachCell(Segment s, java.util.function.LongConsumer action) {
-        forEachCell(s, CELL_DEG, action, HeatmapAggregator::cellId);
-    }
-
-    private static void forEachFineCell(Segment s, java.util.function.LongConsumer action) {
-        forEachCell(s, MERGE_CELL_DEG, action, HeatmapAggregator::fineCellId);
-    }
-
-    private static long fineCellId(int row, int col) {
-        return ((long) row << 32) ^ (col & 0xFFFF_FFFFL);
-    }
-
-    private interface CellId {
-        long of(int row, int col);
-    }
-
-    private static void forEachCell(Segment s, double size, java.util.function.LongConsumer action, CellId id) {
-        int minRow = cell(Math.min(s.lat1, s.lat2), size);
-        int maxRow = cell(Math.max(s.lat1, s.lat2), size);
-        int minCol = cell(Math.min(s.lng1, s.lng2), size);
-        int maxCol = cell(Math.max(s.lng1, s.lng2), size);
+        int minRow = cell(Math.min(s.lat1, s.lat2));
+        int maxRow = cell(Math.max(s.lat1, s.lat2));
+        int minCol = cell(Math.min(s.lng1, s.lng2));
+        int maxCol = cell(Math.max(s.lng1, s.lng2));
         for (int row = minRow; row <= maxRow; row++) {
             for (int col = minCol; col <= maxCol; col++) {
-                action.accept(id.of(row, col));
+                action.accept(cellId(row, col));
             }
         }
     }
@@ -627,8 +306,6 @@ public final class HeatmapAggregator {
         final double lng2;
         final double lengthMeters;
         int count;
-        /** Only while merging. */
-        Set<UUID> riders;
 
         Segment(double[] g) {
             this(g[0], g[1], g[2], g[3], 0);
