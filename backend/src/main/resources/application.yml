@@ -115,6 +115,16 @@ map-matching:
   gps-accuracy: 5
   interpolation-distance: 10
 
+# Route planner engines, tried in order; `brouter` sends the route points to the public brouter.de (opt-in).
+routing:
+  engines: ${ROUTING_ENGINES:valhalla}
+  valhalla:
+    base-url: ${ROUTING_VALHALLA_URL:http://valhalla:8002}
+    timeout: ${ROUTING_VALHALLA_TIMEOUT:10s}
+  brouter:
+    base-url: ${ROUTING_BROUTER_URL:https://brouter.de/brouter}
+    alternative-candidates: 3
+
 weather:
   archive:
     base-url: ${WEATHER_ARCHIVE_URL:https://archive-api.open-meteo.com/v1/archive}

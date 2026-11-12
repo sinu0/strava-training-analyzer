@@ -1,8 +1,9 @@
 package pl.strava.analizator.infrastructure.routing;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.http.HttpMethod.GET;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
@@ -18,38 +19,37 @@ import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestTemplate;
 
 import pl.strava.analizator.domain.model.RoutePlanningPreferences;
+import pl.strava.analizator.domain.model.RoutePlanningPreferences.ClimbPreference;
+import pl.strava.analizator.domain.model.RoutePlanningPreferences.TrafficPreference;
 import pl.strava.analizator.domain.model.RoutePreview;
 
-class ExternalRouteRoutingAdapterTest {
+class BrouterRouteEngineTest {
 
-    private RestTemplate restTemplate;
     private MockRestServiceServer server;
-    private RoutingProperties properties;
-    private ExternalRouteRoutingAdapter adapter;
+    private BrouterRouteEngine engine;
 
     @BeforeEach
     void setUp() {
-        restTemplate = new RestTemplate();
-        server = MockRestServiceServer.bindTo(restTemplate)
-                .ignoreExpectOrder(true)
-                .build();
+        RestTemplate restTemplate = new RestTemplate();
+        server = MockRestServiceServer.bindTo(restTemplate).ignoreExpectOrder(true).build();
 
-        properties = new RoutingProperties();
+        RoutingProperties properties = new RoutingProperties();
         properties.getBrouter().setBaseUrl("https://routing.test/brouter");
         properties.getBrouter().setAlternativeCandidates(2);
-        properties.getOsrm().setBaseUrl("https://routing.test/osrm");
 
-        adapter = new ExternalRouteRoutingAdapter(restTemplate, properties);
+        engine = new BrouterRouteEngine(restTemplate, properties);
     }
 
     @Test
-    void calculateRoutePrefersBrouterAndParsesSurfaceStats() {
+    void parsesTheRouteAndSurfaceStats() {
         server.expect(requestTo(allOf(containsString("profile=safety"), containsString("alternativeidx=0"))))
                 .andExpect(method(GET))
                 .andRespond(withSuccess(brouterResponse(1500, 80, 300, "safety", 0), MediaType.APPLICATION_JSON));
 
-        RoutePreview preview = adapter.calculateRoute(sampleWaypoints(), RoutePlanningPreferences.defaults());
+        List<RoutePreview> candidates = engine.candidates(sampleWaypoints(), RoutePlanningPreferences.defaults());
 
+        assertThat(candidates).hasSize(1);
+        RoutePreview preview = candidates.get(0);
         assertThat(preview.getProvider()).isEqualTo("BRouter");
         assertThat(preview.getProfile()).isEqualTo("safety#0");
         assertThat(preview.getDistanceM().intValue()).isEqualTo(1500);
@@ -58,47 +58,50 @@ class ExternalRouteRoutingAdapterTest {
         assertThat(preview.getUnpavedDistanceM().intValue()).isEqualTo(50);
         assertThat(preview.getCyclewayDistanceM().intValue()).isEqualTo(100);
         assertThat(preview.getQuietDistanceM().intValue()).isEqualTo(150);
-
+        assertThat(preview.getNotices()).isEmpty();
         server.verify();
     }
 
     @Test
-    void calculateRouteChoosesLongerAlternativeWhenRequested() {
+    void returnsEveryAlternativeWhenLongerIsRequested() {
         RoutePlanningPreferences preferences = RoutePlanningPreferences.defaults().toBuilder()
                 .distancePreference(RoutePlanningPreferences.DistancePreference.LONGER)
                 .build();
-
         server.expect(requestTo(allOf(containsString("profile=safety"), containsString("alternativeidx=0"))))
-                .andExpect(method(GET))
                 .andRespond(withSuccess(brouterResponse(1200, 60, 260, "safety", 0), MediaType.APPLICATION_JSON));
         server.expect(requestTo(allOf(containsString("profile=safety"), containsString("alternativeidx=1"))))
-                .andExpect(method(GET))
                 .andRespond(withSuccess(brouterResponse(1900, 90, 390, "safety", 1), MediaType.APPLICATION_JSON));
 
-        RoutePreview preview = adapter.calculateRoute(sampleWaypoints(), preferences);
+        List<RoutePreview> candidates = engine.candidates(sampleWaypoints(), preferences);
 
-        assertThat(preview.getProvider()).isEqualTo("BRouter");
-        assertThat(preview.getProfile()).isEqualTo("safety#1");
-        assertThat(preview.getDistanceM().intValue()).isEqualTo(1900);
-
+        assertThat(candidates).extracting(RoutePreview::getProfile).containsExactly("safety#0", "safety#1");
+        assertThat(candidates.get(1).getDistanceM().intValue()).isEqualTo(1900);
         server.verify();
     }
 
     @Test
-    void calculateRouteFallsBackToOsrmWhenBrouterFails() {
-        server.expect(requestTo(containsString("routing.test/brouter")))
-                .andExpect(method(GET))
-                .andRespond(withServerError());
-        server.expect(requestTo(containsString("/route/v1/cycling/")))
-                .andExpect(method(GET))
-                .andRespond(withSuccess(osrmResponse(), MediaType.APPLICATION_JSON));
+    void hillierOnAsphaltDoesNotSwitchToTheGravelProfile() {
+        RoutePlanningPreferences preferences = RoutePlanningPreferences.defaults().toBuilder()
+                .trafficPreference(TrafficPreference.BALANCED)
+                .climbPreference(ClimbPreference.HILLIER)
+                .build();
+        server.expect(requestTo(allOf(containsString("profile=fastbike"), containsString("alternativeidx=0"))))
+                .andRespond(withSuccess(brouterResponse(1200, 60, 260, "fastbike", 0), MediaType.APPLICATION_JSON));
+        server.expect(requestTo(allOf(containsString("profile=fastbike"), containsString("alternativeidx=1"))))
+                .andRespond(withSuccess(brouterResponse(1300, 90, 280, "fastbike", 1), MediaType.APPLICATION_JSON));
 
-        RoutePreview preview = adapter.calculateRoute(sampleWaypoints(), RoutePlanningPreferences.defaults());
-
-        assertThat(preview.getProvider()).isEqualTo("OSRM");
-        assertThat(preview.getNotices()).isNotEmpty();
-
+        assertThat(engine.candidates(sampleWaypoints(), preferences))
+                .extracting(RoutePreview::getProfile).containsExactly("fastbike#0", "fastbike#1");
         server.verify();
+    }
+
+    @Test
+    void serverErrorIsThrown() {
+        server.expect(requestTo(containsString("routing.test/brouter"))).andRespond(withServerError());
+
+        assertThatThrownBy(() -> engine.candidates(sampleWaypoints(), RoutePlanningPreferences.defaults()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageNotContaining("19.945");
     }
 
     private List<double[]> sampleWaypoints() {
@@ -136,25 +139,5 @@ class ExternalRouteRoutingAdapterTest {
                   ]
                 }
                 """.formatted(profile, alternativeIndex, distanceM, ascentM, timeSec);
-    }
-
-    private String osrmResponse() {
-        return """
-                {
-                  "code": "Ok",
-                  "routes": [
-                    {
-                      "distance": 1400.0,
-                      "duration": 320.0,
-                      "geometry": {
-                        "coordinates": [
-                          [19.9450, 50.0647],
-                          [20.0644, 49.9870]
-                        ]
-                      }
-                    }
-                  ]
-                }
-                """;
     }
 }

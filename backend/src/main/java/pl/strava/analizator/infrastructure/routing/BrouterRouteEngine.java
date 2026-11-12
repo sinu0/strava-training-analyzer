@@ -5,14 +5,11 @@ import java.math.RoundingMode;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
@@ -23,13 +20,11 @@ import com.fasterxml.jackson.databind.JsonNode;
 import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.domain.model.RoutePlanningPreferences;
 import pl.strava.analizator.domain.model.RoutePreview;
-import pl.strava.analizator.domain.port.RouteRoutingPort;
 
+/** Public BRouter server; opt-in only, because it sends the route points to brouter.de. */
 @Component
 @RequiredArgsConstructor
-public class ExternalRouteRoutingAdapter implements RouteRoutingPort {
-
-    private static final Logger log = LoggerFactory.getLogger(ExternalRouteRoutingAdapter.class);
+class BrouterRouteEngine implements RouteEngine {
 
     private static final Set<String> PAVED_SURFACES = Set.of(
             "asphalt", "paved", "concrete", "paving_stones", "concrete:lanes", "concrete:plates");
@@ -43,39 +38,16 @@ public class ExternalRouteRoutingAdapter implements RouteRoutingPort {
     private final RoutingProperties routingProperties;
 
     @Override
-    public RoutePreview calculateRoute(List<double[]> waypoints, RoutePlanningPreferences preferences) {
-        List<String> notices = new ArrayList<>();
-
-        if (routingProperties.getBrouter().isEnabled()) {
-            try {
-                return calculateWithBrouter(waypoints, preferences, notices);
-            } catch (RuntimeException e) {
-                log.warn("BRouter routing failed, falling back to OSRM: {}", e.getMessage());
-                notices.add("BRouter chwilowo nie odpowiedział — użyto zapasowego routingu.");
-            }
-        }
-
-        if (routingProperties.getOsrm().isEnabled()) {
-            try {
-                return calculateWithOsrm(waypoints, notices);
-            } catch (RuntimeException e) {
-                log.warn("OSRM routing failed, using straight-line fallback: {}", e.getMessage());
-                notices.add("OSRM także nie odpowiedział — pokazano prosty przebieg między punktami.");
-            }
-        }
-
-        return buildStraightLinePreview(waypoints, notices);
+    public String name() {
+        return "brouter";
     }
 
-    private RoutePreview calculateWithBrouter(
-            List<double[]> waypoints,
-            RoutePlanningPreferences preferences,
-            List<String> notices) {
+    @Override
+    public List<RoutePreview> candidates(List<double[]> waypoints, RoutePlanningPreferences preferences) {
         String profile = resolveBrouterProfile(preferences);
-        List<Integer> alternativeIndexes = resolveAlternativeIndexes(preferences);
         List<RoutePreview> candidates = new ArrayList<>();
 
-        for (Integer alternativeIndex : alternativeIndexes) {
+        for (Integer alternativeIndex : resolveAlternativeIndexes(preferences)) {
             URI uri = UriComponentsBuilder.fromHttpUrl(routingProperties.getBrouter().getBaseUrl())
                     .queryParam("lonlats", formatLonLats(waypoints))
                     .queryParam("profile", profile)
@@ -85,72 +57,13 @@ public class ExternalRouteRoutingAdapter implements RouteRoutingPort {
                     .encode()
                     .toUri();
 
-            JsonNode root = getJson(uri);
-            candidates.add(parseBrouterResponse(root, profile, alternativeIndex, notices));
+            candidates.add(parseBrouterResponse(getJson(uri), profile, alternativeIndex));
         }
 
         if (candidates.isEmpty()) {
             throw new IllegalStateException("BRouter did not return any route candidates");
         }
-
-        RoutePreview selected = selectCandidate(candidates, preferences);
-        return selected.toBuilder()
-                .notices(List.copyOf(new LinkedHashSet<>(notices)))
-                .build();
-    }
-
-    private RoutePreview calculateWithOsrm(List<double[]> waypoints, List<String> notices) {
-        String coords = formatOsrmCoords(waypoints);
-        URI uri = URI.create(routingProperties.getOsrm().getBaseUrl()
-                + "/route/v1/cycling/" + coords
-                + "?overview=full&geometries=geojson");
-
-        JsonNode root = getJson(uri);
-        JsonNode route = root.path("routes").path(0);
-        if (route.isMissingNode()) {
-            throw new IllegalStateException("OSRM response did not contain a route");
-        }
-
-        List<double[]> polyline = new ArrayList<>();
-        for (JsonNode coordinate : route.path("geometry").path("coordinates")) {
-            if (coordinate.size() >= 2) {
-                polyline.add(new double[]{coordinate.get(1).asDouble(), coordinate.get(0).asDouble()});
-            }
-        }
-
-        notices.add("OSRM nie uwzględnia w pełni nawierzchni, ruchu i przewyższeń tak dokładnie jak BRouter.");
-
-        return RoutePreview.builder()
-                .polyline(polyline.isEmpty() ? new ArrayList<>(waypoints) : polyline)
-                .distanceM(decimal(route.path("distance").asDouble(0)))
-                .elevationGainM(BigDecimal.ZERO)
-                .estimatedTimeSec((int) Math.round(route.path("duration").asDouble(0)))
-                .estimatedTss(0)
-                .provider("OSRM")
-                .profile("cycling")
-                .pavedDistanceM(null)
-                .unpavedDistanceM(null)
-                .cyclewayDistanceM(null)
-                .quietDistanceM(null)
-                .notices(List.copyOf(new LinkedHashSet<>(notices)))
-                .build();
-    }
-
-    private RoutePreview buildStraightLinePreview(List<double[]> waypoints, List<String> notices) {
-        return RoutePreview.builder()
-                .polyline(new ArrayList<>(waypoints))
-                .distanceM(BigDecimal.ZERO)
-                .elevationGainM(BigDecimal.ZERO)
-                .estimatedTimeSec(0)
-                .estimatedTss(0)
-                .provider("MANUAL")
-                .profile("straight-line")
-                .pavedDistanceM(null)
-                .unpavedDistanceM(null)
-                .cyclewayDistanceM(null)
-                .quietDistanceM(null)
-                .notices(List.copyOf(new LinkedHashSet<>(notices)))
-                .build();
+        return candidates;
     }
 
     private JsonNode getJson(URI uri) {
@@ -161,15 +74,12 @@ public class ExternalRouteRoutingAdapter implements RouteRoutingPort {
             }
             return root;
         } catch (RestClientException e) {
-            throw new IllegalStateException("Routing HTTP request failed for " + uri, e);
+            // no URI in the message: it carries the route points
+            throw new IllegalStateException("BRouter HTTP request failed", e);
         }
     }
 
-    private RoutePreview parseBrouterResponse(
-            JsonNode root,
-            String profile,
-            int alternativeIndex,
-            List<String> notices) {
+    private RoutePreview parseBrouterResponse(JsonNode root, String profile, int alternativeIndex) {
         JsonNode feature = root.path("features").path(0);
         if (feature.isMissingNode()) {
             throw new IllegalStateException("BRouter response did not contain a feature");
@@ -178,10 +88,6 @@ public class ExternalRouteRoutingAdapter implements RouteRoutingPort {
         JsonNode properties = feature.path("properties");
         List<double[]> polyline = extractPolyline(feature, properties);
         BrouterSurfaceStats surfaceStats = extractSurfaceStats(properties.path("messages"));
-
-        if (surfaceStats.unpavedDistanceM.compareTo(BigDecimal.ZERO) > 0) {
-            notices.add("Trasa zawiera odcinki nieasfaltowe — sprawdź udział szutru przed zapisem.");
-        }
 
         return RoutePreview.builder()
                 .polyline(polyline)
@@ -307,44 +213,6 @@ public class ExternalRouteRoutingAdapter implements RouteRoutingPort {
         return tags;
     }
 
-    private RoutePreview selectCandidate(
-            List<RoutePreview> candidates,
-            RoutePlanningPreferences preferences) {
-        RoutePreview best = candidates.get(0);
-        double bestScore = scoreCandidate(best, preferences);
-
-        for (int index = 1; index < candidates.size(); index++) {
-            RoutePreview candidate = candidates.get(index);
-            double score = scoreCandidate(candidate, preferences);
-            if (score < bestScore) {
-                best = candidate;
-                bestScore = score;
-            }
-        }
-
-        return best;
-    }
-
-    private double scoreCandidate(RoutePreview candidate, RoutePlanningPreferences preferences) {
-        double score = 0;
-        double distance = candidate.getDistanceM() == null ? 0 : candidate.getDistanceM().doubleValue();
-        double elevationGain = candidate.getElevationGainM() == null ? 0 : candidate.getElevationGainM().doubleValue();
-
-        switch (preferences.getDistancePreference()) {
-            case SHORTEST -> score += distance;
-            case LONGER -> score -= distance;
-            case BALANCED -> score += distance * 0.05;
-        }
-
-        switch (preferences.getClimbPreference()) {
-            case FLATTER -> score += elevationGain * 2;
-            case HILLIER -> score -= elevationGain * 2;
-            case BALANCED -> score += elevationGain * 0.1;
-        }
-
-        return score;
-    }
-
     private List<Integer> resolveAlternativeIndexes(RoutePlanningPreferences preferences) {
         int candidateCount = routingProperties.getBrouter().getAlternativeCandidates();
         if (candidateCount < 1) {
@@ -366,12 +234,12 @@ public class ExternalRouteRoutingAdapter implements RouteRoutingPort {
         return indexes;
     }
 
+    // HILLIER is handled by scoring the alternatives, not by the profile
     private String resolveBrouterProfile(RoutePlanningPreferences preferences) {
         if (preferences.getDistancePreference() == RoutePlanningPreferences.DistancePreference.SHORTEST) {
             return "shortest";
         }
-        if (preferences.getSurfacePreference() == RoutePlanningPreferences.SurfacePreference.GRAVEL
-                || preferences.getClimbPreference() == RoutePlanningPreferences.ClimbPreference.HILLIER) {
+        if (preferences.getSurfacePreference() == RoutePlanningPreferences.SurfacePreference.GRAVEL) {
             return "gravel";
         }
         if (preferences.getTrafficPreference() == RoutePlanningPreferences.TrafficPreference.QUIETER) {
@@ -388,13 +256,6 @@ public class ExternalRouteRoutingAdapter implements RouteRoutingPort {
         return waypoints.stream()
                 .map(point -> String.format(Locale.US, "%.6f,%.6f", point[1], point[0]))
                 .reduce((left, right) -> left + "|" + right)
-                .orElse("");
-    }
-
-    private String formatOsrmCoords(List<double[]> waypoints) {
-        return waypoints.stream()
-                .map(point -> String.format(Locale.US, "%.6f,%.6f", point[1], point[0]))
-                .reduce((left, right) -> left + ";" + right)
                 .orElse("");
     }
 
