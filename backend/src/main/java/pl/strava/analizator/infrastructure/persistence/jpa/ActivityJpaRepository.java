@@ -34,10 +34,6 @@ public interface ActivityJpaRepository extends JpaRepository<ActivityEntity, UUI
 
     List<ActivityEntity> findBySourceOrderByStartedAtDesc(String source);
 
-    List<ActivityEntity> findBySummaryPolylineIsNotNullOrderByStartedAtDesc();
-
-    long countBySummaryPolylineIsNotNull();
-
     @Query("SELECT COUNT(a) FROM ActivityEntity a WHERE a.deviceWatts = true")
     long countMeasuredPowerActivities();
 
@@ -49,9 +45,6 @@ public interface ActivityJpaRepository extends JpaRepository<ActivityEntity, UUI
             WHERE a.deviceWatts IS NULL AND (a.avgPowerW IS NOT NULL OR a.maxPowerW IS NOT NULL)
             """)
     long countUnknownPowerProvenanceActivities();
-
-    @Query("SELECT COALESCE(SUM(a.distanceM), 0.0) FROM ActivityEntity a WHERE a.summaryPolyline IS NOT NULL")
-    java.util.Optional<Double> sumDistanceMForActivitiesWithPolylines();
 
     @Query("SELECT NEW pl.strava.analizator.domain.vo.ActivityTimelineEntry(YEAR(a.startedAt), MONTH(a.startedAt), COUNT(a)) FROM ActivityEntity a GROUP BY YEAR(a.startedAt), MONTH(a.startedAt) ORDER BY YEAR(a.startedAt) DESC, MONTH(a.startedAt) DESC")
     List<ActivityTimelineEntry> findTimeline();

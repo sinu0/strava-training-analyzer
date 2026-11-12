@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.application.ActivityService;
+import pl.strava.analizator.application.heatmap.HeatmapService;
 import pl.strava.analizator.application.dto.ActivityHeatmapDto;
 import pl.strava.analizator.application.dto.ActivitySummaryPageDto;
 
@@ -21,6 +22,7 @@ import pl.strava.analizator.application.dto.ActivitySummaryPageDto;
 public class ActivityController {
 
     private final ActivityService activityService;
+    private final HeatmapService heatmapService;
 
     @GetMapping
     public ResponseEntity<ActivitySummaryPageDto> listActivities(
@@ -50,7 +52,7 @@ public class ActivityController {
     @GetMapping("/heatmap")
     public ResponseEntity<ActivityHeatmapDto> getActivityHeatmap(
             @RequestParam(defaultValue = "true") boolean includeSegments) {
-        return ResponseEntity.ok(activityService.getRouteHeatmap(includeSegments));
+        return ResponseEntity.ok(heatmapService.summary(includeSegments));
     }
 
 }

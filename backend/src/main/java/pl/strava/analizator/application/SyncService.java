@@ -12,6 +12,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import pl.strava.analizator.application.ai.AiActivityNoteService;
+import pl.strava.analizator.application.heatmap.HeatmapService;
 import pl.strava.analizator.domain.metrics.LapMetricsService;
 import pl.strava.analizator.domain.model.Activity;
 import pl.strava.analizator.domain.model.ActivityTrainingEffect;
@@ -44,7 +45,7 @@ public class SyncService {
     private final SyncDataSource syncDataSource;
     private final SyncStateRepository syncStateRepository;
     private final AiActivityNoteService aiActivityNoteService;
-    private final HeatmapBuildService heatmapBuildService;
+    private final HeatmapService heatmapService;
     private final LapMetricsService lapMetricsService;
     private final WorkoutEvaluationService workoutEvaluationService;
     private final ActivityTrainingEffectRepository trainingEffectRepository;
@@ -66,7 +67,7 @@ public class SyncService {
                        SyncDataSource syncDataSource,
                        SyncStateRepository syncStateRepository,
                        @org.springframework.lang.Nullable AiActivityNoteService aiActivityNoteService,
-                       HeatmapBuildService heatmapBuildService,
+                       HeatmapService heatmapService,
                        LapMetricsService lapMetricsService,
                        WorkoutEvaluationService workoutEvaluationService,
                        ActivityTrainingEffectRepository trainingEffectRepository,
@@ -87,7 +88,7 @@ public class SyncService {
         this.syncDataSource = syncDataSource;
         this.syncStateRepository = syncStateRepository;
         this.aiActivityNoteService = aiActivityNoteService;
-        this.heatmapBuildService = heatmapBuildService;
+        this.heatmapService = heatmapService;
         this.lapMetricsService = lapMetricsService;
         this.workoutEvaluationService = workoutEvaluationService;
         this.trainingEffectRepository = trainingEffectRepository;
@@ -361,9 +362,10 @@ public class SyncService {
                     .build());
 
             try {
-                heatmapBuildService.updateForActivity(saved.getSummaryPolyline());
+                heatmapService.invalidate(saved.getId());
+                heatmapService.refreshAsync();
             } catch (Exception e) {
-                log.debug("Could not update heatmap for activity {}: {}", saved.getExternalId(), e.getMessage());
+                log.warn("Could not update heatmap for activity {}: {}", saved.getExternalId(), e.getMessage());
             }
 
             try {
@@ -552,6 +554,8 @@ public class SyncService {
                             .updatedAt(Instant.now())
                             .build();
                     activityRepository.save(updated);
+                    heatmapService.invalidate(updated.getId());
+                    heatmapService.refreshAsync();
                     totalUpdated++;
                     log.debug("Updated streams and elevation for activity {}", externalId);
                 } catch (RateLimitException e) {

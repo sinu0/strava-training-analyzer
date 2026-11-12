@@ -7,6 +7,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -26,9 +27,9 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import pl.strava.analizator.application.DailyMetricsService;
-import pl.strava.analizator.application.HeatmapBuildService;
 import pl.strava.analizator.application.StravaConfigPort;
 import pl.strava.analizator.application.WorkoutEvaluationService;
+import pl.strava.analizator.application.heatmap.HeatmapService;
 import pl.strava.analizator.application.dto.StravaConfigDto;
 import pl.strava.analizator.domain.port.ActivityRepository;
 import pl.strava.analizator.domain.port.ActivityTrainingEffectRepository;
@@ -51,7 +52,7 @@ class AdminControllerTest {
     private WeatherCacheScheduler weatherCacheScheduler;
 
     @MockitoBean
-    private HeatmapBuildService heatmapBuildService;
+    private HeatmapService heatmapService;
 
     @MockitoBean
     private DailyMetricsService dailyMetricsService;
@@ -79,6 +80,16 @@ class AdminControllerTest {
                     .authorizeHttpRequests(auth -> auth.anyRequest().permitAll());
             return http.build();
         }
+    }
+
+    @Test
+    void heatmapRebuildStartsInBackground() throws Exception {
+        mockMvc.perform(post("/api/admin/heatmap/rebuild"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("ok"))
+                .andExpect(jsonPath("$.message").value("Heatmap rebuild started"));
+
+        verify(heatmapService).rebuildAll();
     }
 
     @Test

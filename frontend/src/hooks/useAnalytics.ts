@@ -438,11 +438,14 @@ export function useWeatherJobStatus() {
 }
 
 export function useRebuildHeatmap() {
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async () => {
       const { data } = await apiClient.post<{ status: string; message: string }>('/admin/heatmap/rebuild');
       return data;
     },
+    // The rebuild runs in the background; refetching surfaces its pending count and starts polling.
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['activityRouteHeatmap'] }),
   });
 }
 

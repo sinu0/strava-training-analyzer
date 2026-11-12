@@ -48,6 +48,7 @@ npm run dev                                # :5173, proxy /api → :8080
 docker compose up -d --build               # :80 frontend, :8080 backend, :5432 db (loopback)
 docker compose --profile ai up -d          # + Ollama
 docker compose --profile ml up -d --build  # + ML sidecar (day-form model; ML_ENABLED=true)
+node scripts/valhalla-regions.mjs --write .env  # OSM regions for map matching: Poland + where you rode
 
 # code graph (graphify-out/, local; details in ARCHITECTURE.md)
 graphify explain "X"                       # node + neighbours (file:line); also affected "X", path "A" "B", query "<q>"

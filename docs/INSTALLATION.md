@@ -53,6 +53,25 @@ COMPOSE_PROFILES=ml        # or ai,ml together with Ollama
 
 Then open **Data & jobs** and press *Train model* (or `POST /api/v2/form/jobs`).
 
+### Road-matched heatmap (optional)
+
+A local [Valhalla](https://github.com/valhalla/valhalla) snaps every ride to OpenStreetMap roads, so the route heatmap shows one line per road with true pass counts. Without it the heatmap is drawn from raw GPS.
+
+```env
+MAP_MATCHING_ENABLED=true
+MAP_MATCHING_BASE_URL=http://valhalla:8002
+COMPOSE_PROFILES=maps      # combine with others: ml,maps
+```
+
+Pick the OSM regions (Poland + regions where you rode; needs the backend running) and start the service:
+
+```bash
+node scripts/valhalla-regions.mjs --write .env
+docker compose --profile maps up -d valhalla backend
+```
+
+The first tile build downloads the regions from Geofabrik and takes minutes (Poland: ~2 GB download). Regions are read only on the first build — after you ride somewhere new, rerun the script and follow the rebuild commands it prints. *Settings → Maintenance → Rebuild heatmap* rematches every ride.
+
 ## 3. Docker (recommended)
 
 ```bash

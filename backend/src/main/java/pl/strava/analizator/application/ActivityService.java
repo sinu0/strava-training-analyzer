@@ -10,22 +10,17 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 
 import lombok.RequiredArgsConstructor;
-import pl.strava.analizator.application.dto.ActivityHeatmapBoundsDto;
-import pl.strava.analizator.application.dto.ActivityHeatmapDto;
 import pl.strava.analizator.application.dto.ActivityDetailDto;
 import pl.strava.analizator.application.dto.ActivitySummaryDto;
 import pl.strava.analizator.application.dto.ActivitySummaryPageDto;
 import pl.strava.analizator.application.dto.ActivityTrainingEffectDto;
-import pl.strava.analizator.application.dto.HeatmapSegmentDto;
 import pl.strava.analizator.application.dto.LapDto;
 import pl.strava.analizator.domain.model.Activity;
 import pl.strava.analizator.domain.model.ActivityTrainingEffect;
-import pl.strava.analizator.domain.model.HeatmapSegment;
 import pl.strava.analizator.domain.model.MetricResult;
 import pl.strava.analizator.domain.port.ActivityMetricRepository;
 import pl.strava.analizator.domain.port.ActivityRepository;
 import pl.strava.analizator.domain.port.ActivityTrainingEffectRepository;
-import pl.strava.analizator.domain.port.HeatmapSegmentRepository;
 import pl.strava.analizator.domain.vo.ActivityFilter;
 import pl.strava.analizator.domain.vo.ActivityPage;
 import pl.strava.analizator.domain.vo.ActivityTimelineEntry;
@@ -48,8 +43,6 @@ public class ActivityService {
 
     private final ActivityRepository activityRepository;
     private final ActivityMetricRepository metricRepository;
-    private final HeatmapSegmentRepository heatmapSegmentRepository;
-    private final HeatmapBuildService heatmapBuildService;
     private final ActivityTrainingEffectRepository trainingEffectRepository;
 
     public ActivitySummaryPageDto findAll(String sportType, OffsetDateTime from, OffsetDateTime to,
@@ -99,56 +92,6 @@ public class ActivityService {
         }
 
         return toDetail(activity, metricsMap);
-    }
-
-    public List<HeatmapSegment> getHeatmapSegmentsInBounds(double minLat, double maxLat, double minLon, double maxLon) {
-        return heatmapSegmentRepository.findInBounds(minLat, maxLat, minLon, maxLon);
-    }
-
-    public int getHeatmapMaxCount() {
-        return heatmapSegmentRepository.findMaxTraversalCount();
-    }
-
-    public ActivityHeatmapDto getRouteHeatmap() {
-        return getRouteHeatmap(true);
-    }
-
-    public ActivityHeatmapDto getRouteHeatmap(boolean includeSegments) {
-        if (heatmapBuildService.isRebuilding()) {
-            return new ActivityHeatmapDto(List.of(), 0, 0, null, 0.0, 0, "rebuilding");
-        }
-
-        List<HeatmapSegment> segments = heatmapSegmentRepository.findAll();
-        if (segments.isEmpty()) {
-            int activitiesWithPolylines = activityRepository.countActivitiesWithPolylines();
-            if (activitiesWithPolylines == 0) {
-                return new ActivityHeatmapDto(List.of(), 0, 0, null, 0.0, 0, "ready");
-            }
-            heatmapBuildService.rebuildAll(); // async — returns immediately
-            return new ActivityHeatmapDto(List.of(), 0, 0, null, 0.0, 0, "rebuilding");
-        }
-
-        int maxCount = heatmapSegmentRepository.findMaxTraversalCount();
-        int routeCount = activityRepository.countActivitiesWithPolylines();
-        double totalDistanceKm = activityRepository.sumDistanceMetersForActivitiesWithPolylines() / 1000.0;
-
-        ActivityHeatmapBoundsDto bounds = computeBoundsFromSegments(segments);
-
-        List<HeatmapSegmentDto> dtos = includeSegments
-                ? segments.stream()
-                    .map(s -> new HeatmapSegmentDto(s.getLat1(), s.getLon1(), s.getLat2(), s.getLon2(), s.getTraversalCount()))
-                    .toList()
-                : List.of();
-
-        return new ActivityHeatmapDto(dtos, segments.size(), routeCount, bounds, totalDistanceKm, maxCount, "ready");
-    }
-
-    private ActivityHeatmapBoundsDto computeBoundsFromSegments(List<HeatmapSegment> segments) {
-        double north = segments.stream().mapToDouble(s -> Math.max(s.getLat1(), s.getLat2())).max().orElse(0);
-        double south = segments.stream().mapToDouble(s -> Math.min(s.getLat1(), s.getLat2())).min().orElse(0);
-        double east  = segments.stream().mapToDouble(s -> Math.max(s.getLon1(), s.getLon2())).max().orElse(0);
-        double west  = segments.stream().mapToDouble(s -> Math.min(s.getLon1(), s.getLon2())).min().orElse(0);
-        return new ActivityHeatmapBoundsDto(south, west, north, east);
     }
 
     private ActivitySummaryDto toSummary(Activity a, ActivityTrainingEffect effect) {

@@ -26,6 +26,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import pl.strava.analizator.application.ai.AiActivityNoteService;
+import pl.strava.analizator.application.heatmap.HeatmapService;
 import pl.strava.analizator.domain.metrics.LapMetricsService;
 import pl.strava.analizator.domain.model.Activity;
 import pl.strava.analizator.domain.model.AthleteProfile;
@@ -50,7 +51,7 @@ class SyncServiceTest {
     @Mock private DailyMetricsService dailyMetricsService;
     @Mock private SyncDataSource syncDataSource;
     @Mock private SyncStateRepository syncStateRepository;
-    @Mock private HeatmapBuildService heatmapBuildService;
+    @Mock private HeatmapService heatmapService;
     @Mock private LapMetricsService lapMetricsService;
     @Mock private WorkoutEvaluationService workoutEvaluationService;
     @Mock private ActivityTrainingEffectRepository trainingEffectRepository;
@@ -69,7 +70,7 @@ class SyncServiceTest {
         syncService = new SyncService(profileRepository, activityRepository,
                 activityMetricRepository, dailyMetricRepository,
                 metricRegistry, metricPersistenceService, dailyMetricsService, syncDataSource,
-                syncStateRepository, aiActivityNoteService, heatmapBuildService, lapMetricsService,
+                syncStateRepository, aiActivityNoteService, heatmapService, lapMetricsService,
                 workoutEvaluationService, trainingEffectRepository, dailySummaryRepository,
                 autoSyncConfigPort, dataQualityService, personalRecordService,
                 segmentAnalysisService, routeMatchingService, null);
@@ -122,6 +123,8 @@ class SyncServiceTest {
         assertThat(status.imported()).isEqualTo(1);
         verify(activityRepository).save(any());
         verify(dailyMetricsService).recalculateAll();
+        verify(heatmapService).invalidate(savedActivity.getId());
+        verify(heatmapService).refreshAsync();
     }
 
     @Test
@@ -314,6 +317,8 @@ class SyncServiceTest {
         verify(activityRepository).save(argThat(saved ->
                 BigDecimal.valueOf(250).compareTo(saved.getElevationGainM()) == 0
                         && "encodedpolyline123".equals(saved.getSummaryPolyline())));
+        verify(heatmapService).invalidate(existingActivity.getId());
+        verify(heatmapService).refreshAsync();
     }
 
     @Test
