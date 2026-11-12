@@ -5,6 +5,8 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.IntStream;
 
 import org.springframework.stereotype.Component;
 
@@ -43,16 +45,15 @@ public class RoutingChainAdapter implements RouteRoutingPort {
     public RoutePreview calculateRoute(List<double[]> waypoints, RoutePlanningPreferences preferences) {
         Set<String> notices = new LinkedHashSet<>();
         for (RouteEngine engine : engines) {
-            List<RoutePreview> candidates;
+            RoutePreview selected;
             try {
-                candidates = engine.candidates(waypoints, preferences);
+                selected = route(engine, waypoints, preferences);
             } catch (RuntimeException e) {
                 // only the engine and the exception class: messages and URLs may carry the route points (home)
                 log.warn("Routing engine {} failed ({}), trying the next one", engine.name(), e.getClass().getSimpleName());
                 notices.add(RoutePreview.NOTICE_ENGINE_FALLBACK);
                 continue;
             }
-            RoutePreview selected = selectCandidate(candidates, preferences);
             if (hasNotableUnpaved(selected)) {
                 notices.add(RoutePreview.NOTICE_UNPAVED_SECTIONS);
             }
@@ -60,6 +61,57 @@ public class RoutingChainAdapter implements RouteRoutingPort {
         }
         notices.add(RoutePreview.NOTICE_STRAIGHT_LINE);
         return buildStraightLinePreview(waypoints, List.copyOf(notices));
+    }
+
+    /**
+     * Valhalla returns alternates only for two locations, so a multi-waypoint route is chosen leg by leg; every score
+     * term is additive, hence the best legs make the best route. Legs run in parallel (Valhalla serves several threads).
+     */
+    private RoutePreview route(RouteEngine engine, List<double[]> waypoints, RoutePlanningPreferences preferences) {
+        if (waypoints.size() <= 2) {
+            return selectCandidate(engine.candidates(waypoints, preferences), preferences);
+        }
+        List<RoutePreview> legs = IntStream.range(0, waypoints.size() - 1).parallel()
+                .mapToObj(i -> selectCandidate(engine.candidates(List.of(waypoints.get(i), waypoints.get(i + 1)),
+                        preferences), preferences))
+                .toList();
+        return mergeLegs(legs);
+    }
+
+    static RoutePreview mergeLegs(List<RoutePreview> legs) {
+        List<double[]> polyline = new ArrayList<>();
+        for (RoutePreview leg : legs) {
+            List<double[]> shape = leg.getPolyline();
+            polyline.addAll(polyline.isEmpty() ? shape : shape.subList(Math.min(1, shape.size()), shape.size()));
+        }
+        RoutePreview first = legs.get(0);
+        return first.toBuilder()
+                .polyline(polyline)
+                .distanceM(sum(legs, RoutePreview::getDistanceM))
+                .elevationGainM(sum(legs, RoutePreview::getElevationGainM))
+                .estimatedTimeSec(legs.stream().mapToInt(l -> l.getEstimatedTimeSec() == null ? 0 : l.getEstimatedTimeSec()).sum())
+                .profile(first.getProfile() == null ? null : first.getProfile().replaceAll("#\\d+$", ""))
+                .pavedDistanceM(sum(legs, RoutePreview::getPavedDistanceM))
+                .unpavedDistanceM(sum(legs, RoutePreview::getUnpavedDistanceM))
+                .cyclewayDistanceM(sum(legs, RoutePreview::getCyclewayDistanceM))
+                .quietDistanceM(sum(legs, RoutePreview::getQuietDistanceM))
+                .busyRoadDistanceM(sum(legs, RoutePreview::getBusyRoadDistanceM))
+                .familiarDistanceM(sum(legs, RoutePreview::getFamiliarDistanceM))
+                .cycleRouteDistanceM(sum(legs, RoutePreview::getCycleRouteDistanceM))
+                .build();
+    }
+
+    /** @return the sum, or null when any leg does not know the value */
+    private static BigDecimal sum(List<RoutePreview> legs, Function<RoutePreview, BigDecimal> field) {
+        BigDecimal total = BigDecimal.ZERO;
+        for (RoutePreview leg : legs) {
+            BigDecimal value = field.apply(leg);
+            if (value == null) {
+                return null;
+            }
+            total = total.add(value);
+        }
+        return total;
     }
 
     private static boolean hasNotableUnpaved(RoutePreview preview) {
@@ -141,10 +193,12 @@ public class RoutingChainAdapter implements RouteRoutingPort {
             case BALANCED -> { }
         }
 
-        // 1 km of own road / signed cycle route is worth ~1 km (PREFER) or ~3 km (STRONG) of detour
-        score -= candidate.getFamiliarDistanceM().doubleValue() * bonusPerMeter(preferences.getFamiliarRoadsPreference());
+        // 1 km off own roads / signed cycle routes costs ~1 km (PREFER) or ~3 km (STRONG) of detour; penalising the
+        // rest (not rewarding the matched metres) keeps a longer route from scoring better just for being longer
+        double familiar = candidate.getFamiliarDistanceM() == null ? 0 : candidate.getFamiliarDistanceM().doubleValue();
+        score += Math.max(0, distance - familiar) * bonusPerMeter(preferences.getFamiliarRoadsPreference());
         double cycleRoute = candidate.getCycleRouteDistanceM() == null ? 0 : candidate.getCycleRouteDistanceM().doubleValue();
-        score -= cycleRoute * bonusPerMeter(preferences.getCycleRoutePreference());
+        score += Math.max(0, distance - cycleRoute) * bonusPerMeter(preferences.getCycleRoutePreference());
 
         return score;
     }
