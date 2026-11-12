@@ -11,6 +11,11 @@ import lombok.Getter;
 @Builder(toBuilder = true)
 @AllArgsConstructor
 public class RoutePreview {
+    /** Notice codes (contract with the frontend, which translates them). */
+    public static final String NOTICE_ENGINE_FALLBACK = "ENGINE_FALLBACK";
+    public static final String NOTICE_STRAIGHT_LINE = "STRAIGHT_LINE";
+    public static final String NOTICE_UNPAVED_SECTIONS = "UNPAVED_SECTIONS";
+
     private List<double[]> polyline;
     private BigDecimal distanceM;
     private BigDecimal elevationGainM;
