@@ -115,7 +115,7 @@ services:
       - valhalla_data:/custom_files
     environment:
       # space-separated .osm.pbf URLs, built together; read only on the first build (see .env.example)
-      tile_urls: ${VALHALLA_TILE_URLS:-https://download.geofabrik.de/europe/poland/malopolskie-latest.osm.pbf}
+      tile_urls: ${VALHALLA_TILE_URLS:-https://download.geofabrik.de/europe/poland-latest.osm.pbf}
       server_threads: ${VALHALLA_SERVER_THREADS:-4}
       build_elevation: "False"
       build_transit: "False"

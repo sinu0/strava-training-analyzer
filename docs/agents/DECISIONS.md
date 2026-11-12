@@ -30,6 +30,7 @@ Every item is binding until the user changes it. A new decision = a new item (1�
 - **No defaults posing as data**: missing FTP / HR anchor / power meter → the derived value is `null` (no 200 W, 185 bpm, TSS 30, IF 0.70). Strava-estimated power (`deviceWatts=false`) is never a measurement.
 - **Time, not samples**: stream windows and zone times run on elapsed seconds (`PowerTimeline`: hold ≤ 10 s, longer gap = stop); devices record every 1–3 s and auto-pause drops samples.
 - **Zones**: power % FTP (Coggan 7), HR % LTHR (Coggan 5) or, without LTHR, % HRmax — never relative to the ride's own maximum.
+- **Route heatmap = map matching, not trace bundling** (decided 2026-11-12): full-resolution GPS snapped to OSM by a self-hosted Valhalla (HMM, Newson–Krumm); never Strava's `summary_polyline`, never a public matching API (traces reveal home). An edge is kept only if all its vertices are ≤ 25 m from the GPS; everything else is drawn raw — no holes by construction. Virtual rides never on the map. OSM regions: Poland + Geofabrik leaf regions where the user rode (`scripts/valhalla-regions.mjs`).
 - **Execution evaluation** (`workout-compliance-v3`): rebuilds the timeline from the persistent event log; an inconsistent log or missing power → `UNKNOWN`.
 
 ## Technical

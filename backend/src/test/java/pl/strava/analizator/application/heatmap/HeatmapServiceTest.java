@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
@@ -13,14 +14,19 @@ import org.junit.jupiter.api.Test;
 import pl.strava.analizator.application.dto.ActivityHeatmapDto;
 import pl.strava.analizator.domain.heatmap.GeoPoint;
 import pl.strava.analizator.domain.heatmap.HeatmapTrack;
+import pl.strava.analizator.domain.heatmap.HeatmapTrackAssembler;
+import pl.strava.analizator.domain.heatmap.MatchProfile;
+import pl.strava.analizator.domain.heatmap.MatchedTrace;
 import pl.strava.analizator.domain.heatmap.HeatmapTrackSource;
 import pl.strava.analizator.domain.heatmap.TrackPart;
 import pl.strava.analizator.domain.port.HeatmapTrackRepository;
+import pl.strava.analizator.domain.port.MapMatcher;
 
 class HeatmapServiceTest {
 
     private final FakeRepository repository = new FakeRepository();
-    private final HeatmapService service = new HeatmapService(repository);
+    private final FakeMatcher matcher = new FakeMatcher();
+    private final HeatmapService service = new HeatmapService(repository, matcher);
 
     @Test
     void firstRefreshLoadsCacheAndBuildsPendingInBatchesPublishingEachBatch() {
@@ -138,6 +144,70 @@ class HeatmapServiceTest {
         assertThat(summary.maxCount()).isZero();
     }
 
+    @Test
+    void enabledMatcherSnapsRidesAndStampsVersionOnEveryTrack() {
+        matcher.enabled = true;
+        UUID ride = UUID.randomUUID();
+        UUID zwift = UUID.randomUUID();
+        UUID swim = UUID.randomUUID();
+        repository.addActivity(source(ride, "Ride", null, 50.0));
+        repository.addActivity(source(zwift, "VirtualRide", null, 50.1));
+        repository.addActivity(source(swim, "Swim", null, 50.2));
+
+        service.refresh();
+
+        assertThat(repository.rows.get(ride).parts()).isNotEmpty().allMatch(TrackPart::matched);
+        assertThat(repository.rows.get(swim).parts()).isNotEmpty().noneMatch(TrackPart::matched);
+        assertThat(repository.rows.values())
+                .allSatisfy(track -> assertThat(track.matcherVersion()).isEqualTo(HeatmapTrackAssembler.VERSION));
+        assertThat(matcher.calls).isEqualTo(1); // virtual and non-matchable sports never reach the matcher
+        assertThat(service.summary(false).pendingCount()).isZero();
+    }
+
+    @Test
+    void matcherOutageStoresRawTracksAndRetryRematchesThem() {
+        matcher.enabled = true;
+        matcher.down = true;
+        for (int i = 0; i < 30; i++) {
+            repository.addActivity(source(UUID.randomUUID(), "Ride", null, 50.0 + i * 0.01));
+        }
+
+        service.refresh(); // must terminate although null-version rows stay pending for the matcher
+
+        assertThat(repository.rows).hasSize(30);
+        assertThat(repository.rows.values()).allSatisfy(track -> {
+            assertThat(track.matcherVersion()).isNull();
+            assertThat(track.parts()).isNotEmpty().noneMatch(TrackPart::matched);
+        });
+        assertThat(matcher.calls).isEqualTo(1); // the rest of the pass skips the matcher
+        assertThat(service.summary(false).routeCount()).isEqualTo(30);
+
+        matcher.down = false;
+        service.retryAfterMatcherOutage();
+
+        assertThat(repository.rows.values()).allSatisfy(track -> {
+            assertThat(track.matcherVersion()).isEqualTo(HeatmapTrackAssembler.VERSION);
+            assertThat(track.parts()).allMatch(TrackPart::matched);
+        });
+
+        int callsAfterRecovery = matcher.calls;
+        service.retryAfterMatcherOutage(); // matcher healthy → no-op
+        assertThat(matcher.calls).isEqualTo(callsAfterRecovery);
+    }
+
+    @Test
+    void finalNoMatchIsStoredRawWithVersion() {
+        matcher.enabled = true;
+        matcher.noMatch = true;
+        UUID id = UUID.randomUUID();
+        repository.addActivity(source(id, "Ride", null, 50.0));
+
+        service.refresh();
+
+        assertThat(repository.rows.get(id).matcherVersion()).isEqualTo(HeatmapTrackAssembler.VERSION);
+        assertThat(repository.rows.get(id).parts()).isNotEmpty().noneMatch(TrackPart::matched);
+    }
+
     private static HeatmapTrackSource source(UUID id, String sportType, String device, double lat) {
         return new HeatmapTrackSource(id, sportType, device, line(lat, 19.9));
     }
@@ -149,6 +219,34 @@ class HeatmapServiceTest {
             points.add(new GeoPoint(lat, lng + i * 0.0002));
         }
         return points;
+    }
+
+    /** Echoes the trace as one on-road edge, so the assembler accepts it as fully matched. */
+    private final class FakeMatcher implements MapMatcher {
+        boolean enabled;
+        boolean down;
+        boolean noMatch;
+        int calls;
+
+        @Override
+        public boolean isEnabled() {
+            return enabled;
+        }
+
+        @Override
+        public Optional<MatchedTrace> match(List<GeoPoint> trace, MatchProfile profile) {
+            calls++;
+            if (down) {
+                throw new MapMatcherUnavailableException("connection refused", null);
+            }
+            if (noMatch) {
+                return Optional.empty();
+            }
+            List<MatchedTrace.Point> points = trace.stream()
+                    .map(p -> new MatchedTrace.Point(MatchedTrace.PointType.MATCHED, 0, false, false))
+                    .toList();
+            return Optional.of(new MatchedTrace(trace, List.of(new MatchedTrace.Edge(0, trace.size() - 1)), points));
+        }
     }
 
     private static final class FakeRepository implements HeatmapTrackRepository {
@@ -165,7 +263,7 @@ class HeatmapServiceTest {
         @Override
         public List<HeatmapTrackSource> findPending(int matcherVersion, boolean matcherEnabled, int limit) {
             findPendingCalls++;
-            List<HeatmapTrackSource> pending = pending().stream().limit(limit).toList();
+            List<HeatmapTrackSource> pending = pending(matcherVersion, matcherEnabled).stream().limit(limit).toList();
             if (pending.isEmpty() && onEmptyPending != null) {
                 onEmptyPending.run();
             }
@@ -174,11 +272,15 @@ class HeatmapServiceTest {
 
         @Override
         public long countPending(int matcherVersion, boolean matcherEnabled) {
-            return pending().size();
+            return pending(matcherVersion, matcherEnabled).size();
         }
 
-        private List<HeatmapTrackSource> pending() {
-            return activities.values().stream().filter(s -> !rows.containsKey(s.activityId())).toList();
+        private List<HeatmapTrackSource> pending(int version, boolean enabled) {
+            return activities.values().stream().filter(s -> {
+                HeatmapTrack row = rows.get(s.activityId());
+                return row == null
+                        || enabled && (row.matcherVersion() == null || row.matcherVersion() < version);
+            }).toList();
         }
 
         @Override

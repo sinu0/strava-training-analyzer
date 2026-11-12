@@ -1,14 +1,17 @@
 package pl.strava.analizator.application.heatmap;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.springframework.scheduling.annotation.Async;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import lombok.RequiredArgsConstructor;
@@ -17,14 +20,19 @@ import pl.strava.analizator.application.dto.ActivityHeatmapBoundsDto;
 import pl.strava.analizator.application.dto.ActivityHeatmapDto;
 import pl.strava.analizator.application.dto.HeatmapSegmentDto;
 import pl.strava.analizator.domain.heatmap.Geo;
+import pl.strava.analizator.domain.heatmap.GeoPoint;
 import pl.strava.analizator.domain.heatmap.HeatmapAggregator;
 import pl.strava.analizator.domain.heatmap.HeatmapSegmentView;
 import pl.strava.analizator.domain.heatmap.HeatmapTrack;
+import pl.strava.analizator.domain.heatmap.HeatmapTrackAssembler;
 import pl.strava.analizator.domain.heatmap.HeatmapTrackSource;
 import pl.strava.analizator.domain.heatmap.TrackCleaner;
+import pl.strava.analizator.domain.heatmap.MatchProfile;
 import pl.strava.analizator.domain.heatmap.TrackPart;
 import pl.strava.analizator.domain.model.Activity;
 import pl.strava.analizator.domain.port.HeatmapTrackRepository;
+import pl.strava.analizator.domain.port.MapMatcher;
+import pl.strava.analizator.domain.port.MapMatcher.MapMatcherUnavailableException;
 
 /**
  * Heatmap: per-activity tracks cached in {@code heatmap_tracks} + an in-memory aggregate served to tiles.
@@ -35,6 +43,11 @@ import pl.strava.analizator.domain.port.HeatmapTrackRepository;
  * from the aggregate and deletes the row again before building, so a track built from streams read just before an
  * update is never kept. A deleted activity loses its row by cascade; call {@link #invalidate} on delete to drop it
  * from memory too — otherwise it disappears on the next restart (full reload) or {@link #rebuildAll}.
+ *
+ * <p>Map matching: with the matcher enabled every built track is stamped with {@link HeatmapTrackAssembler#VERSION}
+ * (also virtual/unmatchable ones, so they are not pending forever). When the matcher is unreachable the rest of the
+ * pass stores raw tracks with a null version (drawn now, rematched later) and {@link #retryAfterMatcherOutage}
+ * re-runs the pass until the matcher answers.
  */
 @Service
 @RequiredArgsConstructor
@@ -42,11 +55,9 @@ import pl.strava.analizator.domain.port.HeatmapTrackRepository;
 public class HeatmapService {
 
     static final int BATCH_SIZE = 25;
-    // matcher seam: the lead replaces these with MapMatcher.isEnabled() / HeatmapTrackAssembler.VERSION
-    private static final boolean MATCHER_ENABLED = false;
-    private static final int MATCHER_VERSION = 0;
 
     private final HeatmapTrackRepository repository;
+    private final MapMatcher mapMatcher;
 
     private final AtomicBoolean running = new AtomicBoolean();
     private final AtomicBoolean rerun = new AtomicBoolean();
@@ -55,6 +66,7 @@ public class HeatmapService {
     /** Starts at boot time so a {@code ?v=} cached by the browser before a restart never matches new data. */
     private volatile Snapshot snapshot = new Snapshot(new HeatmapAggregator(), System.currentTimeMillis(), 0);
     private volatile long pendingCount;
+    private volatile boolean matcherDown;
 
     // owned by the running thread only (handed over through the `running` CAS)
     private HeatmapAggregator working;
@@ -102,6 +114,15 @@ public class HeatmapService {
         return snapshot.aggregate().maxCount();
     }
 
+    /** Async through the proxy so a long rematch never blocks the shared scheduler thread. */
+    @Async
+    @Scheduled(fixedDelayString = "${map-matching.retry-ms:600000}", initialDelayString = "${map-matching.retry-ms:600000}")
+    public void retryAfterMatcherOutage() {
+        if (matcherDown) {
+            refresh();
+        }
+    }
+
     /** Synchronous refresh; a call while another run is in progress makes that run go again instead. */
     void refresh() {
         rerun.set(true);
@@ -118,7 +139,8 @@ public class HeatmapService {
     }
 
     private void runOnce() {
-        pendingCount = repository.countPending(MATCHER_VERSION, MATCHER_ENABLED);
+        matcherDown = false;
+        pendingCount = repository.countPending(HeatmapTrackAssembler.VERSION, mapMatcher.isEnabled());
         while (true) {
             boolean changed = false;
             if (working == null || reload.getAndSet(false)) {
@@ -136,9 +158,10 @@ public class HeatmapService {
                 trackMeters.remove(id);
                 changed = true;
             }
-            List<HeatmapTrackSource> batch = repository.findPending(MATCHER_VERSION, MATCHER_ENABLED, BATCH_SIZE);
+            boolean matching = mapMatcher.isEnabled() && !matcherDown;
+            List<HeatmapTrackSource> batch = repository.findPending(HeatmapTrackAssembler.VERSION, matching, BATCH_SIZE);
             for (HeatmapTrackSource source : batch) {
-                HeatmapTrack track = buildTrack(source);
+                HeatmapTrack track = buildTrackOrRaw(source, matching && !matcherDown);
                 repository.save(track);
                 apply(track);
             }
@@ -153,15 +176,37 @@ public class HeatmapService {
         }
     }
 
-    /** The one place a track is built — the map matcher plugs in here. */
-    HeatmapTrack buildTrack(HeatmapTrackSource source) {
-        if (Activity.isVirtualRide(source.stravaSportType(), source.deviceName())) {
-            return new HeatmapTrack(source.activityId(), List.of(), null);
+    private HeatmapTrack buildTrackOrRaw(HeatmapTrackSource source, boolean matching) {
+        if (!matching) {
+            return buildTrack(source, false);
         }
-        List<TrackPart> parts = TrackCleaner.clean(source.trace()).stream()
-                .map(piece -> new TrackPart(piece, false))
-                .toList();
-        return new HeatmapTrack(source.activityId(), parts, null);
+        try {
+            return buildTrack(source, true);
+        } catch (MapMatcherUnavailableException exception) {
+            log.warn("Map matcher unavailable, storing raw tracks and retrying later: {}", exception.getMessage());
+            matcherDown = true;
+            return buildTrack(source, false);
+        }
+    }
+
+    /** The one place a track is built. {@code matching}: snap to roads and stamp the assembler version. */
+    HeatmapTrack buildTrack(HeatmapTrackSource source, boolean matching) {
+        Integer version = matching ? HeatmapTrackAssembler.VERSION : null;
+        if (Activity.isVirtualRide(source.stravaSportType(), source.deviceName())) {
+            return new HeatmapTrack(source.activityId(), List.of(), version);
+        }
+        List<List<GeoPoint>> pieces = TrackCleaner.clean(source.trace());
+        Optional<MatchProfile> profile = matching
+                ? HeatmapTrackAssembler.profileFor(source.stravaSportType())
+                : Optional.empty();
+        List<TrackPart> parts = new ArrayList<>();
+        for (List<GeoPoint> piece : pieces) {
+            parts.addAll(profile
+                    .flatMap(p -> mapMatcher.match(piece, p))
+                    .map(match -> HeatmapTrackAssembler.assemble(piece, match))
+                    .orElseGet(() -> HeatmapTrackAssembler.raw(piece)));
+        }
+        return new HeatmapTrack(source.activityId(), parts, version);
     }
 
     private void apply(HeatmapTrack track) {
