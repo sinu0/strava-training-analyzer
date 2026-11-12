@@ -97,7 +97,9 @@ export function useRouteWeather(
 export async function fetchElevation(points: [number, number][]): Promise<number[]> {
   if (points.length === 0) return [];
   const mapped = points.map(([lat, lng]) => ({ lat, lng }));
-  return lookupElevation(mapped);
+  const elevations = await lookupElevation(mapped);
+  // shortcut: any point without data hides the whole profile; keep partial data if routes cross no-data areas
+  return elevations.every((e): e is number => e != null) ? elevations : [];
 }
 
 export async function fetchRoute(

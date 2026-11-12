@@ -1215,6 +1215,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/elevation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["lookup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/fitness/activities/{activityId}": {
         parameters: {
             query?: never;
@@ -2697,6 +2713,12 @@ export interface components {
             segmentName?: string;
             /** Format: double */
             speedDeltaPct?: number;
+        };
+        ElevationRequest: {
+            points?: number[][];
+        };
+        ElevationResponse: {
+            elevations?: number[];
         };
         EquipmentDto: {
             brand?: string;
@@ -6315,6 +6337,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["DataQualitySummaryDto"];
+                };
+            };
+        };
+    };
+    lookup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ElevationRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ElevationResponse"];
                 };
             };
         };
