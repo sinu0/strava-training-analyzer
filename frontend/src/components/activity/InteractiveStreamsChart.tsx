@@ -20,6 +20,7 @@ import type {
 } from '@/components/activity/interactiveStreams.types';
 import { activityMessages } from '@/components/activity/messages';
 import { useChartInteraction } from '@/components/activity/useChartInteraction';
+import { strideIndices } from '@/ui/streamSample';
 import { getChartVisuals } from '@/utils/chartStyles';
 import { CHART_COLORS, STATUS_COLORS, alphaColor } from '@/utils/colors';
 import { formatDuration } from '@/utils/formatters';
@@ -63,9 +64,8 @@ export default function InteractiveStreamsChart({
     const length = timeStream?.length ?? powerStream?.length ?? heartrateStream?.length ?? 0;
     if (length === 0) return [] as StreamDataPoint[];
 
-    const s = Math.max(1, Math.floor(length / MAX_POINTS));
     const result: StreamDataPoint[] = [];
-    for (let i = 0; i < length; i += s) {
+    for (const i of strideIndices(length, MAX_POINTS)) {
       result.push({
         index: i,
         time: timeStream?.[i] ?? i,

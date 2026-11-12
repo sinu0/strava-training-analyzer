@@ -21,11 +21,15 @@ import { alpha } from '@mui/material/styles';
 import { useState } from 'react';
 
 import {
-  CheckInScale, FilterSelect, IconRail, Panel, PowerProfileThumb, ProfileBand, ReadinessGauge, RoundAction, SearchField, SegmentedTabs,
+  CheckInScale, Delta, FilterSelect, IconRail, Metric, Panel, PowerProfileThumb, ProfileBand, ReadinessGauge, RoundAction, SearchField, SegmentedTabs,
   StatusList, StatusPill, StatusRow, useTokens, type IconRailItem, type PowerProfileSegment,
 } from '@/ui';
 
-import { crop1, crop2, type MockupCrop } from './crops';
+import { crop1, crop2, SHEET_1, SHEET_2, type MockupCrop } from './crops';
+import {
+  CalendarSection, CompareTableSection, KeyNumbersSection, PlayerSection, RailStatesSection, SegmentsSection, StreamSection, TopBarSection,
+  WorkoutTileSection, ZonesSection,
+} from './sheet2Sections';
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { ReactNode } from 'react';
@@ -147,19 +151,6 @@ export const Typography_: Story = reference(crop1('typography'), () => <Typograp
 
 // --- Panel ------------------------------------------------------------------------------------------------------
 
-function Kpi({ label, value, delta, tone }: { label: string; value: string; delta?: string; tone?: 'success' | 'primary' }) {
-  const t = useTokens();
-  return (
-    <Box sx={{ flex: 1, px: 2, '& + &': { borderLeft: `1px solid ${t.panel.divider}` } }}>
-      <Typography variant="body2" sx={{ mb: 0.5 }}>{label}</Typography>
-      <Typography variant="h2" component="p" sx={{ fontStyle: 'italic', fontFamily: t.type.display.fontFamily, fontWeight: 800 }}>
-        {value}
-        {delta ? <Typography component="span" variant="h4" sx={{ ml: 1, fontStyle: 'normal', color: tone === 'success' ? t.tone.success.ink : t.action.primaryInk }}>{delta}</Typography> : null}
-      </Typography>
-    </Box>
-  );
-}
-
 function PanelsSection() {
   return (
     <Panel title="Panel (karta) – warianty" description="Podstawowy kontener treści z nagłówkiem i akcją.">
@@ -173,11 +164,11 @@ function PanelsSection() {
           description="Obciążenie, zmęczenie i forma."
           action={<Button size="small" variant="text" endIcon={<EastRoundedIcon />}>Szczegóły</Button>}
         >
-          <Stack direction="row" sx={{ mx: -2 }}>
-            <Kpi label="CTL" value="73" delta="+6" tone="success" />
-            <Kpi label="ATL" value="82" delta="+12" tone="primary" />
-            <Kpi label="TSB" value="−9" />
-          </Stack>
+          <Box sx={(theme) => ({ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', mt: 1, '& > * + *': { borderLeft: `1px solid ${theme.tokens.panel.divider}`, pl: 2.5 } })}>
+            <Metric variant="kpi" label="CTL" value="73" badge={<Delta tone="success">+6</Delta>} />
+            <Metric variant="kpi" label="ATL" value="82" badge={<Delta tone="primary">+12</Delta>} />
+            <Metric variant="kpi" label="TSB" value="−9" />
+          </Box>
         </Panel>
         <Panel variant="inset" headingComponent="h3" title="Wiersz dzielony (w panelu)" description="Lista z kluczowymi informacjami.">
           <StatusList>
@@ -319,28 +310,40 @@ const TEMPO_2X20: PowerProfileSegment[] = [
   { durationSec: 360, level: 0.62, zone: 'Z2' }, { durationSec: 240, level: 0.38, zone: 'Z2' }, { durationSec: 240, level: 0.2, zone: 'Z1' },
 ];
 
-export const ProfileThumb: Story = reference(crop1('profileThumb'), () => (
-  <Panel title="Miniatura profilu mocy" description="Skrócony profil treningu z kolorami stref.">
-    <PowerProfileThumb ariaLabel="Tempo 2×20, 75 min" segments={TEMPO_2X20} height={40} />
-  </Panel>
-));
+function ProfileThumbSection() {
+  return (
+    <Panel title="Miniatura profilu mocy" description="Skrócony profil treningu z kolorami stref.">
+      <PowerProfileThumb ariaLabel="Tempo 2×20, 75 min" segments={TEMPO_2X20} height={40} />
+    </Panel>
+  );
+}
 
-export const Gauge: Story = reference(crop1('gauge'), () => (
-  <Panel title="Wskaźnik gotowości" description="Ocena gotowości do treningu.">
-    <Stack direction="row" spacing={2.5}>
-      <ReadinessGauge value={78} label="Gotowość" emptyLabel="Brak oceny"><StatusPill tone="success" label="Dobra" /></ReadinessGauge>
-      <ReadinessGauge value={null} label="Gotowość" emptyLabel="Brak oceny" />
-    </Stack>
-  </Panel>
-));
+export const ProfileThumb: Story = reference(crop1('profileThumb'), () => <ProfileThumbSection />);
+
+function GaugeSection() {
+  return (
+    <Panel title="Wskaźnik gotowości" description="Ocena gotowości do treningu.">
+      <Stack direction="row" spacing={2.5}>
+        <ReadinessGauge value={78} label="Gotowość" emptyLabel="Brak oceny"><StatusPill tone="success" label="Dobra" /></ReadinessGauge>
+        <ReadinessGauge value={null} label="Gotowość" emptyLabel="Brak oceny" />
+      </Stack>
+    </Panel>
+  );
+}
+
+export const Gauge: Story = reference(crop1('gauge'), () => <GaugeSection />);
 
 const WAVE = [40, 44, 52, 47, 41, 45, 55, 50, 44, 48, 58, 63, 56, 49, 53, 60, 52, 46, 50, 43, 39];
 
-export const Band: Story = reference(crop1('band'), () => (
-  <Panel title="Pasmo wysokości" description="Profil wysokości/terenu w czasie lub na dystansie.">
-    <ProfileBand values={WAVE} markerIndex={11} height={58} ariaLabel="Profil wysokości trasy" />
-  </Panel>
-));
+function BandSection() {
+  return (
+    <Panel title="Pasmo wysokości" description="Profil wysokości/terenu w czasie lub na dystansie.">
+      <ProfileBand values={WAVE} markerIndex={11} height={58} ariaLabel="Profil wysokości trasy" />
+    </Panel>
+  );
+}
+
+export const Band: Story = reference(crop1('band'), () => <BandSection />);
 
 function railItems(prefix: string): IconRailItem[][] {
   return [[
@@ -377,3 +380,88 @@ function RailSection() {
 }
 
 export const Rail: Story = { ...reference(crop1('rail'), () => <RailSection />), parameters: { mockup: crop1('rail'), route: '/active/rides' } };
+
+// --- G3: sheet 2 sections -----------------------------------------------------------------------------------------
+
+export const TopBar: Story = reference(crop2('topBar'), () => <TopBarSection />);
+export const RailStates: Story = { ...reference(crop2('railStates'), () => <RailStatesSection />), parameters: { mockup: crop2('railStates'), route: '/rides' } };
+export const KeyNumbers: Story = reference(crop2('keyNumbers'), () => <KeyNumbersSection />);
+export const Stream: Story = reference(crop2('stream'), () => <StreamSection />);
+export const Zones: Story = reference(crop2('zones'), () => <ZonesSection />);
+export const CompareTable: Story = reference(crop2('compareTable'), () => <CompareTableSection />);
+export const Segments: Story = reference(crop2('segments'), () => <SegmentsSection />);
+export const Calendar: Story = reference(crop2('calendar'), () => <CalendarSection />);
+export const WorkoutTile_: Story = reference(crop2('workoutTile'), () => <WorkoutTileSection />);
+export const Player: Story = reference(crop2('player'), () => <PlayerSection />);
+
+// --- Whole sheets (1:1 at the mockup viewport) --------------------------------------------------------------------
+
+/** Places each section at its crop rectangle on a 1585×992 canvas, so the overlay compares the whole sheet at once. */
+function SheetCanvas({ sections, children }: { sections: Array<[MockupCrop, () => ReactNode]>; children?: ReactNode }) {
+  return (
+    <Box sx={{ position: 'relative', width: 1585, height: 992 }}>
+      {children}
+      {sections.map(([crop, render]) => {
+        const [x, y, w, h] = crop.rect;
+        return <Box key={`${x},${y}`} sx={{ position: 'absolute', left: x, top: y, width: w, minHeight: h, display: 'flex', '& > *': { flex: 1 } }}>{render()}</Box>;
+      })}
+    </Box>
+  );
+}
+
+function SheetHeader({ title, subtitle }: { title: string; subtitle: string }) {
+  return (
+    <Stack direction="row" spacing={3} sx={{ position: 'absolute', left: 32, right: 24, top: 12, alignItems: 'center' }}>
+      <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', pr: 3, borderRight: (theme) => `1px solid ${theme.tokens.surfaceStrongBorder}` }}>
+        <Box sx={{ width: 46, height: 46, borderRadius: '12px', background: (theme) => theme.tokens.gradients.action }} />
+        <Box>
+          <Typography variant="body1" sx={{ fontWeight: 800, textTransform: 'uppercase' }}>Training Lab</Typography>
+          <Typography variant="body2">Design System</Typography>
+        </Box>
+      </Stack>
+      <Box sx={{ flex: 1 }}>
+        <Typography variant="h2" component="h1" sx={{ lineHeight: 1.1 }}>{title}</Typography>
+        <Typography variant="body1">{subtitle}</Typography>
+      </Box>
+      <StatusPill variant="outline" label="v1.0" />
+      <Typography variant="body1">Do wdrożenia</Typography>
+    </Stack>
+  );
+}
+
+const SHEET_1_SECTIONS: Array<[MockupCrop, () => ReactNode]> = [
+  [crop1('rail'), () => <RailSection />], [crop1('gauge'), () => <GaugeSection />], [crop1('band'), () => <BandSection />],
+  [crop1('listRow'), () => <ListRowSection />], [crop1('buttons'), () => <ButtonsSection />], [crop1('tabs'), () => <TabsSection />],
+  [crop1('chips'), () => <ChipsSection />], [crop1('checkIn'), () => <CheckInSection />], [crop1('search'), () => <SearchSection />],
+  [crop1('select'), () => <SelectSection />], [crop1('profileThumb'), () => <ProfileThumbSection />],
+  [crop1('typography'), () => <TypographySection />], [crop1('palette'), () => <PaletteSection />],
+];
+
+const SHEET_2_SECTIONS: Array<[MockupCrop, () => ReactNode]> = [
+  [crop2('topBar'), () => <TopBarSection />], [crop2('railStates'), () => <RailStatesSection />], [crop2('panels'), () => <PanelsSection />],
+  [crop2('keyNumbers'), () => <KeyNumbersSection />], [crop2('stream'), () => <StreamSection />], [crop2('zones'), () => <ZonesSection />],
+  [crop2('compareTable'), () => <CompareTableSection />], [crop2('segments'), () => <SegmentsSection />], [crop2('calendar'), () => <CalendarSection />],
+  [crop2('workoutTile'), () => <WorkoutTileSection />], [crop2('player'), () => <PlayerSection />],
+];
+
+const sheet = (src: string): MockupCrop => ({ src, rect: [0, 0, 1585, 992] });
+
+export const Sheet1: Story = {
+  parameters: { mockup: sheet(SHEET_1), layout: 'fullscreen', route: '/active/rides' },
+  globals: { viewport: { value: 'mockup' } },
+  render: () => (
+    <SheetCanvas sections={SHEET_1_SECTIONS}>
+      <SheetHeader title="Arkusz komponentów" subtitle="Zestaw kluczowych komponentów interfejsu w stylu Training Lab (ciemny motyw)." />
+    </SheetCanvas>
+  ),
+};
+
+export const Sheet2: Story = {
+  parameters: { mockup: sheet(SHEET_2), layout: 'fullscreen', route: '/rides' },
+  globals: { viewport: { value: 'mockup' } },
+  render: () => (
+    <SheetCanvas sections={SHEET_2_SECTIONS}>
+      <SheetHeader title="Arkusz komponentów – cz. 2" subtitle="Dodatkowe komponenty i stany interfejsu Training Lab (ciemny motyw)." />
+    </SheetCanvas>
+  ),
+};

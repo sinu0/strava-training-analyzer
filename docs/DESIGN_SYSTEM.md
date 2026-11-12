@@ -33,14 +33,15 @@ npm run test:stories       # every story renders in headless Chromium and passes
 | Group | Components |
 |---|---|
 | Surfaces | `Panel` (default / hero / inset / band — the card of v2, header with icon, title, description, action), legacy `Surface`, `Widget`, `HeroCard`, `GlassStat` (replaced by `Panel` over time), `WidgetGrid` + `WidgetCell` |
-| Navigation | `IconRail` (desktop app nav, tooltip labels), `SegmentedTabs` (in-screen views) |
+| Navigation | `AppTopBar` (brand, menu, search, actions), `IconRail` (desktop app nav, tooltip labels), `SegmentedTabs` (in-screen views) |
 | Headers | `PageHeader` (eyebrow + display-italic h1 + description + `meta`), `Page`, `SectionHeader`, `WidgetHeader`, `IconBubble`, `BrandMark` |
-| Values | `Metric` (readout / stat / hero), `LegendStat`, `StatRow`, `GlassStat`, `EmptyValue` (calm dash for missing data) |
+| Values | `Metric` (readout / stat / hero / kpi), `KeyNumbersBand` (ride figures in an accent band), `PlayerReadout` (live player figure), `LegendStat`, `StatRow`, `GlassStat`, `EmptyValue` (calm dash for missing data) |
+| Tables | `DataTable` (hairline rows, one accent-framed row) + `Delta` (green better / red worse) |
 | Lists | `StatusList` + `StatusRow`: `divided` (hairline rows in a panel) or `cards` (each row a framed box with icon bubble, status chip, chevron) |
-| Inputs | `CheckInScale` (1–5 radio pills) |
-| Status and progress | `StatusPill` (chips: soft = status with icon/dot, solid = selected filter, outline = tag, glass; `tone` or `color`), `ProgressTrack` (bar / marker / segments), `ReadinessGauge` (270° arc, value or no score) |
-| Charts | `DotMatrixRow`, `DotMatrixChart`, `Sparkline`, `ProfileBand` (elevation-style trend), `PowerProfileThumb` (zone-coloured workout profile), `ChartFrame` + `useChartVisuals()` for Recharts |
-| Actions | `RoundAction` (media / accent / bubble / outline = icon action beside buttons) |
+| Inputs | `CheckInScale` (1–5 radio pills, `framed` row), `SearchField` (pill search), `FilterSelect` (icon + dropdown) |
+| Status and progress | `StatusPill` (chips: soft = status with icon/dot, solid = selected filter, outline = tag, glass; `tone` or `color`), `ProgressTrack` (bar / marker / segments), `ReadinessGauge` (270° arc, value or no score), `StepProgress` (current workout step), `CalendarDay` (today / done / planned / rest / missed) |
+| Charts | `StreamChart` (ride streams with series toggles, interval bands, value card), `ZoneBars` (time in zones), `DotMatrixRow`, `DotMatrixChart`, `Sparkline`, `ProfileBand` (elevation-style trend), `PowerProfileThumb` (zone-coloured workout profile), `WorkoutTile` (planned workout with its profile), `ChartFrame` + `useChartVisuals()` for Recharts |
+| Actions | `RoundAction` (media / accent / bubble / outline = icon action beside buttons / accentOutline = engaged control; `shape`) |
 | States | `LoadingState`, `ErrorState`, `EmptyState`, `SkeletonCard` |
 
 ### Redesign v2 mapping (`docs/plans/ui-redesign-v2.md`)
@@ -71,6 +72,14 @@ variant; they never set a size or weight.
 | Wiersz listy (status) / Wiersz dzielony | `StatusList variant="cards"` / `StatusList` (divided) + `StatusRow` |
 | Przyciski: Główny / Drugorzędny / Ikonowy | `Button variant="contained"` (orange, `gradients.action`, 38 px, radius 10) / `Button variant="outlined"` (neutral ink + border) / `RoundAction variant="outline" size="md"` (bordered rounded square) |
 | Chipy: Wszystkie / Tempo / Wykonany / Zaplanowany / Brak danych | `StatusPill` `solid` primary / `outline` primary / `soft` success + icon / `soft` info + `dot` / `soft` neutral + `dot` |
+| Sheet 1: Zakładki · Skala check-in · Pole wyszukiwania · Lista rozwijana | `SegmentedTabs` · `CheckInScale` · `SearchField` · `FilterSelect` |
+| Sheet 1: Wskaźnik gotowości · Pasmo wysokości · Miniatura profilu mocy · Pasek nawigacji | `ReadinessGauge` · `ProfileBand` · `PowerProfileThumb` · `IconRail` |
+| Sheet 2: Górny pasek · Pasmo kluczowych liczb · Stan treningowy (KPI) | `AppTopBar` · `KeyNumbersBand` · `Metric variant="kpi"` + `Delta` |
+| Sheet 2: Wykres strumieniowy · Strefy mocy · Porównanie / Segmenty | `StreamChart` · `ZoneBars` · `DataTable` |
+| Sheet 2: Kalendarz · Kafelek treningu · Odtwarzacz | `CalendarDay` · `WorkoutTile` · `PlayerReadout` + `StepProgress` + `RoundAction` |
+
+The whole sheets are rebuilt as `Reference/Design system/Sheet 1` and `Sheet 2` (each section at its crop rectangle,
+`mockup` viewport); `Reference/*` stories are part of the visual baselines (`e2e/visual/stories.spec.ts`, dark only).
 
 ### Compare mode (Storybook only)
 

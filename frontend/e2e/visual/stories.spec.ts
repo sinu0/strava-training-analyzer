@@ -4,14 +4,14 @@ import { expect, test } from '@playwright/test';
 
 interface IndexEntry { id: string; title: string; name: string; type: 'story' | 'docs' }
 
-// Foundations and @/ui are the visual contract of the app; Playground stories follow the controls,
-// so they are not part of it.
+// Foundations, @/ui and the sheet reference (Reference/*, dark only: the mockups are dark) are the visual contract
+// of the app; Playground stories follow the controls, so they are not part of it.
 const stories = Object.values(
   (JSON.parse(readFileSync('storybook-static/index.json', 'utf8')) as { entries: Record<string, IndexEntry> }).entries,
-).filter((entry) => entry.type === 'story' && /^(UI|Foundations)\//.test(entry.title) && entry.name !== 'Playground');
+).filter((entry) => entry.type === 'story' && /^(UI|Foundations|Reference)\//.test(entry.title) && entry.name !== 'Playground');
 
 for (const story of stories) {
-  for (const theme of ['light', 'dark'] as const) {
+  for (const theme of story.title.startsWith('Reference/') ? (['dark'] as const) : (['light', 'dark'] as const)) {
     test(`${story.title} / ${story.name} (${theme})`, async ({ page }) => {
       // Baselines are rendered on the development machine; CI fonts differ, so only local runs compare pixels.
       test.skip(Boolean(process.env.CI), 'Screenshot baselines depend on the rendering system.');

@@ -10,7 +10,7 @@ export interface MockupCrop {
 export const SHEET_1 = 'redesign/components-sheet.webp';
 export const SHEET_2 = 'redesign/v2/components-sheet-2.webp';
 
-// panel outer edges detected on the image (border to border); bottom row of sheet 2 still estimated
+// panel outer edges detected on the image (border to border)
 export const sheet1 = {
   rail: [19, 83, 404, 286],
   gauge: [440, 82, 434, 287],
@@ -33,12 +33,12 @@ export const sheet2 = {
   panels: [101, 223, 373, 383],
   keyNumbers: [488, 223, 1086, 130],
   stream: [488, 363, 759, 243],
-  zones: [1261, 363, 313, 243],
-  compareTable: [102, 619, 482, 194],
-  segments: [596, 619, 368, 194],
-  calendar: [976, 619, 334, 194],
-  workoutTile: [1322, 619, 250, 194],
-  player: [102, 823, 1472, 157],
+  zones: [1260, 363, 313, 243],
+  compareTable: [102, 618, 483, 195],
+  segments: [595, 618, 370, 195],
+  calendar: [975, 618, 335, 195],
+  workoutTile: [1320, 618, 253, 195],
+  player: [102, 823, 1471, 157],
 } as const satisfies Record<string, Rect>;
 
 export const crop1 = (part: keyof typeof sheet1): MockupCrop => ({ src: SHEET_1, rect: sheet1[part] });

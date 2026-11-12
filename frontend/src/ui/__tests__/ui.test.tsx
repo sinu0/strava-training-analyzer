@@ -7,8 +7,9 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { createAppTheme, getThemeTokens, type AppColorMode } from '@/theme/theme';
 import {
-  ChartFrame, CheckInScale, DotMatrixChart, DotMatrixRow, EmptyValue, FilterSelect, HeroCard, IconRail, LegendStat, Metric, PageHeader, Panel,
-  PowerProfileThumb, ProfileBand, ProgressTrack, ReadinessGauge, RoundAction, SearchField, SegmentedTabs, Sparkline, StatRow, StatusList,
+  CalendarDay, ChartFrame, CheckInScale, DataTable, Delta, DotMatrixChart, DotMatrixRow, EmptyValue, FilterSelect, HeroCard, KeyNumbersBand, IconRail, LegendStat, Metric, PageHeader, Panel,
+  PlayerReadout, PowerProfileThumb, ProfileBand, ProgressTrack, ReadinessGauge, RoundAction, SearchField, SegmentedTabs, StepProgress,
+  WorkoutTile, ZoneBars, Sparkline, StatRow, StatusList,
   StatusPill, StatusRow, Surface, Widget, WidgetGrid, WidgetCell,
 } from '@/ui';
 
@@ -214,6 +215,59 @@ describe.each<AppColorMode>(['light', 'dark'])('@/ui in %s mode', (mode) => {
     fireEvent.mouseDown(combo);
     fireEvent.click(screen.getByRole('option', { name: 'Ostatnie 4 tygodnie' }));
     expect(onChange).toHaveBeenCalledWith('4w');
+  });
+
+  it('KeyNumbersBand lists each figure as a term and its value', () => {
+    renderIn(mode, <KeyNumbersBand ariaLabel="Liczby" items={[{ key: 'd', label: 'Dystans', value: '34,4 km' }, { key: 'p', label: 'Moc śr.', value: '150 W', tone: 'primary' }]} />);
+    expect(screen.getByText('Dystans').tagName).toBe('DT');
+    expect(screen.getByText('150 W').tagName).toBe('DD');
+  });
+
+  it('DataTable renders headers, cells and marks the highlighted row', () => {
+    const { container } = renderIn(mode, (
+      <DataTable ariaLabel="Przejazdy" columns={[{ key: 'date', label: 'Data' }, { key: 'result', label: 'Wynik', align: 'right' }]}
+        rows={[{ id: 'a', highlight: true, cells: { date: '10.11.2026', result: <Delta tone="success">100 %</Delta> } }, { id: 'b', cells: { date: '28.10.2026', result: '−1,3 %' } }]} />
+    ));
+    expect(screen.getByRole('table', { name: 'Przejazdy' })).toBeInTheDocument();
+    expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Data', 'Wynik']);
+    expect(container.querySelectorAll('tr[data-highlight]')).toHaveLength(1);
+  });
+
+  it('ZoneBars lists each zone with its share and time', () => {
+    renderIn(mode, <ZoneBars ariaLabel="Strefy" zones={[{ zone: 'Z1', fraction: 0.18, time: '17:28' }, { zone: 'Z3', fraction: 0.28, time: '27:10' }]} />);
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    expect(screen.getByText('28 %')).toBeInTheDocument(); // the thin space is normalised to a space
+  });
+
+  it('CalendarDay is a named toggle when clickable and a named image otherwise', () => {
+    const onClick = vi.fn();
+    const { rerender } = renderIn(mode, <CalendarDay day={12} state="planned" ariaLabel="12 listopada, zaplanowany" onClick={onClick} />);
+    fireEvent.click(screen.getByRole('button', { name: '12 listopada, zaplanowany' }));
+    expect(onClick).toHaveBeenCalled();
+    rerender(<ThemeProvider theme={createAppTheme(mode)}><CalendarDay day={13} state="rest" ariaLabel="13 listopada, odpoczynek" /></ThemeProvider>);
+    expect(screen.getByRole('img', { name: '13 listopada, odpoczynek' })).toBeInTheDocument();
+  });
+
+  it('WorkoutTile with `to` is one link holding the name and profile', () => {
+    render(
+      <MemoryRouter>
+        <ThemeProvider theme={createAppTheme(mode)}>
+          <WorkoutTile title="Tempo 2×20" meta="75 min • 80 TSS" to="/plan/1" segments={[{ durationSec: 600, level: 1, zone: 'Z3' }]} />
+        </ThemeProvider>
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('link', { name: /Tempo 2×20/ })).toHaveAttribute('href', '/plan/1');
+  });
+
+  it('PlayerReadout and StepProgress show the live figure and a named step bar', () => {
+    renderIn(mode, (
+      <>
+        <PlayerReadout emphasis="primary" label="Moc" value="278 W" />
+        <StepProgress step="Krok 2 z 4" title="Tempo – 20:00" remainingLabel="Pozostało" remaining="12:46" progress={0.5} ariaLabel="Postęp kroku" />
+      </>
+    ));
+    expect(screen.getByText('278 W')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: 'Postęp kroku' })).toHaveAttribute('aria-valuenow', '50');
   });
 
   it('PowerProfileThumb draws one zone-coloured bar per segment', () => {

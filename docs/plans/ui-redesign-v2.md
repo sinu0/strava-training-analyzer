@@ -101,7 +101,7 @@ Constraints:
   `reference-design-system--{palette,typography,panels,buttons,chips,list-row}`; open: text-face width (Manrope ~15–20 %
   wider than the sheet face), sheet weights mapped one step up, secondary text hex kept despite lighter sheet rendering
 - [x] **G2 — rest of sheet 1** (2026-11-13: tabs, check-in, `SearchField`, `FilterSelect`, gauge, band, power thumb, rail; zone colours from sheet 2)
-- [ ] **G3 — sheet 2 + whole-sheet overlays**
+- [x] **G3 — sheet 2 + whole-sheet overlays** (2026-11-13: `AppTopBar`, `KeyNumbersBand`, `Metric kpi`, `DataTable`/`Delta`, `StreamChart`, `ZoneBars`, `CalendarDay`, `WorkoutTile`, `PlayerReadout`, `StepProgress`; `Sheet 1`/`Sheet 2` compositions; `Reference` in the visual baselines)
 
 **Tokens (G1)**
 - Canvas, surfaces, border and text come from the sheet hex exactly:

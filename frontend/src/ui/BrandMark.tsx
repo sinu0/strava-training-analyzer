@@ -17,9 +17,9 @@ export default function BrandMark({ icon, size = 40 }: { icon: ReactNode; size?:
           flexShrink: 0,
           display: 'grid',
           placeItems: 'center',
-          borderRadius: `${tokens.radius.control - 2}px`,
-          color: tokens.onAccent,
-          background: tokens.gradients.strava,
+          borderRadius: `${tokens.radius.control}px`,
+          color: tokens.media.ink,
+          background: tokens.gradients.action,
           boxShadow: tokens.glow.accent,
           '& svg': { fontSize: size * 0.55 },
         };

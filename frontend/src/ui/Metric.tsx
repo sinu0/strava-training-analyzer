@@ -2,11 +2,11 @@ import { Box, Stack, Typography } from '@mui/material';
 
 import { getAppThemeTokens } from '@/theme/theme';
 
-import { toneColor, type Tone } from './tokens';
+import { toneColor, useTokens, type Tone } from './tokens';
 
 import type { ReactNode } from 'react';
 
-export type MetricVariant = 'readout' | 'stat' | 'hero';
+export type MetricVariant = 'readout' | 'stat' | 'hero' | 'kpi';
 export type MetricSize = 'sm' | 'md' | 'lg' | 'xl' | 'display';
 
 export interface MetricProps {
@@ -20,7 +20,8 @@ export interface MetricProps {
   /**
    * `readout` — label above value (dense panels);
    * `stat` — value first, label below (route/summary rows);
-   * `hero` — very large light numeral with unit and caption (key figure of a widget).
+   * `hero` — very large light numeral with unit and caption (key figure of a widget);
+   * `kpi` — label over a bold italic figure with its change as `badge` (sheet 2 "Stan treningowy": CTL 73 +6).
    */
   variant?: MetricVariant;
   size?: MetricSize;
@@ -42,6 +43,21 @@ const VALUE_SIZE: Record<MetricSize, string> = {
 export default function Metric({
   label, value, unit, hint, icon, tone, variant = 'readout', size, badge, align = 'left',
 }: MetricProps) {
+  const tokens = useTokens();
+  if (variant === 'kpi') {
+    return (
+      <Box sx={{ minWidth: 0, textAlign: align }}>
+        <Typography variant="body2">{label}</Typography>
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'baseline', mt: 0.5, justifyContent: align === 'center' ? 'center' : 'flex-start' }}>
+          <Typography component="span" variant="h2" sx={(theme) => ({ ...tokens.type.display, whiteSpace: 'nowrap', color: tone && tone !== 'neutral' ? toneColor(theme, tone) : 'text.primary' })}>
+            {value}{unit ? <Typography component="span" variant="unit">{unit}</Typography> : null}
+          </Typography>
+          {badge ? <Typography component="span" variant="h4">{badge}</Typography> : null}
+        </Stack>
+        {hint ? <Typography variant="caption" component="div" sx={{ color: 'text.secondary', mt: 0.25 }}>{hint}</Typography> : null}
+      </Box>
+    );
+  }
   const resolvedSize = size ?? (variant === 'hero' ? 'xl' : variant === 'stat' ? 'sm' : 'md');
   const labelNode = (
     <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', justifyContent: align === 'center' ? 'center' : 'flex-start' }}>
