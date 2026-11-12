@@ -126,12 +126,12 @@ class ValhallaRouteEngineTest {
         assertThat(request.path("locations").get(1).path("lon").asDouble()).isEqualTo(0.002);
         JsonNode bicycle = request.path("costing_options").path("bicycle");
         assertThat(bicycle.path("bicycle_type").asText()).isEqualTo("Road");
-        assertThat(bicycle.path("avoid_bad_surfaces").asDouble()).isEqualTo(0.9);
+        assertThat(bicycle.path("avoid_bad_surfaces").asDouble()).isEqualTo(1.0);
         assertThat(bicycle.path("use_roads").asDouble()).isEqualTo(0.1);
         assertThat(bicycle.path("use_hills").asDouble()).isEqualTo(0.5);
         assertThat(bicycle.path("use_ferry").asDouble()).isZero();
         assertThat(bicycle.has("shortest")).isFalse();
-        assertThat(request.has("alternates")).isFalse();
+        assertThat(request.path("alternates").asInt()).isEqualTo(2);
     }
 
     @Test
@@ -150,7 +150,7 @@ class ValhallaRouteEngineTest {
         assertThat(bicycle.path("bicycle_type").asText()).isEqualTo("Mountain");
         assertThat(bicycle.path("avoid_bad_surfaces").asDouble()).isZero();
         assertThat(bicycle.path("use_roads").asDouble()).isEqualTo(0.8);
-        assertThat(bicycle.path("use_hills").asDouble()).isEqualTo(0.9);
+        assertThat(bicycle.path("use_hills").asDouble()).isEqualTo(1.0);
         assertThat(request.path("alternates").asInt()).isEqualTo(2);
     }
 
@@ -171,7 +171,7 @@ class ValhallaRouteEngineTest {
         assertThat(bicycle.path("bicycle_type").asText()).isEqualTo("Hybrid");
         assertThat(bicycle.path("avoid_bad_surfaces").asDouble()).isEqualTo(0.5);
         assertThat(bicycle.path("use_roads").asDouble()).isEqualTo(0.4);
-        assertThat(bicycle.path("use_hills").asDouble()).isEqualTo(0.1);
+        assertThat(bicycle.path("use_hills").asDouble()).isZero();
         assertThat(bicycle.path("shortest").asBoolean()).isTrue();
         assertThat(request.path("alternates").asInt()).isEqualTo(2);
     }
@@ -233,6 +233,7 @@ class ValhallaRouteEngineTest {
         assertThat(preview.getUnpavedDistanceM().intValue()).isEqualTo(350);
         assertThat(preview.getCyclewayDistanceM().intValue()).isEqualTo(550);
         assertThat(preview.getQuietDistanceM().intValue()).isEqualTo(450);
+        assertThat(preview.getBusyRoadDistanceM().intValue()).isEqualTo(200);
         wireMock.verify(postRequestedFor(urlPathEqualTo("/trace_attributes"))
                 .withRequestBody(matchingJsonPath("$.encoded_polyline", equalTo(shape(A, B, C))))
                 .withRequestBody(matchingJsonPath("$.shape_match", equalTo("walk_or_snap")))

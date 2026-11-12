@@ -109,4 +109,6 @@ Track A goes first (it defines `RoutingProperties` and the notice codes); then B
 
 Comparison via the app with `ROUTING_ENGINES=valhalla` vs `brouter` (same code): Valhalla 0.1 s/route, 60 km loop generation 7.4 s (3 variants) vs BRouter 73.9 s with one variant failing to a straight line (`thread-priority-watchdog`). Ridden-twice share of loops 5–6 % (was 47–83 % before the generator fix; BRouter 0–3 % with the fix). Gravel: Valhalla `mountain` 6 km unpaved vs BRouter 4 km. Ascent threshold calibrated to 10 m (SRTM ≈ BRouter `filtered ascend`). `edge_walk` → `walk_or_snap` (443 on multi-waypoint routes).
 
-Open: user's choice of the default engine (currently `valhalla`); the `easier` style picks a flatter template and can overshoot the target distance (83 km for 60) — generator follow-up.
+Follow-up (user review): `alternates` always requested; `RoutingChainAdapter` penalises `busyRoadDistanceM` (trunk/primary: QUIETER 0.15/m, BALANCED 0.05/m) and unpaved (ASPHALT 0.25/m, GRAVEL −0.05/m); ASPHALT → `avoid_bad_surfaces` 1.0, use_hills 0.0/1.0. Kraków→Olkusz quieter: 14 km of DK94 → 0. On 40 of the user's own rides (start + 5 via + end): median 83.5 % of the Valhalla route on the ridden roads; main roads 19.5 → 7.0 km, regional 173.6 → 67.1 km. HILLIER only picks the hilliest alternate (Valhalla cannot seek hills). Default engine `valhalla` accepted by the user.
+
+Open: the `easier` style picks a flatter template and can overshoot the target distance (83 km for 60) — generator follow-up.

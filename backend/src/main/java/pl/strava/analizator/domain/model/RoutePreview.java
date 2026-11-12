@@ -27,5 +27,7 @@ public class RoutePreview {
     private BigDecimal unpavedDistanceM;
     private BigDecimal cyclewayDistanceM;
     private BigDecimal quietDistanceM;
+    /** Distance on trunk/primary roads (national roads with heavy traffic); null when the engine cannot tell. */
+    private BigDecimal busyRoadDistanceM;
     private List<String> notices;
 }

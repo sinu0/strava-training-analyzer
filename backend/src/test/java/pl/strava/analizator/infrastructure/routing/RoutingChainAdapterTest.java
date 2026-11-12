@@ -12,6 +12,8 @@ import org.junit.jupiter.api.Test;
 
 import pl.strava.analizator.domain.model.RoutePlanningPreferences;
 import pl.strava.analizator.domain.model.RoutePlanningPreferences.DistancePreference;
+import pl.strava.analizator.domain.model.RoutePlanningPreferences.SurfacePreference;
+import pl.strava.analizator.domain.model.RoutePlanningPreferences.TrafficPreference;
 import pl.strava.analizator.domain.model.RoutePreview;
 
 class RoutingChainAdapterTest {
@@ -107,6 +109,33 @@ class RoutingChainAdapterTest {
                 .distancePreference(DistancePreference.LONGER).build());
 
         assertThat(preview.getDistanceM().intValue()).isEqualTo(1900);
+    }
+
+    @Test
+    void quieterTakesAModestDetourAroundBusyRoads() {
+        // measured Kraków→Olkusz: 39.2 km with 14.2 km on DK94 vs 42.6 km without it
+        RoutePreview onDk94 = route("Valhalla", 39_200, 0).toBuilder().busyRoadDistanceM(BigDecimal.valueOf(14_200)).build();
+        RoutePreview quiet = route("Valhalla", 42_600, 0).toBuilder().busyRoadDistanceM(BigDecimal.ZERO).build();
+        RoutingChainAdapter adapter = chain(List.of("valhalla"), engine("valhalla", () -> List.of(onDk94, quiet)));
+
+        assertThat(adapter.calculateRoute(WAYPOINTS, RoutePlanningPreferences.defaults()).getDistanceM().intValue())
+                .isEqualTo(42_600);
+        assertThat(adapter.calculateRoute(WAYPOINTS, RoutePlanningPreferences.defaults().toBuilder()
+                .trafficPreference(TrafficPreference.DIRECT).build()).getDistanceM().intValue()).isEqualTo(39_200);
+    }
+
+    @Test
+    void surfacePreferenceExcludesOrSeeksUnpaved() {
+        RoutingChainAdapter shorterGravel = chain(List.of("valhalla"), engine("valhalla",
+                () -> List.of(route("Valhalla", 12_700, 6_000), route("Valhalla", 14_300, 0))));
+        RoutingChainAdapter longerGravel = chain(List.of("valhalla"), engine("valhalla",
+                () -> List.of(route("Valhalla", 12_700, 0), route("Valhalla", 14_300, 6_000))));
+        RoutePlanningPreferences gravel = RoutePlanningPreferences.defaults().toBuilder()
+                .surfacePreference(SurfacePreference.GRAVEL).build();
+
+        assertThat(shorterGravel.calculateRoute(WAYPOINTS, RoutePlanningPreferences.defaults()).getDistanceM().intValue())
+                .isEqualTo(14_300);
+        assertThat(longerGravel.calculateRoute(WAYPOINTS, gravel).getDistanceM().intValue()).isEqualTo(14_300);
     }
 
     @Test

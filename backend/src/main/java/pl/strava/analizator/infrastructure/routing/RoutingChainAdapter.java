@@ -116,6 +116,22 @@ public class RoutingChainAdapter implements RouteRoutingPort {
             case BALANCED -> score += elevationGain * 0.1;
         }
 
+        // weights in "metres of detour" at the BALANCED distance weight 0.05/m: QUIETER trades 1 km of a national road
+        // for ~3 km of detour, ASPHALT 1 km of gravel for ~5 km, GRAVEL seeks 1 km of gravel for ~1 km of detour
+        double busy = candidate.getBusyRoadDistanceM() == null ? 0 : candidate.getBusyRoadDistanceM().doubleValue();
+        switch (preferences.getTrafficPreference()) {
+            case QUIETER -> score += busy * 0.15;
+            case BALANCED -> score += busy * 0.05;
+            case DIRECT -> { }
+        }
+
+        double unpaved = candidate.getUnpavedDistanceM() == null ? 0 : candidate.getUnpavedDistanceM().doubleValue();
+        switch (preferences.getSurfacePreference()) {
+            case ASPHALT -> score += unpaved * 0.25;
+            case GRAVEL -> score -= unpaved * 0.05;
+            case BALANCED -> { }
+        }
+
         return score;
     }
 }

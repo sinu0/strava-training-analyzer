@@ -27,7 +27,6 @@ import lombok.extern.slf4j.Slf4j;
 import pl.strava.analizator.application.PolylineCodec;
 import pl.strava.analizator.domain.model.ElevationGain;
 import pl.strava.analizator.domain.model.RoutePlanningPreferences;
-import pl.strava.analizator.domain.model.RoutePlanningPreferences.ClimbPreference;
 import pl.strava.analizator.domain.model.RoutePlanningPreferences.DistancePreference;
 import pl.strava.analizator.domain.model.RoutePreview;
 
@@ -45,6 +44,7 @@ class ValhallaRouteEngine implements RouteEngine {
     private static final Set<String> CYCLE_USES = Set.of("cycleway", "path", "mountain_bike");
     private static final Set<String> QUIET_CLASSES = Set.of("residential", "service_other", "unclassified");
     private static final Set<String> QUIET_USES = Set.of("cycleway", "path", "track", "living_street");
+    private static final Set<String> BUSY_CLASSES = Set.of("motorway", "trunk", "primary");
     private static final List<String> EDGE_ATTRIBUTES = List.of("edge.length", "edge.surface", "edge.use",
             "edge.road_class", "edge.cycle_lane", "edge.bicycle_network");
 
@@ -85,7 +85,7 @@ class ValhallaRouteEngine implements RouteEngine {
         Map<String, Object> bicycle = new LinkedHashMap<>();
         bicycle.put("bicycle_type", bicycleType(prefs));
         bicycle.put("avoid_bad_surfaces", switch (prefs.getSurfacePreference()) {
-            case ASPHALT -> 0.9;
+            case ASPHALT -> 1.0; // excludes unpaved where any paved way exists
             case BALANCED -> 0.5;
             case GRAVEL -> 0.0;
         });
@@ -95,9 +95,10 @@ class ValhallaRouteEngine implements RouteEngine {
             case DIRECT -> 0.8;
         });
         bicycle.put("use_hills", switch (prefs.getClimbPreference()) {
-            case FLATTER -> 0.1;
+            // Valhalla can only avoid hills, never seek them: HILLIER relies on picking the hilliest alternate
+            case FLATTER -> 0.0;
             case BALANCED -> 0.5;
-            case HILLIER -> 0.9;
+            case HILLIER -> 1.0;
         });
         bicycle.put("use_ferry", 0.0);
         if (prefs.getDistancePreference() == DistancePreference.SHORTEST) {
@@ -111,10 +112,8 @@ class ValhallaRouteEngine implements RouteEngine {
         body.put("shape_format", "polyline6");
         body.put("elevation_interval", 30);
         body.put("costing_options", Map.of("bicycle", bicycle));
-        if (prefs.getDistancePreference() == DistancePreference.LONGER
-                || prefs.getClimbPreference() != ClimbPreference.BALANCED) {
-            body.put("alternates", 2);
-        }
+        // the costing alone keeps e.g. 14 km of DK94 on a "quieter" route; RoutingChainAdapter picks among alternates
+        body.put("alternates", 2);
         return body;
     }
 
@@ -157,6 +156,7 @@ class ValhallaRouteEngine implements RouteEngine {
                 .unpavedDistanceM(stats == null ? null : stats.unpaved())
                 .cyclewayDistanceM(stats == null ? null : stats.cycleway())
                 .quietDistanceM(stats == null ? null : stats.quiet())
+                .busyRoadDistanceM(stats == null ? null : stats.busy())
                 .notices(List.of())
                 .build();
     }
@@ -178,6 +178,7 @@ class ValhallaRouteEngine implements RouteEngine {
         double unpaved = 0;
         double cycleway = 0;
         double quiet = 0;
+        double busy = 0;
         for (JsonNode edge : json.path("edges")) {
             double meters = edge.path("length").asDouble(0) * 1000;
             String use = edge.path("use").asText("");
@@ -193,8 +194,11 @@ class ValhallaRouteEngine implements RouteEngine {
             if (QUIET_CLASSES.contains(edge.path("road_class").asText("")) || QUIET_USES.contains(use)) {
                 quiet += meters;
             }
+            if (BUSY_CLASSES.contains(edge.path("road_class").asText(""))) {
+                busy += meters;
+            }
         }
-        return new SurfaceStats(decimal(paved), decimal(unpaved), decimal(cycleway), decimal(quiet));
+        return new SurfaceStats(decimal(paved), decimal(unpaved), decimal(cycleway), decimal(quiet), decimal(busy));
     }
 
     private JsonNode post(String path, Map<String, Object> body) {
@@ -221,6 +225,7 @@ class ValhallaRouteEngine implements RouteEngine {
         return BigDecimal.valueOf(value).setScale(0, RoundingMode.HALF_UP);
     }
 
-    private record SurfaceStats(BigDecimal paved, BigDecimal unpaved, BigDecimal cycleway, BigDecimal quiet) {
+    private record SurfaceStats(BigDecimal paved, BigDecimal unpaved, BigDecimal cycleway, BigDecimal quiet,
+                                BigDecimal busy) {
     }
 }
