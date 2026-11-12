@@ -9,6 +9,15 @@ export const routePlannerControlsMessages = defineMessages({
       trekking: 'Uniwersalnie',
       hillclimb: 'Więcej przewyższeń',
       savedRoute: 'Zapisana trasa',
+      road: 'Szosowo',
+      hybrid: 'Uniwersalnie',
+      mountain: 'Terenowo',
+      shortestVariant: '{label}, najkrócej',
+    },
+    routingNotice: {
+      engineFallback: 'Lokalny routing nie odpowiedział — użyto zapasowego silnika.',
+      straightLine: 'Żaden silnik routingu nie odpowiedział — pokazano prostą linię między punktami.',
+      unpavedSections: 'Trasa zawiera odcinki nieasfaltowe — sprawdź udział szutru przed zapisem.',
     },
     generatedStyle: {
       easier: 'Łagodniejsza',
@@ -141,6 +150,15 @@ export const routePlannerControlsMessages = defineMessages({
       trekking: 'Universal',
       hillclimb: 'More climbing',
       savedRoute: 'Saved route',
+      road: 'Road',
+      hybrid: 'Universal',
+      mountain: 'Off-road',
+      shortestVariant: '{label}, shortest',
+    },
+    routingNotice: {
+      engineFallback: 'Local routing did not respond — a fallback engine was used.',
+      straightLine: 'No routing engine responded — showing a straight line between points.',
+      unpavedSections: 'The route has unpaved sections — check the gravel share before saving.',
     },
     generatedStyle: {
       easier: 'Easier',
@@ -266,3 +284,39 @@ export const routePlannerControlsMessages = defineMessages({
     },
   },
 });
+
+type RoutePlannerTranslator = typeof routePlannerControlsMessages.t;
+type RoutePlannerKey = Parameters<RoutePlannerTranslator>[0];
+
+const PROFILE_KEYS = new Map<string, RoutePlannerKey>(Object.entries({
+  safety: 'routingProfile.safety',
+  shortest: 'routingProfile.shortest',
+  gravel: 'routingProfile.gravel',
+  trekking: 'routingProfile.trekking',
+  hillclimb: 'routingProfile.hillclimb',
+  'saved-route': 'routingProfile.savedRoute',
+  road: 'routingProfile.road',
+  hybrid: 'routingProfile.hybrid',
+  mountain: 'routingProfile.mountain',
+} satisfies Record<string, RoutePlannerKey>));
+
+const NOTICE_KEYS = new Map<string, RoutePlannerKey>(Object.entries({
+  ENGINE_FALLBACK: 'routingNotice.engineFallback',
+  STRAIGHT_LINE: 'routingNotice.straightLine',
+  UNPAVED_SECTIONS: 'routingNotice.unpavedSections',
+} satisfies Record<string, RoutePlannerKey>));
+
+/** Localized label for a routing profile code (`road-shortest#1` → "Szosowo, najkrócej"); unknown codes are shown raw. */
+export function formatRoutingProfile(profile: string, t: RoutePlannerTranslator): string {
+  const base = profile.replace(/#\d+$/, '');
+  const shortestVariant = base.endsWith('-shortest');
+  const key = PROFILE_KEYS.get(shortestVariant ? base.slice(0, -'-shortest'.length) : base);
+  if (!key) return profile;
+  return shortestVariant ? t('routingProfile.shortestVariant', { label: t(key) }) : t(key);
+}
+
+/** Localized text for a backend routing notice code; unknown values (older free-text notices) are shown raw. */
+export function formatRoutingNotice(notice: string, t: RoutePlannerTranslator): string {
+  const key = NOTICE_KEYS.get(notice);
+  return key ? t(key) : notice;
+}

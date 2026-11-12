@@ -2,13 +2,11 @@ import { Box, Typography, Stack, Chip, Alert } from '@mui/material';
 
 import { Surface } from '@/ui';
 
-import { routePlannerControlsMessages } from './messages';
+import { formatRoutingNotice, formatRoutingProfile, routePlannerControlsMessages } from './messages';
 import { getAppThemeTokens } from '../../theme/theme';
 
 
 import type { RoutePreview } from '../../types/route';
-
-type Translator = ReturnType<typeof routePlannerControlsMessages.useT>;
 
 function formatDuration(seconds: number): string {
   const h = Math.floor(seconds / 3600);
@@ -22,25 +20,6 @@ function formatCoverage(distance: number | null | undefined, totalDistance: numb
     return '—';
   }
   return `${Math.round((distance / totalDistance) * 100)}%`;
-}
-
-function formatRoutingProfile(profile: string, t: Translator): string {
-  switch (profile) {
-    case 'safety':
-      return t('routingProfile.safety');
-    case 'shortest':
-      return t('routingProfile.shortest');
-    case 'gravel':
-      return t('routingProfile.gravel');
-    case 'trekking':
-      return t('routingProfile.trekking');
-    case 'hillclimb':
-      return t('routingProfile.hillclimb');
-    case 'saved-route':
-      return t('routingProfile.savedRoute');
-    default:
-      return profile;
-  }
 }
 
 function StatBox({ label, value }: { label: string; value: string }) {
@@ -158,7 +137,7 @@ export default function RouteStats({
       )}
       {routePreview?.notices?.map((notice) => (
         <Alert key={notice} severity="warning" sx={{ mt: 1 }}>
-          {notice}
+          {formatRoutingNotice(notice, t)}
         </Alert>
       ))}
       {!!isRouting && (
