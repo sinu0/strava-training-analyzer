@@ -6,14 +6,19 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
-import pl.strava.analizator.application.ActivityService;
-import pl.strava.analizator.domain.model.HeatmapSegment;
+import pl.strava.analizator.application.heatmap.HeatmapService;
+import pl.strava.analizator.domain.heatmap.HeatmapSegmentView;
 import pl.strava.analizator.infrastructure.config.SecurityConfig;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -26,35 +31,59 @@ class HeatmapTileControllerTest {
     private MockMvc mockMvc;
 
     @MockitoBean
-    private ActivityService activityService;
+    private HeatmapService heatmapService;
 
     @Test
-    void returnsPngForEmptyTile() throws Exception {
-        when(activityService.getHeatmapSegmentsInBounds(anyDouble(), anyDouble(), anyDouble(), anyDouble()))
-                .thenReturn(List.of());
-        when(activityService.getHeatmapMaxCount()).thenReturn(1);
+    void returnsTransparentPngForEmptyTileWithShortCache() throws Exception {
+        when(heatmapService.segmentsIn(anyDouble(), anyDouble(), anyDouble(), anyDouble())).thenReturn(List.of());
 
-        mockMvc.perform(get("/api/activities/heatmap/tile/12/2200/1400.png"))
+        byte[] body = mockMvc.perform(get("/api/activities/heatmap/tile/12/2200/1400.png"))
                 .andExpect(status().isOk())
-                .andExpect(content().contentType("image/png"));
+                .andExpect(content().contentType("image/png"))
+                .andExpect(header().string("Cache-Control", "public, max-age=60"))
+                .andReturn().getResponse().getContentAsByteArray();
+
+        BufferedImage image = ImageIO.read(new ByteArrayInputStream(body));
+        assertThat(image.getWidth()).isEqualTo(256);
+        assertThat(image.getRGB(128, 128) >>> 24).isZero();
     }
 
     @Test
-    void returnsPngWithSegments() throws Exception {
-        HeatmapSegment seg = HeatmapSegment.builder()
-                .lat1(50.06).lon1(19.94).lat2(50.061).lon2(19.941).traversalCount(3)
-                .gridKeyA("a").gridKeyB("b").build();
+    void versionedTileIsCachedLong() throws Exception {
+        when(heatmapService.segmentsIn(anyDouble(), anyDouble(), anyDouble(), anyDouble())).thenReturn(List.of());
 
-        when(activityService.getHeatmapSegmentsInBounds(anyDouble(), anyDouble(), anyDouble(), anyDouble()))
-                .thenReturn(List.of(seg));
-        when(activityService.getHeatmapMaxCount()).thenReturn(5);
-
-        byte[] body = mockMvc.perform(get("/api/activities/heatmap/tile/14/8820/5600.png"))
+        mockMvc.perform(get("/api/activities/heatmap/tile/12/2200/1400.png").param("v", "42"))
                 .andExpect(status().isOk())
-                .andExpect(content().contentType("image/png"))
+                .andExpect(header().string("Cache-Control", "public, max-age=86400"));
+    }
+
+    @Test
+    void singlePassIsVisibleAndQueryIsPaddedBeyondTheTile() throws Exception {
+        double[] tile = HeatmapTileController.tileBounds(14, 9100, 5560);
+        double midLat = (tile[0] + tile[1]) / 2;
+        HeatmapSegmentView seg = new HeatmapSegmentView(midLat, tile[2] - 0.01, midLat, tile[3] + 0.01, 1);
+        when(heatmapService.segmentsIn(anyDouble(), anyDouble(), anyDouble(), anyDouble())).thenReturn(List.of(seg));
+        when(heatmapService.maxCount()).thenReturn(1);
+
+        byte[] body = mockMvc.perform(get("/api/activities/heatmap/tile/14/9100/5560.png"))
+                .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsByteArray();
 
-        assertThat(body).isNotEmpty();
+        BufferedImage image = ImageIO.read(new ByteArrayInputStream(body));
+        int pixel = image.getRGB(128, 128);
+        assertThat(pixel >>> 24).isGreaterThan(150); // visible
+        assertThat(pixel & 0xFF).isEqualTo(0xFF); // lowest colour (blue)
+        verify(heatmapService).segmentsIn(
+                doubleThat(v -> v < tile[0]), doubleThat(v -> v < tile[2]),
+                doubleThat(v -> v > tile[1]), doubleThat(v -> v > tile[3]));
+    }
+
+    @Test
+    void colorRatioIsLogOfCountOverLogOfGlobalMax() {
+        assertThat(HeatmapTileController.colorRatio(1, 1)).isZero();
+        assertThat(HeatmapTileController.colorRatio(1, 100)).isZero();
+        assertThat(HeatmapTileController.colorRatio(10, 100)).isEqualTo(0.5, within(1e-9));
+        assertThat(HeatmapTileController.colorRatio(100, 100)).isEqualTo(1.0);
     }
 
     @Test
@@ -69,8 +98,8 @@ class HeatmapTileControllerTest {
     @Test
     void colorInterpolation_ratioZeroIsBrightBlue() {
         int[] c = HeatmapTileController.interpolateColor(0.0);
-        assertThat(c[0]).isEqualTo(0x00); // R=0
-        assertThat(c[2]).isEqualTo(0xFF); // B=255
+        assertThat(c[0]).isEqualTo(0x00);
+        assertThat(c[2]).isEqualTo(0xFF);
     }
 
     @Test
@@ -83,7 +112,6 @@ class HeatmapTileControllerTest {
 
     @Test
     void lonToPixel_centerOfTileIsHalfTileSize() {
-        int px = HeatmapTileController.lonToPixel(-90.0, 1, 0);
-        assertThat(px).isEqualTo(128);
+        assertThat(HeatmapTileController.lonToPixel(-90.0, 1, 0)).isEqualTo(128.0);
     }
 }

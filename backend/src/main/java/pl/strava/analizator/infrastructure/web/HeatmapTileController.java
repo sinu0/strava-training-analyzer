@@ -5,30 +5,31 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import pl.strava.analizator.application.ActivityService;
-import pl.strava.analizator.domain.model.HeatmapSegment;
+import pl.strava.analizator.application.heatmap.HeatmapService;
+import pl.strava.analizator.domain.heatmap.HeatmapSegmentView;
 
 import java.awt.*;
+import java.awt.geom.Line2D;
 import java.awt.image.BufferedImage;
-import java.awt.image.ConvolveOp;
-import java.awt.image.Kernel;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.Comparator;
 import java.util.List;
 import javax.imageio.ImageIO;
 
+/**
+ * Heatmap PNG tiles. Colour = log(count) / log(global max), the same scale on every tile, so a road keeps its
+ * colour across tile edges; count 1 is the lowest (visible) colour. Tiles with {@code ?v=} are immutable for that
+ * heatmap version and cached long.
+ */
 @RestController
 @RequestMapping("/api/activities/heatmap/tile")
 @RequiredArgsConstructor
 public class HeatmapTileController {
 
-    private final ActivityService activityService;
+    private final HeatmapService heatmapService;
 
     private static final int TILE_SIZE = 256;
-    private static final int RENDER_PAD = 18;
-    private static final double BOUNDS_PADDING = 0.002;
-    private static final int MAX_SEGMENTS_PER_TILE = 10_000;
 
     // Bright, visible color ramp: blue → cyan → yellow → red
     private static final double[][] COLOR_STOPS = {
@@ -43,113 +44,79 @@ public class HeatmapTileController {
     public ResponseEntity<byte[]> getTile(
             @PathVariable int z,
             @PathVariable int x,
-            @PathVariable int y) {
+            @PathVariable int y,
+            @RequestParam(required = false) String v) {
 
-        double[] bounds = tileBounds(z, x, y);
-        List<HeatmapSegment> segments = activityService.getHeatmapSegmentsInBounds(
-                bounds[0] - BOUNDS_PADDING, bounds[1] + BOUNDS_PADDING,
-                bounds[2] - BOUNDS_PADDING, bounds[3] + BOUNDS_PADDING);
-
-        if (segments.size() > MAX_SEGMENTS_PER_TILE) {
-            segments = segments.stream()
-                    .sorted(Comparator.comparingInt(HeatmapSegment::getTraversalCount).reversed())
-                    .limit(MAX_SEGMENTS_PER_TILE)
-                    .toList();
-        }
-
-        int maxCount = activityService.getHeatmapMaxCount();
-        byte[] png = renderTile(z, x, y, segments, maxCount);
+        float width = lineWidthForZoom(z);
+        // pad by the line width so a line just outside the tile still paints its edge
+        double pad = (Math.ceil(width / 2) + 1) / TILE_SIZE;
+        double[] bounds = tileBounds(z, x - pad, y - pad, x + 1 + pad, y + 1 + pad);
+        List<HeatmapSegmentView> segments = heatmapService.segmentsIn(bounds[0], bounds[2], bounds[1], bounds[3]);
+        byte[] png = renderTile(z, x, y, segments, heatmapService.maxCount(), width);
 
         return ResponseEntity.ok()
                 .contentType(MediaType.IMAGE_PNG)
-                .header(HttpHeaders.CACHE_CONTROL, "public, max-age=300")
+                .header(HttpHeaders.CACHE_CONTROL, v != null ? "public, max-age=86400" : "public, max-age=60")
                 .body(png);
     }
 
+    /** {minLat, maxLat, minLon, maxLon} of the tile. */
     static double[] tileBounds(int z, int x, int y) {
+        return tileBounds(z, x, y, x + 1, y + 1);
+    }
+
+    /** {minLat, maxLat, minLon, maxLon} of the area between fractional tile coordinates. */
+    static double[] tileBounds(int z, double x1, double y1, double x2, double y2) {
         double n = Math.pow(2, z);
-        double minLon = x / n * 360.0 - 180.0;
-        double maxLon = (x + 1) / n * 360.0 - 180.0;
-        double maxLat = Math.toDegrees(Math.atan(Math.sinh(Math.PI * (1 - 2.0 * y / n))));
-        double minLat = Math.toDegrees(Math.atan(Math.sinh(Math.PI * (1 - 2.0 * (y + 1) / n))));
+        double minLon = x1 / n * 360.0 - 180.0;
+        double maxLon = x2 / n * 360.0 - 180.0;
+        double maxLat = Math.toDegrees(Math.atan(Math.sinh(Math.PI * (1 - 2.0 * y1 / n))));
+        double minLat = Math.toDegrees(Math.atan(Math.sinh(Math.PI * (1 - 2.0 * y2 / n))));
         return new double[]{minLat, maxLat, minLon, maxLon};
     }
 
-    static int lonToPixel(double lon, int z, int tileX) {
+    static double lonToPixel(double lon, int z, int tileX) {
         double worldX = (lon + 180.0) / 360.0 * (1L << z) * TILE_SIZE;
-        return (int) Math.round(worldX - (long) tileX * TILE_SIZE);
+        return worldX - (long) tileX * TILE_SIZE;
     }
 
-    static int latToPixel(double lat, int z, int tileY) {
+    static double latToPixel(double lat, int z, int tileY) {
         double sinLat = Math.sin(Math.toRadians(lat));
         double worldY = (0.5 - Math.log((1 + sinLat) / (1 - sinLat)) / (4 * Math.PI)) * (1L << z) * TILE_SIZE;
-        return (int) Math.round(worldY - (long) tileY * TILE_SIZE);
+        return worldY - (long) tileY * TILE_SIZE;
     }
 
-    private byte[] renderTile(int z, int x, int y, List<HeatmapSegment> segments, int maxCount) {
-        float baseWidth = lineWidthForZoom(z);
-        float sigma     = blurSigmaForZoom(z);
-        int renderSize  = TILE_SIZE + 2 * RENDER_PAD;
+    /** 0 for a single pass (and when every road has one), 1 for the most ridden road. */
+    static double colorRatio(int count, int maxCount) {
+        if (maxCount <= 1 || count <= 1) {
+            return 0;
+        }
+        return Math.min(1, Math.log(count) / Math.log(maxCount));
+    }
 
-        // Draw low-count segments first so high-count ones render on top
-        List<HeatmapSegment> sorted = segments.stream()
-                .sorted(Comparator.comparingInt(HeatmapSegment::getTraversalCount))
-                .toList();
-
-        // Phase 1: draw segments with variable width & brightness (log-normalized)
-        BufferedImage padded = new BufferedImage(renderSize, renderSize, BufferedImage.TYPE_INT_ARGB);
-        Graphics2D g = padded.createGraphics();
-        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-
-        for (HeatmapSegment seg : sorted) {
-            double ratio = maxCount > 1
-                    ? Math.log1p(seg.getTraversalCount()) / Math.log1p(maxCount)
-                    : 1.0;
-            // Wider lines for frequently-ridden roads; creates natural visual weight after blur
-            float width = baseWidth * (float)(1.0 + ratio * 1.5);
+    private byte[] renderTile(int z, int x, int y, List<HeatmapSegmentView> segments, int maxCount, float width) {
+        BufferedImage image = new BufferedImage(TILE_SIZE, TILE_SIZE, BufferedImage.TYPE_INT_ARGB);
+        if (!segments.isEmpty()) {
+            Graphics2D g = image.createGraphics();
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
             g.setStroke(new BasicStroke(width, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-            int brightness = clamp((int)(90 + ratio * 165));
-            g.setColor(new Color(brightness, brightness, brightness, 230));
-            g.drawLine(
-                lonToPixel(seg.getLon1(), z, x) + RENDER_PAD,
-                latToPixel(seg.getLat1(), z, y) + RENDER_PAD,
-                lonToPixel(seg.getLon2(), z, x) + RENDER_PAD,
-                latToPixel(seg.getLat2(), z, y) + RENDER_PAD);
-        }
-        g.dispose();
-
-        // Phase 2: Gaussian blur — soft glow, nearby segments merge
-        BufferedImage blurred = applyGaussianBlur(padded, sigma);
-
-        // Phase 3: per-tile normalization — Gaussian blur reduces pixel brightness by ~70%;
-        // dividing by tile-max restores full color range so blue→red gradient is always visible
-        int maxBrightness = 1;
-        for (int py = 0; py < TILE_SIZE; py++) {
-            for (int px = 0; px < TILE_SIZE; px++) {
-                int rgba = blurred.getRGB(px + RENDER_PAD, py + RENDER_PAD);
-                if (((rgba >> 24) & 0xFF) < 4) continue;
-                int br = (rgba >> 16) & 0xFF;
-                if (br > maxBrightness) maxBrightness = br;
+            // low counts first so busy roads are drawn on top
+            List<HeatmapSegmentView> sorted = segments.stream()
+                    .sorted(Comparator.comparingInt(HeatmapSegmentView::count))
+                    .toList();
+            for (HeatmapSegmentView s : sorted) {
+                double ratio = colorRatio(s.count(), maxCount);
+                int[] c = interpolateColor(ratio);
+                g.setColor(new Color(c[0], c[1], c[2], clamp((int) (190 + ratio * 65))));
+                g.draw(new Line2D.Double(
+                        lonToPixel(s.lng1(), z, x), latToPixel(s.lat1(), z, y),
+                        lonToPixel(s.lng2(), z, x), latToPixel(s.lat2(), z, y)));
             }
+            g.dispose();
         }
-
-        // Phase 4: colorize with per-tile-normalized density
-        BufferedImage output = new BufferedImage(TILE_SIZE, TILE_SIZE, BufferedImage.TYPE_INT_ARGB);
-        for (int py = 0; py < TILE_SIZE; py++) {
-            for (int px = 0; px < TILE_SIZE; px++) {
-                int rgba = blurred.getRGB(px + RENDER_PAD, py + RENDER_PAD);
-                if (((rgba >> 24) & 0xFF) < 4) continue;
-                double rawDensity = Math.min(1.0, ((rgba >> 16) & 0xFF) / (double) maxBrightness);
-                double densityVal = Math.pow(rawDensity, 1.1);
-                int[] color = interpolateColor(densityVal);
-                int outputAlpha = clamp((int)(densityVal * 100 + 155));
-                output.setRGB(px, py,
-                    (outputAlpha << 24) | (color[0] << 16) | (color[1] << 8) | color[2]);
-            }
-        }
-
         try (ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
-            ImageIO.write(output, "png", baos);
+            ImageIO.write(image, "png", baos);
             return baos.toByteArray();
         } catch (IOException e) {
             throw new IllegalStateException("Failed to encode heatmap tile as PNG", e);
@@ -157,38 +124,10 @@ public class HeatmapTileController {
     }
 
     private static float lineWidthForZoom(int z) {
-        if (z >= 16) return 2.5f;
-        if (z >= 14) return 2.0f;
-        if (z >= 12) return 1.5f;
-        return 1.2f;
-    }
-
-    private static float blurSigmaForZoom(int z) {
         if (z >= 16) return 3.0f;
         if (z >= 14) return 2.5f;
         if (z >= 12) return 2.0f;
         return 1.5f;
-    }
-
-    private static BufferedImage applyGaussianBlur(BufferedImage src, float sigma) {
-        int size = Math.max(3, ((int)(sigma * 4)) | 1);
-        float[] kernel = buildGaussianKernel(size, sigma);
-        return new ConvolveOp(new Kernel(size, size, kernel), ConvolveOp.EDGE_NO_OP, null).filter(src, null);
-    }
-
-    private static float[] buildGaussianKernel(int size, float sigma) {
-        float[] kernel = new float[size * size];
-        int half = size / 2;
-        float sum = 0;
-        for (int i = 0; i < size; i++) {
-            for (int j = 0; j < size; j++) {
-                int dx = i - half, dy = j - half;
-                kernel[i * size + j] = (float) Math.exp(-(dx * dx + dy * dy) / (2f * sigma * sigma));
-                sum += kernel[i * size + j];
-            }
-        }
-        for (int i = 0; i < kernel.length; i++) kernel[i] /= sum;
-        return kernel;
     }
 
     static int[] interpolateColor(double ratio) {

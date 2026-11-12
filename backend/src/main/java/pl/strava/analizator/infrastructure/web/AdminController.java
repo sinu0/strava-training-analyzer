@@ -15,10 +15,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.application.DailyMetricsService;
-import pl.strava.analizator.application.HeatmapBuildService;
 import pl.strava.analizator.application.StravaConfigPort;
 import pl.strava.analizator.application.WorkoutEvaluationService;
 import pl.strava.analizator.application.dto.StravaConfigDto;
+import pl.strava.analizator.application.heatmap.HeatmapService;
 import pl.strava.analizator.domain.model.Activity;
 import pl.strava.analizator.domain.model.ActivityTrainingEffect;
 import pl.strava.analizator.domain.model.AthleteProfile;
@@ -38,7 +38,7 @@ public class AdminController {
 
     private final StravaConfigPort stravaConfigProvider;
     private final WeatherCacheScheduler weatherCacheScheduler;
-    private final HeatmapBuildService heatmapBuildService;
+    private final HeatmapService heatmapService;
     private final DailyMetricsService dailyMetricsService;
     private final ActivityRepository activityRepository;
     private final ActivityTrainingEffectRepository trainingEffectRepository;
@@ -75,8 +75,8 @@ public class AdminController {
 
     @PostMapping("/heatmap/rebuild")
     public ResponseEntity<Map<String, String>> rebuildHeatmap() {
-        heatmapBuildService.rebuildAll();
-        return ResponseEntity.ok(Map.of("status", "ok", "message", "Heatmap rebuilt successfully"));
+        heatmapService.rebuildAll(); // async
+        return ResponseEntity.ok(Map.of("status", "ok", "message", "Heatmap rebuild started"));
     }
 
     @PostMapping("/ftp-history/rebuild")

@@ -18,6 +18,7 @@ import pl.strava.analizator.application.ActivityNotFoundException;
 import pl.strava.analizator.application.ActivityService;
 import pl.strava.analizator.application.SyncService;
 import pl.strava.analizator.application.WorkoutEvaluationService;
+import pl.strava.analizator.application.heatmap.HeatmapService;
 import pl.strava.analizator.application.dto.ActivityHeatmapDto;
 import pl.strava.analizator.application.dto.ActivityDetailDto;
 import pl.strava.analizator.application.dto.ActivityHeatmapBoundsDto;
@@ -53,6 +54,9 @@ class ActivityControllerTest {
 
     @MockitoBean
     private SyncService syncService;
+
+    @MockitoBean
+    private HeatmapService heatmapService;
 
     @MockitoBean
     private WorkoutEvaluationService workoutEvaluationService;
@@ -125,7 +129,7 @@ class ActivityControllerTest {
                 0L
         );
 
-        when(activityService.getRouteHeatmap(true)).thenReturn(heatmap);
+        when(heatmapService.summary(true)).thenReturn(heatmap);
 
         mockMvc.perform(get("/api/activities/heatmap"))
                 .andExpect(status().isOk())
