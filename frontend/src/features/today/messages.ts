@@ -93,6 +93,9 @@ export const todayMessages = defineMessages({
     },
     weather: {
       description: 'Sprawdź okno pogodowe, wiatr i opady przed wyborem godziny wyjazdu.',
+      bestWindow: 'Najlepsze okno',
+      summary: '{min}–{max} °C · wiatr do {wind} km/h · opady {rain} mm',
+      hour: '{hour}, {temp}°',
     },
     weeklyVolume: {
       description: 'Szczegółowa objętość tygodnia jest dostępna w analizie obciążenia.',
@@ -195,6 +198,9 @@ export const todayMessages = defineMessages({
     },
     weather: {
       description: 'Check the weather window, wind and precipitation before choosing a departure time.',
+      bestWindow: 'Best window',
+      summary: '{min}–{max} °C · wind up to {wind} km/h · rain {rain} mm',
+      hour: '{hour}, {temp}°',
     },
     weeklyVolume: {
       description: 'Detailed weekly volume is available in the load analysis.',

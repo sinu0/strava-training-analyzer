@@ -1,19 +1,26 @@
-import WbTwilightOutlinedIcon from '@mui/icons-material/WbTwilightOutlined';
-import { Alert, Box, Button, Stack, Typography } from '@mui/material';
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
+import MonitorHeartOutlinedIcon from '@mui/icons-material/MonitorHeartOutlined';
+import TaskAltRoundedIcon from '@mui/icons-material/TaskAltRounded';
+import { Alert, Box, Button, Divider, Stack, Typography } from '@mui/material';
 import { useState } from 'react';
 
 import { useReadiness, useSaveReadinessCheckIn } from '@/hooks/useAnalytics';
 import type { SaveReadinessCheckInInput } from '@/types/analytics';
-import { CheckInScale, StatusPill, Widget } from '@/ui';
+import { CheckInScale, Panel, ProgressTrack, RoundAction, StatusPill, type Tone } from '@/ui';
 import { localDate } from '@/utils/localDate';
 
 import { checkInMessages } from './messages';
 
-
 const QUESTIONS = ['sleepQuality', 'legFreshness', 'motivation', 'soreness'] as const;
 type Question = (typeof QUESTIONS)[number];
 
-/** Hooper-style morning check-in (sleep, legs, motivation, soreness; 1-5). Never blocks the screen. */
+/** Soreness reads the other way round: 5 is bad. */
+const toneOf = (question: Question, value: number): Tone => {
+  const good = question === 'soreness' ? 6 - value : value;
+  return good >= 4 ? 'success' : good === 3 ? 'warning' : 'error';
+};
+
+/** Hooper-style morning check-in (sleep, legs, motivation, soreness; 1-5) as the Today check-in panel. Never blocks the screen. */
 export default function MorningCheckInCard() {
   const t = checkInMessages.useT();
   const readiness = useReadiness();
@@ -27,41 +34,46 @@ export default function MorningCheckInCard() {
 
   if (doneToday && !editing && existing) {
     return (
-      <Widget title={t('doneTitle')} icon={<WbTwilightOutlinedIcon />}
-        action={<Button size="small" onClick={() => {
-          setValues({ sleepQuality: existing.sleepQuality, legFreshness: existing.legFreshness,
-            motivation: existing.motivation, soreness: existing.soreness });
-          setEditing(true);
-        }}>{t('edit')}</Button>}>
-        <StatusPill variant="outline" label={t('summary', {
-          sleepQuality: existing.sleepQuality, legFreshness: existing.legFreshness,
-          motivation: existing.motivation, soreness: existing.soreness,
-        })} />
-      </Widget>
+      <Panel icon={<TaskAltRoundedIcon />} title={t('title')} headingComponent="h2"
+        action={(
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+            <StatusPill tone="success" label={t('done')} />
+            <RoundAction variant="bubble" size="md" aria-label={t('edit')} icon={<EditOutlinedIcon />} onClick={() => {
+              setValues({ sleepQuality: existing.sleepQuality, legFreshness: existing.legFreshness, motivation: existing.motivation, soreness: existing.soreness });
+              setEditing(true);
+            }} />
+          </Stack>
+        )}>
+        <Stack direction="row" divider={<Divider orientation="vertical" flexItem />} spacing={2} sx={{ mt: 1.5 }}>
+          {QUESTIONS.map((question) => (
+            <Box key={question} sx={{ flex: 1, minWidth: 0 }}>
+              <Typography variant="body2" noWrap>{t(`questions.${question}.short`)}</Typography>
+              <Typography variant="h3" component="p">{t('outOfFive', { value: existing[question] })}</Typography>
+              <ProgressTrack value={existing[question] * 20} tone={toneOf(question, existing[question])} size="xs" ariaLabel={t(`questions.${question}.label`)} />
+            </Box>
+          ))}
+        </Stack>
+      </Panel>
     );
   }
 
   const complete = QUESTIONS.every(question => values[question] != null);
   return (
-    <Widget title={t('title')} subtitle={t('subtitle')} icon={<WbTwilightOutlinedIcon />}>
-      <Stack spacing={1.25}>
+    <Panel icon={<MonitorHeartOutlinedIcon />} title={t('title')} description={t('subtitle')} headingComponent="h2"
+      action={<Typography variant="body2" sx={{ mt: 1 }}>{t('scaleLegend')}</Typography>}>
+      <Stack divider={<Divider />} sx={{ mt: 0.5 }}>
         {QUESTIONS.map(question => (
-          <Box key={question}>
+          <Box key={question} sx={{ py: 0.75 }}>
             <CheckInScale label={t(`questions.${question}.label`)} value={values[question] ?? null}
               onChange={value => setValues(current => ({ ...current, [question]: value }))} />
-            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.25 }}>
-              1 = {t(`questions.${question}.low`)} · 5 = {t(`questions.${question}.high`)}
-            </Typography>
           </Box>
         ))}
-        {save.isError ? <Alert severity="error">{t('error')}</Alert> : null}
-        <Box>
-          <Button variant="outlined" disabled={!complete || save.isPending}
-            onClick={() => save.mutate(values as SaveReadinessCheckInInput, { onSuccess: () => setEditing(false) })}>
-            {save.isPending ? t('saving') : t('save')}
-          </Button>
-        </Box>
       </Stack>
-    </Widget>
+      {save.isError ? <Alert severity="error" sx={{ mt: 1.5 }}>{t('error')}</Alert> : null}
+      <Button variant="outlined" sx={{ mt: 2 }} disabled={!complete || save.isPending}
+        onClick={() => save.mutate(values as SaveReadinessCheckInInput, { onSuccess: () => setEditing(false) })}>
+        {save.isPending ? t('saving') : t('save')}
+      </Button>
+    </Panel>
   );
 }

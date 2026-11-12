@@ -10,7 +10,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 /**
  * The single card surface of the app — every widget, panel and hero sits on it, so radius, border,
  * shadow and padding change in one place (e.g. `components/activity/LapsTab`,
- * `components/dashboard/EditableDashboard`). `Card`/`Paper` are reserved for `src/ui`.
+ * legacy screens). `Card`/`Paper` are reserved for `src/ui`.
  *
  * - `default`: standard card. `accent`: the one highlighted card of a screen (today's session).
  *   `muted`: a panel inside a card (no shadow). `glass`: over photography. `outlined`: optional/empty slots.

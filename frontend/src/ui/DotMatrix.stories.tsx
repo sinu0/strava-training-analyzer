@@ -10,7 +10,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 /**
  * Dot charts from the reference "Training" card. `DotMatrixChart` is a column chart of dots for a short
  * series (daily TSS, workout steps); `DotMatrixRow` (see *UI/DotMatrixRow*) is a one-line gauge for a
- * single current value. Used in `components/today/TrainingVisualizations`.
+ * single current value. Used in the analysis screens.
  *
  * - Do: keep it to short series (7–30 columns); use Recharts in a `ChartFrame` for anything longer.
  * - Do: give a meaningful `ariaLabel` — the chart is one image to screen readers.

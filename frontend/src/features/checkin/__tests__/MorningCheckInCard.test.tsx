@@ -37,10 +37,11 @@ describe('MorningCheckInCard', () => {
       { sleepQuality: 4, legFreshness: 3, motivation: 5, soreness: 2 }, expect.anything());
   });
 
-  it('shows a compact summary once done today', () => {
+  it('shows the four answers once done today', () => {
     hooks.readiness.data = { checkIn: { date: localDate(), sleepQuality: 4, legFreshness: 3, motivation: 5, soreness: 2, scoreAdjustment: 1 } };
     renderCard();
-    expect(screen.getByText('Check-in zapisany')).toBeDefined();
-    expect(screen.getByText('Sen 4/5 · Nogi 3/5 · Motywacja 5/5 · Bolesność 2/5')).toBeDefined();
+    expect(screen.getByText('Uzupełniono')).toBeDefined();
+    expect(['4/5', '3/5', '5/5', '2/5'].every((value) => screen.getByText(value))).toBe(true);
+    expect(screen.getByRole('button', { name: 'Zmień' })).toBeDefined();
   });
 });

@@ -11,7 +11,7 @@ const TONES = ['neutral', 'primary', 'secondary', 'success', 'warning', 'error',
 
 /**
  * Thin rounded track in three modes (used by `features/workout/cockpit/StepCard` and
- * `components/today/TrainingVisualizations`):
+ * the analysis screens):
  * - `bar`: filled progress (step progress, weekly goal) — announced as a `progressbar`.
  * - `marker`: a dot on a neutral scale (form −30…+30) — pass the position as 0–100.
  * - `segments`: coloured background segments (workout profile by zone), optionally with a bar on top.

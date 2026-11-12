@@ -6,7 +6,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 
 /**
  * Map-less SVG trace of a summary polyline with start/end markers — no Leaflet, no tiles.
- * Used by `features/today/TodayWidget.tsx` (latest ride on the Today screen).
+ * Used by `features/today/TodayPage.tsx` (latest ride on the Today screen).
  *
  * Props: `summaryPolyline`, `activityName` (aria label), `height`.
  *

@@ -8,7 +8,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 
 /**
  * One horizontal row of dots: a compact gauge for a single current value (CTL, ATL, form) next to a short
- * label. Used on the Today load card (`components/today/TrainingVisualizations`).
+ * label. Used on the Today load card.
  *
  * - Do: stack several rows with the same `total` so they compare at a glance.
  * - Do: show the exact number in `valueLabel`; the dots are only the shape.

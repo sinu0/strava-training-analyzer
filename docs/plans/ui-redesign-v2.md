@@ -154,7 +154,7 @@ Constraints:
     - state band;
     - last ride + list.
   - Story `Reference/Screens/Today` at the `mockup` viewport, in overlay on `today-mix-1-2`; full and gaps states.
-- [ ] **G5: real Today.**
+- [ ] **G5: real Today.** (built 2026-11-13, waiting for the user's OK: adapter + `buildTodayModel` test, check-in on `Panel`, old Today widgets deleted, legacy list 110)
   - `TodayPage.tsx` becomes the adapter: hooks in → View props out, with a unit test of the mapping.
   - Weather window via `useWeatherLocations` + `useWeatherGradient`.
   - Delete `EditableDashboard`, `TodayWidget`, `TodayTrainingState`, the dead `components/today/TrainingVisualizations.tsx`

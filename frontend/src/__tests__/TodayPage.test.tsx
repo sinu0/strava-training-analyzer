@@ -1,24 +1,22 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../features/checkin/MorningCheckInCard', () => ({ default: () => null }));
-vi.mock('../features/today/TodayTrainingState', () => ({ default: () => null }));
-vi.mock('../hooks/useAnalytics', () => ({ useReadiness: () => ({ data: undefined }) }));
+vi.mock('../features/fitness/useFitness', () => ({ useLatestTrainingState: () => ({ data: undefined }) }));
+vi.mock('../hooks/useAnalytics', () => ({
+  useReadiness: () => ({ data: undefined }),
+  useWeeklySummaries: () => ({ data: undefined }),
+  useWeatherLocations: () => ({ data: undefined }),
+  useWeatherGradient: () => ({ data: undefined }),
+}));
 vi.mock('../features/today/useNextWorkoutProfile', () => ({ useNextWorkoutProfile: () => [] }));
 vi.mock('../features/today/useToday', () => ({
   useToday: vi.fn(),
 }));
 
-vi.mock('../hooks/useUiPreferences', () => ({
-  useUiPreferences: vi.fn(),
-  useSaveUiPreferences: vi.fn(),
-}));
-
 import TodayPage from '../features/today/TodayPage';
 import { useToday } from '../features/today/useToday';
-import { useSaveUiPreferences, useUiPreferences } from '../hooks/useUiPreferences';
-import { DEFAULT_UI_PREFERENCES } from '../utils/uiPreferences';
 
 function renderPage() {
   return render(
@@ -31,15 +29,6 @@ function renderPage() {
 describe('TodayPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(useUiPreferences).mockReturnValue({
-      data: structuredClone(DEFAULT_UI_PREFERENCES),
-      isLoading: false,
-      isError: false,
-    } as unknown as ReturnType<typeof useUiPreferences>);
-    vi.mocked(useSaveUiPreferences).mockReturnValue({
-      isPending: false,
-      mutateAsync: vi.fn().mockResolvedValue(structuredClone(DEFAULT_UI_PREFERENCES)),
-    } as unknown as ReturnType<typeof useSaveUiPreferences>);
   });
 
   it('shows explicit unknown state without fabricated load values', () => {
@@ -61,7 +50,7 @@ describe('TodayPage', () => {
 
     renderPage();
 
-    expect(screen.getByText('Brak danych')).toBeDefined();
+    expect(screen.getAllByText('Brak danych').length).toBeGreaterThan(0);
     expect(screen.getByText('Brak historii wymaganej do obliczenia obciążenia.')).toBeDefined();
     expect(screen.queryByText('0.0')).toBeNull();
     expect(screen.getByRole('link', { name: /Pogoda treningowa/ })).toBeDefined();
@@ -107,7 +96,7 @@ describe('TodayPage', () => {
     expect(await screen.findByTestId('lightweight-route-preview')).toBeDefined();
   });
 
-  it('exposes a round hero CTA that navigates to the training plan', () => {
+  it('links the recommendation to the training plan', () => {
     vi.mocked(useToday).mockReturnValue({
       data: {
         asOf: '2026-07-18',
@@ -132,9 +121,7 @@ describe('TodayPage', () => {
 
     renderPage();
 
-    const cta = screen.getByRole('button', { name: 'Otwórz plan' });
-    expect(cta).toBeDefined();
-    fireEvent.click(cta);
+    expect(screen.getByRole('link', { name: 'Otwórz plan' }).getAttribute('href')).toBe('/training');
     expect(screen.getByRole('heading', { name: 'ENDURANCE' })).toBeDefined();
   });
 });
