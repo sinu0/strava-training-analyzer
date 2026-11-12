@@ -1,11 +1,18 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
+import apiClient from '../api/client';
 import { searchGeocodingLocations, lookupElevation } from '../api/externalApis';
+import { fetchElevation } from '../hooks/useRoutePlanner';
+
+vi.mock('../api/client', () => ({
+  default: { get: vi.fn(), post: vi.fn() },
+}));
 
 const fetchMock = vi.fn();
 
 beforeEach(() => {
   fetchMock.mockReset();
+  vi.mocked(apiClient.post).mockReset();
   vi.stubGlobal('fetch', fetchMock);
 });
 
@@ -87,47 +94,41 @@ describe('lookupElevation', () => {
   it('returns empty array for empty points', async () => {
     const result = await lookupElevation([]);
     expect(result).toEqual([]);
+    expect(apiClient.post).not.toHaveBeenCalled();
+  });
+
+  it('posts [lat, lng] pairs to the backend and keeps nulls', async () => {
+    vi.mocked(apiClient.post).mockResolvedValueOnce({ data: { elevations: [120, null] } });
+    const controller = new AbortController();
+
+    const result = await lookupElevation(
+      [
+        { lat: 52.23, lng: 21.01 },
+        { lat: 50.06, lng: 19.94 },
+      ],
+      controller.signal,
+    );
+
+    expect(apiClient.post).toHaveBeenCalledWith(
+      '/v2/elevation',
+      { points: [[52.23, 21.01], [50.06, 19.94]] },
+      { signal: controller.signal },
+    );
+    expect(result).toEqual([120, null]);
     expect(fetchMock).not.toHaveBeenCalled();
   });
+});
 
-  it('calls elevation API and returns elevations', async () => {
-    const mockResponse = {
-      results: [{ elevation: 120 }, { elevation: 340 }],
-    };
-    fetchMock.mockResolvedValueOnce({
-      ok: true,
-      json: () => Promise.resolve(mockResponse),
-    });
+describe('fetchElevation', () => {
+  it('returns the elevations when every point has data', async () => {
+    vi.mocked(apiClient.post).mockResolvedValueOnce({ data: { elevations: [120, 340] } });
 
-    const result = await lookupElevation([
-      { lat: 52.23, lng: 21.01 },
-      { lat: 50.06, lng: 19.94 },
-    ]);
-
-    expect(fetchMock).toHaveBeenCalledOnce();
-    const url = fetchMock.mock.calls[0]![0] as string;
-    expect(url).toContain('api.open-elevation.com');
-    expect(url).toContain('52.23,21.01|50.06,19.94');
-    expect(result).toEqual([120, 340]);
+    await expect(fetchElevation([[52.23, 21.01], [50.06, 19.94]])).resolves.toEqual([120, 340]);
   });
 
-  it('throws on non-200 response', async () => {
-    fetchMock.mockResolvedValueOnce({ ok: false, status: 503 });
+  it('returns no profile when elevation data is missing', async () => {
+    vi.mocked(apiClient.post).mockResolvedValueOnce({ data: { elevations: [null, 340] } });
 
-    await expect(
-      lookupElevation([{ lat: 52.23, lng: 21.01 }]),
-    ).rejects.toThrow('Błąd pobierania wysokości: 503');
-  });
-
-  it('forwards AbortSignal to fetch', async () => {
-    const controller = new AbortController();
-    fetchMock.mockResolvedValueOnce({
-      ok: true,
-      json: () => Promise.resolve({ results: [{ elevation: 100 }] }),
-    });
-
-    await lookupElevation([{ lat: 1, lng: 2 }], controller.signal);
-
-    expect(fetchMock.mock.calls[0]![1]).toEqual({ signal: controller.signal });
+    await expect(fetchElevation([[52.23, 21.01], [50.06, 19.94]])).resolves.toEqual([]);
   });
 });
