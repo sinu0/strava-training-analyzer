@@ -154,12 +154,12 @@ Constraints:
     - state band;
     - last ride + list.
   - Story `Reference/Screens/Today` at the `mockup` viewport, in overlay on `today-mix-1-2`; full and gaps states.
-- [ ] **G5: real Today.** (built 2026-11-13, waiting for the user's OK: adapter + `buildTodayModel` test, check-in on `Panel`, old Today widgets deleted, legacy list 110)
+- [x] **G5: real Today.** (approved by the user 2026-11-12, who keeps iterating on it: adapter + `buildTodayModel` test, check-in on `Panel`, old Today widgets deleted, legacy list 110)
   - `TodayPage.tsx` becomes the adapter: hooks in → View props out, with a unit test of the mapping.
   - Weather window via `useWeatherLocations` + `useWeatherGradient`.
   - Delete `EditableDashboard`, `TodayWidget`, `TodayTrainingState`, the dead `components/today/TrainingVisualizations.tsx`
     and anything else the template replaced. Remove their legacy-list entries.
-- [ ] **G6+: agents in parallel** (worktrees, `cp -al` node_modules, effort `xhigh`), one screen each, same View + adapter
+- [ ] **G6+: agents in parallel** (started 2026-11-12: ride detail, analysis compare, plan, player cockpit; worktrees, `cp -al` node_modules, effort `xhigh`), one screen each, same View + adapter
   pattern, each with its mockup in overlay:
 
 | Screen | Data notes |
