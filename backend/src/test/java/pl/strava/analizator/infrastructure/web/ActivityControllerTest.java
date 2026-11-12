@@ -119,7 +119,10 @@ class ActivityControllerTest {
                 new ActivityHeatmapBoundsDto(49.9, 19.8, 50.2, 20.1),
                 12.5,
                 2,
-                "ready"
+                "ready",
+                3.2,
+                7L,
+                0L
         );
 
         when(activityService.getRouteHeatmap(true)).thenReturn(heatmap);

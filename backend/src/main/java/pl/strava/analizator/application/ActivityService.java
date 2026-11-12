@@ -115,17 +115,17 @@ public class ActivityService {
 
     public ActivityHeatmapDto getRouteHeatmap(boolean includeSegments) {
         if (heatmapBuildService.isRebuilding()) {
-            return new ActivityHeatmapDto(List.of(), 0, 0, null, 0.0, 0, "rebuilding");
+            return new ActivityHeatmapDto(List.of(), 0, 0, null, 0.0, 0, "rebuilding", 0.0, 0L, 0L);
         }
 
         List<HeatmapSegment> segments = heatmapSegmentRepository.findAll();
         if (segments.isEmpty()) {
             int activitiesWithPolylines = activityRepository.countActivitiesWithPolylines();
             if (activitiesWithPolylines == 0) {
-                return new ActivityHeatmapDto(List.of(), 0, 0, null, 0.0, 0, "ready");
+                return new ActivityHeatmapDto(List.of(), 0, 0, null, 0.0, 0, "ready", 0.0, 0L, 0L);
             }
             heatmapBuildService.rebuildAll(); // async — returns immediately
-            return new ActivityHeatmapDto(List.of(), 0, 0, null, 0.0, 0, "rebuilding");
+            return new ActivityHeatmapDto(List.of(), 0, 0, null, 0.0, 0, "rebuilding", 0.0, 0L, 0L);
         }
 
         int maxCount = heatmapSegmentRepository.findMaxTraversalCount();
@@ -140,7 +140,7 @@ public class ActivityService {
                     .toList()
                 : List.of();
 
-        return new ActivityHeatmapDto(dtos, segments.size(), routeCount, bounds, totalDistanceKm, maxCount, "ready");
+        return new ActivityHeatmapDto(dtos, segments.size(), routeCount, bounds, totalDistanceKm, maxCount, "ready", 0.0, 0L, 0L);
     }
 
     private ActivityHeatmapBoundsDto computeBoundsFromSegments(List<HeatmapSegment> segments) {
