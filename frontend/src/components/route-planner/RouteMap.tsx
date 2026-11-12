@@ -6,7 +6,7 @@ import { alpha } from '@mui/material/styles';
 
 import { Surface } from '@/ui';
 
-import { routePlannerControlsMessages } from './messages';
+import { formatRoutingProfile, routePlannerControlsMessages } from './messages';
 import { getAppThemeTokens, tokens } from '../../theme/theme';
 import RouteDrawingMap, { type RouteWeatherMarker } from '../route/RouteDrawingMap';
 
@@ -27,25 +27,6 @@ function formatGeneratedStyle(style: GeneratedRouteStyle, t: Translator): string
     case 'balanced':
     default:
       return t('generatedStyle.balanced');
-  }
-}
-
-function formatRoutingProfile(profile: string, t: Translator): string {
-  switch (profile) {
-    case 'safety':
-      return t('routingProfile.safety');
-    case 'shortest':
-      return t('routingProfile.shortest');
-    case 'gravel':
-      return t('routingProfile.gravel');
-    case 'trekking':
-      return t('routingProfile.trekking');
-    case 'hillclimb':
-      return t('routingProfile.hillclimb');
-    case 'saved-route':
-      return t('routingProfile.savedRoute');
-    default:
-      return profile;
   }
 }
 

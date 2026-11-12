@@ -6,29 +6,10 @@ import { Box, Button, CircularProgress, FormControlLabel, MenuItem, Stack, Switc
 
 import SettingsSection from '@/components/settings/SettingsSection';
 
-import { routePlannerControlsMessages } from './messages';
+import { formatRoutingProfile, routePlannerControlsMessages } from './messages';
 
 import type { MapTileVariant } from '../../constants/mapTiles';
 import type { GeneratedRouteStyle, RoutePlanningPreferences, RoutePreview } from '../../types/route';
-
-function formatRoutingProfile(profile: string, t: ReturnType<typeof routePlannerControlsMessages.useT>): string {
-  switch (profile) {
-    case 'safety':
-      return t('routingProfile.safety');
-    case 'shortest':
-      return t('routingProfile.shortest');
-    case 'gravel':
-      return t('routingProfile.gravel');
-    case 'trekking':
-      return t('routingProfile.trekking');
-    case 'hillclimb':
-      return t('routingProfile.hillclimb');
-    case 'saved-route':
-      return t('routingProfile.savedRoute');
-    default:
-      return profile;
-  }
-}
 
 export interface RouteControlsProps {
   routeName: string;
