@@ -33,6 +33,10 @@ class BrouterRouteEngine implements RouteEngine {
             "earth", "grass", "unpaved", "pebblestone", "rock");
     private static final Set<String> QUIET_HIGHWAYS = Set.of(
             "cycleway", "residential", "living_street", "service", "path", "track", "pedestrian", "footway");
+    /** Way tags BRouter derives from OSM cycle route relations (international / national / regional / local). */
+    private static final Set<String> CYCLE_ROUTE_TAGS = Set.of(
+            "route_bicycle_icn", "route_bicycle_ncn", "route_bicycle_rcn", "route_bicycle_lcn",
+            "icn", "ncn", "rcn", "lcn");
 
     private final RestTemplate restTemplate;
     private final RoutingProperties routingProperties;
@@ -101,6 +105,7 @@ class BrouterRouteEngine implements RouteEngine {
                 .unpavedDistanceM(surfaceStats.unpavedDistanceM)
                 .cyclewayDistanceM(surfaceStats.cyclewayDistanceM)
                 .quietDistanceM(surfaceStats.quietDistanceM)
+                .cycleRouteDistanceM(surfaceStats.cycleRouteDistanceM)
                 .notices(List.of())
                 .build();
     }
@@ -138,6 +143,7 @@ class BrouterRouteEngine implements RouteEngine {
         BigDecimal unpavedDistanceM = BigDecimal.ZERO;
         BigDecimal cyclewayDistanceM = BigDecimal.ZERO;
         BigDecimal quietDistanceM = BigDecimal.ZERO;
+        BigDecimal cycleRouteDistanceM = null; // BRouter lists route tags only when present: none seen → unknown
 
         for (int index = 1; index < messages.size(); index++) {
             JsonNode row = messages.get(index);
@@ -163,9 +169,13 @@ class BrouterRouteEngine implements RouteEngine {
             if (isQuietSegment(highway, trafficClass, tags)) {
                 quietDistanceM = quietDistanceM.add(distance);
             }
+            if (CYCLE_ROUTE_TAGS.stream().anyMatch(tag -> "yes".equals(tags.get(tag)))) {
+                cycleRouteDistanceM = (cycleRouteDistanceM == null ? BigDecimal.ZERO : cycleRouteDistanceM).add(distance);
+            }
         }
 
-        return new BrouterSurfaceStats(pavedDistanceM, unpavedDistanceM, cyclewayDistanceM, quietDistanceM);
+        return new BrouterSurfaceStats(pavedDistanceM, unpavedDistanceM, cyclewayDistanceM, quietDistanceM,
+                cycleRouteDistanceM);
     }
 
     private boolean isCycleFriendly(Map<String, String> tags) {
@@ -267,7 +277,8 @@ class BrouterRouteEngine implements RouteEngine {
             BigDecimal pavedDistanceM,
             BigDecimal unpavedDistanceM,
             BigDecimal cyclewayDistanceM,
-            BigDecimal quietDistanceM
+            BigDecimal quietDistanceM,
+            BigDecimal cycleRouteDistanceM
     ) {
     }
 }

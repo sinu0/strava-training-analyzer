@@ -10,7 +10,9 @@ import org.springframework.stereotype.Component;
 
 import lombok.extern.slf4j.Slf4j;
 import pl.strava.analizator.domain.model.RoutePlanningPreferences;
+import pl.strava.analizator.domain.model.RoutePlanningPreferences.RoutePreferenceStrength;
 import pl.strava.analizator.domain.model.RoutePreview;
+import pl.strava.analizator.domain.port.RideFamiliarity;
 import pl.strava.analizator.domain.port.RouteRoutingPort;
 
 /** Tries the engines from {@code routing.engines} in order; a straight line is the last resort. */
@@ -22,8 +24,10 @@ public class RoutingChainAdapter implements RouteRoutingPort {
     private static final double UNPAVED_MIN_SHARE = 0.03;
 
     private final List<RouteEngine> engines;
+    private final RideFamiliarity familiarity;
 
-    RoutingChainAdapter(List<RouteEngine> availableEngines, RoutingProperties properties) {
+    RoutingChainAdapter(List<RouteEngine> availableEngines, RoutingProperties properties, RideFamiliarity familiarity) {
+        this.familiarity = familiarity;
         this.engines = properties.getEngines().stream()
                 .map(String::trim)
                 .map(name -> availableEngines.stream()
@@ -83,7 +87,12 @@ public class RoutingChainAdapter implements RouteRoutingPort {
                 .build();
     }
 
-    private RoutePreview selectCandidate(List<RoutePreview> candidates, RoutePlanningPreferences preferences) {
+    private RoutePreview selectCandidate(List<RoutePreview> engineCandidates, RoutePlanningPreferences preferences) {
+        // computed once per candidate: it is both a score term and a stat shown in the planner
+        List<RoutePreview> candidates = engineCandidates.stream()
+                .map(c -> c.toBuilder().familiarDistanceM(BigDecimal.valueOf(
+                        Math.round(familiarity.familiarMeters(c.getPolyline())))).build())
+                .toList();
         RoutePreview best = candidates.get(0);
         double bestScore = scoreCandidate(best, preferences);
 
@@ -132,6 +141,19 @@ public class RoutingChainAdapter implements RouteRoutingPort {
             case BALANCED -> { }
         }
 
+        // 1 km of own road / signed cycle route is worth ~1 km (PREFER) or ~3 km (STRONG) of detour
+        score -= candidate.getFamiliarDistanceM().doubleValue() * bonusPerMeter(preferences.getFamiliarRoadsPreference());
+        double cycleRoute = candidate.getCycleRouteDistanceM() == null ? 0 : candidate.getCycleRouteDistanceM().doubleValue();
+        score -= cycleRoute * bonusPerMeter(preferences.getCycleRoutePreference());
+
         return score;
+    }
+
+    private static double bonusPerMeter(RoutePreferenceStrength strength) {
+        return switch (strength) {
+            case OFF -> 0;
+            case PREFER -> 0.05;
+            case STRONG -> 0.15;
+        };
     }
 }

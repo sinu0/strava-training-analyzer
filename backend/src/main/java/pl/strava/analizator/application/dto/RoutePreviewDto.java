@@ -17,6 +17,8 @@ public record RoutePreviewDto(
         BigDecimal unpavedDistanceM,
         BigDecimal cyclewayDistanceM,
         BigDecimal quietDistanceM,
+        BigDecimal cycleRouteDistanceM,
+        BigDecimal familiarDistanceM,
         List<String> notices
 ) {
     public static RoutePreviewDto from(RoutePreview preview) {
@@ -32,6 +34,8 @@ public record RoutePreviewDto(
                 preview.getUnpavedDistanceM(),
                 preview.getCyclewayDistanceM(),
                 preview.getQuietDistanceM(),
+                preview.getCycleRouteDistanceM(),
+                preview.getFamiliarDistanceM(),
                 preview.getNotices());
     }
 }

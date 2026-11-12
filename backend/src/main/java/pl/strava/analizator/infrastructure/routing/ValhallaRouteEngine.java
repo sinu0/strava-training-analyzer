@@ -160,6 +160,7 @@ class ValhallaRouteEngine implements RouteEngine {
                 .cyclewayDistanceM(stats == null ? null : stats.cycleway())
                 .quietDistanceM(stats == null ? null : stats.quiet())
                 .busyRoadDistanceM(stats == null ? null : stats.busy())
+                .cycleRouteDistanceM(stats == null ? null : stats.cycleRoute())
                 .notices(List.of())
                 .build();
     }
@@ -182,6 +183,7 @@ class ValhallaRouteEngine implements RouteEngine {
         double cycleway = 0;
         double quiet = 0;
         double busy = 0;
+        double cycleRoute = 0;
         for (JsonNode edge : json.path("edges")) {
             double meters = edge.path("length").asDouble(0) * 1000;
             String use = edge.path("use").asText("");
@@ -200,8 +202,12 @@ class ValhallaRouteEngine implements RouteEngine {
             if (BUSY_CLASSES.contains(edge.path("road_class").asText(""))) {
                 busy += meters;
             }
+            if (edge.path("bicycle_network").asInt(0) > 0) { // bitmask of national/regional/local/mountain routes
+                cycleRoute += meters;
+            }
         }
-        return new SurfaceStats(decimal(paved), decimal(unpaved), decimal(cycleway), decimal(quiet), decimal(busy));
+        return new SurfaceStats(decimal(paved), decimal(unpaved), decimal(cycleway), decimal(quiet), decimal(busy),
+                decimal(cycleRoute));
     }
 
     private JsonNode post(String path, Map<String, Object> body) {
@@ -229,6 +235,6 @@ class ValhallaRouteEngine implements RouteEngine {
     }
 
     private record SurfaceStats(BigDecimal paved, BigDecimal unpaved, BigDecimal cycleway, BigDecimal quiet,
-                                BigDecimal busy) {
+                                BigDecimal busy, BigDecimal cycleRoute) {
     }
 }

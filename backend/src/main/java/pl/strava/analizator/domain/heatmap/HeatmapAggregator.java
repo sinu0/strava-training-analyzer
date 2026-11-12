@@ -141,6 +141,32 @@ public final class HeatmapAggregator {
         return result;
     }
 
+    /**
+     * Metres of a {@code [lat, lng]} polyline lying on ridden segments: a step counts when its midpoint is within
+     * {@code radiusM} of any segment. Read-only, safe on a published snapshot.
+     */
+    public double familiarMeters(List<double[]> polyline, double radiusM) {
+        if (segments.isEmpty()) {
+            return 0;
+        }
+        double meters = 0;
+        double dLat = radiusM / Geo.METERS_PER_DEGREE;
+        for (int i = 1; i < polyline.size(); i++) {
+            double[] a = polyline.get(i - 1);
+            double[] b = polyline.get(i);
+            double lat = (a[0] + b[0]) / 2;
+            double lng = (a[1] + b[1]) / 2;
+            double dLng = dLat / Math.cos(Math.toRadians(lat));
+            for (HeatmapSegmentView s : segmentsIn(lat - dLat, lng - dLng, lat + dLat, lng + dLng)) {
+                if (Geo.pointToSegmentMeters(lat, lng, s.lat1(), s.lng1(), s.lat2(), s.lng2()) <= radiusM) {
+                    meters += Geo.distanceMeters(a[0], a[1], b[0], b[1]);
+                    break;
+                }
+            }
+        }
+        return meters;
+    }
+
     /** Deep copy, for copy-on-write publishing. */
     public HeatmapAggregator copy() {
         Map<Key, Segment> segmentsCopy = new HashMap<>(segments.size() * 4 / 3 + 1);

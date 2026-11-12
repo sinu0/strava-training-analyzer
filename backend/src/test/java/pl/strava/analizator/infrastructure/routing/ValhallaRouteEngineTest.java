@@ -234,6 +234,7 @@ class ValhallaRouteEngineTest {
         assertThat(preview.getCyclewayDistanceM().intValue()).isEqualTo(550);
         assertThat(preview.getQuietDistanceM().intValue()).isEqualTo(450);
         assertThat(preview.getBusyRoadDistanceM().intValue()).isEqualTo(200);
+        assertThat(preview.getCycleRouteDistanceM().intValue()).isEqualTo(300); // bicycle_network > 0 only
         wireMock.verify(postRequestedFor(urlPathEqualTo("/trace_attributes"))
                 .withRequestBody(matchingJsonPath("$.encoded_polyline", equalTo(shape(A, B, C))))
                 .withRequestBody(matchingJsonPath("$.shape_match", equalTo("walk_or_snap")))
