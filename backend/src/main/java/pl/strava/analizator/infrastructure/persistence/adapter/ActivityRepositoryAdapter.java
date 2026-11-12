@@ -79,12 +79,6 @@ public class ActivityRepositoryAdapter implements ActivityRepository {
     }
 
     @Override
-    public List<Activity> findWithSummaryPolylines() {
-        return jpaRepository.findBySummaryPolylineIsNotNullOrderByStartedAtDesc()
-                .stream().map(mapper::toDomain).toList();
-    }
-
-    @Override
     public ActivityPage findFiltered(ActivityFilter filter) {
         PageRequest pr = PageRequest.of(filter.page(), filter.size());
         Specification<ActivityEntity> spec = ActivitySpecifications.withFilter(filter);
@@ -131,16 +125,6 @@ public class ActivityRepositoryAdapter implements ActivityRepository {
     @Override
     public void deleteAll() {
         jpaRepository.deleteAllInBatch();
-    }
-
-    @Override
-    public int countActivitiesWithPolylines() {
-        return (int) jpaRepository.countBySummaryPolylineIsNotNull();
-    }
-
-    @Override
-    public double sumDistanceMetersForActivitiesWithPolylines() {
-        return jpaRepository.sumDistanceMForActivitiesWithPolylines().orElse(0.0);
     }
 
     @Override

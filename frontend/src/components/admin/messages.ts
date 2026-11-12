@@ -7,8 +7,8 @@ export const adminMessages = defineMessages({
         title: 'Heatmapa',
         subtitle: 'Przebuduj warstwę tras po większym imporcie lub czyszczeniu danych.',
         idle: 'Przebuduj heatmapę',
-        pending: 'Przebudowywanie…',
-        success: 'Gotowe',
+        pending: 'Uruchamianie…',
+        success: 'Uruchomiono — mapa uzupełni się w tle',
       },
       ftpHistory: {
         title: 'Historia FTP',
@@ -215,8 +215,8 @@ export const adminMessages = defineMessages({
         title: 'Heatmap',
         subtitle: 'Rebuild the route layer after a large import or data cleanup.',
         idle: 'Rebuild heatmap',
-        pending: 'Rebuilding…',
-        success: 'Done',
+        pending: 'Starting…',
+        success: 'Started — the map fills in in the background',
       },
       ftpHistory: {
         title: 'FTP history',

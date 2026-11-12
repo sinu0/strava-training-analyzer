@@ -2186,6 +2186,8 @@ export interface components {
             bounds?: components["schemas"]["ActivityHeatmapBoundsDto"];
             /** Format: int32 */
             maxCount?: number;
+            /** Format: int64 */
+            pendingCount?: number;
             /** Format: int32 */
             routeCount?: number;
             /** Format: int32 */
@@ -2194,6 +2196,10 @@ export interface components {
             status?: string;
             /** Format: double */
             totalDistanceKm?: number;
+            /** Format: double */
+            uniqueKm?: number;
+            /** Format: int64 */
+            version?: number;
         };
         ActivitySegmentsDto: {
             /** Format: uuid */
@@ -4401,7 +4407,9 @@ export interface operations {
     };
     getTile: {
         parameters: {
-            query?: never;
+            query?: {
+                v?: string;
+            };
             header?: never;
             path: {
                 x: number;

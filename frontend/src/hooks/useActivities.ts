@@ -34,6 +34,11 @@ export function useActivities(filters?: ActivityFilters) {
   });
 }
 
+/** Poll while the backend is still building tracks; stop once the aggregate is complete. */
+export function heatmapPollInterval(data: Pick<ActivityHeatmapData, 'status' | 'pendingCount'> | undefined) {
+  return data && (data.pendingCount > 0 || data.status === 'rebuilding') ? POLL_FAST : false;
+}
+
 export function useRouteHeatmap() {
   return useQuery<ActivityHeatmapData>({
     queryKey: ['activityRouteHeatmap'],
@@ -43,7 +48,6 @@ export function useRouteHeatmap() {
       });
       return data;
     },
-    refetchInterval: (query) =>
-      query.state.data?.status === 'rebuilding' ? POLL_FAST : false,
+    refetchInterval: (query) => heatmapPollInterval(query.state.data),
   });
 }

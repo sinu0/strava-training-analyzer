@@ -104,6 +104,10 @@ public class Activity {
 
     /** Zwift and other virtual rides: speed and segments come from a game, not the road. */
     public boolean isVirtualRide() {
+        return isVirtualRide(stravaSportType, deviceName);
+    }
+
+    public static boolean isVirtualRide(String stravaSportType, String deviceName) {
         return "VirtualRide".equals(stravaSportType)
                 || (deviceName != null && deviceName.toLowerCase(Locale.ROOT).contains("zwift"));
     }

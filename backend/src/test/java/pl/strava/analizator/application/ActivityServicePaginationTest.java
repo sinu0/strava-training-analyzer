@@ -6,13 +6,11 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import pl.strava.analizator.application.ActivityService;
-import pl.strava.analizator.application.HeatmapBuildService;
 import pl.strava.analizator.application.dto.ActivitySummaryPageDto;
 import pl.strava.analizator.domain.model.Activity;
 import pl.strava.analizator.domain.port.ActivityMetricRepository;
 import pl.strava.analizator.domain.port.ActivityRepository;
 import pl.strava.analizator.domain.port.ActivityTrainingEffectRepository;
-import pl.strava.analizator.domain.port.HeatmapSegmentRepository;
 import pl.strava.analizator.domain.vo.ActivityFilter;
 import pl.strava.analizator.domain.vo.ActivityPage;
 
@@ -29,15 +27,13 @@ class ActivityServicePaginationTest {
 
     @Mock private ActivityRepository activityRepository;
     @Mock private ActivityMetricRepository metricRepository;
-    @Mock private HeatmapSegmentRepository heatmapSegmentRepository;
-    @Mock private HeatmapBuildService heatmapBuildService;
     @Mock private ActivityTrainingEffectRepository trainingEffectRepository;
 
     private ActivityService activityService;
 
     @BeforeEach
     void setUp() {
-        activityService = new ActivityService(activityRepository, metricRepository, heatmapSegmentRepository, heatmapBuildService, trainingEffectRepository);
+        activityService = new ActivityService(activityRepository, metricRepository, trainingEffectRepository);
     }
 
     private Activity makeActivity(String name) {

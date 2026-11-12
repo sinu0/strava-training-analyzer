@@ -76,6 +76,12 @@ export interface ActivityHeatmapData {
   totalDistanceKm: number;
   maxCount: number;
   status: 'ready' | 'rebuilding';
+  /** Distinct road length covered, each segment once. */
+  uniqueKm: number;
+  /** Changes with the aggregate; appended to tile URLs as `?v=`. */
+  version: number;
+  /** Activities still waiting for a (matched) track. */
+  pendingCount: number;
 }
 
 export interface ActivitySummaryPage {

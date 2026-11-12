@@ -13,6 +13,7 @@ const mutateConnect = vi.fn();
 const mutateSyncRecent = vi.fn();
 const mutateSyncPhotos = vi.fn();
 const mutateUpdateProfile = vi.fn();
+const rebuildHeatmapState = { mutate: vi.fn(), isPending: false, isSuccess: false };
 const mutateAiSettings = vi.fn();
 let syncRecentState: { isPending: boolean; isError: boolean; error: unknown };
 let mockProfileConnected = true;
@@ -54,6 +55,7 @@ beforeEach(() => {
   mutateSyncRecent.mockReset();
   mutateSyncPhotos.mockReset();
   mutateUpdateProfile.mockReset();
+  rebuildHeatmapState.isSuccess = false;
   mutateAiSettings.mockReset();
   syncRecentState = { isPending: false, isError: false, error: null };
   mockProfileConnected = true;
@@ -178,7 +180,7 @@ vi.mock('@/hooks/useAnalytics', () => ({
       errorMessage: null,
     },
   }),
-  useRebuildHeatmap: () => ({ mutate: vi.fn(), isPending: false, isSuccess: false }),
+  useRebuildHeatmap: () => rebuildHeatmapState,
   useRebuildFtpHistory: () => ({ mutate: vi.fn(), isPending: false, isSuccess: false }),
   useAutoSyncConfig: () => ({ data: { intervalMinutes: 30 }, isLoading: false }),
   useUpdateAutoSyncConfig: () => ({ mutate: vi.fn(), isPending: false }),
@@ -357,5 +359,12 @@ describe('SettingsPage', () => {
 
     expect(screen.getByRole('button', { name: 'Przebuduj heatmapę' })).toBeDefined();
     expect(screen.getByRole('button', { name: 'Odbuduj historię FTP' })).toBeDefined();
+  });
+
+  it('says the asynchronous heatmap rebuild was started, not finished', () => {
+    rebuildHeatmapState.isSuccess = true;
+    renderSettings('maintenance');
+
+    expect(screen.getByText('Uruchomiono — mapa uzupełni się w tle')).toBeDefined();
   });
 });

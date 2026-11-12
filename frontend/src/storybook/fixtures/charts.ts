@@ -40,6 +40,9 @@ export const demoHeatmap: ActivityHeatmapData = {
   totalDistanceKm: 9312,
   maxCount: 87,
   status: 'ready',
+  uniqueKm: 2162,
+  version: 1,
+  pendingCount: 0,
 };
 
 export const demoSeasonWrapped: SeasonWrappedData = {

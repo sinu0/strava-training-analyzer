@@ -27,8 +27,6 @@ public interface ActivityRepository {
 
     List<Activity> findBySource(String source);
 
-    List<Activity> findWithSummaryPolylines();
-
     boolean existsByExternalIdAndSource(String externalId, String source);
 
     long count();
@@ -46,10 +44,6 @@ public interface ActivityRepository {
     ActivityPage findFiltered(ActivityFilter filter);
 
     List<ActivityTimelineEntry> getTimeline();
-
-    int countActivitiesWithPolylines();
-
-    double sumDistanceMetersForActivitiesWithPolylines();
 
     Optional<OffsetDateTime> findLatestStartedAtBySource(String source);
 

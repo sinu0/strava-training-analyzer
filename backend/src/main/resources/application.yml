@@ -106,6 +106,15 @@ ml:
   timeout: ${ML_TIMEOUT:15m}
   min-train-rows: ${ML_MIN_TRAIN_ROWS:1500}
 
+# Heatmap map matching (Valhalla); off → the heatmap draws raw GPS.
+map-matching:
+  enabled: ${MAP_MATCHING_ENABLED:false}
+  base-url: ${MAP_MATCHING_BASE_URL:http://valhalla:8002}
+  timeout: ${MAP_MATCHING_TIMEOUT:30s}
+  search-radius: 25
+  gps-accuracy: 5
+  interpolation-distance: 10
+
 weather:
   archive:
     base-url: ${WEATHER_ARCHIVE_URL:https://archive-api.open-meteo.com/v1/archive}
