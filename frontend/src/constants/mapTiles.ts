@@ -15,6 +15,12 @@ export const MAP_TILE_CONFIG = {
   },
 } as const;
 
+// Transparent overlay of signed cycle routes (EuroVelo, national, regional, local); no API key.
+export const CYCLE_ROUTES_OVERLAY = {
+  url: 'https://tile.waymarkedtrails.org/cycling/{z}/{x}/{y}.png',
+  attribution: '&copy; <a href="https://waymarkedtrails.org">waymarkedtrails.org</a> (CC-BY-SA)',
+} as const;
+
 export type MapTileVariant = keyof typeof MAP_TILE_CONFIG;
 
 export const DEFAULT_MAP_TILE_VARIANT: MapTileVariant = 'standard';

@@ -210,6 +210,8 @@ describe('RoutePlannerPage', () => {
           surfacePreference: 'asphalt',
           distancePreference: 'balanced',
           climbPreference: 'balanced',
+          familiarRoadsPreference: 'prefer',
+          cycleRoutePreference: 'prefer',
         },
       );
     });
@@ -232,6 +234,8 @@ describe('RoutePlannerPage', () => {
           surfacePreference: 'asphalt',
           distancePreference: 'balanced',
           climbPreference: 'balanced',
+          familiarRoadsPreference: 'prefer',
+          cycleRoutePreference: 'prefer',
         },
       });
     });

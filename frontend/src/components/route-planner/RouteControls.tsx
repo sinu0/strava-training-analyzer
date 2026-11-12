@@ -16,6 +16,7 @@ export interface RouteControlsProps {
   routeDesc: string;
   mapVariant: MapTileVariant;
   showWeather: boolean;
+  showCycleRoutes: boolean;
   routingPreferences: RoutePlanningPreferences;
   routePreview: RoutePreview | null;
   generatorDistanceKm: number;
@@ -33,6 +34,7 @@ export interface RouteControlsProps {
   onRouteDescChange: (value: string) => void;
   onMapVariantChange: (value: MapTileVariant) => void;
   onShowWeatherChange: (value: boolean) => void;
+  onShowCycleRoutesChange: (value: boolean) => void;
   onRoutingPreferencesChange: (updater: (prev: RoutePlanningPreferences) => RoutePlanningPreferences) => void;
   onGeneratorDistanceKmChange: (value: number) => void;
   onGeneratorStyleChange: (value: GeneratedRouteStyle) => void;
@@ -48,6 +50,7 @@ export default function RouteControls({
   routeDesc,
   mapVariant,
   showWeather,
+  showCycleRoutes,
   routingPreferences,
   routePreview,
   generatorDistanceKm,
@@ -65,6 +68,7 @@ export default function RouteControls({
   onRouteDescChange,
   onMapVariantChange,
   onShowWeatherChange,
+  onShowCycleRoutesChange,
   onRoutingPreferencesChange,
   onGeneratorDistanceKmChange,
   onGeneratorStyleChange,
@@ -82,6 +86,9 @@ export default function RouteControls({
   );
   const setPreference = <K extends keyof RoutePlanningPreferences>(key: K) => (value: string) =>
     onRoutingPreferencesChange((current) => ({ ...current, [key]: value as RoutePlanningPreferences[K] }));
+  const affinityOptions: Array<[string, string]> = [
+    ['off', t('controls.affinityOff')], ['prefer', t('controls.affinityPrefer')], ['strong', t('controls.affinityStrong')],
+  ];
   const plannerCaption = [
     t('controls.cyclingPlannerChip'),
     mapVariant === 'cycling' ? t('controls.cyclingLayerChip') : t('controls.osmLayerChip'),
@@ -148,11 +155,17 @@ export default function RouteControls({
           {select(t('controls.climbLabel'), routingPreferences.climbPreference, setPreference('climbPreference'), [
             ['flatter', t('controls.climbFlatter')], ['balanced', t('controls.climbBalanced')], ['hillier', t('controls.climbHillier')],
           ])}
+          {select(t('controls.familiarRoadsLabel'), routingPreferences.familiarRoadsPreference, setPreference('familiarRoadsPreference'), affinityOptions)}
+          {select(t('controls.cycleRoutesLabel'), routingPreferences.cycleRoutePreference, setPreference('cycleRoutePreference'), affinityOptions)}
         </Box>
         <FormControlLabel
           sx={{ mt: 1 }}
           control={<Switch checked={showWeather} onChange={(event) => onShowWeatherChange(event.target.checked)} />}
           label={<Typography variant="body2">{t('controls.showWeatherLabel')}</Typography>}
+        />
+        <FormControlLabel
+          control={<Switch checked={showCycleRoutes} onChange={(event) => onShowCycleRoutesChange(event.target.checked)} />}
+          label={<Typography variant="body2">{t('controls.showCycleRoutesLabel')}</Typography>}
         />
       </SettingsSection>
 

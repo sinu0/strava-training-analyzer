@@ -204,4 +204,15 @@ describe('routePlannerReducer', () => {
     // Polyline should be preserved when routedLine is not provided
     expect(nextState.polyline).toEqual(existingPolyline);
   });
+
+  it('shows cycle routes by default, toggles them and keeps the choice on clear', () => {
+    const initialState = createRoutePlannerInitialState(false);
+    expect(initialState.showCycleRoutes).toBe(true);
+    expect(initialState.routingPreferences.familiarRoadsPreference).toBe('prefer');
+    expect(initialState.routingPreferences.cycleRoutePreference).toBe('prefer');
+
+    const hidden = routePlannerReducer(initialState, { type: 'set-show-cycle-routes', showCycleRoutes: false });
+    expect(hidden.showCycleRoutes).toBe(false);
+    expect(routePlannerReducer(hidden, { type: 'clear-route' }).showCycleRoutes).toBe(false);
+  });
 });

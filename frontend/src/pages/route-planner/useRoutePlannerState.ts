@@ -167,6 +167,7 @@ export function useRoutePlannerState() {
     estimatedTss,
     mapVariant,
     showWeather,
+    showCycleRoutes,
     routingPreferences,
     routePreview,
     generatorDistanceKm,
@@ -231,6 +232,10 @@ export function useRoutePlannerState() {
 
   const setShowWeather = useCallback((value: boolean) => {
     dispatch({ type: 'set-show-weather', showWeather: value });
+  }, []);
+
+  const setShowCycleRoutes = useCallback((value: boolean) => {
+    dispatch({ type: 'set-show-cycle-routes', showCycleRoutes: value });
   }, []);
 
   const setRoutingPreferences = useCallback(
@@ -631,6 +636,7 @@ export function useRoutePlannerState() {
     estimatedTss,
     mapVariant,
     showWeather,
+    showCycleRoutes,
     routingPreferences,
     routePreview,
     generatorDistanceKm,
@@ -652,6 +658,7 @@ export function useRoutePlannerState() {
     setRouteDesc,
     setMapVariant,
     setShowWeather,
+    setShowCycleRoutes,
     setRoutingPreferences,
     setGeneratorDistanceKm,
     setGeneratorStyle,

@@ -43,6 +43,7 @@ export default function RoutePlannerPage() {
             mapVariant={planner.mapVariant}
             weatherStops={planner.routeWeatherStops}
             showWeather={planner.showWeather}
+            showCycleRoutes={planner.showCycleRoutes}
             highlightIdx={planner.highlightIdx}
             generatedAlternatives={planner.generatedAlternatives}
             selectedAlternativeIndex={planner.selectedAlternativeIndex}

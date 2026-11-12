@@ -35,6 +35,7 @@ export default function RoutePlannerSidebar({ planner }: RoutePlannerSidebarProp
         routeDesc={planner.routeDesc}
         mapVariant={planner.mapVariant}
         showWeather={planner.showWeather}
+        showCycleRoutes={planner.showCycleRoutes}
         routingPreferences={planner.routingPreferences}
         routePreview={planner.routePreview}
         generatorDistanceKm={planner.generatorDistanceKm}
@@ -52,6 +53,7 @@ export default function RoutePlannerSidebar({ planner }: RoutePlannerSidebarProp
         onRouteDescChange={planner.setRouteDesc}
         onMapVariantChange={planner.setMapVariant}
         onShowWeatherChange={planner.setShowWeather}
+        onShowCycleRoutesChange={planner.setShowCycleRoutes}
         onRoutingPreferencesChange={planner.setRoutingPreferences}
         onGeneratorDistanceKmChange={planner.setGeneratorDistanceKm}
         onGeneratorStyleChange={planner.setGeneratorStyle}

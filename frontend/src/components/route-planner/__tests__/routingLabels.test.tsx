@@ -80,3 +80,41 @@ describe('RouteStats notices', () => {
     expect(screen.getByText(/Profil: Szosowo/)).toBeDefined();
   });
 });
+
+describe('RouteStats coverage', () => {
+  const preview = {
+    polyline: [],
+    distanceM: 10000,
+    elevationGainM: 100,
+    estimatedTimeSec: 1800,
+    estimatedTss: 20,
+    provider: 'Valhalla',
+    profile: 'road',
+    notices: [],
+  };
+  const renderStats = (extra: { cycleRouteDistanceM?: number | null; familiarDistanceM?: number | null }) =>
+    render(
+      <RouteStats
+        totalDistance={10000}
+        totalGain={100}
+        estimatedTimeSec={1800}
+        estimatedTss={20}
+        routePreview={{ ...preview, ...extra }}
+        routeProviderLabel={null}
+        generationInfo={null}
+        showWeather={false}
+        weatherStopCount={0}
+        isRouting={false}
+      />,
+    );
+
+  it('shows cycle-route and familiar-road shares', () => {
+    renderStats({ cycleRouteDistanceM: 4400, familiarDistanceM: 8300 });
+    expect(screen.getByText(/Szlaki 44% · Twoje drogi 83%/)).toBeDefined();
+  });
+
+  it('skips the shares when unknown', () => {
+    renderStats({ cycleRouteDistanceM: null, familiarDistanceM: null });
+    expect(screen.queryByText(/Szlaki|Twoje drogi/)).toBeNull();
+  });
+});
