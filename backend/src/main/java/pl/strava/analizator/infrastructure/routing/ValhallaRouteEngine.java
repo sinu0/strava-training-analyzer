@@ -39,7 +39,8 @@ class ValhallaRouteEngine implements RouteEngine {
     private static final double PRECISION = 1e6;
     /** Valhalla returns -500 where it has no elevation tiles. */
     private static final double NO_ELEVATION = -500;
-    private static final double ASCENT_THRESHOLD_M = 5.0;
+    /** Calibrated on Kraków test routes: SRTM with 10 m hysteresis ≈ BRouter "filtered ascend"; 5 m overcounts noise. */
+    private static final double ASCENT_THRESHOLD_M = 10.0;
     private static final Set<String> PAVED = Set.of("paved_smooth", "paved", "paved_rough");
     private static final Set<String> CYCLE_USES = Set.of("cycleway", "path", "mountain_bike");
     private static final Set<String> QUIET_CLASSES = Set.of("residential", "service_other", "unclassified");
@@ -166,7 +167,7 @@ class ValhallaRouteEngine implements RouteEngine {
         try {
             json = post("/trace_attributes", Map.of(
                     "encoded_polyline", PolylineCodec.encodeLatLng(polyline, PRECISION),
-                    "shape_match", "edge_walk",
+                    "shape_match", "walk_or_snap", // edge_walk fails (443) on routes through intermediate waypoints
                     "costing", "bicycle",
                     "filters", Map.of("attributes", EDGE_ATTRIBUTES, "action", "include")));
         } catch (RuntimeException e) {

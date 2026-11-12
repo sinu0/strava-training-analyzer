@@ -235,7 +235,7 @@ class ValhallaRouteEngineTest {
         assertThat(preview.getQuietDistanceM().intValue()).isEqualTo(450);
         wireMock.verify(postRequestedFor(urlPathEqualTo("/trace_attributes"))
                 .withRequestBody(matchingJsonPath("$.encoded_polyline", equalTo(shape(A, B, C))))
-                .withRequestBody(matchingJsonPath("$.shape_match", equalTo("edge_walk")))
+                .withRequestBody(matchingJsonPath("$.shape_match", equalTo("walk_or_snap")))
                 .withRequestBody(matchingJsonPath("$.costing", equalTo("bicycle")))
                 .withRequestBody(matchingJsonPath("$.filters.action", equalTo("include"))));
     }
