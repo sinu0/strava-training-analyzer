@@ -103,13 +103,13 @@ describe('TopBar search pill', () => {
   it('renders the global search input', async () => {
     await renderRealTopBar('/');
 
-    expect(screen.getByRole('textbox', { name: 'Szukaj aktywności' })).toBeDefined();
+    expect(screen.getByRole('searchbox', { name: 'Szukaj aktywności' })).toBeDefined();
   });
 
   it('navigates to activities with the search query on Enter', async () => {
     await renderRealTopBar('/');
 
-    const input = screen.getByRole('textbox', { name: 'Szukaj aktywności' });
+    const input = screen.getByRole('searchbox', { name: 'Szukaj aktywności' });
     fireEvent.change(input, { target: { value: 'tempo ride' } });
     fireEvent.keyDown(input, { key: 'Enter' });
 

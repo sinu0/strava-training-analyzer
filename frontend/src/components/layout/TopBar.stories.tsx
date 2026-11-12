@@ -10,7 +10,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  * `TopBarSyncButton`, language and colour mode toggles and the profile menu. Used by `AppLayout`.
  *
  * Props: `onToggleSidebar`, `showBrand` (wordmark; the brand mark itself sits in the desktop rail).
- * Do: keep new actions in the right-hand compact round-button cluster (`layout/roundButtonSx.ts`).
+ * Do: keep new actions in the right-hand cluster as `RoundAction variant="bubble" size="md"`.
  * Don't: import analytics hooks directly here — that is why the sync button is lazy (entry bundle budget).
  */
 const meta = {

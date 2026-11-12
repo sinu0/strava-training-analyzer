@@ -19,13 +19,18 @@ export interface IconRailProps {
   ariaLabel: string;
   header?: ReactNode;
   footer?: ReactNode;
+  /** The app's rail: a hairline on its right edge (sheet 2 left column). */
+  bordered?: boolean;
 }
 
 /** Narrow vertical navigation (sheet 1 "Pasek nawigacji"): icons with tooltip labels; hover lifts a slate tile, the current section is an accent-framed tile. */
-export default function IconRail({ groups, ariaLabel, header, footer }: IconRailProps) {
+export default function IconRail({ groups, ariaLabel, header, footer, bordered = false }: IconRailProps) {
   const tokens = useTokens();
   return (
-    <Box component="nav" aria-label={ariaLabel} sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1, py: 2, width: 72, height: '100%' }}>
+    <Box component="nav" aria-label={ariaLabel} sx={{
+      display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1, py: 2, width: 76, height: '100%',
+      borderRight: bordered ? `1px solid ${tokens.surfaceBorder}` : 0,
+    }}>
       {header}
       {groups.map((group, index) => (
         <Box key={group[0]?.key ?? index} sx={{

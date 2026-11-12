@@ -3,33 +3,18 @@ import DarkModeOutlinedIcon from '@mui/icons-material/DarkModeOutlined';
 import LightModeOutlinedIcon from '@mui/icons-material/LightModeOutlined';
 import MenuIcon from '@mui/icons-material/Menu';
 import PedalBikeOutlinedIcon from '@mui/icons-material/PedalBikeOutlined';
-import SearchIcon from '@mui/icons-material/Search';
-import {
-  AppBar,
-  Box,
-  Chip,
-  IconButton,
-  InputBase,
-  Avatar,
-  Popover,
-  List,
-  ListItemButton,
-  ListItemIcon,
-  ListItemText,
-  Toolbar,
-  Tooltip,
-  Typography,
-} from '@mui/material';
-import { alpha, type Theme } from '@mui/material/styles';
+import { Box, Divider, IconButton, List, ListItemButton, ListItemIcon, ListItemText, Popover, Stack, Tooltip, Typography } from '@mui/material';
 import { lazy, Suspense, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { useColorMode } from '@/context/ThemeModeContext';
 import { useI18n } from '@/i18n';
-import { getAppThemeTokens } from '@/theme/theme';
+import AppTopBar from '@/ui/AppTopBar';
 import BrandMark from '@/ui/BrandMark';
+import RoundAction from '@/ui/RoundAction';
+import SearchField from '@/ui/SearchField';
+import StatusPill from '@/ui/StatusPill';
 
-import { roundButtonSx } from './roundButtonSx';
 
 // Sync status pulls the analytics hooks; loading it after first paint keeps the entry chunk small.
 const TopBarSyncButton = lazy(() => import('@/components/layout/TopBarSyncButton'));
@@ -40,8 +25,8 @@ interface TopBarProps {
 }
 
 /**
- * Slim app bar: menu toggle (phones only — desktop has the icon rail), wordmark, centred search pill
- * and compact round actions.
+ * The app shell's `AppTopBar` (flat): menu toggle (phones only — desktop has the icon rail), wordmark,
+ * search, data source, sync, language, theme and profile.
  */
 export default function TopBar({
   onToggleSidebar,
@@ -54,193 +39,72 @@ export default function TopBar({
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
 
-  const handleSearchKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (event.key !== 'Enter') return;
-    const term = searchTerm.trim();
+  const handleSearch = (value: string) => {
+    const term = value.trim();
     if (!term) return;
     navigate(`/activities?q=${encodeURIComponent(term)}`);
   };
 
   return (
     <>
-      <AppBar
-        position="sticky"
-        elevation={0}
-        sx={{
-          bgcolor: (theme) => getAppThemeTokens(theme).topBar,
-          color: 'text.primary',
-          borderBottom: (theme) =>
-            getAppThemeTokens(theme).mode === 'dark' ? `1px solid ${getAppThemeTokens(theme).surfaceBorder}` : 'none',
-          backdropFilter: 'blur(18px)',
-          overflow: 'visible',
-          zIndex: (theme) => theme.zIndex.appBar + 1,
-        }}
-      >
-        <Toolbar sx={{ minHeight: { xs: 56, sm: 64 }, gap: 1.25 }}>
-          {/* Left: menu (phones) + wordmark; the desktop rail carries the brand mark */}
-          <Box sx={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 1.1 }}>
-            <IconButton
-              edge="start"
-              color="inherit"
-              aria-label={t('topBar.toggleMenu')}
-              onClick={onToggleSidebar}
-              sx={{ display: { md: 'none' }, color: 'text.secondary' }}
-            >
-              <MenuIcon />
-            </IconButton>
-            {showBrand ? (
-              <>
-                <Box sx={{ display: { xs: 'flex', md: 'none' } }}>
-                  <BrandMark size={32} icon={<PedalBikeOutlinedIcon />} />
-                </Box>
-                <Typography variant="subtitle1" sx={{ lineHeight: 1.2, whiteSpace: 'nowrap' }}>
-                  Training Lab
-                </Typography>
-                <Typography variant="caption" noWrap sx={{ display: { xs: 'none', lg: 'block' }, color: 'text.secondary' }}>
-                  {t('sidebar.tagline')}
-                </Typography>
-              </>
-            ) : null}
-          </Box>
-
-          {/* Center: global search pill */}
-          <Box sx={{ flex: '0 1 420px', display: { xs: 'none', sm: 'flex' }, justifyContent: 'center' }}>
-            <Box
-              sx={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 0.75,
-                width: '100%',
-                minHeight: (theme) => getAppThemeTokens(theme).control.sm,
-                px: 1.5,
-                borderRadius: 999,
-                bgcolor: (theme) => getAppThemeTokens(theme).searchPill,
-                border: (theme) => `1px solid ${getAppThemeTokens(theme).surfaceBorder}`,
-                transition: (theme) => getAppThemeTokens(theme).transition,
-                '&:focus-within': {
-                  boxShadow: (theme) => getAppThemeTokens(theme).focusRing,
-                },
-              }}
-            >
-              <SearchIcon sx={{ fontSize: (theme) => getAppThemeTokens(theme).icon.md, color: 'text.secondary', flexShrink: 0 }} />
-              <InputBase
-                fullWidth
-                value={searchTerm}
-                onChange={(event) => setSearchTerm(event.target.value)}
-                onKeyDown={handleSearchKeyDown}
-                placeholder={t('topBar.searchPlaceholder')}
-                inputProps={{ 'aria-label': t('topBar.searchLabel') }}
-                sx={{
-                  fontSize: '0.875rem',
-                  color: 'text.primary',
-                }}
-              />
+      <Box sx={{ position: 'sticky', top: 0, zIndex: (theme) => theme.zIndex.appBar + 1 }}>
+        <AppTopBar
+          variant="flat"
+          brand={showBrand ? (
+            <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', minWidth: 0 }}>
+              <Box sx={{ display: { xs: 'flex', md: 'none' } }}>
+                <BrandMark size={32} icon={<PedalBikeOutlinedIcon />} />
+              </Box>
+              <Typography variant="h4" component="p" noWrap>Training Lab</Typography>
+              <Typography variant="body2" noWrap sx={{ display: { xs: 'none', lg: 'block' } }}>{t('sidebar.tagline')}</Typography>
+            </Stack>
+          ) : null}
+          menu={(
+            <Box sx={{ display: { md: 'none' } }}>
+              <IconButton edge="start" aria-label={t('topBar.toggleMenu')} onClick={onToggleSidebar}><MenuIcon /></IconButton>
             </Box>
-          </Box>
-
-          {/* Right: context + actions */}
-          <Box
-            sx={{
-              flex: 1,
-              minWidth: 0,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'flex-end',
-              gap: 0.75,
-            }}
-          >
-            <Chip
-              size="small"
-              label="LOCAL"
-              variant="outlined"
-              sx={{
-                display: { xs: 'none', sm: 'flex' },
-                height: 27,
-                fontSize: '0.66rem',
-                letterSpacing: '0.08em',
-                color: 'success.main',
-                borderColor: (theme) => alpha(theme.palette.success.main, 0.34),
-                bgcolor: (theme) => alpha(theme.palette.success.main, 0.08),
-              }}
+          )}
+          search={(
+            <SearchField
+              value={searchTerm}
+              onChange={setSearchTerm}
+              onSubmit={handleSearch}
+              placeholder={t('topBar.searchPlaceholder')}
+              ariaLabel={t('topBar.searchLabel')}
             />
-            <Suspense fallback={<Box sx={{ width: (theme) => getAppThemeTokens(theme).control.sm }} />}>
-              <TopBarSyncButton />
-            </Suspense>
-
-            <Tooltip title={t('topBar.switchLanguage')}>
-              <IconButton
-                aria-label={t('topBar.switchLanguage')}
-                onClick={toggleLanguage}
-                sx={[
-                  roundButtonSx,
-                  (theme) => ({ fontSize: '0.72rem', fontWeight: getAppThemeTokens(theme).type.weight.label, letterSpacing: '0.06em' }),
-                ]}
-              >
-                {language.toUpperCase()}
-              </IconButton>
-            </Tooltip>
-
-            <Tooltip title={themeToggleLabel}>
-              <IconButton
-                aria-label={themeToggleLabel}
-                aria-pressed={mode === 'light'}
-                onClick={toggleMode}
-                sx={roundButtonSx}
-              >
-                {mode === 'dark' ? (
-                  <LightModeOutlinedIcon />
-                ) : (
-                  <DarkModeOutlinedIcon />
-                )}
-              </IconButton>
-            </Tooltip>
-
-            <IconButton
-              onClick={(e) => setAnchor(e.currentTarget)}
-              sx={{ p: 0.25 }}
-              aria-label={t('topBar.profileMenu')}
-            >
-              <Avatar
-                sx={{
-                  width: (theme) => getAppThemeTokens(theme).control.sm,
-                  height: (theme) => getAppThemeTokens(theme).control.sm,
-                  bgcolor: (theme) => alpha(theme.palette.primary.main, 0.13),
-                  color: 'primary.main',
-                  border: (theme) => `1px solid ${alpha(theme.palette.primary.main, 0.34)}`,
-                }}
-              >
-                <PedalBikeOutlinedIcon fontSize="small" />
-              </Avatar>
-            </IconButton>
-          </Box>
-        </Toolbar>
-      </AppBar>
-
+          )}
+          actions={(
+            <>
+              <Box sx={{ display: { xs: 'none', sm: 'flex' } }}><StatusPill tone="success" variant="outline" size="sm" label="LOCAL" /></Box>
+              <Suspense fallback={null}>
+                <TopBarSyncButton />
+              </Suspense>
+              <Tooltip title={t('topBar.switchLanguage')}>
+                <RoundAction variant="bubble" size="md" aria-label={t('topBar.switchLanguage')} onClick={toggleLanguage}
+                  icon={<Typography component="span" variant="caption">{language.toUpperCase()}</Typography>} />
+              </Tooltip>
+              <Tooltip title={themeToggleLabel}>
+                <RoundAction variant="bubble" size="md" aria-label={themeToggleLabel} aria-pressed={mode === 'light'} onClick={toggleMode}
+                  icon={mode === 'dark' ? <LightModeOutlinedIcon /> : <DarkModeOutlinedIcon />} />
+              </Tooltip>
+              <RoundAction variant="accentOutline" shape="circle" size="md" aria-label={t('topBar.profileMenu')}
+                onClick={(e) => setAnchor(e.currentTarget)} icon={<PedalBikeOutlinedIcon />} />
+            </>
+          )}
+        />
+      </Box>
       <Popover
         open={Boolean(anchor)}
         anchorEl={anchor}
         onClose={() => setAnchor(null)}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
         transformOrigin={{ vertical: 'top', horizontal: 'right' }}
-        slotProps={{
-          paper: {
-            sx: {
-              mt: 1,
-              bgcolor: 'background.paper',
-              border: '1px solid',
-              borderColor: (t: Theme) => getAppThemeTokens(t).surfaceBorder,
-              borderRadius: 3,
-              boxShadow: (t: Theme) => getAppThemeTokens(t).cardShadow,
-              minWidth: 180,
-            },
-          },
-        }}
+        slotProps={{ paper: { sx: { mt: 1, minWidth: 180 } } }}
       >
-        <Box sx={{ px: 2, py: 1.5, borderBottom: '1px solid', borderColor: 'divider' }}>
-          <Typography variant="body2" sx={{ fontWeight: (theme) => getAppThemeTokens(theme).type.weight.label }}>
-            {t('topBar.user')}
-          </Typography>
+        <Box sx={{ px: 2, py: 1.5 }}>
+          <Typography variant="h4" component="p">{t('topBar.user')}</Typography>
         </Box>
+        <Divider />
         <List disablePadding sx={{ py: 0.5 }}>
           <ListItemButton
             onClick={() => {
@@ -252,12 +116,7 @@ export default function TopBar({
             <ListItemIcon sx={{ minWidth: 32 }}>
               <AccountCircleIcon fontSize="small" />
             </ListItemIcon>
-            <ListItemText
-              primary={t('topBar.profile')}
-              slotProps={{
-                primary: { sx: { fontSize: '0.85rem', fontWeight: 550 } }
-              }}
-            />
+            <ListItemText primary={t('topBar.profile')} slotProps={{ primary: { variant: 'body2' } }} />
           </ListItemButton>
         </List>
       </Popover>

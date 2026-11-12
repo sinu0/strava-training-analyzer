@@ -1,5 +1,5 @@
 import CloudSyncIcon from '@mui/icons-material/CloudSync';
-import { Badge, CircularProgress, IconButton, Tooltip } from '@mui/material';
+import { Badge, CircularProgress, Tooltip } from '@mui/material';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -7,8 +7,7 @@ import { useCreateImportJob, useProcessingJob } from '@/features/data/useDataJob
 import { invalidateAfterTrainingSync } from '@/hooks/queryInvalidation';
 import { useCheckNewActivities, useStravaConfig, useSyncStatus } from '@/hooks/useAnalytics';
 import { useI18n } from '@/i18n';
-
-import { roundButtonSx } from './roundButtonSx';
+import RoundAction from '@/ui/RoundAction';
 
 interface TopBarSyncButtonProps {
   /** Called after successful sync to invalidate dashboard queries */
@@ -75,45 +74,20 @@ export default function TopBarSyncButton({ onSyncComplete }: TopBarSyncButtonPro
 
   return (
     <Tooltip title={tooltip} arrow>
-      <Badge
-        badgeContent={hasNew ? newCount : 0}
-        color="error"
-        invisible={!hasNew || isSyncing}
-        sx={{
-          '& .MuiBadge-badge': {
-            fontSize: '0.65rem',
-            fontWeight: 800,
-            minWidth: 18,
-            height: 18,
-          },
-        }}
-      >
-        <IconButton
+      <Badge badgeContent={hasNew ? newCount : 0} color="error" invisible={!hasNew || isSyncing}>
+        <RoundAction
+          variant="bubble"
+          size="md"
           onClick={handleSync}
           disabled={isStravaConfigLoading || isSyncing || isRateLimited || isStravaUnavailable}
-          aria-label={isStravaUnavailable
-            ? t('sync.connectAction')
-            : t('sync.syncAction')}
-          sx={[
-            roundButtonSx,
-            {
-              position: 'relative',
-              zIndex: 1,
-              opacity: isRateLimited ? 0.4 : 1,
-              '@keyframes syncPulse': {
-                '0%, 100%': { opacity: 1 },
-                '50%': { opacity: 0.5 },
-              },
-              animation: isSyncing ? 'syncPulse 1.2s ease-in-out infinite' : 'none',
-            },
-          ]}
-        >
-          {isSyncing ? (
-            <CircularProgress size={16} sx={{ color: 'primary.main' }} />
-          ) : (
-            <CloudSyncIcon sx={{ color: hasNew ? 'primary.main' : 'text.primary' }} />
-          )}
-        </IconButton>
+          aria-label={isStravaUnavailable ? t('sync.connectAction') : t('sync.syncAction')}
+          sx={{
+            opacity: isRateLimited ? 0.4 : 1,
+            '@keyframes syncPulse': { '0%, 100%': { opacity: 1 }, '50%': { opacity: 0.5 } },
+            animation: isSyncing ? 'syncPulse 1.2s ease-in-out infinite' : 'none',
+          }}
+          icon={isSyncing ? <CircularProgress size={16} color="primary" /> : <CloudSyncIcon color={hasNew ? 'primary' : 'inherit'} />}
+        />
       </Badge>
     </Tooltip>
   );

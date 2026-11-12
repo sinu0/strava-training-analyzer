@@ -20,9 +20,13 @@ try {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(`${base}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story&globals=theme:dark;compare:${mode}`, { waitUntil: 'networkidle' });
-  // compare modes: just the compare frame; otherwise the story element
-  const root = page.locator(mode === 'off' ? '#storybook-root > *' : '[data-compare]').first();
-  await root.waitFor();
+  // compare modes: just the compare frame; otherwise the story's largest top-level element (skips skip links, portals)
+  await page.locator(mode === 'off' ? '#storybook-root > *' : '[data-compare]').first().waitFor();
+  const index = mode === 'off' ? await page.evaluate(() => {
+    const areas = [...document.querySelectorAll('#storybook-root > *')].map((el) => el.getBoundingClientRect().width * el.getBoundingClientRect().height);
+    return areas.indexOf(Math.max(...areas));
+  }) : 0;
+  const root = page.locator(mode === 'off' ? '#storybook-root > *' : '[data-compare]').nth(index);
   await page.evaluate(async () => {
     await document.fonts.ready;
     await Promise.all([...document.images].map((img) => img.decode().catch(() => undefined)));

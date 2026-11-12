@@ -5,6 +5,8 @@
  */
 export { default as AppTopBar } from './AppTopBar';
 export type { AppTopBarProps } from './AppTopBar';
+export { default as Backdrop } from './Backdrop';
+export type { BackdropProps } from './Backdrop';
 export { default as BrandMark } from './BrandMark';
 export { default as ChartFrame, useChartVisuals } from './ChartFrame';
 export type { ChartFrameProps } from './ChartFrame';
@@ -28,6 +30,10 @@ export { default as GlassStat } from './GlassStat';
 export type { GlassStatProps } from './GlassStat';
 export { default as HeroCard } from './HeroCard';
 export type { HeroCardProps } from './HeroCard';
+export { default as HeroCallout } from './HeroCallout';
+export type { HeroCalloutProps } from './HeroCallout';
+export { default as HourTile } from './HourTile';
+export type { HourTileProps } from './HourTile';
 export { default as IconBubble } from './IconBubble';
 export type { IconBubbleProps } from './IconBubble';
 export { default as IconRail } from './IconRail';

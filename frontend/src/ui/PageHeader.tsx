@@ -11,10 +11,23 @@ export interface PageHeaderProps {
   /** Status pills shown next to the title block (e.g. data freshness). */
   meta?: ReactNode;
   actions?: ReactNode;
+  /** scenic — over a `Backdrop` (Today): white spaced eyebrow, large italic title and lead, an accent rule under it. */
+  variant?: 'default' | 'scenic';
 }
 
 /** Page title block: eyebrow, display-italic h1, description, optional status pills (`meta`) and actions. */
-export default function PageHeader({ title, description, eyebrow, meta, actions }: PageHeaderProps) {
+export default function PageHeader({ title, description, eyebrow, meta, actions, variant = 'default' }: PageHeaderProps) {
+  if (variant === 'scenic') {
+    return (
+      <Box sx={{ minWidth: 0, position: 'relative' }}>
+        {eyebrow ? <Typography variant="eyebrow" component="p">{eyebrow}</Typography> : null}
+        <Typography component="h1" variant="display" sx={{ fontSize: { xs: '3rem', md: '4.5rem' }, mt: 0.5 }}>{title}</Typography>
+        {description ? <Typography variant="body1" sx={{ fontStyle: 'italic', mt: 1.5, maxWidth: 300 }}>{description}</Typography> : null}
+        <Box aria-hidden sx={(theme) => ({ width: 58, height: 4, borderRadius: '2px', mt: 3, bgcolor: getAppThemeTokens(theme).action.primary })} />
+        {meta || actions ? <Stack direction="row" spacing={1} sx={{ mt: 2, flexWrap: 'wrap' }}>{meta}{actions}</Stack> : null}
+      </Box>
+    );
+  }
   return (
     <Stack
       direction={{ xs: 'column', md: 'row' }}

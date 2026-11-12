@@ -32,7 +32,7 @@ export interface MetricProps {
 
 const VALUE_SIZE: Record<MetricSize, string> = {
   sm: '1.05rem',
-  md: 'clamp(1.2rem, 1.1rem + 0.4vw, 1.45rem)',
+  md: '1.5rem',
   lg: 'clamp(1.7rem, 1.45rem + 0.9vw, 2.2rem)',
   xl: 'clamp(2.4rem, 1.9rem + 2vw, 3.6rem)',
   /** Glanceable figure read from a distance (trainer power). */
@@ -66,9 +66,7 @@ export default function Metric({
           {icon}
         </Box>
       ) : null}
-      <Typography variant="caption" sx={(theme) => ({ color: 'text.secondary', fontWeight: getAppThemeTokens(theme).type.weight.label })}>
-        {label}
-      </Typography>
+      <Typography variant="body2">{label}</Typography>
     </Stack>
   );
 
@@ -112,7 +110,7 @@ export default function Metric({
         {badge ? <Box sx={{ ml: 1, alignSelf: 'center' }}>{badge}</Box> : null}
       </Stack>
       {variant !== 'readout' ? <Box sx={{ mt: 0.35 }}>{labelNode}</Box> : null}
-      {hint ? <Typography variant="caption" component="div" sx={{ color: 'text.secondary', mt: 0.25 }}>{hint}</Typography> : null}
+      {hint ? <Typography variant="body2" component="div" sx={{ mt: 0.25 }}>{hint}</Typography> : null}
     </Box>
   );
 }

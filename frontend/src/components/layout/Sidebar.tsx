@@ -151,11 +151,10 @@ export default function Sidebar({
           height: '100vh',
           flexShrink: 0,
           overflowY: 'auto',
-          borderRight: '1px solid',
-          borderColor: (theme) => getAppThemeTokens(theme).surfaceBorder,
         }}
       >
         <IconRail
+          bordered
           ariaLabel={t('nav.mobileAriaLabel')}
           groups={groups}
           header={<Box sx={{ mb: 1 }}><BrandMark size={40} icon={<SpeedOutlinedIcon />} /></Box>}

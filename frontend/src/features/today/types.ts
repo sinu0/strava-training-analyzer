@@ -1,3 +1,7 @@
+import type { PowerProfileSegment, Tone } from '@/ui';
+
+import type { ReactNode } from 'react';
+
 export type DataAvailability = 'UNKNOWN' | 'PARTIAL' | 'AVAILABLE';
 export type ConfidenceLevel = 'LOW' | 'MEDIUM' | 'HIGH';
 
@@ -66,4 +70,68 @@ export interface TodayResponse {
     skipped: number;
     rateLimitResetsAt?: string | null;
   };
+}
+
+/** A labelled figure on the Today screen, already formatted ("34,4" + "km"). */
+export interface TodayFigure {
+  key: string;
+  label: string;
+  value: string;
+  unit?: string;
+  hint?: string;
+}
+
+export interface TodayAction {
+  label: string;
+  to?: string;
+  onClick?: () => void;
+}
+
+export interface TodayVerdict {
+  label: string;
+  tone: Tone;
+}
+
+/** Everything `TodayView` shows, display-ready; `TodayPage` maps the hooks onto it. Sections are null when there is no data. */
+export interface TodayViewModel {
+  dateLabel: string;
+  title: string;
+  lead: string;
+  /** Scenic illustration URL. */
+  backdrop: string;
+  readiness: { label: string; score: number | null; emptyLabel: string; verdict?: TodayVerdict };
+  recommendation: {
+    eyebrow: string;
+    title: string;
+    body?: string;
+    facts?: TodayFigure[];
+    profile?: PowerProfileSegment[];
+    profileLabel?: string;
+    primary?: TodayAction;
+    secondary?: TodayAction;
+  };
+  state: {
+    title: string;
+    description: string;
+    figures: TodayFigure[];
+    verdict?: TodayVerdict;
+    trend: number[];
+    trendLabel: string;
+  } | null;
+  lastRide: { eyebrow: string; title: string; figures: TodayFigure[]; details: TodayAction } | null;
+  list: Array<{ key: string; icon: ReactNode; label: string; description?: string; value?: ReactNode; to?: string }>;
+  load: {
+    title: string;
+    verdict?: TodayVerdict;
+    figures: Array<{ key: string; label: string; value: string; delta?: string; deltaTone?: Tone }>;
+  } | null;
+  weather: {
+    title: string;
+    windowLabel: string;
+    window: string;
+    summary?: string;
+    hours: Array<{ hour: string; icon: ReactNode; value: string; selected?: boolean; ariaLabel: string }>;
+    to?: string;
+  } | null;
+  nextWorkout: { title: string; date?: string; name: string; meta: string; profile: PowerProfileSegment[]; to?: string } | null;
 }

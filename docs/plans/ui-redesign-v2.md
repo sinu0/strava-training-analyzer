@@ -145,7 +145,7 @@ Constraints:
 
 ## Phase 2–3 — screens (G4…)
 
-- [ ] **G4: AppShell + Today template.**
+- [x] **G4: AppShell + Today template.** (2026-11-13: flat `AppTopBar` + bordered `IconRail` in `AppLayout`; `TodayView` + `Reference/Screens/Today` Gaps/Full; backdrop is a placeholder until the ChatGPT illustration)
   - `AppLayout` uses `IconRail` + `AppTopBar`.
   - `features/today/TodayView.tsx` takes props only and contains:
     - scenic `PageHeader` with the ChatGPT illustration in `src/assets/illustrations/`, checked against the budget;
