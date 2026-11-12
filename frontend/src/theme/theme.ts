@@ -169,6 +169,8 @@ export const getThemeTokens = (mode: AppColorMode) => {
     control: {
       sm: 32,
       md: 38,
+      /** search field, select */
+      input: 40,
       lg: 48,
     },
     icon: {
@@ -220,7 +222,7 @@ export const getThemeTokens = (mode: AppColorMode) => {
     },
     action,
     chart: {
-      primary: '#FC4C02',
+      primary: isLight ? '#FC4C02' : '#FF7A3D',
       secondary: '#16A6C8',
       tertiary: '#2687D9',
       grid: isLight ? '#D9E2EC' : '#2A3848',
@@ -228,9 +230,10 @@ export const getThemeTokens = (mode: AppColorMode) => {
       tooltipText: ink,
       tick: quietInk,
       surface: muted,
+      // sheet 2 "Strefy mocy": two blues, yellow, orange, red
       zone: {
-        Z1: '#2687D9', Z2: '#2E9E5B', Z3: '#C98516', Z4: '#FC4C02',
-        Z5: '#D84444', Z6: '#9A61E4', Z7: '#DB4A9A',
+        Z1: '#4FAEFA', Z2: '#1E9BFF', Z3: '#FEC200', Z4: '#FD742E',
+        Z5: '#F94F4B', Z6: '#9A61E4', Z7: '#DB4A9A',
       },
       pmc: { CTL: '#2687D9', ATL: '#D84444', TSB: '#2E9E5B' },
       /** Primary physiological benefit of a session (training effect). */
@@ -282,6 +285,8 @@ export const getThemeTokens = (mode: AppColorMode) => {
         { stop: 1, color: '#FF1744' },
       ],
     },
+    /** `ReadinessGauge` arc (sheet 1 "Wskaźnik gotowości"): deep orange → accent → amber over a slate track. */
+    gauge: { track: isLight ? '#E6DDD5' : '#334252', from: '#EE5A0A', mid: action.primary, to: '#FFAE3C' },
     /** Health signals. */
     health: { hrv: '#39D353', bodyBattery: '#FFA657' },
     profileHero: `linear-gradient(135deg, ${canvas} 0%, #152131 50%, #0B2036 100%)`,
@@ -360,7 +365,7 @@ export function createAppTheme(mode: AppColorMode = 'dark', loadingLabel = 'Load
       overline: { fontWeight: tokens.type.weight.label, fontSize: '0.7rem', lineHeight: 1.6, letterSpacing: tokens.type.tracking.eyebrow },
       // screens pick one of these instead of setting sizes
       display: { ...tokens.type.display, fontSize: '3.5rem', lineHeight: 1.05, [PHONE]: { fontSize: '2.5rem' } },
-      hero: { ...tokens.type.display, fontSize: '3.5rem', lineHeight: 1 },
+      hero: { ...tokens.type.display, fontSize: '3.25rem', lineHeight: 1 },
       eyebrow: { fontWeight: tokens.type.weight.label, fontSize: '0.75rem', lineHeight: 1.4, letterSpacing: '0.18em', textTransform: 'uppercase' },
       unit: { fontFamily: TEXT_FONT, fontSize: '0.6em', fontStyle: 'normal', fontWeight: tokens.type.weight.label, letterSpacing: 0 },
     },

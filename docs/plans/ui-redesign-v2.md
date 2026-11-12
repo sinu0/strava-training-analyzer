@@ -97,10 +97,10 @@ Constraints:
 
 ## Phase 1 — `Reference/Design system` (gates G1–G3)
 
-- [ ] **G1 — tokens, typography, Panel, buttons, chips, list row** (approved by the user) — built, stories
+- [x] **G1 — tokens, typography, Panel, buttons, chips, list row** (approved 2026-11-13: keep Manrope for now; the user asked to continue gate by gate without waiting, a review page per gate) — built, stories
   `reference-design-system--{palette,typography,panels,buttons,chips,list-row}`; open: text-face width (Manrope ~15–20 %
   wider than the sheet face), sheet weights mapped one step up, secondary text hex kept despite lighter sheet rendering
-- [ ] **G2 — rest of sheet 1**
+- [x] **G2 — rest of sheet 1** (2026-11-13: tabs, check-in, `SearchField`, `FilterSelect`, gauge, band, power thumb, rail; zone colours from sheet 2)
 - [ ] **G3 — sheet 2 + whole-sheet overlays**
 
 **Tokens (G1)**

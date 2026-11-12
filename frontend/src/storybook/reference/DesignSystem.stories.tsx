@@ -1,16 +1,29 @@
+import BarChartOutlinedIcon from '@mui/icons-material/BarChartOutlined';
 import BarChartRoundedIcon from '@mui/icons-material/BarChartRounded';
 import CalendarTodayOutlinedIcon from '@mui/icons-material/CalendarTodayOutlined';
 import CheckCircleOutlineRoundedIcon from '@mui/icons-material/CheckCircleOutlineRounded';
+import CompareArrowsRoundedIcon from '@mui/icons-material/CompareArrowsRounded';
+import DirectionsBikeOutlinedIcon from '@mui/icons-material/DirectionsBikeOutlined';
 import DirectionsBikeRoundedIcon from '@mui/icons-material/DirectionsBikeRounded';
 import EastRoundedIcon from '@mui/icons-material/EastRounded';
+import EventNoteOutlinedIcon from '@mui/icons-material/EventNoteOutlined';
+import HandymanOutlinedIcon from '@mui/icons-material/HandymanOutlined';
+import HomeOutlinedIcon from '@mui/icons-material/HomeOutlined';
 import LandscapeOutlinedIcon from '@mui/icons-material/LandscapeOutlined';
 import MoreHorizRoundedIcon from '@mui/icons-material/MoreHorizRounded';
 import PlayArrowRoundedIcon from '@mui/icons-material/PlayArrowRounded';
+import ShowChartRoundedIcon from '@mui/icons-material/ShowChartRounded';
 import StarBorderRoundedIcon from '@mui/icons-material/StarBorderRounded';
 import TimerOutlinedIcon from '@mui/icons-material/TimerOutlined';
+import TrendingUpRoundedIcon from '@mui/icons-material/TrendingUpRounded';
 import { Box, Button, Stack, Typography } from '@mui/material';
+import { alpha } from '@mui/material/styles';
+import { useState } from 'react';
 
-import { Panel, RoundAction, StatusList, StatusPill, StatusRow, useTokens } from '@/ui';
+import {
+  CheckInScale, FilterSelect, IconRail, Panel, PowerProfileThumb, ProfileBand, ReadinessGauge, RoundAction, SearchField, SegmentedTabs,
+  StatusList, StatusPill, StatusRow, useTokens, type IconRailItem, type PowerProfileSegment,
+} from '@/ui';
 
 import { crop1, crop2, type MockupCrop } from './crops';
 
@@ -245,3 +258,122 @@ function ListRowSection() {
 }
 
 export const ListRow: Story = reference(crop1('listRow'), () => <ListRowSection />);
+
+// --- G2: tabs, check-in, search, select --------------------------------------------------------------------------
+
+function TabsSection() {
+  const [value, setValue] = useState('compare');
+  return (
+    <Panel title="Zakładki (navigation tabs)" description="Nawigacja w obrębie ekranu.">
+      <SegmentedTabs ariaLabel="Widok analizy" value={value} onChange={setValue} items={[
+        { value: 'compare', label: 'Porównaj', icon: <CompareArrowsRoundedIcon /> },
+        { value: 'load', label: 'Obciążenie', icon: <ShowChartRoundedIcon /> },
+        { value: 'power', label: 'Moc', icon: <TrendingUpRoundedIcon /> },
+        { value: 'form', label: 'Forma dnia', icon: <EventNoteOutlinedIcon /> },
+      ]} />
+    </Panel>
+  );
+}
+
+export const Tabs: Story = reference(crop1('tabs'), () => <TabsSection />);
+
+function CheckInSection() {
+  const [value, setValue] = useState<number | null>(4);
+  return (
+    <Panel title="Skala check-in (1–5)" description="Szybka ocena subiektywna (np. sen, nogi, motywacja).">
+      <CheckInScale framed label="Sen" value={value} onChange={setValue} />
+    </Panel>
+  );
+}
+
+export const CheckIn: Story = reference(crop1('checkIn'), () => <CheckInSection />);
+
+function SearchSection() {
+  const [value, setValue] = useState('');
+  return (
+    <Panel title="Pole wyszukiwania" description="Wyszukiwanie aktywności, sesji, tras i innych danych.">
+      <SearchField value={value} onChange={setValue} placeholder="Szukaj aktywności, tras, sesji..." />
+    </Panel>
+  );
+}
+
+export const Search: Story = reference(crop1('search'), () => <SearchSection />);
+
+function SelectSection() {
+  const [value, setValue] = useState('6w');
+  return (
+    <Panel title="Lista rozwijana (select)" description="Wybór z listy (np. zakres, trasa, okres).">
+      <FilterSelect ariaLabel="Okres" icon={<EventNoteOutlinedIcon />} value={value} onChange={setValue}
+        options={[{ value: '4w', label: 'Ostatnie 4 tygodnie' }, { value: '6w', label: 'Ostatnie 6 tygodni' }, { value: '12w', label: 'Ostatnie 12 tygodni' }]} />
+    </Panel>
+  );
+}
+
+export const Select: Story = reference(crop1('select'), () => <SelectSection />);
+
+// --- G2: power thumb, gauge, band, rail ---------------------------------------------------------------------------
+
+const TEMPO_2X20: PowerProfileSegment[] = [
+  { durationSec: 240, level: 0.2, zone: 'Z1' }, { durationSec: 240, level: 0.38, zone: 'Z2' }, { durationSec: 360, level: 0.62, zone: 'Z2' },
+  { durationSec: 900, level: 1, zone: 'Z3' }, { durationSec: 450, level: 0.62, zone: 'Z2' }, { durationSec: 900, level: 1, zone: 'Z3' },
+  { durationSec: 360, level: 0.62, zone: 'Z2' }, { durationSec: 240, level: 0.38, zone: 'Z2' }, { durationSec: 240, level: 0.2, zone: 'Z1' },
+];
+
+export const ProfileThumb: Story = reference(crop1('profileThumb'), () => (
+  <Panel title="Miniatura profilu mocy" description="Skrócony profil treningu z kolorami stref.">
+    <PowerProfileThumb ariaLabel="Tempo 2×20, 75 min" segments={TEMPO_2X20} height={40} />
+  </Panel>
+));
+
+export const Gauge: Story = reference(crop1('gauge'), () => (
+  <Panel title="Wskaźnik gotowości" description="Ocena gotowości do treningu.">
+    <Stack direction="row" spacing={2.5}>
+      <ReadinessGauge value={78} label="Gotowość" emptyLabel="Brak oceny"><StatusPill tone="success" label="Dobra" /></ReadinessGauge>
+      <ReadinessGauge value={null} label="Gotowość" emptyLabel="Brak oceny" />
+    </Stack>
+  </Panel>
+));
+
+const WAVE = [40, 44, 52, 47, 41, 45, 55, 50, 44, 48, 58, 63, 56, 49, 53, 60, 52, 46, 50, 43, 39];
+
+export const Band: Story = reference(crop1('band'), () => (
+  <Panel title="Pasmo wysokości" description="Profil wysokości/terenu w czasie lub na dystansie.">
+    <ProfileBand values={WAVE} markerIndex={11} height={58} ariaLabel="Profil wysokości trasy" />
+  </Panel>
+));
+
+function railItems(prefix: string): IconRailItem[][] {
+  return [[
+    { key: 'home', label: 'Dzisiaj', to: `/${prefix}/home`, icon: <HomeOutlinedIcon /> },
+    { key: 'rides', label: 'Przejazdy', to: `/${prefix}/rides`, icon: <DirectionsBikeOutlinedIcon /> },
+    { key: 'analysis', label: 'Analiza', to: `/${prefix}/analysis`, icon: <BarChartOutlinedIcon /> },
+    { key: 'tools', label: 'Narzędzia', to: `/${prefix}/tools`, icon: <HandymanOutlinedIcon /> },
+  ]];
+}
+
+function RailSection() {
+  const t = useTokens();
+  // the sheet's hover column: the rail's own hover tile, forced on for the reference
+  const hover = { '& a[href="/hover/rides"]': { bgcolor: t.surfaceBorder } };
+  const columns = [
+    { key: 'default', caption: 'Domyślny\n(bez interakcji)', sx: {} },
+    { key: 'hover', caption: 'Najechanie\n(hover)', sx: hover },
+    { key: 'active', caption: 'Aktywny\n(bieżąca sekcja)', sx: {} },
+  ];
+  return (
+    <Panel title="Pasek nawigacji (wąski)" description="Stała, pionowa nawigacja do głównych sekcji aplikacji.">
+      <Stack direction="row" sx={{ justifyContent: 'space-around' }}>
+        {columns.map((c) => (
+          <Stack key={c.key} spacing={0.5} sx={{ alignItems: 'center' }}>
+            <Box sx={{ width: 56, display: 'flex', justifyContent: 'center', borderRadius: '12px', background: `linear-gradient(180deg, ${alpha(t.canvas, 0.55)}, transparent 90%)`, '& nav': { py: 0, gap: 0, width: 'auto' }, '& nav > div': { gap: 0.25, py: 0.5 }, ...c.sx }}>
+              <IconRail ariaLabel={`Nawigacja: ${c.key}`} groups={railItems(c.key)} />
+            </Box>
+            <Caption>{c.caption}</Caption>
+          </Stack>
+        ))}
+      </Stack>
+    </Panel>
+  );
+}
+
+export const Rail: Story = { ...reference(crop1('rail'), () => <RailSection />), parameters: { mockup: crop1('rail'), route: '/active/rides' } };

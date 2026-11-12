@@ -7,8 +7,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { createAppTheme, getThemeTokens, type AppColorMode } from '@/theme/theme';
 import {
-  ChartFrame, CheckInScale, DotMatrixChart, DotMatrixRow, EmptyValue, HeroCard, IconRail, LegendStat, Metric, PageHeader, Panel,
-  PowerProfileThumb, ProfileBand, ProgressTrack, ReadinessGauge, RoundAction, SegmentedTabs, Sparkline, StatRow, StatusList,
+  ChartFrame, CheckInScale, DotMatrixChart, DotMatrixRow, EmptyValue, FilterSelect, HeroCard, IconRail, LegendStat, Metric, PageHeader, Panel,
+  PowerProfileThumb, ProfileBand, ProgressTrack, ReadinessGauge, RoundAction, SearchField, SegmentedTabs, Sparkline, StatRow, StatusList,
   StatusPill, StatusRow, Surface, Widget, WidgetGrid, WidgetCell,
 } from '@/ui';
 
@@ -194,14 +194,36 @@ describe.each<AppColorMode>(['light', 'dark'])('@/ui in %s mode', (mode) => {
     expect(screen.getByRole('link', { name: /Morning Ride.*Wykonany/ })).toHaveAttribute('href', '/activities/1');
   });
 
-  it('PowerProfileThumb draws one rect per segment', () => {
+  it('SearchField is a named search box that reports typing and Enter', () => {
+    const onChange = vi.fn();
+    const onSubmit = vi.fn();
+    renderIn(mode, <SearchField value="tempo" onChange={onChange} onSubmit={onSubmit} placeholder="Szukaj aktywności" />);
+    const box = screen.getByRole('searchbox', { name: 'Szukaj aktywności' });
+    fireEvent.change(box, { target: { value: 'tempo 2' } });
+    fireEvent.keyDown(box, { key: 'Enter' });
+    expect(onChange).toHaveBeenCalledWith('tempo 2');
+    expect(onSubmit).toHaveBeenCalledWith('tempo');
+  });
+
+  it('FilterSelect is a named combobox that reports the picked option', () => {
+    const onChange = vi.fn();
+    renderIn(mode, <FilterSelect ariaLabel="Okres" value="6w" onChange={onChange}
+      options={[{ value: '4w', label: 'Ostatnie 4 tygodnie' }, { value: '6w', label: 'Ostatnie 6 tygodni' }]} />);
+    const combo = screen.getByRole('combobox', { name: 'Okres' });
+    expect(combo).toHaveTextContent('Ostatnie 6 tygodni');
+    fireEvent.mouseDown(combo);
+    fireEvent.click(screen.getByRole('option', { name: 'Ostatnie 4 tygodnie' }));
+    expect(onChange).toHaveBeenCalledWith('4w');
+  });
+
+  it('PowerProfileThumb draws one zone-coloured bar per segment', () => {
     const { container } = renderIn(mode, (
       <PowerProfileThumb ariaLabel="Tempo 2×20" segments={[
         { durationSec: 600, level: 0.5, zone: 'Z1' }, { durationSec: 1200, level: 0.85, zone: 'Z3' }, { durationSec: 300, level: 0.4, zone: 'Z1' },
       ]} />
     ));
     expect(screen.getByRole('img', { name: 'Tempo 2×20' })).toBeInTheDocument();
-    expect(container.querySelectorAll('rect')).toHaveLength(3);
+    expect(container.querySelectorAll('rect:not([fill^="url"])')).toHaveLength(3);
   });
 
   it('CheckInScale is a radiogroup that reports the picked value', () => {
