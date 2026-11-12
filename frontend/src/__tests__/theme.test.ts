@@ -30,13 +30,13 @@ describe('theme', () => {
     expect(light.tokens.mode).toBe('light');
   });
 
-  it('matches the soft reference surfaces: large radius, diffuse shadows, pill buttons', () => {
+  it('matches the sheet surfaces: 14 px panels, 10 px buttons, 38 px controls', () => {
     expect(theme.shape.borderRadius).toBe(8);
     expect(theme.tokens.cardShadow).toBe('0 24px 56px rgba(90, 60, 40, 0.10)');
-    expect(theme.tokens.cardShadowHover).toBe('0 32px 68px rgba(90, 60, 40, 0.15)');
 
-    const buttonRadius = theme.components?.MuiButton?.styleOverrides?.root as { borderRadius?: number };
-    expect(buttonRadius.borderRadius).toBe(999);
+    const button = theme.components?.MuiButton?.styleOverrides?.root as { borderRadius?: number; minHeight?: number };
+    expect(button.borderRadius).toBe(10);
+    expect(button.minHeight).toBe(38);
   });
 
   it('fills the primary button with a gradient that keeps the button ink readable', () => {
@@ -60,10 +60,10 @@ describe('theme', () => {
   });
 
   it('centralizes component proportions for cards, controls and overlays', () => {
-    expect(theme.tokens.radius.card).toBe(24);
-    expect(theme.tokens.radius.control).toBe(14);
-    expect(theme.tokens.control.md).toBe(44);
-    expect(theme.tokens.control.lg).toBe(50);
+    expect(theme.tokens.radius.panel).toBe(14);
+    expect(theme.tokens.radius.control).toBe(10);
+    expect(theme.tokens.control.md).toBe(38);
+    expect(theme.tokens.control.lg).toBe(48);
 
     expect(theme.components?.MuiIconButton?.styleOverrides?.root).toBeDefined();
     expect(theme.components?.MuiToggleButton?.styleOverrides?.root).toBeDefined();
@@ -74,9 +74,10 @@ describe('theme', () => {
   });
 
   it('exposes a complete visual rhythm for type, spacing, icons and motion', () => {
-    expect(theme.tokens.type.weight.regular).toBe(450);
-    expect(theme.tokens.type.weight.heading).toBe(650);
-    expect(theme.tokens.type.weight.display).toBe(700);
+    // sheet weights 400/600/700 render one step up in Manrope
+    expect(theme.tokens.type.weight.regular).toBe(500);
+    expect(theme.tokens.type.weight.heading).toBe(700);
+    expect(theme.tokens.type.weight.display).toBe(800);
     expect(theme.tokens.space.card).toEqual({ xs: '20px', sm: '24px', md: '28px' });
     expect(theme.tokens.icon.md).toBe(20);
     expect(theme.tokens.icon.lg).toBe(24);
@@ -86,7 +87,7 @@ describe('theme', () => {
 
   it('self-hosts the reference typeface and enables stable numeric alignment', () => {
     expect(theme.typography.fontFamily).toContain('Manrope Variable');
-    expect(theme.typography.h4?.fontWeight).toBe(theme.tokens.type.weight.display);
+    expect(theme.typography.h4?.fontWeight).toBe(theme.tokens.type.weight.heading);
     expect(theme.typography.body2?.fontWeight).toBe(theme.tokens.type.weight.regular);
     expect(theme.typography.button?.fontWeight).toBe(theme.tokens.type.weight.label);
   });
@@ -134,10 +135,30 @@ describe('theme', () => {
     expect(dark.tokens.cardShadow).not.toBe(theme.tokens.cardShadow);
   });
 
-  it('uses responsive typography for major text styles', () => {
-    expect(theme.typography.h3?.fontSize).toContain('clamp');
-    expect(theme.typography.body2?.fontSize).toContain('clamp');
-    expect(theme.typography.caption?.fontSize).toContain('clamp');
+  it('fixes the type scale to the sheet; only h1/h2 step down on phones', () => {
+    const t = defaultTheme.typography;
+    const px = (rem: unknown) => parseFloat(String(rem)) * 16;
+    expect([t.h1, t.h2, t.h3, t.h4, t.body1, t.body2, t.caption].map((v) => px(v.fontSize))).toEqual([48, 32, 24, 18, 16, 14, 12]);
+    expect(Object.keys(t.h1).some((k) => k.startsWith('@media'))).toBe(true);
+    expect(Object.keys(t.h3).some((k) => k.startsWith('@media'))).toBe(false);
+    for (const variant of ['display', 'hero', 'eyebrow', 'unit'] as const) expect(t[variant]).toBeDefined();
+  });
+
+  it('takes the dark canvas, surfaces, border, text and accent from the sheet hex', () => {
+    const d = defaultTheme.tokens;
+    expect([d.canvas, d.surfaceElevated, d.surfaceMuted, d.surfaceBorder]).toEqual(['#0B1118', '#111A23', '#1A2530', '#2A3542']);
+    expect([defaultTheme.palette.text.primary, defaultTheme.palette.text.secondary]).toEqual(['#F6F8FA', '#A7B1BE']);
+    expect([d.action.primary, d.action.primarySoft, d.onAccent]).toEqual(['#FF7A3D', '#FFB48A', '#0B1118']);
+    expect([d.tone.success.fill, d.tone.info.fill, d.tone.warning.fill, d.tone.error.fill]).toEqual(['#22C55E', '#3B82F6', '#F59E0B', '#EF4444']);
+  });
+
+  it('keeps every status ink at AA on the dark canvas, surface and surface+', () => {
+    const d = defaultTheme.tokens;
+    for (const bg of [d.canvas, d.surfaceElevated, d.surfaceMuted]) {
+      for (const { ink } of Object.values(d.tone)) expect(getContrastRatio(ink, bg)).toBeGreaterThanOrEqual(4.5);
+      expect(getContrastRatio(d.action.primaryInk, bg)).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(getContrastRatio(d.onAccent, d.action.primary)).toBeGreaterThanOrEqual(4.5);
   });
 
   it('offers an italic display face and a soft accent in both modes', () => {

@@ -1,10 +1,11 @@
-import { createTheme, darken, lighten, type Theme } from '@mui/material/styles';
+import { createTheme, darken, lighten, type Theme, type TypographyStyle } from '@mui/material/styles';
 
 export type AppColorMode = 'light' | 'dark';
 
 /** Text face; the display italic (`tokens.type.display`) comes from a second family, see `theme/fonts.ts`. */
 const TEXT_FONT = '"Manrope Variable", Manrope, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
 const DISPLAY_FONT = `"Plus Jakarta Sans Variable", ${TEXT_FONT}`;
+const PHONE = '@media (max-width:599.95px)';
 
 const STATUS = {
   accent: '#FC4C02',
@@ -29,32 +30,66 @@ const STATUS = {
  */
 export const getThemeTokens = (mode: AppColorMode) => {
   const isLight = mode === 'light';
-  const canvas = isLight ? '#FBF6F1' : '#081018';
-  const elevated = isLight ? '#FFFFFF' : '#121B26';
-  const muted = isLight ? '#F6EEE7' : '#182433';
-  const ink = isLight ? '#111827' : '#F4F7FB';
-  const quietInk = isLight ? '#57626F' : '#A5B1C2';
-  const border = isLight ? 'rgba(62, 43, 26, 0.08)' : 'rgba(255,255,255,0.085)';
+  // dark values are the component sheet hex (docs/design/redesign/components-sheet.webp, "Paleta kolorów")
+  const canvas = isLight ? '#FBF6F1' : '#0B1118';
+  const elevated = isLight ? '#FFFFFF' : '#111A23';
+  const muted = isLight ? '#F6EEE7' : '#1A2530';
+  const ink = isLight ? '#111827' : '#F6F8FA';
+  const quietInk = isLight ? '#57626F' : '#A7B1BE';
+  const border = isLight ? 'rgba(62, 43, 26, 0.08)' : '#2A3542';
   const fastMotion = '160ms cubic-bezier(0.2, 0, 0, 1)';
   const standardMotion = '220ms cubic-bezier(0.2, 0, 0, 1)';
   const action = {
-    primary: isLight ? '#D93F00' : '#FF8051',
+    primary: isLight ? '#D93F00' : '#FF7A3D',
     /** Accent used for small text (eyebrows, links) where it must reach 4.5:1 on the canvas. */
-    primaryInk: isLight ? '#B23600' : '#FF8051',
-    /** Light accent (sheet "Akcent (jasny)"): gradient ends, highlights, soft fills — never small text. */
+    primaryInk: isLight ? '#B23600' : '#FF7A3D',
+    /** Light accent (sheet "Akcent (jasny)"): gradient ends, highlights, tag text. */
     primarySoft: isLight ? '#FF9F66' : '#FFB48A',
-    primaryContrast: isLight ? '#FFFFFF' : '#081018',
+    primaryContrast: isLight ? '#FFFFFF' : '#0B1118',
     secondary: isLight ? '#08758D' : '#54D0EB',
-    secondaryContrast: '#081018',
-    success: isLight ? '#237A49' : '#65D68F',
-    warning: isLight ? '#9A5D00' : '#FFC25A',
-    error: isLight ? '#B93333' : '#FF7A7A',
-    info: isLight ? '#176BAD' : '#74B9F2',
-    statusContrast: isLight ? '#FFFFFF' : '#081018',
+    secondaryContrast: '#0B1118',
+    // status text (ink); the sheet hex fills are in `tone` below
+    success: isLight ? '#237A49' : '#4ADE80',
+    warning: isLight ? '#9A5D00' : '#FBBF24',
+    error: isLight ? '#B93333' : '#F87171',
+    info: isLight ? '#176BAD' : '#60A5FA',
+    statusContrast: isLight ? '#FFFFFF' : '#0B1118',
+  } as const;
+  /** Status colours in two tiers: `fill` (sheet hex: bars, dots, chip borders, icons, chart fills) and `ink` (text, AA on every surface). */
+  const tone = {
+    success: { fill: isLight ? STATUS.success : '#22C55E', ink: action.success },
+    info: { fill: isLight ? STATUS.info : '#3B82F6', ink: action.info },
+    warning: { fill: isLight ? STATUS.warning : '#F59E0B', ink: action.warning },
+    error: { fill: isLight ? STATUS.error : '#EF4444', ink: action.error },
   } as const;
 
   return {
     mode,
+    tone,
+    /** `Panel` surfaces, sampled from the sheets: section panel, nested inset box, accent band, divider. */
+    panel: isLight ? {
+      bg: elevated,
+      border,
+      shadow: '0 24px 56px rgba(90, 60, 40, 0.10)',
+      heroGlow: 'radial-gradient(circle at 100% 0%, rgba(252,76,2,0.10), transparent 46%)',
+      inset: muted,
+      insetBorder: border,
+      band: elevated,
+      bandBorder: 'rgba(217,63,0,0.55)',
+      bandGlow: '0 10px 28px rgba(217,63,0,0.12)',
+      divider: border,
+    } : {
+      bg: 'linear-gradient(180deg, #14202C 0%, #0F1B25 45%, #0D1822 100%)',
+      border: '#333F4B',
+      shadow: '0 0 0 1px rgba(0,0,0,0.35), 0 14px 34px rgba(0,0,0,0.30)',
+      heroGlow: 'radial-gradient(circle at 100% 0%, rgba(255,122,61,0.14), transparent 46%)',
+      inset: 'linear-gradient(180deg, #16212D 0%, #111C28 55%, #0E1925 100%)',
+      insetBorder: '#3D4855',
+      band: '#1B2029',
+      bandBorder: 'rgba(255,122,61,0.78)',
+      bandGlow: 'inset 0 0 22px rgba(255,122,61,0.16), 0 0 18px rgba(255,122,61,0.10)',
+      divider: '#26323E',
+    },
     surfaceBorder: border,
     surfaceSubtle: isLight ? 'rgba(17, 24, 39, 0.03)' : 'rgba(255,255,255,0.025)',
     surfaceStrongBorder: isLight ? 'rgba(26, 43, 62, 0.18)' : 'rgba(91, 108, 129, 0.78)',
@@ -83,7 +118,7 @@ export const getThemeTokens = (mode: AppColorMode) => {
     /** Dark floating toolbar used over content in edit modes (same in both modes). */
     inverse: { bg: 'rgba(17,24,39,0.94)', ink: '#FFFFFF' },
     /** Ink placed on the solid accent (brand gradient, solid pills). */
-    onAccent: '#FFFFFF',
+    onAccent: isLight ? '#FFFFFF' : '#0B1118',
     /** Ink for content that sits on photography or a dark scrim, in both modes. */
     media: {
       ink: '#FFFFFF',
@@ -116,9 +151,10 @@ export const getThemeTokens = (mode: AppColorMode) => {
     trackBg: isLight ? '#EDE4DC' : 'rgba(255,255,255,0.08)',
     searchPill: elevated,
     radius: {
-      control: 14,
-      panel: 20,
-      card: 24,
+      control: 10,
+      panel: 14,
+      card: 14,
+      inset: 12,
       hero: 30,
       pill: 999,
     },
@@ -129,10 +165,11 @@ export const getThemeTokens = (mode: AppColorMode) => {
       cluster: '12px',
       inline: '8px',
     },
+    // sheet "Przyciski": buttons and icon actions are 38 px tall
     control: {
-      sm: 36,
-      md: 44,
-      lg: 50,
+      sm: 32,
+      md: 38,
+      lg: 48,
     },
     icon: {
       xs: 14,
@@ -144,12 +181,13 @@ export const getThemeTokens = (mode: AppColorMode) => {
     type: {
       /** Italic bold display for screen titles and hero values; apply over an `h1`–`h3` size. */
       display: { fontFamily: DISPLAY_FONT, fontStyle: 'italic', fontWeight: 800, letterSpacing: '-0.03em' },
+      // Manrope renders a step lighter than the sheet's face, so each sheet weight maps one step up (400→500, 600→700, 700→800)
       weight: {
-        regular: 450,
-        medium: 550,
-        label: 650,
-        heading: 650,
-        display: 700,
+        regular: 500,
+        medium: 600,
+        label: 700,
+        heading: 700,
+        display: 800,
         /** Large numeric readouts stay lighter than headings, as in the reference dashboard. */
         metric: 560,
       },
@@ -265,10 +303,10 @@ export const getThemeTokens = (mode: AppColorMode) => {
       /** Primary button fill: a subtle sweep away from `action.primary` that only raises ink contrast. */
       action: isLight
         ? `linear-gradient(135deg, ${action.primary} 0%, ${darken(action.primary, 0.12)} 100%)`
-        : `linear-gradient(135deg, ${lighten(action.primary, 0.14)} 0%, ${action.primary} 100%)`,
+        : `linear-gradient(180deg, ${lighten(action.primary, 0.06)} 0%, ${action.primary} 100%)`,
       actionHover: isLight
         ? `linear-gradient(135deg, ${darken(action.primary, 0.08)} 0%, ${darken(action.primary, 0.2)} 100%)`
-        : `linear-gradient(135deg, ${lighten(action.primary, 0.24)} 0%, ${lighten(action.primary, 0.08)} 100%)`,
+        : `linear-gradient(180deg, ${lighten(action.primary, 0.16)} 0%, ${lighten(action.primary, 0.08)} 100%)`,
     },
   } as const;
 };
@@ -289,7 +327,7 @@ export function createAppTheme(mode: AppColorMode = 'dark', loadingLabel = 'Load
   const isLight = mode === 'light';
   const actionAccent = tokens.action.primary;
   const actionContrast = tokens.action.primaryContrast;
-  const textPrimary = isLight ? '#111827' : '#F4F7FB';
+  const textPrimary = isLight ? '#111827' : '#F6F8FA';
   const theme = createTheme({
     palette: {
       mode,
@@ -306,19 +344,25 @@ export function createAppTheme(mode: AppColorMode = 'dark', loadingLabel = 'Load
     typography: {
       fontFamily: TEXT_FONT,
       allVariants: { fontVariantNumeric: 'tabular-nums', textRendering: 'optimizeLegibility' },
-      h1: { fontWeight: tokens.type.weight.display, fontSize: 'clamp(2rem, 1.55rem + 1.8vw, 3rem)', letterSpacing: tokens.type.tracking.tight, lineHeight: 1.08 },
-      h2: { fontWeight: tokens.type.weight.display, fontSize: 'clamp(1.8rem, 1.45rem + 1.3vw, 2.5rem)', letterSpacing: tokens.type.tracking.tight, lineHeight: 1.1 },
-      h3: { fontWeight: tokens.type.weight.display, fontSize: 'clamp(1.65rem, 1.32rem + 1.15vw, 2.2rem)', letterSpacing: tokens.type.tracking.tight, lineHeight: 1.14 },
-      h4: { fontWeight: tokens.type.weight.display, fontSize: 'clamp(1.45rem, 1.18rem + 0.82vw, 1.9rem)', letterSpacing: tokens.type.tracking.heading, lineHeight: 1.18 },
+      // sheet "Typografia": fixed sizes; only h1/h2 step down on phones
+      h1: { fontWeight: tokens.type.weight.display, fontSize: '3rem', letterSpacing: tokens.type.tracking.heading, lineHeight: 1.1, [PHONE]: { fontSize: '2.25rem' } },
+      h2: { fontWeight: tokens.type.weight.display, fontSize: '2rem', letterSpacing: tokens.type.tracking.heading, lineHeight: 1.2, [PHONE]: { fontSize: '1.625rem' } },
+      h3: { fontWeight: tokens.type.weight.display, fontSize: '1.5rem', letterSpacing: '-0.01em', lineHeight: 1.25 },
+      h4: { fontWeight: tokens.type.weight.heading, fontSize: '1.125rem', letterSpacing: '-0.005em', lineHeight: 1.35 },
       h5: { fontWeight: tokens.type.weight.heading, fontSize: 'clamp(1.08rem, 1rem + 0.38vw, 1.3rem)', letterSpacing: '-0.012em', lineHeight: 1.3 },
       h6: { fontWeight: tokens.type.weight.heading, fontSize: '1rem', letterSpacing: '-0.008em', lineHeight: 1.4 },
       subtitle1: { fontWeight: tokens.type.weight.label, lineHeight: 1.48 },
       subtitle2: { fontWeight: tokens.type.weight.label, fontSize: '0.78rem', letterSpacing: tokens.type.tracking.label, lineHeight: 1.4 },
-      body1: { fontWeight: tokens.type.weight.regular, fontSize: 'clamp(0.94rem, 0.91rem + 0.14vw, 1rem)', lineHeight: 1.62 },
-      body2: { fontWeight: tokens.type.weight.regular, fontSize: 'clamp(0.84rem, 0.81rem + 0.18vw, 0.94rem)', lineHeight: 1.56 },
-      button: { fontWeight: tokens.type.weight.label, fontSize: '0.875rem', letterSpacing: '-0.005em', lineHeight: 1.35, textTransform: 'none' },
-      caption: { fontWeight: tokens.type.weight.medium, fontSize: 'clamp(0.72rem, 0.7rem + 0.12vw, 0.8rem)', lineHeight: 1.45, letterSpacing: '0.005em' },
+      body1: { fontWeight: tokens.type.weight.regular, fontSize: '1rem', lineHeight: 1.5 },
+      body2: { fontWeight: tokens.type.weight.regular, fontSize: '0.875rem', lineHeight: 1.45 },
+      button: { fontWeight: tokens.type.weight.label, fontSize: '0.875rem', letterSpacing: 0, lineHeight: 1.35, textTransform: 'none' },
+      caption: { fontWeight: tokens.type.weight.label, fontSize: '0.75rem', lineHeight: 1.4, letterSpacing: '0.01em' },
       overline: { fontWeight: tokens.type.weight.label, fontSize: '0.7rem', lineHeight: 1.6, letterSpacing: tokens.type.tracking.eyebrow },
+      // screens pick one of these instead of setting sizes
+      display: { ...tokens.type.display, fontSize: '3.5rem', lineHeight: 1.05, [PHONE]: { fontSize: '2.5rem' } },
+      hero: { ...tokens.type.display, fontSize: '3.5rem', lineHeight: 1 },
+      eyebrow: { fontWeight: tokens.type.weight.label, fontSize: '0.75rem', lineHeight: 1.4, letterSpacing: '0.18em', textTransform: 'uppercase' },
+      unit: { fontFamily: TEXT_FONT, fontSize: '0.6em', fontStyle: 'normal', fontWeight: tokens.type.weight.label, letterSpacing: 0 },
     },
     // MUI multiplies numeric `sx.borderRadius` values by this base unit.
     // Keep the standard 8px scale so local values such as `borderRadius: 3`
@@ -329,7 +373,7 @@ export function createAppTheme(mode: AppColorMode = 'dark', loadingLabel = 'Load
       // spinners and bars without their own aria-label are loading indicators; give them a name
       MuiCircularProgress: { defaultProps: { 'aria-label': loadingLabel } },
       // h5/h6/subtitles are visual sizes, not outline levels: real headings use h1–h4 or `component`
-      MuiTypography: { defaultProps: { variantMapping: { h5: 'p', h6: 'p', subtitle1: 'p', subtitle2: 'p' } } },
+      MuiTypography: { defaultProps: { variantMapping: { h5: 'p', h6: 'p', subtitle1: 'p', subtitle2: 'p', display: 'p', hero: 'p', eyebrow: 'p', unit: 'span' } } },
       MuiCssBaseline: {
         styleOverrides: {
           html: { colorScheme: mode },
@@ -408,13 +452,13 @@ export function createAppTheme(mode: AppColorMode = 'dark', loadingLabel = 'Load
       MuiButton: {
         styleOverrides: {
           root: {
-            borderRadius: tokens.radius.pill,
+            borderRadius: tokens.radius.control,
             textTransform: 'none',
             fontWeight: tokens.type.weight.label,
-            letterSpacing: '-0.005em',
             minHeight: tokens.control.md,
-            paddingLeft: 20,
-            paddingRight: 20,
+            paddingLeft: 18,
+            paddingRight: 18,
+            whiteSpace: 'nowrap',
             transition: tokens.transition,
             '&.Mui-disabled': { opacity: 0.46 },
             variants: [
@@ -428,20 +472,21 @@ export function createAppTheme(mode: AppColorMode = 'dark', loadingLabel = 'Load
                 },
               },
               // Sheet "Drugorzędny": neutral outline — orange stays reserved for the one primary action.
-              { props: { variant: 'outlined', color: 'primary' }, style: { color: textPrimary } },
+              { props: { variant: 'outlined', color: 'primary' }, style: { color: textPrimary, backgroundColor: tokens.surfaceSubtle } },
             ],
           },
-          sizeSmall: { minHeight: tokens.control.sm, paddingLeft: 14, paddingRight: 14 },
+          sizeSmall: { minHeight: tokens.control.sm, paddingLeft: 12, paddingRight: 12, fontSize: '0.8125rem' },
           sizeLarge: { minHeight: tokens.control.lg, paddingLeft: 24, paddingRight: 24 },
           contained: {
-            boxShadow: isLight ? '0 10px 22px rgba(252,76,2,0.22)' : '0 10px 22px rgba(0,0,0,0.24)',
-            '&:hover': { boxShadow: isLight ? '0 14px 28px rgba(252,76,2,0.30)' : '0 14px 28px rgba(0,0,0,0.32)' },
+            boxShadow: isLight ? '0 10px 22px rgba(252,76,2,0.22)' : '0 6px 18px rgba(255,122,61,0.18)',
+            '&:hover': { boxShadow: isLight ? '0 14px 28px rgba(252,76,2,0.30)' : '0 8px 22px rgba(255,122,61,0.26)' },
           },
           outlined: {
             borderColor: tokens.surfaceStrongBorder,
             '&:hover': { borderColor: tokens.chart.primary, backgroundColor: tokens.activeOverlay },
           },
-          text: { '&:hover': { backgroundColor: tokens.hoverOverlay } },
+          // text buttons are inline links ("Szczegóły →" in a panel header)
+          text: { minHeight: tokens.control.sm, paddingLeft: 6, paddingRight: 6, '&:hover': { backgroundColor: tokens.hoverOverlay } },
         },
       },
       MuiIconButton: {
@@ -470,7 +515,7 @@ export function createAppTheme(mode: AppColorMode = 'dark', loadingLabel = 'Load
       },
       MuiChip: {
         styleOverrides: {
-          root: { height: 32, borderRadius: tokens.radius.pill, fontWeight: tokens.type.weight.label, letterSpacing: tokens.type.tracking.label },
+          root: { height: 28, borderRadius: tokens.radius.pill, fontWeight: tokens.type.weight.label, letterSpacing: tokens.type.tracking.label },
           sizeSmall: { height: 28, fontSize: '0.72rem' },
         },
       },
@@ -848,6 +893,12 @@ export const tokens = getThemeTokens('dark');
 declare module '@mui/material/styles' {
   interface Theme { tokens: AppThemeTokens; }
   interface ThemeOptions { tokens?: AppThemeTokens; }
+  interface TypographyVariants { display: TypographyStyle; hero: TypographyStyle; eyebrow: TypographyStyle; unit: TypographyStyle; }
+  interface TypographyVariantsOptions { display?: TypographyStyle; hero?: TypographyStyle; eyebrow?: TypographyStyle; unit?: TypographyStyle; }
+}
+
+declare module '@mui/material/Typography' {
+  interface TypographyPropsVariantOverrides { display: true; hero: true; eyebrow: true; unit: true; }
 }
 
 export default createAppTheme();

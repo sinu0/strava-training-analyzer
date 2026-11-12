@@ -1,6 +1,6 @@
 # UI redesign v2 — plan
 
-Status: approved 2026-11-12, not started in code. Supersedes `docs/plans/ui-redesign.md` (rounds 1–2).
+Status: approved 2026-11-12; Phase 0 done, G1 built and awaiting the user's OK (2026-11-13). Supersedes `docs/plans/ui-redesign.md` (rounds 1–2).
 Start a session with the kickoff prompt at the end of this file.
 
 ## Context
@@ -53,15 +53,15 @@ Constraints:
 
 ## Phase 0 — setup (new session, no gate)
 
-- [ ] 1. **Cleanup.**
+- [x] 1. **Cleanup.**
    - Remove the 3 locked worktrees: `git worktree remove -f -f .claude/worktrees/agent-*`.
    - Then the merged branches `redesign2/{analysis,rides,settings}`, using `git branch -d`; ask the user if `-d` refuses.
    - Create `feat/ui-redesign-v2` from `feat/ui-redesign`.
-- [ ] 2. **Dark by default.**
+- [x] 2. **Dark by default.**
    - `src/context/ThemeModeContext.tsx`: the fallbacks at L17/23/26/28 become `'dark'`.
    - `src/theme/theme.ts`: the `createAppTheme(mode = …)` default (L287), the default export (L853), and `tokens` at L846. The last one is used at runtime by `utils/colors.ts`, `WeatherStudioMap`, `RouteDrawingMap` and `SummaryStoryContent`; check them.
    - Tests: `ThemeModeContext.test.tsx` L33-37, `ThemeModeSettings.test.tsx` L25, `theme.test.ts` L7-10.
-- [ ] 3. **Compare mode**, in Storybook only, never in `@/ui`:
+- [x] 3. **Compare mode**, in Storybook only, never in `@/ui`:
    - `.storybook/preview.tsx`:
      - add a toolbar global `compare: off | side | overlay`;
      - add a viewport preset `mockup` at 1586×992 (one mockup px = one CSS px).
@@ -83,11 +83,11 @@ Constraints:
        - panels 102,224,372,382 · keyNumbers 488,224,1084,128 · stream 488,364,758,242 · zones 1262,364,310,242
        - compareTable 102,619,482,194 · segments 596,619,368,194 · calendar 976,619,334,194 · workoutTile 1322,619,250,194
        - player 102,824,1470,156
-- [ ] 4. **Screenshot tool in the repo:** `frontend/scripts/shot.mjs`.
+- [x] 4. **Screenshot tool in the repo:** `frontend/scripts/shot.mjs`.
    - Playwright against the running `npm run storybook` (:6006); no custom static server.
    - Usage: `node scripts/shot.mjs <storyId> [side|overlay]`, writing to `frontend/.shots/` (gitignored).
    - Every review, by the lead or an agent, is based on these PNGs.
-- [ ] 5. **ESLint visual guard**, in `frontend/eslint.config.mjs`:
+- [x] 5. **ESLint visual guard**, in `frontend/eslint.config.mjs`:
    - Split the rules into `const colorRules` and a `visualSxRule` with the selector
      `JSXAttribute[name.name=/^(sx|style)$/] Property[key.name=/^(fontSize|fontWeight|fontStyle|letterSpacing|color|bgcolor|background.*|border.*|boxShadow)$/]`.
    - The main block gets `[guard, ...colorRules, visualSxRule]`. A second block, for the files in
@@ -97,7 +97,9 @@ Constraints:
 
 ## Phase 1 — `Reference/Design system` (gates G1–G3)
 
-- [ ] **G1 — tokens, typography, Panel, buttons, chips, list row** (approved by the user)
+- [ ] **G1 — tokens, typography, Panel, buttons, chips, list row** (approved by the user) — built, stories
+  `reference-design-system--{palette,typography,panels,buttons,chips,list-row}`; open: text-face width (Manrope ~15–20 %
+  wider than the sheet face), sheet weights mapped one step up, secondary text hex kept despite lighter sheet rendering
 - [ ] **G2 — rest of sheet 1**
 - [ ] **G3 — sheet 2 + whole-sheet overlays**
 

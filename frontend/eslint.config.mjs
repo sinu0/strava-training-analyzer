@@ -117,6 +117,11 @@ export default [
     ignores: ['src/**/__tests__/**', 'src/**/*.test.{ts,tsx}'],
     rules: { 'no-restricted-imports': 'off', 'no-restricted-syntax': [designSystemGuard, ...colorRules] },
   },
+  {
+    // design-system documentation (swatches, specimens, compare frames) styles freely, colours still from tokens
+    files: ['src/storybook/**/*.{ts,tsx}'],
+    rules: { 'no-restricted-syntax': [designSystemGuard, ...colorRules] },
+  },
   // overrides replace rule arrays, so the legacy block repeats the colour rules without the visual one
   ...(legacySx.length ? [{ files: legacySx, rules: { 'no-restricted-syntax': [designSystemGuard, ...colorRules] } }] : []),
   // Story files: Storybook's own rules (CSF structure, no default-export mistakes)

@@ -39,7 +39,10 @@ Every item is binding until the user changes it. A new decision = a new item (1�
 - **Hexagonal** enforced by ArchUnit — `domain` without Spring/JPA.
 - **Design system `@/ui`** is the only source of look; tokens in `theme.ts`; ESLint blocks color literals and `Card`/`Paper` outside `src/ui`.
 - **Display font**: screen titles and hero values use Plus Jakarta Sans Variable italic (`tokens.type.display`, only the italic file is loaded, `frontend/src/theme/fonts.ts`); Manrope stays the text face. Chosen because its skeleton is closest to Manrope, which has no italic.
-- **Status colours stay AA-tuned** (`tokens.action.*`), not the redesign sheet's hex — e.g. `#3B82F6` / `#EF4444` as small text on surface+ are ~4.1–4.2:1. `theme.test.ts` guards muted/accent text contrast on canvas and surfaces in both modes.
+- **Dark is the default mode**; dark tokens are the component sheet's hex (canvas, surfaces, border, text, accent). Light is derived later, without mockups (UI redesign v2, 2026-11-12).
+- **Status colours have two tiers** (replaces "status colours stay AA-tuned"): `tokens.tone.<status>.fill` = the sheet hex (bars, dots, chip borders, icons, chart fills); `.ink` = text, lighter where the hex fails AA (`palette.<status>.main` = ink). `theme.test.ts` checks every ink ≥ 4.5:1 on canvas, surface and surface+.
+- **Type weights map one step up**: Manrope renders a step lighter than the sheet's face, so sheet 400/600/700 are 500/700/800 (`tokens.type.weight`); sizes follow the sheet table exactly (H1 48 … Caption 12).
+- **Look only in `@/ui`** (ESLint visual guard): outside `src/ui` and `src/storybook`, `sx`/`style` may not set colour, typography, background, border or shadow; files still doing it are listed in `frontend/eslint.legacy-sx.json`, which only shrinks.
 - **Bundle budget**: `npm run budget` (total initial JS ~210 kB gzip). Startup files import concrete `@/ui/...` modules, not the barrel.
 - **Dependencies on hold**: React 19.3 (bundle budget), ESLint 10 (plugins incompatible), TypeScript 7 (`@typescript-eslint`).
 - **Storybook 10 is the component catalogue** (decided 2026-11-11, replaces the in-app `/design-system`): stories next to each component, rendered in the app's real providers; every story is a browser test with axe (`test:stories`). Dev-only — nothing of it ships to users.

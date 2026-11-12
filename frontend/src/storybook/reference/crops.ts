@@ -10,34 +10,35 @@ export interface MockupCrop {
 export const SHEET_1 = 'redesign/components-sheet.webp';
 export const SHEET_2 = 'redesign/v2/components-sheet-2.webp';
 
+// panel outer edges detected on the image (border to border); bottom row of sheet 2 still estimated
 export const sheet1 = {
-  rail: [20, 84, 403, 285],
-  gauge: [441, 84, 433, 285],
-  band: [890, 84, 676, 126],
-  listRow: [890, 225, 676, 144],
-  buttons: [20, 382, 517, 148],
-  tabs: [554, 382, 498, 148],
-  chips: [1069, 382, 497, 148],
-  checkIn: [20, 543, 408, 115],
-  search: [447, 543, 394, 115],
-  select: [859, 543, 312, 115],
-  profileThumb: [1189, 543, 377, 115],
-  typography: [20, 673, 811, 303],
-  palette: [849, 673, 717, 303],
+  rail: [19, 83, 404, 286],
+  gauge: [440, 82, 434, 287],
+  band: [890, 82, 677, 128],
+  listRow: [890, 224, 677, 145],
+  buttons: [19, 382, 518, 150],
+  tabs: [554, 382, 498, 150],
+  chips: [1069, 382, 498, 150],
+  checkIn: [19, 543, 409, 116],
+  search: [447, 543, 394, 116],
+  select: [859, 543, 311, 116],
+  profileThumb: [1189, 543, 378, 116],
+  typography: [20, 673, 810, 304],
+  palette: [849, 673, 718, 304],
 } as const satisfies Record<string, Rect>;
 
 export const sheet2 = {
-  topBar: [100, 72, 1050, 138],
-  railStates: [1150, 72, 422, 138],
-  panels: [102, 224, 372, 382],
-  keyNumbers: [488, 224, 1084, 128],
-  stream: [488, 364, 758, 242],
-  zones: [1262, 364, 310, 242],
+  topBar: [98, 71, 1052, 140],
+  railStates: [1149, 71, 424, 140],
+  panels: [101, 223, 373, 383],
+  keyNumbers: [488, 223, 1086, 130],
+  stream: [488, 363, 759, 243],
+  zones: [1261, 363, 313, 243],
   compareTable: [102, 619, 482, 194],
   segments: [596, 619, 368, 194],
   calendar: [976, 619, 334, 194],
   workoutTile: [1322, 619, 250, 194],
-  player: [102, 824, 1470, 156],
+  player: [102, 823, 1472, 157],
 } as const satisfies Record<string, Rect>;
 
 export const crop1 = (part: keyof typeof sheet1): MockupCrop => ({ src: SHEET_1, rect: sheet1[part] });

@@ -20,8 +20,9 @@ try {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(`${base}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story&globals=theme:dark;compare:${mode}`, { waitUntil: 'networkidle' });
-  const root = page.locator('#storybook-root');
-  await root.locator(':scope > *').first().waitFor();
+  // compare modes: just the compare frame; otherwise the story element
+  const root = page.locator(mode === 'off' ? '#storybook-root > *' : '[data-compare]').first();
+  await root.waitFor();
   await page.evaluate(async () => {
     await document.fonts.ready;
     await Promise.all([...document.images].map((img) => img.decode().catch(() => undefined)));

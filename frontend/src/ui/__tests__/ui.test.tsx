@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { createAppTheme, getThemeTokens, type AppColorMode } from '@/theme/theme';
 import {
-  ChartFrame, CheckInScale, DotMatrixChart, DotMatrixRow, EmptyValue, HeroCard, IconRail, LegendStat, Metric, PageHeader,
+  ChartFrame, CheckInScale, DotMatrixChart, DotMatrixRow, EmptyValue, HeroCard, IconRail, LegendStat, Metric, PageHeader, Panel,
   PowerProfileThumb, ProfileBand, ProgressTrack, ReadinessGauge, RoundAction, SegmentedTabs, Sparkline, StatRow, StatusList,
   StatusPill, StatusRow, Surface, Widget, WidgetGrid, WidgetCell,
 } from '@/ui';
@@ -157,6 +157,41 @@ describe.each<AppColorMode>(['light', 'dark'])('@/ui in %s mode', (mode) => {
     );
     expect(screen.getAllByRole('listitem')).toHaveLength(2);
     expect(screen.getByRole('link', { name: /Morning Ride/ })).toHaveAttribute('href', '/activities/1');
+  });
+
+  it('Panel is a section named by its title at the requested heading level, with header action and body', () => {
+    renderIn(mode, (
+      <Panel variant="inset" headingComponent="h3" title="Stan treningowy" description="Obciążenie i forma." icon={<BoltIcon />} action={<button type="button">Szczegóły</button>}>
+        <p>CTL 73</p>
+      </Panel>
+    ));
+    const section = screen.getByRole('region', { name: 'Stan treningowy' });
+    expect(section).toContainElement(screen.getByRole('heading', { level: 3, name: 'Stan treningowy' }));
+    expect(section).toHaveTextContent('Obciążenie i forma.');
+    expect(screen.getByRole('button', { name: 'Szczegóły' })).toBeInTheDocument();
+    expect(screen.getByText('CTL 73')).toBeInTheDocument();
+  });
+
+  it('Panel without a title is a plain box, not a landmark', () => {
+    renderIn(mode, <Panel variant="band"><span>34,4 km</span></Panel>);
+    expect(screen.queryByRole('region')).not.toBeInTheDocument();
+    expect(screen.getByText('34,4 km')).toBeInTheDocument();
+  });
+
+  it('StatusList cards: each row is a framed link with its status', () => {
+    render(
+      <MemoryRouter>
+        <ThemeProvider theme={createAppTheme(mode)}>
+          <StatusList variant="cards" ariaLabel="Przejazdy">
+            <StatusRow icon={<BoltIcon />} label="Morning Ride" description="10.11.2026 • 34,4 km" to="/activities/1">
+              <StatusPill tone="success" label="Wykonany" />
+            </StatusRow>
+          </StatusList>
+        </ThemeProvider>
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('list', { name: 'Przejazdy' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Morning Ride.*Wykonany/ })).toHaveAttribute('href', '/activities/1');
   });
 
   it('PowerProfileThumb draws one rect per segment', () => {

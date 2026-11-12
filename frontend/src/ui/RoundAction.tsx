@@ -27,18 +27,21 @@ export default function RoundAction({ icon, variant = 'media', size = 'lg', sx, 
             media: { bg: tokens.media.actionBg, ink: tokens.media.actionInk, shadow: tokens.media.actionShadow },
             accent: { bg: theme.palette.primary.main, ink: theme.palette.primary.contrastText, shadow: tokens.cardShadowHover },
             bubble: { bg: tokens.iconBubble, ink: theme.palette.text.primary, shadow: 'none' },
-            outline: { bg: 'transparent', ink: theme.palette.text.primary, shadow: 'none' },
+            outline: { bg: tokens.surfaceSubtle, ink: theme.palette.text.primary, shadow: 'none' },
           }[variant];
+          // sheet "Ikonowy": a bordered rounded square beside the buttons, not a disc
+          const square = variant === 'outline';
           return {
-            width: dimension,
+            width: square ? dimension + 4 : dimension,
             height: dimension,
+            borderRadius: square ? `${tokens.radius.control}px` : '50%',
             flexShrink: 0,
             bgcolor: palette.bg,
             color: palette.ink,
             boxShadow: palette.shadow,
             ...(variant === 'outline' && { border: `1px solid ${tokens.surfaceStrongBorder}` }),
             transition: tokens.transition,
-            '& .MuiSvgIcon-root': { fontSize: size === 'xl' ? tokens.icon.xl + 8 : tokens.icon.lg },
+            '& .MuiSvgIcon-root': { fontSize: size === 'xl' ? tokens.icon.xl + 8 : square ? tokens.icon.md + 2 : tokens.icon.lg },
             '&:hover': { bgcolor: palette.bg, transform: 'translateY(-2px)', filter: 'brightness(0.96)' },
             '&:focus-visible': { boxShadow: tokens.focusRing },
           };

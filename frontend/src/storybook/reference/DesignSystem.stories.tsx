@@ -1,0 +1,247 @@
+import BarChartRoundedIcon from '@mui/icons-material/BarChartRounded';
+import CalendarTodayOutlinedIcon from '@mui/icons-material/CalendarTodayOutlined';
+import CheckCircleOutlineRoundedIcon from '@mui/icons-material/CheckCircleOutlineRounded';
+import DirectionsBikeRoundedIcon from '@mui/icons-material/DirectionsBikeRounded';
+import EastRoundedIcon from '@mui/icons-material/EastRounded';
+import LandscapeOutlinedIcon from '@mui/icons-material/LandscapeOutlined';
+import MoreHorizRoundedIcon from '@mui/icons-material/MoreHorizRounded';
+import PlayArrowRoundedIcon from '@mui/icons-material/PlayArrowRounded';
+import StarBorderRoundedIcon from '@mui/icons-material/StarBorderRounded';
+import TimerOutlinedIcon from '@mui/icons-material/TimerOutlined';
+import { Box, Button, Stack, Typography } from '@mui/material';
+
+import { Panel, RoundAction, StatusList, StatusPill, StatusRow, useTokens } from '@/ui';
+
+import { crop1, crop2, type MockupCrop } from './crops';
+
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import type { ReactNode } from 'react';
+
+/**
+ * The 1:1 reference of the component sheets (docs/design/redesign/components-sheet*.webp). Each story rebuilds one
+ * sheet section from `@/ui` at the size of its crop; switch the toolbar "compare" to side or overlay to check it.
+ */
+const meta = {
+  title: 'Reference/Design system',
+  parameters: { layout: 'padded' },
+} satisfies Meta;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+/** A sheet section at the size of its crop; `grow` lets content wider than the sheet (real type sizes) show in full. */
+function Section({ crop, grow = false, children }: { crop: MockupCrop; grow?: boolean; children: ReactNode }) {
+  const [, , w, h] = crop.rect;
+  return <Box sx={{ width: grow ? 'max-content' : w, minWidth: w, minHeight: h, display: 'flex', '& > *': { flex: 1 } }}>{children}</Box>;
+}
+
+function Caption({ children }: { children: ReactNode }) {
+  return <Typography variant="body2" sx={{ color: 'text.secondary', textAlign: 'center', lineHeight: 1.3, whiteSpace: 'pre-line' }}>{children}</Typography>;
+}
+
+const reference = (crop: MockupCrop, render: () => ReactNode, grow = false): Story => ({
+  parameters: { mockup: crop },
+  render: () => <Section crop={crop} grow={grow}>{render()}</Section>,
+});
+
+// --- Palette ---------------------------------------------------------------------------------------------------
+
+function Swatch({ color, name, hex, role, small = false }: { color: string; name: string; hex: string; role?: string; small?: boolean }) {
+  const tokens = useTokens();
+  return (
+    <Box sx={{ minWidth: 0 }}>
+      <Box sx={{ width: 84, height: small ? 34 : 46, borderRadius: '8px', bgcolor: color, border: `1px solid ${tokens.surfaceBorder}`, mb: small ? 1.25 : 0.75 }} />
+      <Typography variant="body2" sx={{ fontSize: '0.8125rem', fontWeight: 700, lineHeight: 1.25, whiteSpace: 'nowrap' }}>{name}</Typography>
+      <Typography variant="body2" sx={{ fontSize: '0.8125rem', lineHeight: 1.3 }}>{hex.toUpperCase()}</Typography>
+      {role ? <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary', fontWeight: 500, mt: 0.5, lineHeight: 1.3 }}>{role}</Typography> : null}
+    </Box>
+  );
+}
+
+function PaletteSection() {
+  const t = useTokens();
+  const roles = [
+    { color: t.action.primary, name: 'Akcent', role: 'Główne akcje, aktywne elementy, kluczowe wartości' },
+    { color: t.action.primarySoft, name: 'Akcent (jasny)', role: 'Hover, podświetlenia, delikatne tła' },
+    { color: t.tone.success.fill, name: 'Sukces', role: 'Pozytywne stany (np. wykonano, poprawa)' },
+    { color: t.tone.info.fill, name: 'Informacja', role: 'Neutralne wyróżnienia (np. zaplanowano, wskazówki)' },
+    { color: t.tone.warning.fill, name: 'Ostrzeżenie', role: 'Uwaga, obciążenie, zbliżony limit' },
+    { color: t.tone.error.fill, name: 'Krytyczny', role: 'Problemy (np. przeciążenie, błąd)' },
+  ];
+  const neutrals = [
+    { color: t.canvas, name: 'Tło główne' },
+    { color: t.surfaceElevated, name: 'Powierzchnia' },
+    { color: t.surfaceMuted, name: 'Powierzchnia +' },
+    { color: t.surfaceBorder, name: 'Obramowanie' },
+    { color: t.chart.tooltipText, name: 'Tekst główny' },
+    { color: t.chart.tick, name: 'Tekst pomocniczy' },
+  ];
+  return (
+    <Panel title="Paleta kolorów (ciemny motyw)" description="Kolory systemowe i ich role w interfejsie.">
+      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', columnGap: 0.5, rowGap: 2 }}>
+        {roles.map((r) => <Swatch key={r.name} hex={r.color} {...r} />)}
+        {neutrals.map((r) => <Swatch key={r.name} hex={r.color} small {...r} />)}
+      </Box>
+    </Panel>
+  );
+}
+
+export const Palette: Story = reference(crop1('palette'), () => <PaletteSection />);
+
+// --- Typography ------------------------------------------------------------------------------------------------
+
+const TYPE_SCALE = [
+  { variant: 'h1', label: 'H1', size: '48 px / 700', use: 'Główny tytuł ekranu (np. Dzisiaj)', sample: 'H1. Nagłówek ekranu' },
+  { variant: 'h2', label: 'H2', size: '32 px / 700', use: 'Tytuł sekcji (np. Rekomendacja dnia)', sample: 'H2. Tytuł sekcji' },
+  { variant: 'h3', label: 'H3', size: '24 px / 700', use: 'Tytuły kart i modułów', sample: 'H3. Tytuł karty' },
+  { variant: 'h4', label: 'H4', size: '18 px / 600', use: 'Podtytuły, nagłówki bloków', sample: 'H4. Tytuł mniejszej sekcji' },
+  { variant: 'body1', label: 'Body', size: '16 px / 400', use: 'Podstawowy tekst, opisy', sample: 'Body.  Tekst podstawowy' },
+  { variant: 'body2', label: 'Body S', size: '14 px / 400', use: 'Tekst pomocniczy, etykiety', sample: 'Body S. Tekst pomocniczy' },
+  { variant: 'caption', label: 'Caption', size: '12 px / 600', use: 'Metadane, sekcje narzędzi (np. REKOMENDACJA DNIA)', sample: 'Caption. Etykieta / metadane' },
+] as const;
+
+function TypographySection() {
+  const t = useTokens();
+  return (
+    <Panel title="Typografia" description="Skala typograficzna, rozmiary, wagi i zastosowanie.">
+      <Box sx={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: 4, mt: -1 }}>
+        <Stack spacing={0.5} sx={{ whiteSpace: 'nowrap' }}>
+          {TYPE_SCALE.map((s) => (
+            <Typography key={s.label} variant={s.variant} component="p" sx={s.variant === 'caption' ? { color: t.action.primaryInk, fontSize: '0.9375rem', fontWeight: 500 } : s.variant.startsWith('body') ? { color: s.variant === 'body2' ? 'text.secondary' : 'text.primary' } : undefined}>
+              {s.sample}
+            </Typography>
+          ))}
+        </Stack>
+        <Box component="table" sx={{ borderCollapse: 'collapse', alignSelf: 'start', whiteSpace: 'nowrap', '& th, & td': { pr: 3, textAlign: 'left', py: 0.5, borderBottom: `1px solid ${t.panel.divider}` }, '& th': { fontWeight: 600, fontSize: '0.8125rem', pb: 1 } }}>
+          <thead><tr><th>Styl</th><th>Rozmiar / waga</th><th>Zastosowanie</th></tr></thead>
+          <tbody>
+            {TYPE_SCALE.map((s) => (
+              <tr key={s.label}>
+                <Typography component="td" variant="body2" sx={{ fontWeight: 700 }}>{s.label}</Typography>
+                <Typography component="td" variant="body2">{s.size}</Typography>
+                <Typography component="td" variant="body2" sx={{ fontSize: s.label === 'Caption' ? '0.75rem' : undefined }}>{s.use}</Typography>
+              </tr>
+            ))}
+          </tbody>
+        </Box>
+      </Box>
+    </Panel>
+  );
+}
+
+// the sheet draws its specimens smaller than its own table (H1 ≈ 34 px); the story renders the table's sizes
+export const Typography_: Story = reference(crop1('typography'), () => <TypographySection />, true);
+
+// --- Panel ------------------------------------------------------------------------------------------------------
+
+function Kpi({ label, value, delta, tone }: { label: string; value: string; delta?: string; tone?: 'success' | 'primary' }) {
+  const t = useTokens();
+  return (
+    <Box sx={{ flex: 1, px: 2, '& + &': { borderLeft: `1px solid ${t.panel.divider}` } }}>
+      <Typography variant="body2" sx={{ mb: 0.5 }}>{label}</Typography>
+      <Typography variant="h2" component="p" sx={{ fontStyle: 'italic', fontFamily: t.type.display.fontFamily, fontWeight: 800 }}>
+        {value}
+        {delta ? <Typography component="span" variant="h4" sx={{ ml: 1, fontStyle: 'normal', color: tone === 'success' ? t.tone.success.ink : t.action.primaryInk }}>{delta}</Typography> : null}
+      </Typography>
+    </Box>
+  );
+}
+
+function PanelsSection() {
+  return (
+    <Panel title="Panel (karta) – warianty" description="Podstawowy kontener treści z nagłówkiem i akcją.">
+      <Stack spacing={2}>
+        <Panel
+          variant="inset"
+          headingComponent="h3"
+          icon={<BarChartRoundedIcon />}
+          iconTone="primary"
+          title="Stan treningowy"
+          description="Obciążenie, zmęczenie i forma."
+          action={<Button size="small" variant="text" endIcon={<EastRoundedIcon />}>Szczegóły</Button>}
+        >
+          <Stack direction="row" sx={{ mx: -2 }}>
+            <Kpi label="CTL" value="73" delta="+6" tone="success" />
+            <Kpi label="ATL" value="82" delta="+12" tone="primary" />
+            <Kpi label="TSB" value="−9" />
+          </Stack>
+        </Panel>
+        <Panel variant="inset" headingComponent="h3" title="Wiersz dzielony (w panelu)" description="Lista z kluczowymi informacjami.">
+          <StatusList>
+            <StatusRow icon={<TimerOutlinedIcon />} label="Czas treningu" to="/history">1:37:12</StatusRow>
+            <StatusRow icon={<LandscapeOutlinedIcon />} label="Przewyższenie" to="/history">480 m</StatusRow>
+          </StatusList>
+        </Panel>
+      </Stack>
+    </Panel>
+  );
+}
+
+export const Panels: Story = reference(crop2('panels'), () => <PanelsSection />);
+
+// --- Buttons ----------------------------------------------------------------------------------------------------
+
+function ButtonsSection() {
+  return (
+    <Panel title="Przyciski" description="Główne akcje, akcje drugorzędne i przyciski ikonowe.">
+      <Stack direction="row" spacing={2} sx={{ alignItems: 'flex-start' }}>
+        <Stack spacing={1.25} sx={{ alignItems: 'center' }}>
+          <Button variant="contained" startIcon={<PlayArrowRoundedIcon />}>Uruchom na trenażerze</Button>
+          <Caption>{'Główny\n(akcent)'}</Caption>
+        </Stack>
+        <Stack spacing={1.25} sx={{ alignItems: 'center' }}>
+          <Button variant="outlined" startIcon={<CalendarTodayOutlinedIcon />}>Zaplanuj inaczej</Button>
+          <Caption>{'Drugorzędny\n(bez wypełnienia)'}</Caption>
+        </Stack>
+        <Stack spacing={1.25} sx={{ alignItems: 'center' }}>
+          <Stack direction="row" spacing={1.75}>
+            <RoundAction variant="outline" size="md" aria-label="Dodaj do ulubionych" icon={<StarBorderRoundedIcon />} />
+            <RoundAction variant="outline" size="md" aria-label="Więcej akcji" icon={<MoreHorizRoundedIcon />} />
+          </Stack>
+          <Caption>{'Ikonowy\n(różne akcje)'}</Caption>
+        </Stack>
+      </Stack>
+    </Panel>
+  );
+}
+
+export const Buttons: Story = reference(crop1('buttons'), () => <ButtonsSection />);
+
+// --- Chips ------------------------------------------------------------------------------------------------------
+
+function ChipsSection() {
+  return (
+    <Panel title="Chipy (tagi i statusy)" description="Kompaktowe etykiety do filtrowania i oznaczania statusu.">
+      <Stack spacing={1.75}>
+        <Stack direction="row" spacing={2}>
+          <StatusPill variant="solid" tone="primary" label="Wszystkie" />
+          <StatusPill variant="outline" tone="primary" label="Tempo" />
+          <StatusPill variant="outline" tone="primary" label="Sweet Spot" />
+        </Stack>
+        <Stack direction="row" spacing={2.5}>
+          <StatusPill tone="success" icon={<CheckCircleOutlineRoundedIcon />} label="Wykonany" />
+          <StatusPill tone="info" dot label="Zaplanowany" />
+          <StatusPill tone="neutral" dot label="Brak danych" />
+        </Stack>
+      </Stack>
+    </Panel>
+  );
+}
+
+export const Chips: Story = reference(crop1('chips'), () => <ChipsSection />);
+
+// --- List row ---------------------------------------------------------------------------------------------------
+
+function ListRowSection() {
+  return (
+    <Panel title="Wiersz listy (status)" description="Wiersz w listach (np. trening, przejazd) z kluczowymi informacjami i statusem.">
+      <StatusList variant="cards">
+        <StatusRow icon={<DirectionsBikeRoundedIcon />} label="Morning Ride" description="10.11.2026  •  34,4 km  •  1:37:12" to="/history/1">
+          <StatusPill tone="success" icon={<CheckCircleOutlineRoundedIcon />} label="Wykonany" />
+        </StatusRow>
+      </StatusList>
+    </Panel>
+  );
+}
+
+export const ListRow: Story = reference(crop1('listRow'), () => <ListRowSection />);

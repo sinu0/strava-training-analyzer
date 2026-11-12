@@ -1,6 +1,6 @@
+import type { MockupCrop } from './crops';
 import type { Decorator } from '@storybook/react-vite';
 
-import type { MockupCrop } from './crops';
 
 export type CompareMode = 'off' | 'side' | 'overlay';
 
@@ -24,7 +24,7 @@ export const withMockup: Decorator = (Story, { parameters, globals }) => {
   const [, , w, h] = mockup.rect;
   if (mode === 'side') {
     return (
-      <div data-compare="side" style={{ display: 'flex', gap: 24, alignItems: 'flex-start' }}>
+      <div data-compare="side" style={{ display: 'flex', width: 'max-content', gap: 24, alignItems: 'flex-start' }}>
         <Crop {...mockup} />
         <div style={{ flex: 'none', width: w, minHeight: h }}><Story /></div>
       </div>

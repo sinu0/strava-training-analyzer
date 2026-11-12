@@ -32,43 +32,59 @@ npm run test:stories       # every story renders in headless Chromium and passes
 
 | Group | Components |
 |---|---|
-| Surfaces | `Surface` (default / accent / muted / glass / outlined), `Widget` (Surface + header + content), `HeroCard` (overlay / split), `WidgetGrid` + `WidgetCell` |
+| Surfaces | `Panel` (default / hero / inset / band — the card of v2, header with icon, title, description, action), legacy `Surface`, `Widget`, `HeroCard`, `GlassStat` (replaced by `Panel` over time), `WidgetGrid` + `WidgetCell` |
 | Navigation | `IconRail` (desktop app nav, tooltip labels), `SegmentedTabs` (in-screen views) |
 | Headers | `PageHeader` (eyebrow + display-italic h1 + description + `meta`), `Page`, `SectionHeader`, `WidgetHeader`, `IconBubble`, `BrandMark` |
 | Values | `Metric` (readout / stat / hero), `LegendStat`, `StatRow`, `GlassStat`, `EmptyValue` (calm dash for missing data) |
-| Lists | `StatusList` + `StatusRow` (divided list instead of a card mosaic) |
+| Lists | `StatusList` + `StatusRow`: `divided` (hairline rows in a panel) or `cards` (each row a framed box with icon bubble, status chip, chevron) |
 | Inputs | `CheckInScale` (1–5 radio pills) |
 | Status and progress | `StatusPill` (chips: soft = status with icon/dot, solid = selected filter, outline = tag, glass; `tone` or `color`), `ProgressTrack` (bar / marker / segments), `ReadinessGauge` (270° arc, value or no score) |
 | Charts | `DotMatrixRow`, `DotMatrixChart`, `Sparkline`, `ProfileBand` (elevation-style trend), `PowerProfileThumb` (zone-coloured workout profile), `ChartFrame` + `useChartVisuals()` for Recharts |
 | Actions | `RoundAction` (media / accent / bubble / outline = icon action beside buttons) |
 | States | `LoadingState`, `ErrorState`, `EmptyState`, `SkeletonCard` |
 
-### Redesign mapping (in progress, `docs/plans/ui-redesign.md`)
+### Redesign v2 mapping (`docs/plans/ui-redesign-v2.md`)
 
-The parts above `IconRail` … `EmptyValue` come from the redesign sheet (`docs/design/redesign/components-sheet.webp`).
-Screen titles and hero values use `tokens.type.display` (Plus Jakarta Sans italic 800) over an `h1`–`h3` size.
+Source of truth: the component sheets `docs/design/redesign/components-sheet.webp` (sheet 1) and `v2/components-sheet-2.webp`
+(sheet 2); the 1:1 reference is Storybook `Reference/Design system`. Dark is the default and the target; light is derived later.
 
 | Sheet role | Token |
 |---|---|
-| Akcent / Akcent (jasny) | `action.primary` (`chart.primary` for fills) / `action.primarySoft` |
-| Sukces / Informacja / Ostrzeżenie / Krytyczny | `action.success` / `info` / `warning` / `error` (AA-tuned, not the sheet's hex) |
+| Akcent / Akcent (jasny) | `action.primary` `#FF7A3D` / `action.primarySoft` `#FFB48A`; text on the accent `onAccent` `#0B1118` |
+| Sukces / Informacja / Ostrzeżenie / Krytyczny | `tone.<status>.fill` = sheet hex (bars, dots, chip borders, icons); `tone.<status>.ink` = text (= `palette.<status>.main`) |
 | Tło / Powierzchnia / Powierzchnia + / Obramowanie | `canvas` / `surfaceElevated` / `surfaceMuted` / `surfaceBorder` |
 | Tekst główny / pomocniczy | `palette.text.primary` / `text.secondary` |
+| Panel surfaces (sampled) | `panel.bg` (vertical gradient), `border`, `shadow`, `heroGlow`, `inset`, `insetBorder`, `band`, `bandBorder`, `bandGlow`, `divider` |
 
 | Sheet step | Variant |
 |---|---|
-| H1 48/700 · H2 32/700 · H3 24/700 · H4 18/600 | `h1` · `h3` · `h4` · `h5` |
+| H1 48 · H2 32 · H3 24 · H4 18 (only h1/h2 step down on phones) | `h1` · `h2` · `h3` · `h4` |
 | Body 16 · Body S 14 · Caption 12 | `body1` · `body2` · `caption` |
+| Screen title (bold italic) · hero number · spaced uppercase label · unit after a number | `display` · `hero` · `eyebrow` · `unit` |
+
+Weights are one step above the sheet's labels (Manrope renders lighter): 400 → 500, 600 → 700, 700 → 800. Screens pick a
+variant; they never set a size or weight.
 
 | Sheet part | How |
 |---|---|
-| Przyciski: Główny / Drugorzędny / Ikonowy | `Button variant="contained"` (orange, `gradients.action`) / `Button variant="outlined"` (neutral ink + border) / `RoundAction variant="outline" size="md"` |
+| Panel (karta) – warianty | `Panel` default (section) / `inset` (box nested in a panel) / `band` (accent frame + glow) / `hero` (lead panel, accent glow) |
+| Wiersz listy (status) / Wiersz dzielony | `StatusList variant="cards"` / `StatusList` (divided) + `StatusRow` |
+| Przyciski: Główny / Drugorzędny / Ikonowy | `Button variant="contained"` (orange, `gradients.action`, 38 px, radius 10) / `Button variant="outlined"` (neutral ink + border) / `RoundAction variant="outline" size="md"` (bordered rounded square) |
 | Chipy: Wszystkie / Tempo / Wykonany / Zaplanowany / Brak danych | `StatusPill` `solid` primary / `outline` primary / `soft` success + icon / `soft` info + `dot` / `soft` neutral + `dot` |
+
+### Compare mode (Storybook only)
+
+- Toolbar **compare**: `off` / `side` (sheet crop next to the live UI) / `overlay` (crop over the UI at 50 %, image only, so axe still
+  checks the UI). A story opts in with `parameters.mockup = crop1('listRow')` (`src/storybook/reference/crops.ts`, natural px).
+- Viewport **mockup** = 1586×992: one mockup px = one CSS px.
+- `node scripts/shot.mjs <storyId> [side|overlay]` (with `npm run storybook` running) writes `frontend/.shots/<id>[-mode].png`;
+  every design review is based on these PNGs.
 
 ## Rules
 
 - One filled orange `Button` per screen (the primary action); other actions are `outlined` (neutral) or text.
 - Screens are composed of `@/ui` and plain MUI layout components (`Box`, `Stack`, `Grid`, `Typography`, `Button`). `Card` and `Paper` are reserved for `src/ui`.
+- The look lives only in `@/ui`: outside `src/ui` (and the `src/storybook` docs) `sx`/`style` set layout only — no colour, font, background, border or shadow (ESLint visual guard). A screen that needs a new look gets a new `@/ui` part with a crop story first. Legacy files are listed in `frontend/eslint.legacy-sx.json`; remove a file's entry when you clean it.
 - No color literals (`#hex`, `rgba(`) outside `src/theme`. Take colors from the palette (`'primary.main'`, `'text.secondary'`) or from tokens.
 - Always read tokens via `getAppThemeTokens(theme)` or `useTokens()`, never `theme.tokens.x` — tests may render with a bare MUI theme.
 - Data category colors (zones, training effect, map series) live in `tokens.chart.*` and `tokens.map.*`. Do not define them locally in a component.
