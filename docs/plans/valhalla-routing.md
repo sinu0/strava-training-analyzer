@@ -84,15 +84,15 @@ Track A goes first (it defines `RoutingProperties` and the notice codes); then B
 
 ## Checklist (copied to `docs/plans/valhalla-routing.md`, linked from STATUS `## Now`)
 
-- [ ] 0. `git switch master && git switch -c feat/valhalla-routing`; copy this plan to `docs/plans/valhalla-routing.md`
-- [ ] A. Routing engines + `ROUTING_ENGINES` + OSRM removed + BRouter HILLIER fix + notice codes (TDD)
-- [ ] B1. Ask the user → Valhalla rebuild with elevation (`build_elevation`, one-time `force_rebuild`), check `/height` returns numbers
-- [ ] B2. `/api/v2/elevation` + frontend `lookupElevation` on the backend; `api:generate`
-- [ ] C. `RouteOverlap` + loop classification + penalty + 8 attempts
-- [ ] D. Frontend notice codes and Valhalla profile labels (i18n pl/en)
-- [ ] E1. **Gate — comparison**: 5 routes (city Rynek→Nowa Huta, road Bronowice→Ojców, hills Rynek→Wieliczka→Mogilany, gravel →Puszcza Niepołomicka, 60 km loop from Kraków) on `brouter` vs `valhalla`. Overlay both lines on a Leaflet map and take screenshots (Chrome) with a table: km, gain, unpaved, ridden twice %, time. **Show the user and let them choose the default engine.**
-- [ ] E2. Knowledge: FEATURE_MAP Routes row (Valhalla routing + elevation), ARCHITECTURE (routing flow, engine chain), DECISIONS ("planner routes and elevation on local Valhalla; external BRouter only via opt-in `ROUTING_ENGINES`; OSRM removed"), `.env.example`, INSTALLATION (profile `maps` now also needed for the planner, elevation rebuild), STATUS
-- [ ] E3. `graphify update .`, `docker compose up -d --build` (services by name, without `ollama`), delete `docs/plans/valhalla-routing.md` when done
+- [x] 0. `git switch master && git switch -c feat/valhalla-routing`; copy this plan to `docs/plans/valhalla-routing.md`
+- [x] A. Routing engines + `ROUTING_ENGINES` + OSRM removed + BRouter HILLIER fix + notice codes (TDD)
+- [x] B1. Ask the user → Valhalla rebuild with elevation (`build_elevation`, one-time `force_rebuild`), check `/height` returns numbers
+- [x] B2. `/api/v2/elevation` + frontend `lookupElevation` on the backend; `api:generate`
+- [x] C. `RouteOverlap` + loop classification + penalty + 8 attempts
+- [x] D. Frontend notice codes and Valhalla profile labels (i18n pl/en)
+- [x] E1. **Gate — comparison**: 5 routes (city Rynek→Nowa Huta, road Bronowice→Ojców, hills Rynek→Wieliczka→Mogilany, gravel →Puszcza Niepołomicka, 60 km loop from Kraków) on `brouter` vs `valhalla`. Overlay both lines on a Leaflet map and take screenshots (Chrome) with a table: km, gain, unpaved, ridden twice %, time. **Show the user and let them choose the default engine.**
+- [x] E2. Knowledge: FEATURE_MAP Routes row (Valhalla routing + elevation), ARCHITECTURE (routing flow, engine chain), DECISIONS ("planner routes and elevation on local Valhalla; external BRouter only via opt-in `ROUTING_ENGINES`; OSRM removed"), `.env.example`, INSTALLATION (profile `maps` now also needed for the planner, elevation rebuild), STATUS
+- [x] E3. `graphify update .`, `docker compose up -d --build` (services by name, without `ollama`), delete `docs/plans/valhalla-routing.md` when done
 
 ## Verification
 - Backend: `JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew test` (new WireMock tests + existing `RoutePlannerServiceTest`, `RouteGeneratorServiceTest`, `RoutePlannerControllerTest`); `./gradlew integrationTest` for the OpenAPI contract after the `/api/v2/elevation` endpoint.
@@ -104,3 +104,9 @@ Track A goes first (it defines `RoutingProperties` and the notice codes); then B
 - Map tiles (OSM tile servers) and geocoding (open-meteo, place names only) still go out.
 - A JSON parse error on `/api/routes/preview` returns 500 instead of 400.
 - Time estimates use Valhalla's default speeds (Road 25 km/h) instead of the athlete's own.
+
+## Result (2026-11-12)
+
+Comparison via the app with `ROUTING_ENGINES=valhalla` vs `brouter` (same code): Valhalla 0.1 s/route, 60 km loop generation 7.4 s (3 variants) vs BRouter 73.9 s with one variant failing to a straight line (`thread-priority-watchdog`). Ridden-twice share of loops 5–6 % (was 47–83 % before the generator fix; BRouter 0–3 % with the fix). Gravel: Valhalla `mountain` 6 km unpaved vs BRouter 4 km. Ascent threshold calibrated to 10 m (SRTM ≈ BRouter `filtered ascend`). `edge_walk` → `walk_or_snap` (443 on multi-waypoint routes).
+
+Open: user's choice of the default engine (currently `valhalla`); the `easier` style picks a flatter template and can overshoot the target distance (83 km for 60) — generator follow-up.

@@ -53,9 +53,14 @@ COMPOSE_PROFILES=ml        # or ai,ml together with Ollama
 
 Then open **Data & jobs** and press *Train model* (or `POST /api/v2/form/jobs`).
 
-### Road-matched heatmap (optional)
+### Route planner and road-matched heatmap (Valhalla, recommended)
 
-A local [Valhalla](https://github.com/valhalla/valhalla) snaps every ride to OpenStreetMap roads, so the route heatmap shows one line per road with true pass counts. Without it the heatmap is drawn from raw GPS.
+A local [Valhalla](https://github.com/valhalla/valhalla) (compose profile `maps`) computes planner routes and their elevation profile, and snaps every ride to OpenStreetMap roads so the route heatmap shows one line per road with true pass counts. Nothing is sent to public routing services. Without Valhalla the planner shows straight lines and the heatmap is drawn from raw GPS — or opt into the public BRouter (route points are sent to brouter.de):
+
+```env
+ROUTING_ENGINES=valhalla            # valhalla,brouter = public fallback; brouter = without Valhalla
+ROUTING_VALHALLA_URL=http://valhalla:8002
+```
 
 ```env
 MAP_MATCHING_ENABLED=true
@@ -70,7 +75,7 @@ node scripts/valhalla-regions.mjs --write .env
 docker compose --profile maps up -d valhalla backend
 ```
 
-The first tile build downloads the regions from Geofabrik and takes minutes (Poland: ~2 GB download). Regions are read only on the first build — after you ride somewhere new, rerun the script and follow the rebuild commands it prints. *Settings → Maintenance → Rebuild heatmap* rematches every ride.
+The first tile build downloads the regions from Geofabrik plus SRTM elevation tiles and takes ~15–25 minutes (Poland: ~2 GB OSM + ~0.3 GB elevation download, ~6–8 GB in the volume). An existing install without elevation is rebuilt in place from the stored extract: `VALHALLA_FORCE_REBUILD=True docker compose --profile maps up -d valhalla`, then when it is healthy recreate it without the variable (`docker compose --profile maps up -d valhalla`) so later restarts don't rebuild. Regions are read only on the first build — after you ride somewhere new, rerun the script and follow the rebuild commands it prints. *Settings → Maintenance → Rebuild heatmap* rematches every ride.
 
 ## 3. Docker (recommended)
 
