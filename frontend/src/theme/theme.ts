@@ -366,6 +366,8 @@ export function createAppTheme(mode: AppColorMode = 'dark', loadingLabel = 'Load
       // screens pick one of these instead of setting sizes
       display: { ...tokens.type.display, fontSize: '3.5rem', lineHeight: 1.05, [PHONE]: { fontSize: '2.5rem' } },
       hero: { ...tokens.type.display, fontSize: '3.25rem', lineHeight: 1 },
+      // italic name in lists and tiles (history rows, workout tile)
+      displaySmall: { ...tokens.type.display, fontSize: '1.375rem', lineHeight: 1.25 },
       eyebrow: { fontWeight: tokens.type.weight.label, fontSize: '0.75rem', lineHeight: 1.4, letterSpacing: '0.18em', textTransform: 'uppercase' },
       unit: { fontFamily: TEXT_FONT, fontSize: '0.6em', fontStyle: 'normal', fontWeight: tokens.type.weight.label, letterSpacing: 0 },
     },
@@ -378,7 +380,7 @@ export function createAppTheme(mode: AppColorMode = 'dark', loadingLabel = 'Load
       // spinners and bars without their own aria-label are loading indicators; give them a name
       MuiCircularProgress: { defaultProps: { 'aria-label': loadingLabel } },
       // h5/h6/subtitles are visual sizes, not outline levels: real headings use h1–h4 or `component`
-      MuiTypography: { defaultProps: { variantMapping: { h5: 'p', h6: 'p', subtitle1: 'p', subtitle2: 'p', display: 'p', hero: 'p', eyebrow: 'p', unit: 'span' } } },
+      MuiTypography: { defaultProps: { variantMapping: { h5: 'p', h6: 'p', subtitle1: 'p', subtitle2: 'p', display: 'p', displaySmall: 'p', hero: 'p', eyebrow: 'p', unit: 'span' } } },
       MuiCssBaseline: {
         styleOverrides: {
           html: { colorScheme: mode },
@@ -877,11 +879,15 @@ export function createAppTheme(mode: AppColorMode = 'dark', loadingLabel = 'Load
       MuiPaginationItem: {
         styleOverrides: {
           root: {
-            minWidth: tokens.control.sm,
-            height: tokens.control.sm,
+            // history mockup: outlined circles, the current page filled in the accent
+            minWidth: tokens.control.md,
+            height: tokens.control.md,
             borderRadius: '50%',
             fontWeight: 700,
-            '&.Mui-selected': { backgroundColor: tokens.chart.primary, color: '#FFFFFF' },
+            border: `1px solid ${tokens.surfaceStrongBorder}`,
+            '&.Mui-selected': { backgroundColor: tokens.action.primary, color: tokens.action.primaryContrast, borderColor: tokens.action.primary },
+            '&.Mui-selected:hover': { backgroundColor: tokens.action.primary },
+            '&.MuiPaginationItem-ellipsis': { border: 0 },
           },
         },
       },
@@ -898,12 +904,12 @@ export const tokens = getThemeTokens('dark');
 declare module '@mui/material/styles' {
   interface Theme { tokens: AppThemeTokens; }
   interface ThemeOptions { tokens?: AppThemeTokens; }
-  interface TypographyVariants { display: TypographyStyle; hero: TypographyStyle; eyebrow: TypographyStyle; unit: TypographyStyle; }
-  interface TypographyVariantsOptions { display?: TypographyStyle; hero?: TypographyStyle; eyebrow?: TypographyStyle; unit?: TypographyStyle; }
+  interface TypographyVariants { display: TypographyStyle; displaySmall: TypographyStyle; hero: TypographyStyle; eyebrow: TypographyStyle; unit: TypographyStyle; }
+  interface TypographyVariantsOptions { display?: TypographyStyle; displaySmall?: TypographyStyle; hero?: TypographyStyle; eyebrow?: TypographyStyle; unit?: TypographyStyle; }
 }
 
 declare module '@mui/material/Typography' {
-  interface TypographyPropsVariantOverrides { display: true; hero: true; eyebrow: true; unit: true; }
+  interface TypographyPropsVariantOverrides { display: true; displaySmall: true; hero: true; eyebrow: true; unit: true; }
 }
 
 export default createAppTheme();

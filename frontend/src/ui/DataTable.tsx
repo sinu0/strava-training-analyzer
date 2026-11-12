@@ -1,5 +1,7 @@
+import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import { Box, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
+import { Link as RouterLink } from 'react-router-dom';
 
 import { toneSwatch, useTokens, type Tone } from './tokens';
 
@@ -8,7 +10,7 @@ import type { ReactNode } from 'react';
 export interface DataTableColumn {
   key: string;
   label: ReactNode;
-  align?: 'left' | 'right';
+  align?: 'left' | 'right' | 'center';
   /** Bold figures (the column the comparison is about). */
   strong?: boolean;
 }
@@ -18,41 +20,57 @@ export interface DataTableRow {
   cells: Record<string, ReactNode>;
   /** The current ride / the row the user is on: accent frame. */
   highlight?: boolean;
+  /** Opens the row: the first column's content becomes the link, stretched over the whole row; a chevron ends it. */
+  to?: string;
 }
 
 export interface DataTableProps {
   columns: DataTableColumn[];
   rows: DataTableRow[];
   ariaLabel: string;
+  /** md — compact (sheet 2 tables); lg — list screens (history), larger figures and rows. */
+  size?: 'md' | 'lg';
 }
 
 /** Compact comparison table (sheet 2 "Porównanie przejazdów", "Segmenty"): hairline rows, one accent-framed row. */
-export default function DataTable({ columns, rows, ariaLabel }: DataTableProps) {
+export default function DataTable({ columns, rows, ariaLabel, size = 'md' }: DataTableProps) {
   const tokens = useTokens();
   const accent = tokens.action.primary;
   const frame = `1px solid ${accent}`;
+  const lg = size === 'lg';
+  const links = rows.some((row) => row.to);
   return (
     <Box sx={{ overflowX: 'auto' }}>
       <Box component="table" aria-label={ariaLabel} sx={{
         width: '100%', borderCollapse: 'separate', borderSpacing: 0, fontVariantNumeric: 'tabular-nums',
-        '& th': { textAlign: 'left', fontSize: '0.75rem', fontWeight: tokens.type.weight.regular, color: 'text.primary', pb: 1, px: 0.75, whiteSpace: 'nowrap' },
-        '& td': { px: 0.75, py: 0.75, fontSize: '0.8125rem', borderTop: `1px solid ${tokens.panel.divider}`, whiteSpace: 'nowrap' },
-        '& tr[data-highlight] td': { bgcolor: alpha(accent, 0.07), borderTop: frame, borderBottom: frame },
+        '& th': { textAlign: 'left', fontSize: lg ? '0.875rem' : '0.75rem', fontWeight: tokens.type.weight.regular, color: 'text.primary', pb: lg ? 2 : 1, px: lg ? 1.25 : 0.75, whiteSpace: 'nowrap' },
+        '& td': { px: lg ? 1.25 : 0.75, py: lg ? 1 : 0.75, fontSize: lg ? '1.0625rem' : '0.8125rem', borderTop: `1px solid ${tokens.panel.divider}`, whiteSpace: 'nowrap' },
+        '& tbody tr': { position: 'relative', transition: tokens.transition },
+        ...(links && { '& tbody tr:hover td': { bgcolor: tokens.hoverOverlay }, '& tbody tr:focus-within': { outline: `2px solid ${accent}`, outlineOffset: -2 } }),
+        '& tr[data-highlight] td': { bgcolor: alpha(accent, lg ? 0.1 : 0.07), borderTop: frame, borderBottom: frame },
         '& tr[data-highlight] td:first-of-type': { borderLeft: frame, borderRadius: '10px 0 0 10px' },
         '& tr[data-highlight] td:last-of-type': { borderRight: frame, borderRadius: '0 10px 10px 0' },
         '& tr[data-highlight] + tr td': { borderTop: 0 },
       }}>
         <thead>
-          <tr>{columns.map((c) => <th key={c.key} scope="col" style={{ textAlign: c.align ?? 'left' }}>{c.label}</th>)}</tr>
+          <tr>
+            {columns.map((c) => <th key={c.key} scope="col" style={{ textAlign: c.align ?? 'left' }}>{c.label}</th>)}
+            {links ? <th aria-hidden /> : null}
+          </tr>
         </thead>
         <tbody>
           {rows.map((row) => (
             <tr key={row.id} data-highlight={row.highlight || undefined}>
-              {columns.map((c) => (
+              {columns.map((c, index) => (
                 <Box component="td" key={c.key} sx={{ textAlign: c.align ?? 'left', fontWeight: c.strong ? tokens.type.weight.label : tokens.type.weight.regular }}>
-                  {row.cells[c.key]}
+                  {index === 0 && row.to ? (
+                    <Box component={RouterLink} to={row.to} sx={{ color: 'inherit', textDecoration: 'none', outline: 'none', '&::after': { content: '""', position: 'absolute', inset: 0 } }}>
+                      {row.cells[c.key]}
+                    </Box>
+                  ) : row.cells[c.key]}
                 </Box>
               ))}
+              {links ? <td aria-hidden>{row.to ? <ChevronRightIcon sx={{ display: 'block', fontSize: tokens.icon.lg }} /> : null}</td> : null}
             </tr>
           ))}
         </tbody>

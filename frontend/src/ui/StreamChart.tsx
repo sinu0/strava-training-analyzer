@@ -1,4 +1,4 @@
-import { Box, ButtonBase, Stack, Typography } from '@mui/material';
+import { Box, Stack, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import { useId, useMemo, useState, type ReactNode } from 'react';
 import { Area, ComposedChart, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
@@ -6,6 +6,7 @@ import { Area, ComposedChart, ReferenceArea, ResponsiveContainer, Tooltip, XAxis
 import { useChartVisuals } from './ChartFrame';
 import Panel from './Panel';
 import { strideIndices } from './streamSample';
+import ToggleGroup from './ToggleGroup';
 import { useTokens } from './tokens';
 
 export interface StreamSeries {
@@ -72,21 +73,8 @@ export default function StreamChart({
   const yTicks = Array.from({ length: 9 }, (_, i) => i * step);
 
   const toggles = (
-    <Stack direction="row" spacing={1} role="group" aria-label={toggleLabel}>
-      {colored.map((s) => {
-        const on = s.key === active?.key;
-        return (
-          <ButtonBase key={s.key} aria-pressed={on} onClick={() => setActiveKey(s.key)} sx={{
-            gap: 0.75, height: 32, px: 1.5, borderRadius: `${tokens.radius.pill}px`, fontSize: '0.8125rem', fontWeight: tokens.type.weight.medium,
-            border: '1px solid', borderColor: on ? tokens.action.primary : tokens.surfaceStrongBorder,
-            bgcolor: on ? alpha(tokens.action.primary, 0.14) : tokens.surfaceSubtle, color: on ? tokens.action.primaryInk : 'text.primary',
-            '& svg': { fontSize: tokens.icon.sm }, '&.Mui-focusVisible': { boxShadow: tokens.focusRing },
-          }}>
-            {s.icon}{s.label}
-          </ButtonBase>
-        );
-      })}
-    </Stack>
+    <ToggleGroup ariaLabel={toggleLabel} value={active?.key ?? ''} onChange={setActiveKey}
+      items={colored.map((s) => ({ value: s.key, label: s.label, icon: s.icon }))} />
   );
 
   return (

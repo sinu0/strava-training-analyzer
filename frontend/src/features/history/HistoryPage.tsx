@@ -1,184 +1,153 @@
 import CalendarMonthOutlinedIcon from '@mui/icons-material/CalendarMonthOutlined';
 import DirectionsBikeOutlinedIcon from '@mui/icons-material/DirectionsBikeOutlined';
-import ListAltOutlinedIcon from '@mui/icons-material/ListAltOutlined';
+import EventNoteOutlinedIcon from '@mui/icons-material/EventNoteOutlined';
+import FormatListBulletedRoundedIcon from '@mui/icons-material/FormatListBulletedRounded';
 import MapOutlinedIcon from '@mui/icons-material/MapOutlined';
-import RestartAltOutlinedIcon from '@mui/icons-material/RestartAltOutlined';
-import {
-  Box,
-  Button,
-  FormControl,
-  InputLabel,
-  MenuItem,
-  Pagination,
-  Select,
-  Stack,
-  Typography,
-} from '@mui/material';
-import { lazy, Suspense } from 'react';
+import { Box, Stack, Typography } from '@mui/material';
+import { lazy, Suspense, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 import PolishDateField from '@/components/common/PolishDateField';
 import { getLocale } from '@/i18n';
-import { EmptyState, ErrorState, LoadingState, Page, SegmentedTabs, StatusList, StatusRow, useTokens } from '@/ui';
+import { EmptyState, ErrorState, FilterSelect, LoadingState, Page, StatusList, StatusRow, ToggleGroup } from '@/ui';
 import { getPolishPaginationAriaLabel } from '@/utils/accessibility';
+import { localDate } from '@/utils/localDate';
 
-import HistoryRideRow from './HistoryRideRow';
+import { presetRange, rangePreset, toHistoryRows, type RangePreset } from './historyModel';
+import HistoryView from './HistoryView';
 import { historyMessages } from './messages';
 import { useHistoryActivities } from './useHistory';
 
 const RouteHeatmap = lazy(() => import('@/components/RouteHeatmap'));
 type HistoryView = 'list' | 'calendar' | 'map';
-
-function durationLabel(seconds: number) {
-  const hours = Math.floor(seconds / 3600);
-  const minutes = Math.round((seconds % 3600) / 60);
-  return hours > 0 ? `${hours} h ${minutes} min` : `${minutes} min`;
-}
+const PAGE_SIZES = ['10', '20', '50'];
 
 function dateBoundary(value: string | null, end = false) {
   if (!value) return undefined;
   return `${value}T${end ? '23:59:59' : '00:00:00'}Z`;
 }
 
+/** Adapter of the history screen: URL params and `/v2/activities` in, `HistoryView` props out (`toHistoryRows`). */
 export default function HistoryPage() {
   const t = historyMessages.useT();
-  const tokens = useTokens();
-  const distance = new Intl.NumberFormat(getLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const [params, setParams] = useSearchParams();
   const rawView = params.get('view');
   const view: HistoryView = rawView === 'calendar' || rawView === 'map' ? rawView : 'list';
   const page = Math.max(0, Number(params.get('page') ?? 0));
+  const size = PAGE_SIZES.includes(params.get('size') ?? '') ? Number(params.get('size')) : 20;
   const sportType = params.get('sportType') ?? '';
   const query = params.get('q')?.trim() ?? '';
   const from = params.get('from') ?? '';
   const to = params.get('to') ?? '';
+  const today = localDate();
+  const preset = rangePreset(from, to, today);
   const activities = useHistoryActivities({
-    page,
-    size: view === 'calendar' ? 100 : 20,
-    sportType: sportType || undefined,
-    query: query || undefined,
-    from: dateBoundary(from),
-    to: dateBoundary(to, true),
+    page, size: view === 'calendar' ? 100 : size, sportType: sportType || undefined, query: query || undefined,
+    from: dateBoundary(from), to: dateBoundary(to, true),
   }, view !== 'map');
+  const locale = getLocale();
+  const rows = useMemo(() => (activities.data ? toHistoryRows(activities.data.items, locale, t('page.virtualRide')) : []), [activities.data, locale, t]);
 
-  const updateParam = (key: string, value: string) => {
+  const update = (changes: Record<string, string>) => {
     const next = new URLSearchParams(params);
-    if (value) next.set(key, value); else next.delete(key);
-    if (key !== 'page') next.delete('page');
+    for (const [key, value] of Object.entries(changes)) { if (value) next.set(key, value); else next.delete(key); }
+    if (!('page' in changes)) next.delete('page');
     setParams(next);
   };
 
-  const content = () => {
-    if (view === 'map') {
-      return (
-        <Suspense fallback={<LoadingState message={t('page.loadingMap')} />}>
-          <RouteHeatmap />
-        </Suspense>
-      );
-    }
-    if (activities.isLoading) return <LoadingState message={t('page.loading')} />;
-    if (activities.isError) return <ErrorState message={t('page.fetchError')} onRetry={() => void activities.refetch()} />;
-    if (!activities.data?.items.length) return <EmptyState title={t('page.emptyTitle')} description={t('page.emptyDescription')} />;
-
-    if (view === 'calendar') {
-      const grouped = activities.data.items.reduce((result, item) => {
-        const date = item.startedAt.slice(0, 10);
-        const entries = result.get(date) ?? [];
-        entries.push(item);
-        result.set(date, entries);
-        return result;
-      }, new Map<string, typeof activities.data.items>());
-      return (
-        <Stack spacing={2.5}>
-          {Array.from(grouped.entries()).map(([date, items]) => {
-            const dayLabel = new Date(date).toLocaleDateString(getLocale(), { weekday: 'long', day: 'numeric', month: 'long' });
-            return (
-              <Box key={date} component="section" aria-label={dayLabel}>
-                <Typography variant="overline" component="h2" sx={{ color: 'text.secondary' }}>{dayLabel}</Typography>
-                <StatusList>
-                  {items.map(item => (
-                    <StatusRow
-                      key={item.id}
-                      icon={<DirectionsBikeOutlinedIcon />}
-                      label={item.name}
-                      description={`${distance.format(item.distanceM / 1000)} km · ${durationLabel(item.movingTimeSec)}`}
-                      to={`/activities/${item.id}`}
-                    />
-                  ))}
-                </StatusList>
-              </Box>
-            );
-          })}
+  const filters = (
+    <>
+      <Box sx={{ width: { xs: '100%', sm: 340 } }}>
+        <FilterSelect label={t('page.sport')} ariaLabel={t('page.sport')} icon={<DirectionsBikeOutlinedIcon />} value={sportType}
+          onChange={(value) => update({ sportType: value })}
+          options={[{ value: '', label: t('page.sportCyclingAll') }, { value: 'cycling', label: t('page.sportCycling') }, { value: 'virtual_ride', label: t('page.sportVirtualRide') }]} />
+      </Box>
+      <Box sx={{ width: { xs: '100%', sm: 340 } }}>
+        <FilterSelect label={t('page.range')} ariaLabel={t('page.range')} icon={<EventNoteOutlinedIcon />} value={preset}
+          onChange={(value) => { if (value !== 'custom') update(presetRange(value as Exclude<RangePreset, 'custom'>, today)); else update({ from: from || today, to: to || today }); }}
+          options={[
+            { value: 'all', label: t('page.rangeAll') }, { value: '30', label: t('page.range30') }, { value: '42', label: t('page.range42') },
+            { value: 'year', label: t('page.rangeYear') }, { value: 'custom', label: from && to && preset === 'custom' ? `${from} – ${to}` : t('page.rangeCustom') },
+          ]} />
+      </Box>
+      {preset === 'custom' ? (
+        <Stack direction="row" spacing={1.5}>
+          <PolishDateField size="small" label={t('page.from')} value={from} onChange={(value) => update({ from: value })} slotProps={{ inputLabel: { shrink: true } }} />
+          <PolishDateField size="small" label={t('page.to')} value={to} onChange={(value) => update({ to: value })} slotProps={{ inputLabel: { shrink: true } }} />
         </Stack>
-      );
-    }
+      ) : null}
+    </>
+  );
 
-    return (
-      <Stack spacing={1}>
-        <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline', px: 1 }}>
-          <Typography variant="body2" sx={{ color: 'text.secondary' }}>{t('page.activitiesTotal', { count: activities.data.total })}</Typography>
-          <Typography variant="caption" sx={{ color: 'text.secondary' }}>{t('page.pageOf', { page: page + 1, total: activities.data.totalPages })}</Typography>
-        </Stack>
-        <StatusList ariaLabel={t('page.listAriaLabel')}>
-          {activities.data.items.map(activity => <HistoryRideRow key={activity.id} activity={activity} />)}
-        </StatusList>
-        {activities.data.totalPages > 1 && (
-          <Pagination
-            count={activities.data.totalPages}
-            page={page + 1}
-            onChange={(_, value) => updateParam('page', String(value - 1))}
-            getItemAriaLabel={getPolishPaginationAriaLabel}
-            sx={{ alignSelf: 'center', pt: 2 }}
-          />
-        )}
+  const views = (
+    <ToggleGroup variant="segmented" ariaLabel={t('page.presentationAriaLabel')} value={view} onChange={(value) => update({ view: value === 'list' ? '' : value })}
+      items={[
+        { value: 'list', label: t('page.viewList'), icon: <FormatListBulletedRoundedIcon /> },
+        { value: 'calendar', label: t('page.viewCalendar'), icon: <CalendarMonthOutlinedIcon /> },
+        { value: 'map', label: t('page.viewMap'), icon: <MapOutlinedIcon /> },
+      ]} />
+  );
+
+  let body: React.ReactNode = null;
+  if (view === 'map') {
+    body = <Suspense fallback={<LoadingState message={t('page.loadingMap')} />}><RouteHeatmap /></Suspense>;
+  } else if (activities.isLoading) {
+    body = <LoadingState message={t('page.loading')} />;
+  } else if (activities.isError) {
+    body = <ErrorState message={t('page.fetchError')} onRetry={() => void activities.refetch()} />;
+  } else if (!activities.data?.items.length) {
+    body = <EmptyState title={t('page.emptyTitle')} description={t('page.emptyDescription')} />;
+  } else if (view === 'calendar') {
+    const grouped = new Map<string, typeof rows>();
+    for (const [index, item] of activities.data.items.entries()) {
+      const date = item.startedAt.slice(0, 10);
+      grouped.set(date, [...(grouped.get(date) ?? []), rows[index]!]);
+    }
+    body = (
+      <Stack spacing={2.5}>
+        {[...grouped.entries()].map(([date, items]) => {
+          const dayLabel = new Date(`${date}T12:00:00`).toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' });
+          return (
+            <Box key={date} component="section" aria-label={dayLabel}>
+              <Typography variant="eyebrow" component="h2">{dayLabel}</Typography>
+              <StatusList>
+                {items.map((row) => <StatusRow key={row.id} icon={<DirectionsBikeOutlinedIcon />} label={row.name} description={`${row.distance} · ${row.time}`} to={row.to} />)}
+              </StatusList>
+            </Box>
+          );
+        })}
       </Stack>
     );
-  };
+  }
 
+  const data = activities.data;
+  const list = view === 'list' && body === null;
   return (
-    <Page maxWidth={1320}
-      title={t('page.title')}
-      subtitle={t('page.subtitle')}
-    >
-      <Stack spacing={2} sx={{ mb: 3 }}>
-        <SegmentedTabs
-          ariaLabel={t('page.presentationAriaLabel')}
-          value={view}
-          onChange={value => updateParam('view', value)}
-          items={[
-            { value: 'list', label: t('page.viewList'), icon: <ListAltOutlinedIcon /> },
-            { value: 'calendar', label: t('page.viewCalendar'), icon: <CalendarMonthOutlinedIcon /> },
-            { value: 'map', label: t('page.viewMap'), icon: <MapOutlinedIcon /> },
-          ]}
-        />
-        {query ? (
-          <Typography variant="body2" sx={{ fontWeight: tokens.type.weight.label }}>
-            {t('page.resultsFor', { query })}
-          </Typography>
-        ) : null}
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} useFlexGap sx={{ flexWrap: 'wrap' }} aria-label={t('page.viewAndFilters')} role="group">
-          <FormControl size="small" sx={{ minWidth: 150 }}>
-            <InputLabel id="sport-filter-label">{t('page.sport')}</InputLabel>
-            <Select labelId="sport-filter-label" label={t('page.sport')} value={sportType} onChange={event => updateParam('sportType', event.target.value)}>
-              <MenuItem value="">{t('page.sportAll')}</MenuItem>
-              <MenuItem value="cycling">{t('page.sportCycling')}</MenuItem>
-              <MenuItem value="virtual_ride">{t('page.sportVirtualRide')}</MenuItem>
-            </Select>
-          </FormControl>
-          <PolishDateField size="small" label={t('page.from')} value={from} onChange={value => updateParam('from', value)} slotProps={{ inputLabel: { shrink: true } }} />
-          <PolishDateField size="small" label={t('page.to')} value={to} onChange={value => updateParam('to', value)} slotProps={{ inputLabel: { shrink: true } }} />
-          {(sportType || from || to) ? (
-            <Button
-              startIcon={<RestartAltOutlinedIcon />}
-              onClick={() => setParams(view === 'list' ? {} : { view })}
-              sx={{ ml: { sm: 'auto' } }}
-            >
-              {t('page.clearFilters')}
-            </Button>
-          ) : null}
-        </Stack>
-      </Stack>
-      {content()}
+    <Page maxWidth={1480}>
+      <HistoryView
+        title={t('page.title')}
+        subtitle={query ? t('page.resultsFor', { query }) : t('page.subtitle')}
+        filters={filters}
+        total={data && view !== 'map' ? { label: t('page.found'), value: String(data.total) } : undefined}
+        views={views}
+        rows={list ? rows : null}
+        body={body}
+        pagination={list && data ? {
+          summary: t('page.results', { from: data.page * data.size + 1, to: data.page * data.size + data.items.length, total: data.total }),
+          page: page + 1,
+          count: Math.max(1, data.totalPages),
+          onChange: (value) => update({ page: String(value - 1) }),
+          ariaLabel: getPolishPaginationAriaLabel,
+          perPage: (
+            <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+              <Typography variant="body1">{t('page.perPage')}</Typography>
+              <Box sx={{ width: 96 }}>
+                <FilterSelect ariaLabel={t('page.perPage')} value={String(size)} onChange={(value) => update({ size: value })} options={PAGE_SIZES.map((value) => ({ value, label: value }))} />
+              </Box>
+            </Stack>
+          ),
+        } : undefined}
+      />
     </Page>
   );
 }

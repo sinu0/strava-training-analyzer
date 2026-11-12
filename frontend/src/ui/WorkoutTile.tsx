@@ -22,7 +22,7 @@ export default function WorkoutTile({ title, meta, segments, to }: WorkoutTilePr
   const body = (
     <>
       <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
-        <Typography variant="h3" component="p" sx={{ ...tokens.type.display, fontSize: '1.375rem' }}>{title}</Typography>
+        <Typography variant="displaySmall">{title}</Typography>
         {to ? <ChevronRightIcon aria-hidden sx={{ fontSize: tokens.icon.lg }} /> : null}
       </Stack>
       <Typography variant="body2" sx={{ mt: 0.5, alignSelf: 'flex-start' }}>{meta}</Typography>

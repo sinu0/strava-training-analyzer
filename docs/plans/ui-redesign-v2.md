@@ -165,7 +165,7 @@ Constraints:
 | Screen | Data notes |
 |---|---|
 | Ride detail (`features/history/ActivityDetailV2Page` + its 14 page-only components) | load streams on the overview eagerly (`useHistory.ts:41`); zones from `metrics.time_in_zones`; matched rides: result % in the adapter, NP needs a backend addition to the matched-ride DTO (backend-endpoint skill, JDK 21, then `npm run api:generate`); top segments from `/activities/{id}/segments` |
-| History list (`v2/history.webp`) | — |
+| History list (`v2/history.webp`) — **done solo 2026-11-13** (`HistoryView` + `historyModel` test, `Reference/Screens/History`) | — |
 | Analysis compare | a second `useLoadAnalytics` call for period A |
 | Plan calendar / library / scenario | missed day = past + `PLANNED` + no actual ride; rest = nothing planned; with a test |
 | Player cockpit (`features/workout/cockpit` only) | BLE, runner and recording code untouched |

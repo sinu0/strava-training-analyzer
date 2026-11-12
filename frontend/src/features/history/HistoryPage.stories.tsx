@@ -11,7 +11,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  * Data: `useHistoryActivities(filters)` → `GET /v2/activities` (key `['v2','activities',filters]`,
  * size 20 for the list, 100 for the calendar); map view → `useRouteHeatmap` → `/activities/heatmap`.
  * Built from `@/ui` `Page`, `PageHeader` (display title), `SegmentedTabs` (view), `StatusList` (ride rows and calendar days), `LoadingState`, `ErrorState`, `EmptyState`;
- * `features/history/HistoryRideRow` (route trace, display name, key numbers), `components/common/PolishDateField`, lazy `components/RouteHeatmap`.
+ * `HistoryView` (rides `DataTable`, `RouteTrace`, `ToggleGroup`, `FilterSelect`), `historyModel.toHistoryRows`, `components/common/PolishDateField`, lazy `components/RouteHeatmap`.
  *
  * Do: keep filters in the URL (shareable, back button works). Don't: load the heatmap unless the map view is open.
  */

@@ -17,10 +17,12 @@ export interface FilterSelectProps {
   ariaLabel: string;
   /** Leading icon (calendar for a period, route for a route…). */
   icon?: ReactNode;
+  /** Small caption above the value (history filters: "Sport", "Zakres dat"). */
+  label?: string;
 }
 
 /** Single-choice dropdown for filters and periods (sheet 1 "Lista rozwijana"). */
-export default function FilterSelect({ value, options, onChange, ariaLabel, icon }: FilterSelectProps) {
+export default function FilterSelect({ value, options, onChange, ariaLabel, icon, label }: FilterSelectProps) {
   const tokens = useTokens();
   return (
     <Select
@@ -28,10 +30,17 @@ export default function FilterSelect({ value, options, onChange, ariaLabel, icon
       onChange={(event) => onChange(event.target.value)}
       inputProps={{ 'aria-label': ariaLabel }}
       input={<InputBase />}
+      displayEmpty
       IconComponent={KeyboardArrowDownRoundedIcon}
+      renderValue={label ? (selected) => (
+        <Box component="span" sx={{ display: 'flex', flexDirection: 'column', lineHeight: 1.25 }}>
+          <Box component="span" sx={{ fontSize: '0.75rem', fontWeight: tokens.type.weight.regular }}>{label}</Box>
+          <Box component="span" sx={{ fontWeight: tokens.type.weight.label }}>{options.find((o) => o.value === selected)?.label}</Box>
+        </Box>
+      ) : undefined}
       startAdornment={icon ? <Box aria-hidden sx={{ display: 'flex', mr: 2, color: 'text.primary', '& svg': { fontSize: tokens.icon.md + 2 } }}>{icon}</Box> : undefined}
       sx={{
-        width: '100%', height: tokens.control.input, pl: 2,
+        width: '100%', height: label ? 54 : tokens.control.input, pl: 2,
         background: tokens.panel.inset, border: `1px solid ${tokens.panel.insetBorder}`, borderRadius: `${tokens.radius.panel}px`,
         fontSize: '0.875rem', fontWeight: tokens.type.weight.medium, transition: tokens.transition,
         '& .MuiSelect-select': { py: 0, pr: '40px !important', display: 'flex', alignItems: 'center' },

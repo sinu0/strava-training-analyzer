@@ -75,8 +75,6 @@
   "src/features/form/FormModelCard.tsx",
   "src/features/form/FormValidationCard.tsx",
   "src/features/history/ActivityDetailV2Page.tsx",
-  "src/features/history/HistoryPage.tsx",
-  "src/features/history/HistoryRideRow.tsx",
   "src/features/matched-rides/MatchedRidesPage.tsx",
   "src/features/more/MorePage.tsx",
   "src/features/plan/KeyNumber.tsx",

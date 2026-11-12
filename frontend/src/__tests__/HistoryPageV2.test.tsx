@@ -56,13 +56,14 @@ describe('HistoryPage V2', () => {
   it('shows a route preview drawn from the polyline and useful ride metrics in list view', () => {
     renderPage();
 
-    expect(screen.getByRole('heading', { name: 'Morning Ride' })).toBeDefined();
+    expect(screen.getByRole('table', { name: 'Lista jazd' })).toBeDefined();
     const preview = screen.getByLabelText('Ślad trasy: Morning Ride');
     expect(preview.querySelector('svg path')?.getAttribute('d')).toMatch(/^M [\d.]+ [\d.]+ L/);
     expect(screen.getByRole('link', { name: /Morning Ride/ }).getAttribute('href')).toBe('/activities/activity-1');
-    expect(screen.getByText('57,5')).toBeDefined();
-    expect(screen.getByText('161')).toBeDefined();
-    expect(screen.getByText('149')).toBeDefined();
+    expect(screen.getByText('57,5 km')).toBeDefined();
+    expect(screen.getByText('161 W')).toBeDefined();
+    expect(screen.getByText('149 bpm')).toBeDefined();
+    expect(screen.getByText('Tempo')).toBeDefined();
   });
 
   it('shows a calm no-route placeholder instead of a trace when the ride has no GPS', () => {
@@ -73,7 +74,7 @@ describe('HistoryPage V2', () => {
     } as unknown as ReturnType<typeof useHistoryActivities>);
     renderPage();
 
-    expect(screen.getByLabelText('Brak zapisu trasy').querySelector('svg path[d^="M "]')).toBeNull();
+    expect(screen.getByLabelText('Brak śladu GPS').querySelector('svg path[d^="M "]')).toBeNull();
   });
 
   it('passes the global search query to the activities request', () => {
