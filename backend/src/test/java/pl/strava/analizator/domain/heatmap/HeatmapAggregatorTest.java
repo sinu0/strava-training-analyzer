@@ -145,6 +145,32 @@ class HeatmapAggregatorTest {
         assertThat(copy.segmentsIn(9.99, 19.99, 10.01, 20.01)).hasSize(2);
     }
 
+    @Test
+    void familiarMetersCountsPolylineStepsNearRiddenSegments() {
+        aggregator.add(track(matched(A, B, C))); // ~222 m ridden north of A
+        // route: 0.0001° (≈ 7 m) east of A→C, then 0.001° further north beyond C (not ridden)
+        List<double[]> route = List.of(
+                new double[]{10.000, 20.0001}, new double[]{10.002, 20.0001}, new double[]{10.004, 20.0001});
+
+        double familiar = aggregator.familiarMeters(route, 25);
+
+        assertThat(familiar).isCloseTo(Geo.distanceMeters(10.000, 20.0001, 10.002, 20.0001), within(0.1));
+    }
+
+    @Test
+    void familiarMetersIgnoresRoadsFurtherThanTheRadius() {
+        aggregator.add(track(matched(A, B, C)));
+        // parallel road 0.001° (≈ 110 m) east
+        List<double[]> route = List.of(new double[]{10.000, 20.001}, new double[]{10.002, 20.001});
+
+        assertThat(aggregator.familiarMeters(route, 25)).isZero();
+    }
+
+    @Test
+    void familiarMetersOfAnEmptyAggregateIsZero() {
+        assertThat(aggregator.familiarMeters(List.of(new double[]{10.0, 20.0}, new double[]{10.001, 20.0}), 25)).isZero();
+    }
+
     private static HeatmapTrack track(TrackPart part) {
         return new HeatmapTrack(UUID.randomUUID(), List.of(part), 1);
     }

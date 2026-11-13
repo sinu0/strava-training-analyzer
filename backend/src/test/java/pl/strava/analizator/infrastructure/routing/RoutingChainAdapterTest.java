@@ -10,11 +10,15 @@ import java.util.function.Supplier;
 
 import org.junit.jupiter.api.Test;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 import pl.strava.analizator.domain.model.RoutePlanningPreferences;
 import pl.strava.analizator.domain.model.RoutePlanningPreferences.DistancePreference;
+import pl.strava.analizator.domain.model.RoutePlanningPreferences.RoutePreferenceStrength;
 import pl.strava.analizator.domain.model.RoutePlanningPreferences.SurfacePreference;
 import pl.strava.analizator.domain.model.RoutePlanningPreferences.TrafficPreference;
 import pl.strava.analizator.domain.model.RoutePreview;
+import pl.strava.analizator.domain.port.RideFamiliarity;
 
 class RoutingChainAdapterTest {
 
@@ -56,9 +60,13 @@ class RoutingChainAdapterTest {
     }
 
     private static RoutingChainAdapter chain(List<String> order, RouteEngine... engines) {
+        return chain(order, polyline -> 0, engines);
+    }
+
+    private static RoutingChainAdapter chain(List<String> order, RideFamiliarity familiarity, RouteEngine... engines) {
         RoutingProperties properties = new RoutingProperties();
         properties.setEngines(order);
-        return new RoutingChainAdapter(List.of(engines), properties);
+        return new RoutingChainAdapter(List.of(engines), properties, familiarity);
     }
 
     @Test
@@ -136,6 +144,109 @@ class RoutingChainAdapterTest {
         assertThat(shorterGravel.calculateRoute(WAYPOINTS, RoutePlanningPreferences.defaults()).getDistanceM().intValue())
                 .isEqualTo(14_300);
         assertThat(longerGravel.calculateRoute(WAYPOINTS, gravel).getDistanceM().intValue()).isEqualTo(14_300);
+    }
+
+    @Test
+    void familiarRoadsWinAModestDetourUnlessOff() {
+        // 30 km direct vs 32 km with 20 km on roads the athlete has ridden
+        RoutePreview direct = route("Valhalla", 30_000, 0);
+        RoutePreview familiar = route("Valhalla", 32_000, 0).toBuilder().polyline(List.of(new double[]{1, 1})).build();
+        RideFamiliarity familiarity = polyline -> polyline.size() == 1 ? 20_000 : 0;
+        RoutingChainAdapter adapter = chain(List.of("valhalla"), familiarity,
+                engine("valhalla", () -> List.of(direct, familiar)));
+
+        RoutePreview prefer = adapter.calculateRoute(WAYPOINTS, RoutePlanningPreferences.defaults());
+        assertThat(prefer.getDistanceM().intValue()).isEqualTo(32_000);
+        assertThat(prefer.getFamiliarDistanceM().intValue()).isEqualTo(20_000);
+        assertThat(adapter.calculateRoute(WAYPOINTS, RoutePlanningPreferences.defaults().toBuilder()
+                .familiarRoadsPreference(RoutePreferenceStrength.STRONG).build()).getDistanceM().intValue())
+                .isEqualTo(32_000);
+        RoutePreview off = adapter.calculateRoute(WAYPOINTS, RoutePlanningPreferences.defaults().toBuilder()
+                .familiarRoadsPreference(RoutePreferenceStrength.OFF).build());
+        assertThat(off.getDistanceM().intValue()).isEqualTo(30_000);
+        assertThat(off.getFamiliarDistanceM().intValue()).isZero();
+    }
+
+    @Test
+    void strongPullsFurtherThanPrefer() {
+        // direct: 6 km off own roads; detour: 8 km longer but entirely on own roads — PREFER keeps direct, STRONG detours
+        RoutePreview direct = route("Valhalla", 30_000, 0);
+        RoutePreview familiar = route("Valhalla", 38_000, 0).toBuilder().polyline(List.of(new double[]{1, 1})).build();
+        RoutingChainAdapter adapter = chain(List.of("valhalla"), polyline -> polyline.size() == 1 ? 38_000 : 24_000,
+                engine("valhalla", () -> List.of(direct, familiar)));
+
+        assertThat(adapter.calculateRoute(WAYPOINTS, RoutePlanningPreferences.defaults()).getDistanceM().intValue())
+                .isEqualTo(30_000);
+        assertThat(adapter.calculateRoute(WAYPOINTS, RoutePlanningPreferences.defaults().toBuilder()
+                .familiarRoadsPreference(RoutePreferenceStrength.STRONG).build()).getDistanceM().intValue())
+                .isEqualTo(38_000);
+    }
+
+    @Test
+    void cycleRoutesWinAModestDetourUnlessOff() {
+        RoutePreview direct = route("Valhalla", 30_000, 0).toBuilder().cycleRouteDistanceM(BigDecimal.ZERO).build();
+        RoutePreview onRoute = route("Valhalla", 32_000, 0).toBuilder()
+                .cycleRouteDistanceM(BigDecimal.valueOf(20_000)).build();
+        RoutingChainAdapter adapter = chain(List.of("valhalla"), engine("valhalla", () -> List.of(direct, onRoute)));
+
+        assertThat(adapter.calculateRoute(WAYPOINTS, RoutePlanningPreferences.defaults()).getDistanceM().intValue())
+                .isEqualTo(32_000);
+        assertThat(adapter.calculateRoute(WAYPOINTS, RoutePlanningPreferences.defaults().toBuilder()
+                .cycleRoutePreference(RoutePreferenceStrength.STRONG).build()).getDistanceM().intValue())
+                .isEqualTo(32_000);
+        assertThat(adapter.calculateRoute(WAYPOINTS, RoutePlanningPreferences.defaults().toBuilder()
+                .cycleRoutePreference(RoutePreferenceStrength.OFF).build()).getDistanceM().intValue())
+                .isEqualTo(30_000);
+    }
+
+    @Test
+    void explicitNullPreferencesFallBackToDefaults() throws Exception {
+        RoutePlanningPreferences nulls = new ObjectMapper().readValue("""
+                {"trafficPreference":null,"surfacePreference":null,"distancePreference":null,"climbPreference":null,
+                 "familiarRoadsPreference":null,"cycleRoutePreference":null}""", RoutePlanningPreferences.class);
+
+        assertThat(nulls.getFamiliarRoadsPreference()).isEqualTo(RoutePreferenceStrength.PREFER);
+        assertThat(nulls.getCycleRoutePreference()).isEqualTo(RoutePreferenceStrength.PREFER);
+        assertThat(nulls.getTrafficPreference()).isEqualTo(TrafficPreference.QUIETER);
+        RoutingChainAdapter adapter = chain(List.of("valhalla"), engine("valhalla",
+                () -> List.of(route("Valhalla", 1000, 0), route("Valhalla", 1100, 0))));
+        assertThat(adapter.calculateRoute(WAYPOINTS, nulls).getDistanceM().intValue()).isEqualTo(1000);
+    }
+
+    @Test
+    void multiWaypointRoutesAreChosenLegByLeg() {
+        double[] a = {50.0, 19.9};
+        double[] b = {50.05, 19.95};
+        double[] c = {50.1, 20.0};
+        List<String> legs = new ArrayList<>();
+        RouteEngine engine = new RouteEngine() {
+            @Override
+            public String name() {
+                return "valhalla";
+            }
+
+            @Override
+            public List<RoutePreview> candidates(List<double[]> waypoints, RoutePlanningPreferences prefs) {
+                assertThat(waypoints).hasSize(2);
+                synchronized (legs) {
+                    legs.add(waypoints.get(0)[0] + "-" + waypoints.get(1)[0]);
+                }
+                RoutePreview shortLeg = RoutePreview.builder().polyline(List.of(waypoints.get(0), waypoints.get(1)))
+                        .distanceM(BigDecimal.valueOf(1000)).elevationGainM(BigDecimal.TEN).estimatedTimeSec(100)
+                        .profile("road").unpavedDistanceM(BigDecimal.ZERO).notices(List.of()).build();
+                return List.of(shortLeg.toBuilder().distanceM(BigDecimal.valueOf(1500)).profile("road#1").build(), shortLeg);
+            }
+        };
+
+        RoutePreview preview = chain(List.of("valhalla"), engine).calculateRoute(List.of(a, b, c),
+                RoutePlanningPreferences.defaults());
+
+        assertThat(legs).containsExactlyInAnyOrder("50.0-50.05", "50.05-50.1");
+        assertThat(preview.getDistanceM().intValue()).isEqualTo(2000);
+        assertThat(preview.getElevationGainM().intValue()).isEqualTo(20);
+        assertThat(preview.getEstimatedTimeSec()).isEqualTo(200);
+        assertThat(preview.getPolyline()).containsExactly(a, b, c);
+        assertThat(preview.getProfile()).isEqualTo("road");
     }
 
     @Test

@@ -23,6 +23,8 @@ export const routePreferences: RoutePlanningPreferences = {
   surfacePreference: 'asphalt',
   distancePreference: 'balanced',
   climbPreference: 'balanced',
+  familiarRoadsPreference: 'prefer',
+  cycleRoutePreference: 'prefer',
 };
 
 export const routePreview: RoutePreview = {
@@ -37,6 +39,8 @@ export const routePreview: RoutePreview = {
   unpavedDistanceM: 1_200,
   cyclewayDistanceM: 6_300,
   quietDistanceM: 8_900,
+  familiarDistanceM: 7_400,
+  cycleRouteDistanceM: 5_100,
   notices: [],
 };
 

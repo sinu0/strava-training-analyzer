@@ -13,6 +13,8 @@ export const DEFAULT_ROUTE_PREFERENCES: RoutePlanningPreferences = {
   surfacePreference: 'asphalt',
   distancePreference: 'balanced',
   climbPreference: 'balanced',
+  familiarRoadsPreference: 'prefer',
+  cycleRoutePreference: 'prefer',
 };
 
 export const DEFAULT_GENERATOR_DISTANCE_KM = 40;
@@ -45,6 +47,7 @@ export interface RoutePlannerState {
   estimatedTss: number;
   mapVariant: MapTileVariant;
   showWeather: boolean;
+  showCycleRoutes: boolean;
   routingPreferences: RoutePlanningPreferences;
   routePreview: RoutePreview | null;
   generatorDistanceKm: number;
@@ -63,6 +66,7 @@ export type RoutePlannerAction =
   | { type: 'set-route-desc'; routeDesc: string }
   | { type: 'set-map-variant'; mapVariant: MapTileVariant }
   | { type: 'set-show-weather'; showWeather: boolean }
+  | { type: 'set-show-cycle-routes'; showCycleRoutes: boolean }
   | { type: 'set-routing-preferences'; routingPreferences: RoutePlanningPreferences }
   | { type: 'set-generator-distance-km'; generatorDistanceKm: number }
   | { type: 'set-generator-style'; generatorStyle: GeneratedRouteStyle }
@@ -120,6 +124,7 @@ export function createRoutePlannerInitialState(showWeather: boolean): RoutePlann
     estimatedTss: 0,
     mapVariant: DEFAULT_MAP_TILE_VARIANT,
     showWeather,
+    showCycleRoutes: true,
     routingPreferences: DEFAULT_ROUTE_PREFERENCES,
     routePreview: null,
     generatorDistanceKm: DEFAULT_GENERATOR_DISTANCE_KM,
@@ -189,6 +194,11 @@ export function routePlannerReducer(
       return {
         ...state,
         showWeather: action.showWeather,
+      };
+    case 'set-show-cycle-routes':
+      return {
+        ...state,
+        showCycleRoutes: action.showCycleRoutes,
       };
     case 'set-routing-preferences':
       return {
@@ -320,6 +330,7 @@ export function routePlannerReducer(
       return {
         ...clearedState,
         mapVariant: state.mapVariant,
+        showCycleRoutes: state.showCycleRoutes,
         routingPreferences: state.routingPreferences,
         generatorDistanceKm: state.generatorDistanceKm,
         generatorStyle: state.generatorStyle,

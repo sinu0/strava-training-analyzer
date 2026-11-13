@@ -36,6 +36,7 @@ export interface RouteMapProps {
   mapVariant: MapTileVariant;
   weatherStops: RouteWeatherMarker[];
   showWeather: boolean;
+  showCycleRoutes: boolean;
   highlightIdx: number | null;
   generatedAlternatives: GeneratedRouteSuggestion[];
   selectedAlternativeIndex: number;
@@ -54,6 +55,7 @@ export default function RouteMap({
   mapVariant,
   weatherStops,
   showWeather,
+  showCycleRoutes,
   highlightIdx,
   generatedAlternatives,
   selectedAlternativeIndex,
@@ -74,6 +76,7 @@ export default function RouteMap({
         mapVariant={mapVariant}
         weatherStops={weatherStops}
         showWeather={showWeather}
+        showCycleRoutes={showCycleRoutes}
         onAddWaypoint={onAddWaypoint}
         onMoveWaypoint={onMoveWaypoint}
         onRemoveWaypoint={onRemoveWaypoint}

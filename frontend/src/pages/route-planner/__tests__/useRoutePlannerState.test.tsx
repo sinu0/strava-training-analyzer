@@ -93,6 +93,8 @@ describe('useRoutePlannerState', () => {
         surfacePreference: 'asphalt',
         distancePreference: 'balanced',
         climbPreference: 'balanced',
+        familiarRoadsPreference: 'prefer',
+        cycleRoutePreference: 'prefer',
       },
     );
   });

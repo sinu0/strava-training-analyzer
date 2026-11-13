@@ -25,6 +25,7 @@ export type RouteTrafficPreference = 'quieter' | 'balanced' | 'direct';
 export type RouteSurfacePreference = 'asphalt' | 'balanced' | 'gravel';
 export type RouteDistancePreference = 'shortest' | 'balanced' | 'longer';
 export type RouteClimbPreference = 'flatter' | 'balanced' | 'hillier';
+export type RouteAffinityPreference = 'off' | 'prefer' | 'strong';
 export type GeneratedRouteStyle = 'balanced' | 'longer' | 'harder' | 'easier';
 
 export interface RoutePlanningPreferences {
@@ -32,6 +33,8 @@ export interface RoutePlanningPreferences {
   surfacePreference: RouteSurfacePreference;
   distancePreference: RouteDistancePreference;
   climbPreference: RouteClimbPreference;
+  familiarRoadsPreference: RouteAffinityPreference;
+  cycleRoutePreference: RouteAffinityPreference;
 }
 
 export interface RoutePreview {
@@ -46,6 +49,8 @@ export interface RoutePreview {
   unpavedDistanceM?: number | null;
   cyclewayDistanceM?: number | null;
   quietDistanceM?: number | null;
+  familiarDistanceM?: number | null;
+  cycleRouteDistanceM?: number | null;
   notices: string[];
 }
 

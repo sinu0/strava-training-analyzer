@@ -28,6 +28,7 @@ const meta = {
     mapVariant: 'standard',
     weatherStops: [],
     showWeather: false,
+    showCycleRoutes: false,
     highlightIdx: null,
     generatedAlternatives: [],
     selectedAlternativeIndex: 0,

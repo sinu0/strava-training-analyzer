@@ -18,7 +18,7 @@ import LeafletTeardownGuard from '@/components/common/LeafletTeardownGuard';
 import { routePlannerControlsMessages } from '@/components/route-planner/messages';
 import { tokens } from '@/theme/theme';
 
-import { MAP_TILE_CONFIG, type MapTileVariant } from '../../constants/mapTiles';
+import { CYCLE_PATHS_OVERLAY, CYCLE_ROUTES_OVERLAY, MAP_TILE_CONFIG, type MapTileVariant } from '../../constants/mapTiles';
 import { getWeatherIconConfig } from '../../constants/weatherIcons';
 import { getAppThemeTokens } from '../../theme/theme';
 import { getWeatherUiIconPath } from '../../utils/illustrationAssets';
@@ -40,6 +40,7 @@ interface RouteDrawingMapProps {
   mapVariant: MapTileVariant;
   weatherStops?: RouteWeatherMarker[];
   showWeather?: boolean;
+  showCycleRoutes?: boolean;
   onAddWaypoint: (latlng: [number, number], afterIndex?: number) => void;
   onMoveWaypoint: (index: number, latlng: [number, number]) => void;
   onRemoveWaypoint: (index: number) => void;
@@ -302,6 +303,7 @@ export default function RouteDrawingMap({
   mapVariant,
   weatherStops = [],
   showWeather = false,
+  showCycleRoutes = false,
   onAddWaypoint,
   onMoveWaypoint,
   onRemoveWaypoint,
@@ -354,6 +356,12 @@ export default function RouteDrawingMap({
           url={MAP_TILE_CONFIG[mapVariant].url}
           attribution={MAP_TILE_CONFIG[mapVariant].attribution}
         />
+        {showCycleRoutes ? (
+          <>
+            <TileLayer url={CYCLE_PATHS_OVERLAY.url} attribution={CYCLE_PATHS_OVERLAY.attribution} />
+            <TileLayer url={CYCLE_ROUTES_OVERLAY.url} attribution={CYCLE_ROUTES_OVERLAY.attribution} />
+          </>
+        ) : null}
 
         <ClickHandler onAddWaypoint={onAddWaypoint} skipNextMapClickRef={skipNextMapClickRef} />
         {displayedPositions.length > 0 && <BoundsFitter positions={displayedPositions} />}

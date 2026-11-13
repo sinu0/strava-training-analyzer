@@ -53,6 +53,10 @@ export default function RouteStats({
     t('stats.unpavedChip', { value: formatCoverage(routePreview.unpavedDistanceM, totalDistance) }),
     t('stats.cyclewayChip', { value: formatCoverage(routePreview.cyclewayDistanceM, totalDistance) }),
     t('stats.quietChip', { value: formatCoverage(routePreview.quietDistanceM, totalDistance) }),
+    routePreview.cycleRouteDistanceM != null
+      ? t('stats.cycleRouteChip', { value: formatCoverage(routePreview.cycleRouteDistanceM, totalDistance) }) : null,
+    routePreview.familiarDistanceM != null
+      ? t('stats.familiarChip', { value: formatCoverage(routePreview.familiarDistanceM, totalDistance) }) : null,
     generationInfo ? t('stats.inspirationChip', { name: generationInfo.sourceName }) : null,
   ].filter(Boolean).join(' · ') : null;
   const caption = (text: string, key?: string) => (
