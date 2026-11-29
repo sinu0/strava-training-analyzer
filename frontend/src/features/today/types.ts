@@ -134,4 +134,6 @@ export interface TodayViewModel {
     to?: string;
   } | null;
   nextWorkout: { title: string; date?: string; name: string; meta: string; profile: PowerProfileSegment[]; to?: string } | null;
+  /** Next ride's cardiac cost; only when a load model beats the baselines (otherwise a list row). */
+  forecast: { title: string; description: string; figure: TodayFigure; model?: string; details: TodayAction } | null;
 }

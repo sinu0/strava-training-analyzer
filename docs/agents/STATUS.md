@@ -19,7 +19,7 @@ Auto-loaded every Claude session — keep ≤ 25 lines. History is in `git log`.
 ## Open
 
 - Monitoring v2 data waits: meter-failure proposals (2023-08-27…09-16, 2025-04-23…06-01) to confirm; Strava metadata job resuming (API limit); Garmin export import needs a real export; block associations need ≥ 6 blocks; RPE states need ~30 ratings.
-- Day form next: 1b more comparison points from streams, Garmin HRV/sleep, post-ride rating; show the forecast on Today (forecast and block effects exist only in Analysis → Fitness; blocks use HR-model power, not day form).
+- Day form next: 1b more comparison points from streams, Garmin HRV/sleep, post-ride rating; block effects exist only in Analysis → Fitness (blocks use HR-model power, not day form).
 - Trainer hardware test (Elite Suito + Garmin HRM), checklist in `docs/WORKOUT_EXECUTION_PWA.md`.
 - Prediction model validation: needs versioned expert labels + backtest methodology.
 - AI providers other than Ollama untested live (no keys).
