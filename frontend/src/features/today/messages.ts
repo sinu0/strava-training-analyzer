@@ -107,6 +107,13 @@ export const todayMessages = defineMessages({
       noValue: 'Brak danych',
       weeklyLoad: 'Obciążenie tygodniowe (TSS) z {count} tygodni: od {from} do {to}',
     },
+    forecast: {
+      title: 'Prognoza następnej jazdy',
+      description: 'Koszt sercowy przy tej samej mocy',
+      label: 'Na {date}',
+      model: 'Model: {name}',
+      details: 'Szczegóły w analizie',
+    },
   },
   en: {
     verdict: {
@@ -211,6 +218,13 @@ export const todayMessages = defineMessages({
     trainingState: {
       noValue: 'No data',
       weeklyLoad: 'Weekly load (TSS) over {count} weeks: from {from} to {to}',
+    },
+    forecast: {
+      title: 'Next ride forecast',
+      description: 'Cardiac cost at the same power',
+      label: 'For {date}',
+      model: 'Model: {name}',
+      details: 'Details in analysis',
     },
   },
 });

@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import { fitnessMessages } from '@/features/fitness/messages';
-import { trainingState } from '@/storybook/fixtures/fitness';
+import { forecast, trainingState, untrustedForecast } from '@/storybook/fixtures/fitness';
 import { emptyToday, today } from '@/storybook/fixtures/today';
 import { weatherGradient } from '@/storybook/fixtures/weather';
 
 import { todayMessages } from '../messages';
-import { buildTodayModel, TODAY_BACKDROP } from '../todayModel';
+import { buildTodayModel, FITNESS_ANALYSIS, TODAY_BACKDROP } from '../todayModel';
 
 const base = { title: 'Dzisiaj', locale: 'pl-PL', t: todayMessages.t, f: fitnessMessages.t, nextProfile: [], weeklyLoad: [] };
 const profile = [{ durationSec: 600, level: 1, zone: 'Z3' as const }];
@@ -15,7 +15,7 @@ describe('buildTodayModel', () => {
   it('maps a full day: readiness band, recommendation, last ride, load, next workout and weather', () => {
     const model = buildTodayModel({
       ...base, data: { ...today, nextTraining: { ...today.nextTraining!, date: today.asOf } }, readinessScore: 78, nextProfile: profile,
-      trainingState, weeklyLoad: [248, 270, 296], weather: weatherGradient,
+      trainingState, weeklyLoad: [248, 270, 296], weather: weatherGradient, forecast,
     });
 
     expect(model.title).toBe('Dzisiaj');
@@ -35,6 +35,12 @@ describe('buildTodayModel', () => {
     expect(model.weather?.window).toBe('11:00–15:00');
     expect(model.weather?.hours.map((h) => h.hour)).toEqual(['08:00', '10:00', '12:00', '14:00', '16:00', '18:00']);
     expect(model.weather?.hours.filter((h) => h.selected).map((h) => h.hour)).toEqual(['12:00']);
+    expect(model.forecast).toMatchObject({
+      title: 'Prognoza następnej jazdy',
+      figure: { label: 'Na czwartek, 12 listopada', value: '-1,8', unit: 'bpm' },
+      model: 'Model: Busso (zmienna dawka)',
+      details: { to: FITNESS_ANALYSIS },
+    });
     // rows only for what has no section of its own
     expect(model.list.map((row) => row.key)).toEqual(['recovery', 'decision']);
   });
@@ -47,7 +53,7 @@ describe('buildTodayModel', () => {
     expect(model.recommendation.title).toBe('Ustaw dostępność');
     expect(model.recommendation.primary).toEqual({ label: 'Ustaw cel i dostępność', to: '/training?tab=context' });
     expect(model.recommendation.secondary).toBeUndefined();
-    expect([model.state, model.lastRide, model.load, model.nextWorkout, model.weather]).toEqual([null, null, null, null, null]);
+    expect([model.state, model.lastRide, model.load, model.nextWorkout, model.weather, model.forecast]).toEqual([null, null, null, null, null, null]);
     expect(model.list.map((row) => row.key)).toEqual(['recovery', 'load', 'next', 'weather', 'decision']);
   });
 
@@ -57,5 +63,14 @@ describe('buildTodayModel', () => {
     expect(model.lead).toBe('2 tygodnie przerwy — zacznij spokojnie');
     expect(model.readiness.emptyLabel).toBe('Po przerwie');
     expect(model.list[0]?.description).toBe('Zacznij od spokojnych jazd — ocena wróci po kilku treningach.');
+  });
+
+  it('keeps an untrusted forecast to a list row that points at the fitness analysis', () => {
+    const model = buildTodayModel({ ...base, data: today, forecast: untrustedForecast });
+
+    expect(model.forecast).toBeNull();
+    const row = model.list.find((item) => item.key === 'forecast');
+    expect(row).toMatchObject({ label: 'Prognoza następnej jazdy', to: FITNESS_ANALYSIS });
+    expect(row?.description).toMatch(/prognoza ukryta/);
   });
 });

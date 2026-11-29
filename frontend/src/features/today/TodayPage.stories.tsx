@@ -1,6 +1,6 @@
 import { expect } from 'storybook/test';
 
-import { trainingState } from '@/storybook/fixtures/fitness';
+import { forecast, trainingState } from '@/storybook/fixtures/fitness';
 import { emptyToday, todayQueries } from '@/storybook/fixtures/today';
 import { readinessGood, readinessNoScore, todayAfterBreak, todayScreenQueries, todayWithWorkout } from '@/storybook/fixtures/todayScreens';
 
@@ -15,6 +15,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  *
  * Data: `useToday` → `GET /v2/today` (`['v2','today']`, the only call that blocks the page), `useReadiness` →
  * `GET /analytics/readiness` (gauge + `MorningCheckInCard`), `useLatestTrainingState` → `GET /v2/fitness/state/latest`,
+ * `useForecast` → `GET /v2/fitness/forecast` (forecast panel, or a list row when untrusted),
  * `useWeeklySummaries(8)` → `GET /analytics/weekly` (state band), `useNextWorkoutProfile` →
  * `GET /v2/workouts/scheduled/{id}`, `useWeatherLocations` + `useWeatherGradient` → `/weather/locations`, `/weather/gradient`.
  *
@@ -27,7 +28,7 @@ const meta = {
   // Unseeded requests stay pending (loading) instead of resolving with the dev server's index.html.
   parameters: {
     layout: 'fullscreen',
-    queryData: [...todayQueries(), [['v2', 'fitness', 'state', 'latest'], trainingState]],
+    queryData: [...todayQueries(), [['v2', 'fitness', 'state', 'latest'], trainingState], [['v2', 'fitness', 'forecast'], forecast]],
   },
 } satisfies Meta<typeof TodayPage>;
 
@@ -38,7 +39,7 @@ export const Default: Story = {};
 
 /** Workout planned today: readiness 78%, power profile and the trainer action. */
 export const WorkoutToday: Story = {
-  parameters: { queryData: todayScreenQueries(todayWithWorkout, readinessGood) },
+  parameters: { queryData: [...todayScreenQueries(todayWithWorkout, readinessGood), [['v2', 'fitness', 'forecast'], forecast]] },
 };
 
 /** Last ride nine weeks ago: the verdict names the break instead of a row of missing scores. */
@@ -69,6 +70,7 @@ export const Sections: Story = {
   play: async ({ canvasElement }) => {
     await expect(canvasElement.querySelector('[data-section="recommendation"]')).not.toBeNull();
     await expect(canvasElement.querySelector('[data-section="last-ride"]')).not.toBeNull();
+    await expect(canvasElement.querySelector('[data-section="forecast"]')).not.toBeNull();
   },
 };
 

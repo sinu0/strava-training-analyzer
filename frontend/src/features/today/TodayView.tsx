@@ -4,6 +4,7 @@ import CloudOutlinedIcon from '@mui/icons-material/CloudOutlined';
 import DirectionsBikeOutlinedIcon from '@mui/icons-material/DirectionsBikeOutlined';
 import EastRoundedIcon from '@mui/icons-material/EastRounded';
 import ShowChartRoundedIcon from '@mui/icons-material/ShowChartRounded';
+import TimelineOutlinedIcon from '@mui/icons-material/TimelineOutlined';
 import { Box, Button, Divider, Stack, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
 
@@ -43,7 +44,7 @@ function Figures({ items, variant = 'readout' }: { items: TodayFigure[]; variant
  */
 export default function TodayView({ model, checkIn, route }: TodayViewProps) {
   const t = todayMessages.useT();
-  const { readiness, recommendation: rec, state, lastRide, load, weather, nextWorkout } = model;
+  const { readiness, recommendation: rec, state, lastRide, load, weather, nextWorkout, forecast } = model;
   return (
     <Stack spacing={{ xs: 4, md: 5 }}>
       {/* lead area over the illustration: header, readiness, recommendation, check-in, state band */}
@@ -123,8 +124,8 @@ export default function TodayView({ model, checkIn, route }: TodayViewProps) {
         ) : null}
       </Box>
 
-      {/* the today-full sections: load, next workout, weather */}
-      {load || nextWorkout || weather ? (
+      {/* the today-full sections: load, forecast, next workout, weather */}
+      {load || forecast || nextWorkout || weather ? (
         <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)', xl: 'repeat(3, 1fr)' } }}>
           {load ? (
             <Panel title={load.title} icon={<ShowChartRoundedIcon />} iconTone="primary"
@@ -135,6 +136,15 @@ export default function TodayView({ model, checkIn, route }: TodayViewProps) {
                     badge={f.delta ? <Delta tone={f.deltaTone}>{f.delta}</Delta> : undefined} />
                 ))}
               </Box>
+            </Panel>
+          ) : null}
+          {forecast ? (
+            <Panel title={forecast.title} description={forecast.description} icon={<TimelineOutlinedIcon />} iconTone="primary"
+              action={forecast.model ? <StatusPill size="sm" variant="outline" tone="success" label={forecast.model} /> : undefined}>
+              <Stack data-section="forecast" id="today-forecast" spacing={1.5} sx={{ mt: 1.5 }}>
+                <Metric variant="stat" label={forecast.figure.label} value={forecast.figure.value} unit={forecast.figure.unit} hint={forecast.figure.hint} />
+                <Box>{action(forecast.details, { variant: 'text', endIcon: <EastRoundedIcon /> })}</Box>
+              </Stack>
             </Panel>
           ) : null}
           {nextWorkout ? (

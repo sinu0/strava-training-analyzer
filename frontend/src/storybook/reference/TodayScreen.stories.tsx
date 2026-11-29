@@ -89,6 +89,7 @@ const base: Omit<TodayViewModel, 'readiness' | 'recommendation' | 'load' | 'next
     ],
     details: { label: 'Zobacz szczegóły', to: '/activities/1' },
   },
+  forecast: null,
 };
 
 const GAPS: TodayViewModel = {

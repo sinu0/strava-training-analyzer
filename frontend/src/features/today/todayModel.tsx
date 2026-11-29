@@ -6,12 +6,13 @@ import HotelOutlinedIcon from '@mui/icons-material/HotelOutlined';
 import InsightsOutlinedIcon from '@mui/icons-material/InsightsOutlined';
 import LayersOutlinedIcon from '@mui/icons-material/LayersOutlined';
 import ThunderstormOutlinedIcon from '@mui/icons-material/ThunderstormOutlined';
+import TimelineOutlinedIcon from '@mui/icons-material/TimelineOutlined';
 import WbSunnyOutlinedIcon from '@mui/icons-material/WbSunnyOutlined';
 import { Typography } from '@mui/material';
 
 import { getWeatherIconConfig, type WeatherIconKind } from '@/constants/weatherIcons';
 import type { fitnessMessages } from '@/features/fitness/messages';
-import type { TrainingState } from '@/features/fitness/types';
+import type { Forecast, TrainingState } from '@/features/fitness/types';
 import type { WeatherGradient } from '@/types/analytics';
 import { EmptyValue, type PowerProfileSegment, type Tone } from '@/ui';
 
@@ -38,6 +39,8 @@ export interface TodayModelInput {
   /** Weekly TSS, oldest first. */
   weeklyLoad: number[];
   weather?: WeatherGradient | null;
+  /** Next ride's cardiac-cost forecast (`useForecast`); null when the model stage has not run. */
+  forecast?: Forecast | null;
 }
 
 const BAND_TONE: Record<ReadinessBand, Tone> = { good: 'success', moderate: 'warning', low: 'error' };
@@ -46,6 +49,9 @@ type State = (typeof STATES)[number];
 const STATE_TONE: Partial<Record<State, Tone>> = {
   POSITIVE_ADAPTATION: 'success', OVERREACHING_SUSPECTED: 'error', ACUTE_FATIGUE: 'warning', LOWER_HR_UNCONFIRMED: 'info',
 };
+const ALGORITHMS = ['busso', 'banister', 'lightgbm', 'gru', 'mean', 'persistence'] as const;
+type Algorithm = (typeof ALGORITHMS)[number];
+export const FITNESS_ANALYSIS = '/analytics?tab=fitness';
 const WEATHER_ICON: Record<WeatherIconKind, typeof CloudOutlinedIcon> = {
   sunny: WbSunnyOutlinedIcon, cloud: CloudOutlinedIcon, rain: GrainRoundedIcon, snow: AcUnitRoundedIcon, storm: ThunderstormOutlinedIcon,
 };
@@ -68,7 +74,7 @@ const clock = (hour: string) => (hour.length > 5 ? hour.slice(11, 16) : hour);
 
 /** Maps the Today data sources onto the display-ready `TodayViewModel` (pure; `TodayPage` feeds it from the hooks). */
 export function buildTodayModel(input: TodayModelInput): TodayViewModel {
-  const { data, locale, readinessScore, nextProfile, trainingState, weeklyLoad, weather, t, f } = input;
+  const { data, locale, readinessScore, nextProfile, trainingState, weeklyLoad, weather, forecast: prediction, t, f } = input;
   const weeksOff = breakWeeks(data.asOf, data.lastActivity?.startedAt);
   const band = readinessBand(readinessScore);
   const rec = data.recommendation;
@@ -165,6 +171,21 @@ export function buildTodayModel(input: TodayModelInput): TodayViewModel {
     to: '/weather',
   } : null;
 
+  const champion = ALGORITHMS.find((name) => name === prediction?.champion) as Algorithm | undefined;
+  const forecast: TodayViewModel['forecast'] = prediction?.trusted && prediction.nextValue != null ? {
+    title: t('forecast.title'),
+    description: t('forecast.description'),
+    figure: {
+      key: 'forecast',
+      label: prediction.nextDate ? t('forecast.label', { date: dayLabel(locale, prediction.nextDate) }) : t('forecast.title'),
+      value: signed(locale, prediction.nextValue) ?? '—',
+      unit: 'bpm',
+      hint: f('forecast.nextHint'),
+    },
+    model: champion ? t('forecast.model', { name: f(`forecast.algorithms.${champion}`) }) : undefined,
+    details: { label: t('forecast.details'), to: FITNESS_ANALYSIS },
+  } : null;
+
   const reasons = [
     t(`confidence.${data.confidence.level}`),
     ...(data.dataStatus === 'AVAILABLE' ? [] : [t(`status.${data.dataStatus}`)]),
@@ -180,6 +201,7 @@ export function buildTodayModel(input: TodayModelInput): TodayViewModel {
     },
     ...(load ? [] : [{ key: 'load', icon: <LayersOutlinedIcon />, label: t('widgetTitles.load'), description: t('load.noHistory'), value: missing }]),
     ...(nextWorkout ? [] : [{ key: 'next', icon: <EventOutlinedIcon />, label: t('widgetTitles.nextWorkout'), description: t('nextWorkout.noSession') }]),
+    ...(prediction && !forecast ? [{ key: 'forecast', icon: <TimelineOutlinedIcon />, label: t('forecast.title'), description: f('forecast.notTrusted'), to: FITNESS_ANALYSIS }] : []),
     ...(weatherModel ? [] : [{ key: 'weather', icon: <CloudOutlinedIcon />, label: t('widgetTitles.weather'), description: t('weather.description'), to: '/weather' }]),
     { key: 'decision', icon: <InsightsOutlinedIcon />, label: t('widgetTitles.decision'), description: (reasons.length > 1 ? reasons : [...reasons, t('evidence.empty')]).join(' · ') },
   ];
@@ -202,5 +224,6 @@ export function buildTodayModel(input: TodayModelInput): TodayViewModel {
     load,
     weather: weatherModel,
     nextWorkout,
+    forecast,
   };
 }
