@@ -88,8 +88,8 @@ export default function AiStatusSection({
       : aiStatus?.noteQueueStatus === 'DISABLED'
         ? t('dashboard.queue.disabled')
         : t('dashboard.queue.unavailable');
-  const validationLabel = aiValidation?.status === 'AVAILABLE'
-    ? t('dashboard.validation.available', { percent: Math.round((aiValidation.meanAccuracy ?? 0) * 100), samples: aiValidation.validSamples })
+  const validationLabel = aiValidation?.status === 'AVAILABLE' && aiValidation.meanAccuracy != null
+    ? t('dashboard.validation.available', { percent: Math.round(aiValidation.meanAccuracy * 100), samples: aiValidation.validSamples })
     : aiValidation?.status === 'INSUFFICIENT_DATA'
       ? t('dashboard.validation.insufficient', { samples: aiValidation.validSamples, minimum: aiValidation.minimumSamples })
       : t('dashboard.validation.unavailable');
