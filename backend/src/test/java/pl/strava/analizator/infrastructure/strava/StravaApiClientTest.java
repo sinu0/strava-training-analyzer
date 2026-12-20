@@ -5,6 +5,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -172,5 +175,29 @@ class StravaApiClientTest {
                 .isInstanceOf(RateLimitException.class)
                 .extracting(ex -> ((RateLimitException) ex).getResetsAt())
                 .isEqualTo(expectedReset);
+    }
+
+    @Test
+    void afterARateLimitNoRequestIsSentUntilTheReset() {
+        HttpHeaders headers = new HttpHeaders();
+        headers.add("X-ReadRateLimit-Limit", "100,1000");
+        headers.add("X-ReadRateLimit-Usage", "12,1000");
+        when(restTemplate.exchange(
+                eq(Objects.requireNonNull("https://www.strava.com/api/v3/activities/42/photos?size=2048")),
+                eq(Objects.requireNonNull(HttpMethod.GET)),
+                any(HttpEntity.class),
+                any(ParameterizedTypeReference.class)))
+                .thenThrow(HttpClientErrorException.create(
+                        HttpStatus.TOO_MANY_REQUESTS, "Too Many Requests", headers, new byte[0], StandardCharsets.UTF_8));
+        Instant expectedReset = LocalDate.now(ZoneOffset.UTC).plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant();
+
+        assertThatThrownBy(() -> apiClient.getActivityPhotos(profile, "42")).isInstanceOf(RateLimitException.class);
+        assertThatThrownBy(() -> apiClient.getActivityDetail(profile, "42"))
+                .isInstanceOf(RateLimitException.class)
+                .extracting(ex -> ((RateLimitException) ex).getResetsAt())
+                .isEqualTo(expectedReset);
+        assertThatThrownBy(() -> apiClient.getActivities(profile, 1, null)).isInstanceOf(RateLimitException.class);
+
+        verify(restTemplate, times(1)).exchange(anyString(), any(HttpMethod.class), any(HttpEntity.class), any(ParameterizedTypeReference.class));
     }
 }
