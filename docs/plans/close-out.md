@@ -194,7 +194,7 @@ Independent review (Opus agent, 2026-12-20) of the fix branches, all findings fi
 - [x] Fix the chunk budget on `feat/ui-redesign-v2`: G6 chart parts pulled recharts into the shared `ui` chunk (139 kB > 110) — `94a9b2b`, lazy `charts` chunk; now 109 kB, close to the limit
 - [ ] Watch the initial-JS budget: 206.85 / 210 kB gzip at baseline (2026-12-20), almost no headroom for the redesign
 - [x] Segments: the backfill row shows raw `capability: AVAILABLE` — removed (`3e146c0` on batch A)
-- [ ] Visual baselines for the 5 new batch-A reference stories (and History after the `DataTable` fix)
+- [ ] Generate local visual baselines (`npm run test:visual -- --update-snapshots`) once phase 2 and the legacy clean-up land — baselines are git-ignored and none exist on this machine yet
 - [ ] Route elevation target: with a target set, the harder/easier/longer alternatives chase the same climb and may collapse into fewer distinct suggestions — check on real routes when the UI lands
 - [ ] Dev-only npm advisories (7 moderate): vitest 5.0.0 is pinned by Storybook 10 peer ranges, glob via react-docgen — retry with Storybook 11
 - [ ] Minor npm updates (React 19.3, MUI 9.6, TanStack Query, axios) cost ~11 kB of initial JS — find what grew before taking them
