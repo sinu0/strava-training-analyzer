@@ -1,6 +1,6 @@
 import { apiResponds } from '@/storybook/api';
 import { AI_SETTINGS_QUERY_KEY, aiSettings } from '@/storybook/fixtures/settings';
-import { Surface } from '@/ui';
+import { Panel } from '@/ui';
 
 import AiLanguageSettings from './AiLanguageSettings';
 
@@ -20,7 +20,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 const meta = {
   title: 'Components/settings/AiLanguageSettings',
   component: AiLanguageSettings,
-  decorators: [(Story) => <Surface><Story /></Surface>],
+  decorators: [(Story) => <Panel sx={{ pt: 2.5 }}><Story /></Panel>],
   parameters: { queryData: [[AI_SETTINGS_QUERY_KEY, aiSettings]] },
 } satisfies Meta<typeof AiLanguageSettings>;
 

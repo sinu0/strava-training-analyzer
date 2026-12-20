@@ -1,4 +1,4 @@
-import { Surface } from '@/ui';
+import { Panel } from '@/ui';
 
 import LanguageSettings from './LanguageSettings';
 
@@ -16,7 +16,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 const meta = {
   title: 'Components/settings/LanguageSettings',
   component: LanguageSettings,
-  decorators: [(Story) => <Surface><Story /></Surface>],
+  decorators: [(Story) => <Panel sx={{ pt: 2.5 }}><Story /></Panel>],
 } satisfies Meta<typeof LanguageSettings>;
 
 export default meta;

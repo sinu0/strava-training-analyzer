@@ -1,4 +1,4 @@
-import { Surface } from '@/ui';
+import { Panel } from '@/ui';
 
 import ThemeModeSettings from './ThemeModeSettings';
 
@@ -16,7 +16,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 const meta = {
   title: 'Components/settings/ThemeModeSettings',
   component: ThemeModeSettings,
-  decorators: [(Story) => <Surface><Story /></Surface>],
+  decorators: [(Story) => <Panel sx={{ pt: 2.5 }}><Story /></Panel>],
 } satisfies Meta<typeof ThemeModeSettings>;
 
 export default meta;

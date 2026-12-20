@@ -2,7 +2,7 @@ import { Stack, Typography } from '@mui/material';
 import { Route, Routes } from 'react-router-dom';
 
 import { shellQueries, threeNewActivities } from '@/storybook/fixtures/layout';
-import { Surface } from '@/ui';
+import { Panel } from '@/ui';
 
 import AppLayout from './AppLayout';
 
@@ -13,10 +13,10 @@ function PlaceholderPage() {
     <Stack spacing={2}>
       <Typography variant="h4" component="h1">Dzisiaj</Typography>
       {['Decyzja na dziś', 'Obciążenie', 'Ostatnia jazda'].map((title) => (
-        <Surface key={title}>
+        <Panel key={title} sx={{ pt: 2.5 }}>
           <Typography variant="h6" component="h2">{title}</Typography>
           <Typography variant="body2" color="text.secondary">Treść strony renderowana w &lt;Outlet /&gt;.</Typography>
-        </Surface>
+        </Panel>
       ))}
     </Stack>
   );

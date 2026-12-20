@@ -1,7 +1,7 @@
 import { Typography } from '@mui/material';
 import { fn } from 'storybook/test';
 
-import { Surface } from '@/ui';
+import { Panel } from '@/ui';
 
 import PullToRefreshPanel from './PullToRefreshPanel';
 
@@ -25,10 +25,10 @@ const meta = {
     onRefresh: fn(() => new Promise((resolve) => setTimeout(resolve, 800))),
     disabled: false,
     children: (
-      <Surface>
+      <Panel sx={{ pt: 2.5 }}>
         <Typography variant="h6">Waga</Typography>
         <Typography variant="body2" color="text.secondary">72,4 kg · średnia 7-dniowa</Typography>
-      </Surface>
+      </Panel>
     ),
   },
 } satisfies Meta<typeof PullToRefreshPanel>;
