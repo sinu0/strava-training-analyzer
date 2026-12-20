@@ -106,7 +106,7 @@ export default function WeatherView({ model, map, algorithm, onManageLocations, 
       <Box data-section="hours">
         <Panel title={t('page.hourlyTitle')} icon={<ScheduleOutlinedIcon />} iconTone="primary">
           {model.hours ? (
-            <Box role="list" aria-label={t('forecastViews.hourlyLabel')} sx={{ display: 'flex', gap: 0.5, overflowX: 'auto', pb: 1 }}>
+            <Box role="list" tabIndex={0} aria-label={t('forecastViews.hourlyLabel')} sx={{ display: 'flex', gap: 0.5, overflowX: 'auto', pb: 1 }}>
               {model.hours.map((h) => (
                 <Box role="listitem" key={h.hour} sx={{ flex: '1 0 auto', display: 'flex', justifyContent: 'center' }}>
                   <HourTile hour={h.hour} icon={<WeatherConditionIcon code={h.code} size={22} alt="" />} value={h.temperature} score={h.score}

@@ -110,7 +110,7 @@ export default function FourWeekCyclingSummary() {
             sx={{
               textAlign: 'center',
               fontSize: '0.72rem',
-              color: 'text.disabled',
+              color: 'text.secondary',
               fontWeight: 600,
               textTransform: 'uppercase',
               letterSpacing: '0.04em',
@@ -139,7 +139,7 @@ export default function FourWeekCyclingSummary() {
             sx={{
               width: 48,
               fontSize: '0.68rem',
-              color: 'text.disabled',
+              color: 'text.secondary',
               whiteSpace: 'nowrap',
             }}
           >
@@ -204,7 +204,7 @@ export default function FourWeekCyclingSummary() {
               <Typography
                 sx={{
                   fontSize: '0.68rem',
-                  color: week.totalTimeSec > 0 ? 'text.secondary' : 'text.disabled',
+                  color: 'text.secondary',
                   mt: 0.3,
                   whiteSpace: 'nowrap',
                 }}
