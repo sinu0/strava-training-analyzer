@@ -8,10 +8,10 @@ import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
 import PolishDateField from '@/components/common/PolishDateField';
-import AddToCalendarDialog from '@/components/training/AddToCalendarDialog';
-import CalendarDayDialog from '@/components/training/CalendarDayDialog';
-import { trainingMessages } from '@/components/training/messages';
-import WorkoutDetailDialog from '@/components/training/WorkoutDetailDialog';
+import AddToCalendarDialog from '@/features/plan/dialogs/AddToCalendarDialog';
+import CalendarDayDialog from '@/features/plan/dialogs/CalendarDayDialog';
+import { trainingMessages } from '@/features/plan/dialogs/messages';
+import WorkoutDetailDialog from '@/features/plan/dialogs/WorkoutDetailDialog';
 import { useSaveTrainingContext, useTrainingContext, useWeeklyReview } from '@/hooks/useTrainingContext';
 import { useCalendarView, useCreateWorkoutEntry, useDeleteWorkoutTemplate, useUpdatePlanStatus, useWorkoutTemplates } from '@/hooks/useTrainingPlan';
 import { getLocale } from '@/i18n';

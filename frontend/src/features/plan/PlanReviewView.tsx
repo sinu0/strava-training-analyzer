@@ -1,7 +1,7 @@
 import FactCheckOutlinedIcon from '@mui/icons-material/FactCheckOutlined';
 import { Box, Divider, Stack, Typography } from '@mui/material';
 
-import { trainingMessages } from '@/components/training/messages';
+import { trainingMessages } from '@/features/plan/dialogs/messages';
 import { useI18n } from '@/i18n';
 import { EmptyValue, ErrorState, LoadingState, Metric, PageHeader, Panel, StatusList, StatusRow } from '@/ui';
 

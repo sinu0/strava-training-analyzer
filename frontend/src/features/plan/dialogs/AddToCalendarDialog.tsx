@@ -16,14 +16,13 @@ import {
 } from '@mui/material';
 import { useState, useMemo } from 'react';
 
+import WorkoutPowerChart from '@/components/training/WorkoutPowerChart';
+import { useCreateWorkoutEntry } from '@/hooks/useTrainingPlan';
 import { useI18n } from '@/i18n';
+import type { WorkoutTemplate, WorkoutStep } from '@/types/training';
 import { localDate } from '@/utils/localDate';
 
 import { trainingMessages } from './messages';
-import WorkoutPowerChart from './WorkoutPowerChart';
-import { useCreateWorkoutEntry } from '../../hooks/useTrainingPlan';
-
-import type { WorkoutTemplate, WorkoutStep } from '../../types/training';
 
 
 type ScaleMode = 'PROPORTIONAL' | 'EXTEND_RECOVERY' | 'ADD_INTERVALS';

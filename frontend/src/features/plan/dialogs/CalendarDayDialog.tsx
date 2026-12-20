@@ -4,21 +4,20 @@ import { Alert, Dialog, DialogTitle, DialogContent, DialogActions, Button, Typog
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
+import WorkoutPowerChart from '@/components/training/WorkoutPowerChart';
 import { scheduledExportUrl } from '@/features/workout/workoutApi';
-import { getLocale } from '@/i18n';
-import { Panel } from '@/ui';
-import { parseLocalDate } from '@/utils/localDate';
-
-import { trainingMessages } from './messages';
-import WorkoutPowerChart from './WorkoutPowerChart';
 import {
   useUpdatePlanStatus,
   useDeleteTrainingPlan,
   useRecordAdjustmentFeedback,
-} from '../../hooks/useTrainingPlan';
-import { CATEGORY_LABELS, type WorkoutCategory } from '../../types/training';
+} from '@/hooks/useTrainingPlan';
+import { getLocale } from '@/i18n';
+import type { CalendarDay } from '@/types/training';
+import { CATEGORY_LABELS, type WorkoutCategory } from '@/types/training';
+import { Panel } from '@/ui';
+import { parseLocalDate } from '@/utils/localDate';
 
-import type { CalendarDay } from '../../types/training';
+import { trainingMessages } from './messages';
 
 interface CalendarDayDialogProps {
   day: CalendarDay | null;

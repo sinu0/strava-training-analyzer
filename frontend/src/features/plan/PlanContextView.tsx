@@ -3,7 +3,7 @@ import FlagOutlinedIcon from '@mui/icons-material/FlagOutlined';
 import { Alert, Box, Button, Grid, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { useState } from 'react';
 
-import { trainingMessages } from '@/components/training/messages';
+import { trainingMessages } from '@/features/plan/dialogs/messages';
 import type { TrainingConstraint, TrainingContext } from '@/types/trainingContext';
 import { ErrorState, LoadingState, PageHeader, Panel, StatusList, StatusRow } from '@/ui';
 
