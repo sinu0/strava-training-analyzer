@@ -2,7 +2,7 @@ import { Box, Stack, Typography, CircularProgress } from '@mui/material';
 import { useMemo } from 'react';
 import { TileLayer } from 'react-leaflet';
 
-import { routePlannerControlsMessages } from '@/components/route-planner/messages';
+import { routePlannerControlsMessages } from '@/features/routes/messages';
 import { useRouteHeatmap } from '@/hooks/useActivities';
 import ColorRamp from '@/ui/ColorRamp';
 import LeafletMap from '@/ui/LeafletMap';

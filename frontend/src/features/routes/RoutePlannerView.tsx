@@ -9,7 +9,7 @@ import SaveOutlinedIcon from '@mui/icons-material/SaveOutlined';
 import UndoIcon from '@mui/icons-material/Undo';
 import { Box, Button, CircularProgress, IconButton, Stack, TextField, Typography } from '@mui/material';
 
-import { routePlannerControlsMessages } from '@/components/route-planner/messages';
+import { routePlannerControlsMessages } from '@/features/routes/messages';
 import { DataTable, EmptyState, EmptyValue, KeyNumbersBand, PageHeader, Panel } from '@/ui';
 
 import { RouteGeneratorPanel, RoutePreferencesPanel, type RouteGeneratorPanelProps, type RoutePreferencesPanelProps } from './RoutePlannerControls';

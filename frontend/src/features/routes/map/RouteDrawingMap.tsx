@@ -12,9 +12,9 @@ import {
   useMapEvents,
 } from 'react-leaflet';
 
-import { routePlannerControlsMessages } from '@/components/route-planner/messages';
 import { CYCLE_PATHS_OVERLAY, CYCLE_ROUTES_OVERLAY, MAP_TILE_CONFIG, type MapTileVariant } from '@/constants/mapTiles';
 import { getWeatherIconConfig } from '@/constants/weatherIcons';
+import { routePlannerControlsMessages } from '@/features/routes/messages';
 import { getAppThemeTokens, type AppThemeTokens } from '@/theme/theme';
 import type { WeatherData } from '@/types/analytics';
 import { MapOverlay } from '@/ui';

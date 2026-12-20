@@ -2,8 +2,8 @@ import AutoAwesomeOutlinedIcon from '@mui/icons-material/AutoAwesomeOutlined';
 import TuneRoundedIcon from '@mui/icons-material/TuneRounded';
 import { Alert, Box, Button, CircularProgress, FormControlLabel, MenuItem, Switch, TextField, Typography } from '@mui/material';
 
-import { routePlannerControlsMessages } from '@/components/route-planner/messages';
 import type { MapTileVariant } from '@/constants/mapTiles';
+import { routePlannerControlsMessages } from '@/features/routes/messages';
 import type { GeneratedRouteStyle, RoutePlanningPreferences } from '@/types/route';
 import { Panel } from '@/ui';
 

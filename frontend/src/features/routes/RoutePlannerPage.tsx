@@ -1,5 +1,5 @@
-import { routePlannerControlsMessages } from '@/components/route-planner/messages';
 import RouteMap from '@/features/routes/map/RouteMap';
+import { routePlannerControlsMessages } from '@/features/routes/messages';
 import MobileShortcutPinButton from '@/features/routes/MobileShortcutPinButton';
 import { useSaveUiPreferences, useUiPreferences } from '@/hooks/useUiPreferences';
 import { useI18n } from '@/i18n';
