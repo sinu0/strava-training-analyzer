@@ -36,7 +36,6 @@ export const stravaConfig: StravaConfig = {
 
 export const syncStatus: SyncStatus = {
   status: 'completed',
-  timestamp: '2026-11-11T06:01:47Z',
   lastSyncAt: '2026-11-11T06:01:47Z',
   imported: 3,
   skipped: 1281,

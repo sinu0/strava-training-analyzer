@@ -1,13 +1,12 @@
 import type { AiStatus, AiValidation } from '@/features/settings/admin/AiStatusSection';
 import type { StravaConfig } from '@/features/settings/admin/StravaConfigSection';
-import type { SyncStatus } from '@/features/settings/admin/SyncStatusSection';
 import type { WeatherJobStatus, WeatherLocation } from '@/features/settings/admin/WeatherJobSection';
 import type { Equipment } from '@/hooks/useEquipment';
+import type { SyncStatus } from '@/types/admin';
 
 /** Demo data for the Settings → admin sections (sync, AI, Strava, weather, equipment). */
 export const syncStatus: SyncStatus = {
   status: 'completed',
-  timestamp: '2026-11-11T06:30:00Z',
   lastSyncAt: '2026-11-11T06:30:00Z',
   imported: 3,
   skipped: 412,
