@@ -40,6 +40,9 @@ Every item is binding until the user changes it. A new decision = a new item (1�
 - **Flyway forward-only**: never edit existing migrations; add `V<n+1>__description.sql`.
 - **API contract** is generated from OpenAPI into `frontend/src/api/generated/schema.ts`; DTO change ⇒ regenerate (CI: `api:check`).
 - **Hexagonal** enforced by ArchUnit — `domain` without Spring/JPA.
+- **Backend packages by feature** (user, 2026-12-20): moving one feature at a time to `<feature>/{domain,application,adapters}` with a shared core (`metrics`, `geo`, activity model); hexagonal ArchUnit rules stay, plus "no reaching into another feature's internals". Not full vertical slice — the shared training maths stays in one place.
+- **One PMC chart** (user, 2026-12-20): `@/ui` `PmcChart` (CTL/ATL/TSB as areas) on every screen.
+- **Three duration styles** (user, 2026-12-20): `formatDuration` clock `1:05:30` (live, laps, segments), text `1 h 05 min` (descriptions, lists), compact `1h05` (tiles, charts).
 - **Design system `@/ui`** is the only source of look; tokens in `theme.ts`; ESLint blocks color literals and `Card`/`Paper` outside `src/ui`.
 - **Display font**: screen titles and hero values use Plus Jakarta Sans Variable italic (`tokens.type.display`, only the italic file is loaded, `frontend/src/theme/fonts.ts`); Manrope stays the text face. Chosen because its skeleton is closest to Manrope, which has no italic.
 - **Calm empty states** (UI redesign, 2026-11-11): missing data is a dash / "Brak oceny" / thin empty bar, never a warning block; after a long ride break Today says so instead of a row of "no score"; orange is the only accent (zone colours only in power profiles); no stock photos.
