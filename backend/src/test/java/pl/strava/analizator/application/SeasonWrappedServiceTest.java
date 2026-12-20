@@ -20,14 +20,14 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import pl.strava.analizator.domain.model.Activity;
-import pl.strava.analizator.domain.port.ActivityRepository;
+import pl.strava.analizator.domain.model.ActivityCoreView;
+import pl.strava.analizator.domain.port.ActivityReadRepository;
 
 @ExtendWith(MockitoExtension.class)
 class SeasonWrappedServiceTest {
 
     @Mock
-    private ActivityRepository activityRepository;
+    private ActivityReadRepository activityReadRepository;
 
     @Mock
     private StreakService streakService;
@@ -50,8 +50,8 @@ class SeasonWrappedServiceTest {
         Locale.setDefault(previous);
     }
 
-    private static Activity ride(String name, int month, int day, int hour, double km, double elev, Integer movingSec) {
-        return Activity.builder()
+    private static ActivityCoreView ride(String name, int month, int day, int hour, double km, double elev, Integer movingSec) {
+        return ActivityCoreView.builder()
                 .name(name)
                 .startedAt(OffsetDateTime.of(2024, month, day, hour, 30, 0, 0, ZoneOffset.UTC))
                 .distanceM(BigDecimal.valueOf(km * 1000))
@@ -63,7 +63,7 @@ class SeasonWrappedServiceTest {
     @Test
     void aggregatesTotalsAndFavourites() {
         // 2024-01-06 is Saturday, 2024-01-07 Sunday, 2024-02-03 Saturday
-        when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(List.of(
+        when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of(
                 ride("A", 1, 6, 8, 100, 1000, 3600),
                 ride("B", 1, 7, 8, 50, 500, 7200),
                 ride("C", 2, 3, 18, 150, 2000, 3600)));
@@ -91,7 +91,7 @@ class SeasonWrappedServiceTest {
 
     @Test
     void emptySeasonGivesZerosAndPlaceholders() {
-        when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(List.of());
+        when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of());
 
         Map<String, Object> r = service.generate(2024);
 
@@ -106,9 +106,9 @@ class SeasonWrappedServiceTest {
 
     @Test
     void nullDistanceElevationAndMovingTimeCountAsZero() {
-        Activity bare = Activity.builder().name("bare")
+        ActivityCoreView bare = ActivityCoreView.builder().name("bare")
                 .startedAt(OffsetDateTime.of(2024, 3, 4, 7, 0, 0, 0, ZoneOffset.UTC)).build();
-        when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(List.of(bare));
+        when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of(bare));
 
         Map<String, Object> r = service.generate(2024);
 
