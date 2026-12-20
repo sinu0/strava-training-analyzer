@@ -137,4 +137,14 @@ class ImportJobRunnerTest {
         assertThat(current.getRetryAt()).isAfter(Instant.now());
         assertThat(current.getErrorMessage()).contains("Strava 503");
     }
+
+    @Test
+    void aFailedDailyMetricsRebuildFailsTheJob() {
+        when(syncService.syncRecent(any())).thenThrow(new DailyMetricsRebuildException(new RuntimeException("db down")));
+
+        runner.start(current.getId());
+
+        assertThat(current.getStatus()).isEqualTo("FAILED");
+        assertThat(current.getErrorMessage()).contains("Daily metrics rebuild failed").contains("db down");
+    }
 }

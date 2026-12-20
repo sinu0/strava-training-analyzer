@@ -213,7 +213,7 @@ public class StravaRepairService {
                 }
             }
         } catch (RateLimitException e) {
-            recalculateDailyMetricsIfChanged(totalUpdated);
+            recalculateDailyMetricsIfChanged(totalUpdated, totalSkipped);
             return statusTracker.update(new SyncStatus(
                     "rate_limited", Instant.now(), totalUpdated, totalSkipped, e.getResetsAt()));
         } catch (Exception e) {
@@ -223,7 +223,7 @@ public class StravaRepairService {
 
         if (totalUpdated > 0) {
             progress.onStage(SyncStage.UPDATE_DAILY);
-            recalculateDailyMetrics();
+            recalculateDailyMetrics(totalUpdated, totalSkipped);
         }
         progress.onStage(SyncStage.COMPLETE);
         SyncStatus completed = statusTracker.update(new SyncStatus("completed", Instant.now(), totalUpdated, totalSkipped, null));
@@ -298,17 +298,20 @@ public class StravaRepairService {
                 || activity.getPowerStream() != null && activity.getPowerStream().length > 0;
     }
 
-    private void recalculateDailyMetricsIfChanged(int updated) {
+    private void recalculateDailyMetricsIfChanged(int updated, int skipped) {
         if (updated > 0) {
-            recalculateDailyMetrics();
+            recalculateDailyMetrics(updated, skipped);
         }
     }
 
-    private void recalculateDailyMetrics() {
+    /** A stale PMC must not pass for a finished run: the failure is recorded with the counts so far and rethrown. */
+    private void recalculateDailyMetrics(int changed, int skipped) {
         try {
             dailyMetricsService.recalculateAll();
-        } catch (Exception e) {
-            log.warn("Failed to recalculate daily metrics: {}", e.getMessage());
+        } catch (RuntimeException e) {
+            log.error("Failed to recalculate daily metrics: {}", e.getMessage());
+            statusTracker.update(new SyncStatus("failed", Instant.now(), changed, skipped, null));
+            throw new DailyMetricsRebuildException(e);
         }
     }
 

@@ -311,4 +311,21 @@ class StravaRepairServiceTest {
         repair.join(5_000);
         assertThat(statusTracker.current().getStatus()).isEqualTo("completed");
     }
+
+    @Test
+    void aFailedDailyMetricsRebuildFailsThePowerProvenanceRun() {
+        AthleteProfile profile = AthleteProfile.builder().id(UUID.randomUUID()).stravaAthleteId(123L).build();
+        Activity unknown = savedRide().toBuilder().externalId("401").avgPowerW((short) 200).build();
+        when(profileRepository.findFirst()).thenReturn(Optional.of(profile));
+        when(activityRepository.findBySource("strava")).thenReturn(List.of(unknown));
+        when(syncDataSource.fetchActivityMetadata(profile, "401")).thenReturn(Activity.builder().deviceWatts(true).build());
+        when(activityRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(metricRegistry.calculateAllActivityMetrics(any(), any())).thenReturn(Map.of());
+        org.mockito.Mockito.doThrow(new RuntimeException("db down")).when(dailyMetricsService).recalculateAll();
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> repairService.resyncPowerProvenance(stage -> { }))
+                .isInstanceOf(DailyMetricsRebuildException.class);
+        assertThat(statusTracker.current().getStatus()).isEqualTo("failed");
+        assertThat(statusTracker.current().getImported()).isEqualTo(1);
+    }
 }

@@ -471,4 +471,35 @@ class StravaSyncServiceTest {
         verify(dailyMetricsService).recalculateAll();
     }
 
+    @Test
+    void aFailedDailyMetricsRebuildFailsTheSyncInsteadOfCompletingIt() {
+        Activity saved = savedRide();
+        stubNewActivityImport(saved);
+        when(metricRegistry.calculateAllActivityMetrics(any(), any())).thenReturn(Map.of());
+        org.mockito.Mockito.doThrow(new RuntimeException("db down")).when(dailyMetricsService).recalculateAll();
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> syncService.syncRecent())
+                .isInstanceOf(DailyMetricsRebuildException.class)
+                .hasMessageContaining("db down");
+        assertThat(syncService.getLastSyncStatus().getStatus()).isEqualTo("failed");
+        assertThat(syncService.getLastSyncStatus().getImported()).isEqualTo(1);
+        verify(personalRecordService, never()).detectNewRecords();
+    }
+
+    @Test
+    void aFailedDailyMetricsRebuildAfterARateLimitIsReportedToo() {
+        Activity saved = savedRide();
+        stubNewActivityImport(saved);
+        when(syncDataSource.fetchActivitiesPage(any(), anyInt(), any())).thenReturn(List.of(
+                Activity.builder().externalId("900").build(), Activity.builder().externalId("901").build()));
+        when(activityRepository.existsByExternalIdAndSource("901", "strava")).thenReturn(false);
+        when(syncDataSource.fetchActivityWithStreams(any(), org.mockito.ArgumentMatchers.eq("901")))
+                .thenThrow(new RateLimitException(Instant.now().plusSeconds(600), null));
+        when(metricRegistry.calculateAllActivityMetrics(any(), any())).thenReturn(Map.of());
+        org.mockito.Mockito.doThrow(new RuntimeException("db down")).when(dailyMetricsService).recalculateAll();
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> syncService.syncFull())
+                .isInstanceOf(DailyMetricsRebuildException.class);
+        assertThat(syncService.getLastSyncStatus().getStatus()).isEqualTo("failed");
+    }
 }
