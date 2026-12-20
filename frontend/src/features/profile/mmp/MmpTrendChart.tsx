@@ -15,7 +15,7 @@ import {
   ResponsiveContainer,
 } from 'recharts';
 
-import { mmpTrendChartMessages } from '@/components/analytics/messages';
+import { mmpTrendChartMessages } from '@/features/profile/mmp/messages';
 import { useWeeklyMmp } from '@/hooks/usePowerAnalysis';
 import { ToggleGroup, useChartVisuals, useTokens } from '@/ui';
 

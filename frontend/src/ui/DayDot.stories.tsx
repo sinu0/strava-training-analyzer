@@ -5,7 +5,7 @@ import DayDot from './DayDot';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 /**
- * One day of a dot calendar — the four-week summary of `components/profile/FourWeekCyclingSummary`:
+ * One day of a dot calendar — the four-week summary of `features/profile/components/FourWeekCyclingSummary`:
  * the disc grows with the day's training time, a rest day is a small hollow ring.
  *
  * - Do: scale `radius` between a fixed minimum and maximum across the whole calendar, not per week.

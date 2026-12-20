@@ -7,10 +7,8 @@ import Typography from '@mui/material/Typography';
 
 import { achievementText } from '@/features/profile/backendLabels';
 import { profileMessages } from '@/features/profile/messages';
-
-import { useAchievements, useEvaluateAchievements } from '../../hooks/useGamification';
-
-import type { Achievement } from '../../types/analytics';
+import { useAchievements, useEvaluateAchievements } from '@/hooks/useGamification';
+import type { Achievement } from '@/types/analytics';
 
 const BADGE_IMAGE_MAP: Record<string, string> = {
   'weekly-100km': 'badge-100km',

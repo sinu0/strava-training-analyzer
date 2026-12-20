@@ -2,7 +2,7 @@ import { ThemeProvider } from '@mui/material/styles';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 
-import SummaryStoryModal from '../components/profile/SummaryStoryModal';
+import SummaryStoryModal from '../features/profile/components/SummaryStoryModal';
 import theme from '../theme/theme';
 
 import type { WeeklySummary, ReadinessData } from '../types/analytics';

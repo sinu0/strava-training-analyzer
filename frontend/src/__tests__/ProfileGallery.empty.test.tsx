@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { it, expect, vi } from 'vitest';
 
-import ProfileGallery from '../components/profile/ProfileGallery';
+import ProfileGallery from '../features/profile/components/ProfileGallery';
 
 vi.mock('@/hooks/useSummaries', () => ({
   useRecentActivities: () => ({ data: [] }),

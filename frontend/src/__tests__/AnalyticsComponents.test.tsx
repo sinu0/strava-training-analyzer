@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest';
 
-import MmpTrendChart from '../components/analytics/MmpTrendChart';
+import MmpTrendChart from '../features/profile/mmp/MmpTrendChart';
 import { I18nProvider } from '../i18n';
 
 beforeAll(() => {

@@ -20,7 +20,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  * (`['achievements']`); `usePersonalRecords` → `/personal-records` (`['personal-records']`); `useWeeklyMmp` →
  * `/analytics/weekly-mmp` (`['weeklyMmp',from,to]`, last 12 weeks); `useUpdateProfile` → `PUT /profile`.
  * Adapter `ProfilePage` → `buildProfileModel` → `ProfileView` (scenic header, identity + key numbers, thresholds list, sections in `Panel`s);
- * the sections are `components/profile/*`, `components/analytics/MmpTrendChart`; modals `SummaryStoryModal`, `SeasonWrappedModal`.
+ * the sections are `features/profile/components/*`, `features/profile/mmp/MmpTrendChart`; modals `SummaryStoryModal`, `SeasonWrappedModal`.
  *
  * Do: edit thresholds through the dialogs (limits from `PROFILE_LIMITS`). Don't: bring back the gradient hero or
  * hide a threshold row when it is missing — show it with `EmptyValue`.

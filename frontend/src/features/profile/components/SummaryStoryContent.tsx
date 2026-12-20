@@ -5,11 +5,10 @@ import WhatshotIcon from '@mui/icons-material/Whatshot';
 
 import { profileMessages } from '@/features/profile/messages';
 import { getLocale } from '@/i18n';
+import type { WeeklySummary, ReadinessData } from '@/types/analytics';
 import { StorySlide } from '@/ui';
+import { formatDistance, formatDuration } from '@/utils/formatters';
 
-import { formatDistance, formatDuration } from '../../utils/formatters';
-
-import type { WeeklySummary, ReadinessData } from '../../types/analytics';
 
 interface Props {
   slideIndex: number;

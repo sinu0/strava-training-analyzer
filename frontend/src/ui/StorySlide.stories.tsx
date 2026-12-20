@@ -7,7 +7,7 @@ import StorySlide, { StoryProgress } from './StorySlide';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 /**
- * Full-bleed slide of the weekly summary story (`components/profile/SummaryStoryModal`): one of the
+ * Full-bleed slide of the weekly summary story (`features/profile/components/SummaryStoryModal`): one of the
  * `tokens.media.storyGradients`, a quiet icon, a spaced eyebrow, one big figure and a row of small ones.
  * `StoryProgress` is the segmented bar laid over the top of the slide.
  *

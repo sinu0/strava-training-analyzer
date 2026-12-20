@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import MmpTrendChart from '../components/analytics/MmpTrendChart';
+import MmpTrendChart from '../features/profile/mmp/MmpTrendChart';
 
 const { useWeeklyMmpMock } = vi.hoisted(() => ({
   useWeeklyMmpMock: vi.fn(),

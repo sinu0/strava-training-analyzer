@@ -1,14 +1,14 @@
 import { Route, Routes } from 'react-router-dom';
 
-import MmpTrendChart from '@/components/analytics/MmpTrendChart';
 import AppLayout from '@/components/layout/AppLayout';
-import AchievementsSection from '@/components/profile/AchievementsSection';
-import FourWeekCyclingSummary from '@/components/profile/FourWeekCyclingSummary';
-import PersonalRecordWall from '@/components/profile/PersonalRecordWall';
-import ProfileGallery from '@/components/profile/ProfileGallery';
-import StreakHeatmap from '@/components/profile/StreakHeatmap';
-import WeeklyKmBarChart from '@/components/profile/WeeklyKmBarChart';
+import AchievementsSection from '@/features/profile/components/AchievementsSection';
+import FourWeekCyclingSummary from '@/features/profile/components/FourWeekCyclingSummary';
+import PersonalRecordWall from '@/features/profile/components/PersonalRecordWall';
+import ProfileGallery from '@/features/profile/components/ProfileGallery';
+import StreakHeatmap from '@/features/profile/components/StreakHeatmap';
+import WeeklyKmBarChart from '@/features/profile/components/WeeklyKmBarChart';
 import { profileMessages } from '@/features/profile/messages';
+import MmpTrendChart from '@/features/profile/mmp/MmpTrendChart';
 import { buildProfileModel, type ProfileModelInput } from '@/features/profile/profileModel';
 import ProfileView from '@/features/profile/ProfileView';
 import { athleteProfile, ftpProgress, mmpRange, newAthleteProfile, profileQueries, readiness, weeklySummaries } from '@/storybook/fixtures/profileScreens';

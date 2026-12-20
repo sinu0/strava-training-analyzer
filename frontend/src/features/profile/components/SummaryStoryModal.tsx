@@ -6,11 +6,11 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { profileMessages } from '@/features/profile/messages';
 import { getAppThemeTokens } from '@/theme/theme';
+import type { WeeklySummary, ReadinessData } from '@/types/analytics';
 import { RoundAction, StoryProgress } from '@/ui';
 
 import SummaryStoryContent from './SummaryStoryContent';
 
-import type { WeeklySummary, ReadinessData } from '../../types/analytics';
 
 const TOTAL_SLIDES = 4;
 const TICK_INTERVAL_MS = 100;

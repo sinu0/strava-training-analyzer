@@ -2,15 +2,15 @@ import { Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, Di
 import { lazy, Suspense, useMemo, useState } from 'react';
 
 import ErrorBoundary from '@/components/common/ErrorBoundary';
-import AchievementsSection from '@/components/profile/AchievementsSection';
-import FourWeekCyclingSummary from '@/components/profile/FourWeekCyclingSummary';
-import PersonalRecordWall from '@/components/profile/PersonalRecordWall';
-import ProfileGallery from '@/components/profile/ProfileGallery';
-import StreakHeatmap from '@/components/profile/StreakHeatmap';
-import SummaryStoryModal from '@/components/profile/SummaryStoryModal';
-import WeeklyKmBarChart from '@/components/profile/WeeklyKmBarChart';
-import SeasonWrappedModal from '@/components/SeasonWrappedModal';
 import { useReadiness } from '@/features/checkin/useReadiness';
+import AchievementsSection from '@/features/profile/components/AchievementsSection';
+import FourWeekCyclingSummary from '@/features/profile/components/FourWeekCyclingSummary';
+import PersonalRecordWall from '@/features/profile/components/PersonalRecordWall';
+import ProfileGallery from '@/features/profile/components/ProfileGallery';
+import SeasonWrappedModal from '@/features/profile/components/SeasonWrappedModal';
+import StreakHeatmap from '@/features/profile/components/StreakHeatmap';
+import SummaryStoryModal from '@/features/profile/components/SummaryStoryModal';
+import WeeklyKmBarChart from '@/features/profile/components/WeeklyKmBarChart';
 import { useFtpProgress, useProfile, useUpdateProfile } from '@/features/profile/useProfile';
 import { PROFILE_LIMITS } from '@/features/settings/athleteProfileForm';
 import { useWeeklySummaries } from '@/hooks/useSummaries';
@@ -22,7 +22,7 @@ import { profileMessages } from './messages';
 import { buildProfileModel, type EditableThreshold } from './profileModel';
 import ProfileView from './ProfileView';
 
-const MmpTrendChart = lazy(() => import('@/components/analytics/MmpTrendChart'));
+const MmpTrendChart = lazy(() => import('@/features/profile/mmp/MmpTrendChart'));
 
 /** The threshold dialogs: profile field, limits and texts. */
 const EDIT = {

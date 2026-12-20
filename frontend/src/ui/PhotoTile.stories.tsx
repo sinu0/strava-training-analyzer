@@ -7,7 +7,7 @@ import PhotoTile from './PhotoTile';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 /**
- * Square photo thumbnail that opens a lightbox — the grid of `components/profile/ProfileGallery`.
+ * Square photo thumbnail that opens a lightbox — the grid of `features/profile/components/ProfileGallery`.
  *
  * - Do: give it an `aria-label` that says what opens ("Open photo: …"); the caption names the photo.
  * - Do: lay tiles out in a CSS grid (`repeat(auto-fill, minmax(150px, 1fr))`).

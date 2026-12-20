@@ -8,7 +8,7 @@ import PageDots from './PageDots';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 /**
- * Caption band pinned to the bottom of a full-screen photo — the lightbox of `components/profile/ProfileGallery`.
+ * Caption band pinned to the bottom of a full-screen photo — the lightbox of `features/profile/components/ProfileGallery`.
  * `PageDots` is the decorative page indicator under a paged photo grid.
  *
  * - Do: pass the photo's figures as `stats` (leave out the missing ones) and one `Button` as the `action`.
