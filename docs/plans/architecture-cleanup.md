@@ -70,7 +70,7 @@ Do these only once both integration branches are in master — they move many fi
 - [ ] Backup, then "Przelicz wszystko" once (zones, lap NP, anaerobic TE, peak efforts, PMC chain all changed) — agent, after the merge (user 2026-12-20)
 - [ ] Rebuild personal records with an idempotent rides-only job, after a backup (user 2026-12-20: agent runs it)
 - [ ] `VACUUM FULL activities` after a fresh backup (4.7 GB TOAST bloat) — agent, after the merge (user 2026-12-20)
-- [ ] Analysis uses `ui/PmcChart` (areas) like the Plan (user 2026-12-20)
+- [x] Analysis uses `ui/PmcChart` (areas) like the Plan (user 2026-12-20)
 - [ ] Migrate `formatDuration` to 3 styles: clock `1:05:30`, text `1 h 05 min`, compact `1h05` (user 2026-12-20)
 - [ ] Split `AnalyticsService` / `TrainingPlanService` (after AI phase 4)
 - [ ] Remove merged worktrees and branches (user's consent), `graphify update .`

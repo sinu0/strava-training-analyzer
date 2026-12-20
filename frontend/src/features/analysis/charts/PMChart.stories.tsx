@@ -5,7 +5,7 @@ import PMChart from './PMChart';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 /**
- * Performance Management Chart: fitness (CTL), fatigue (ATL) and form (TSB) per day, with the
+ * Analysis adapter over the shared `@/ui` PmcChart (areas, like the Plan): CTL / ATL / TSB per day, with the
  * latest values above the chart. Used by `features/analysis/AnalysisPage.tsx` (training load).
  *
  * Props: `data` — `PmcData[]` ordered by date; `null` values are gaps, not zeros.

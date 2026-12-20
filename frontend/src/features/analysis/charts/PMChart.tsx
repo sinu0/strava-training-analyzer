@@ -1,104 +1,38 @@
-import { Box, Stack, Typography } from '@mui/material';
+import { Typography } from '@mui/material';
 import { memo } from 'react';
-import { ResponsiveContainer, ComposedChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, ReferenceLine } from 'recharts';
 
 import { pmChartMessages } from '@/features/analysis/charts/PMChart.messages';
 import { getLocale } from '@/i18n';
 import type { PmcData } from '@/types/analytics';
-import { ChartTooltipCard, EmptyValue, LegendDot, LegendStat, useChartVisuals, useTokens } from '@/ui';
-
+import { EmptyValue, PmcChart } from '@/ui';
 
 interface PMChartProps {
   data: PmcData[];
 }
 
-interface TooltipEntry {
-  dataKey?: string;
-  value?: number | string;
-  color?: string;
-  payload?: PmcData;
-}
+const number = (value: number) => new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 1 }).format(value);
+const shortDate = (iso: string) => new Date(iso).toLocaleDateString(getLocale(), { month: 'short', day: 'numeric' });
 
-function formatDelta(value: number | null): string {
-  if (value == null) return '—';
-  const rounded = Math.round(value * 10) / 10;
-  return rounded >= 0 ? `+${rounded}` : `${rounded}`;
-}
-
-function round(value: number) {
-  return new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 1 }).format(value);
-}
-
-function PmcTooltipContent({ active, payload, label }: { active?: boolean; payload?: TooltipEntry[]; label?: string }) {
-  const tokens = useTokens();
-  const t = pmChartMessages.useT();
-  if (!active || !payload?.length) return null;
-  const row = payload[0]?.payload;
-  if (!row) return null;
-
-  const metrics = [
-    { key: 'ctl', label: t('seriesCtl'), color: tokens.chart.pmc.CTL, value: row.ctl, delta: row.ctlDelta },
-    { key: 'atl', label: t('seriesAtl'), color: tokens.chart.pmc.ATL, value: row.atl, delta: row.atlDelta },
-    { key: 'tsb', label: t('seriesTsb'), color: tokens.chart.pmc.TSB, value: row.tsb, delta: row.tsbDelta },
-  ];
-
-  return (
-    <ChartTooltipCard
-      title={label ? new Date(label).toLocaleDateString(getLocale()) : undefined}
-      rows={metrics.map(m => ({
-        key: m.key,
-        label: <LegendDot size="body" color={m.color} label={m.label} />,
-        value: m.value == null ? '—' : round(m.value),
-        note: formatDelta(m.delta),
-      }))}
-    />
-  );
-}
-
-/** PMC chart: the latest CTL / ATL / TSB as a legend that doubles as figures, then the three lines over the range. */
+/** Analysis load chart: the shared `@/ui` PmcChart (areas) fed with the range, latest CTL / ATL / TSB beside the legend. */
 const PMChart = memo(function PMChart({ data }: PMChartProps) {
-  const chart = useChartVisuals();
-  const tokens = useTokens();
   const t = pmChartMessages.useT();
   if (!data.length) {
     return <Typography color="text.secondary" sx={{ py: 4, textAlign: 'center' }}>{t('noData')}</Typography>;
   }
-
   const latest = data[data.length - 1]!;
-  const figure = (value: number | null | undefined) => (value == null ? <EmptyValue label={t('noValue')} /> : round(value));
-
+  const figure = (value: number | null | undefined) => (value == null ? <EmptyValue label={t('noValue')} /> : number(value));
   return (
-    <Box sx={{ width: '100%' }}>
-      <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: { xs: 2.5, sm: 5 }, mb: 2 }}>
-        <LegendStat label={t('legendCtl')} value={figure(latest.ctl)} color={tokens.chart.pmc.CTL} />
-        <LegendStat label={t('legendAtl')} value={figure(latest.atl)} color={tokens.chart.pmc.ATL} />
-        <LegendStat label={t('legendTsb')} value={figure(latest.tsb)} color={tokens.chart.pmc.TSB} />
-      </Stack>
-      <Box
-        role="img"
-        aria-label={t('ariaLabel', { count: data.length, from: data[0]!.date, to: latest.date, ctl: latest.ctl ?? '—', atl: latest.atl ?? '—', tsb: latest.tsb ?? '—' })}
-        sx={{ width: '100%', height: { xs: 260, md: 340 } }}
-      >
-        <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={data} margin={{ top: 10, right: 12, left: -12, bottom: 0 }}>
-            <CartesianGrid {...chart.grid} />
-            <XAxis
-              dataKey="date"
-              {...chart.axis}
-              minTickGap={28}
-              tickFormatter={(v) => new Date(v).toLocaleDateString(getLocale(), { month: 'short', day: 'numeric' })}
-            />
-            <YAxis {...chart.axis} />
-            <Tooltip content={<PmcTooltipContent />} cursor={chart.tooltip.cursor} />
-            <ReferenceLine y={0} stroke={tokens.chart.tick} strokeDasharray="2 5" />
-            <Line type="monotone" dataKey="ctl" stroke={tokens.chart.pmc.CTL} strokeWidth={2.5} dot={false} name={t('seriesCtl')} />
-            <Line type="monotone" dataKey="atl" stroke={tokens.chart.pmc.ATL} strokeWidth={1.75} dot={false} name={t('seriesAtl')} />
-            <Line type="monotone" dataKey="tsb" stroke={tokens.chart.pmc.TSB} strokeWidth={1.75} strokeDasharray="5 5" dot={false} name={t('seriesTsb')} />
-          </ComposedChart>
-        </ResponsiveContainer>
-      </Box>
+    <>
+      <PmcChart
+        points={data.map((row) => ({ label: row.date, ctl: row.ctl, atl: row.atl, form: row.tsb }))}
+        legend={{ ctl: t('legendCtl'), atl: t('legendAtl'), form: t('legendTsb') }}
+        legendValues={{ ctl: figure(latest.ctl), atl: figure(latest.atl), form: figure(latest.tsb) }}
+        formatLabel={shortDate}
+        height={300}
+        ariaLabel={t('ariaLabel', { count: data.length, from: data[0]!.date, to: latest.date, ctl: latest.ctl ?? '—', atl: latest.atl ?? '—', tsb: latest.tsb ?? '—' })}
+      />
       <Typography color="text.secondary" variant="caption" sx={{ display: 'block', mt: 1 }}>{t('description')}</Typography>
-    </Box>
+    </>
   );
 });
 
