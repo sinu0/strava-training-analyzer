@@ -37,6 +37,9 @@ describe('buildTodayModel', () => {
     expect(model.weather?.hours.filter((h) => h.selected).map((h) => h.hour)).toEqual(['12:00']);
     // rows only for what has no section of its own
     expect(model.list.map((row) => row.key)).toEqual(['recovery', 'decision']);
+    // icons are keys the view maps to components; weather hours carry the icon kind
+    expect(model.list.map((row) => row.icon)).toEqual(['recovery', 'decision']);
+    expect(model.weather?.hours.every((h) => typeof h.icon === 'string')).toBe(true);
   });
 
   it('maps an empty day: no score, availability first, list rows instead of sections', () => {
@@ -49,6 +52,8 @@ describe('buildTodayModel', () => {
     expect(model.recommendation.secondary).toBeUndefined();
     expect([model.state, model.lastRide, model.load, model.nextWorkout, model.weather]).toEqual([null, null, null, null, null]);
     expect(model.list.map((row) => row.key)).toEqual(['recovery', 'load', 'next', 'weather', 'decision']);
+    expect(model.list.map((row) => row.icon)).toEqual(['recovery', 'load', 'next', 'weather', 'decision']);
+    expect(model.list[0]?.value).toBeNull();
   });
 
   it('speaks of a break after two weeks without a ride', () => {

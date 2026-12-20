@@ -1,19 +1,8 @@
-import AcUnitRoundedIcon from '@mui/icons-material/AcUnitRounded';
-import CloudOutlinedIcon from '@mui/icons-material/CloudOutlined';
-import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
-import GrainRoundedIcon from '@mui/icons-material/GrainRounded';
-import HotelOutlinedIcon from '@mui/icons-material/HotelOutlined';
-import InsightsOutlinedIcon from '@mui/icons-material/InsightsOutlined';
-import LayersOutlinedIcon from '@mui/icons-material/LayersOutlined';
-import ThunderstormOutlinedIcon from '@mui/icons-material/ThunderstormOutlined';
-import WbSunnyOutlinedIcon from '@mui/icons-material/WbSunnyOutlined';
-import { Typography } from '@mui/material';
-
-import { getWeatherIconConfig, type WeatherIconKind } from '@/constants/weatherIcons';
+import { getWeatherIconConfig } from '@/constants/weatherIcons';
 import type { fitnessMessages } from '@/features/fitness/messages';
 import type { TrainingState } from '@/features/fitness/types';
 import type { WeatherGradient } from '@/types/analytics';
-import { EmptyValue, type PowerProfileSegment, type Tone } from '@/ui';
+import type { PowerProfileSegment, Tone } from '@/ui';
 import { formatDuration } from '@/utils/formatters';
 import { parseLocalDate } from '@/utils/localDate';
 
@@ -48,9 +37,6 @@ type State = (typeof STATES)[number];
 const STATE_TONE: Partial<Record<State, Tone>> = {
   POSITIVE_ADAPTATION: 'success', OVERREACHING_SUSPECTED: 'error', ACUTE_FATIGUE: 'warning', LOWER_HR_UNCONFIRMED: 'info',
 };
-const WEATHER_ICON: Record<WeatherIconKind, typeof CloudOutlinedIcon> = {
-  sunny: WbSunnyOutlinedIcon, cloud: CloudOutlinedIcon, rain: GrainRoundedIcon, snow: AcUnitRoundedIcon, storm: ThunderstormOutlinedIcon,
-};
 
 const number = (locale: string, value: number, digits = 1) =>
   new Intl.NumberFormat(locale, { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(value);
@@ -75,7 +61,6 @@ export function buildTodayModel(input: TodayModelInput): TodayViewModel {
   const rec = data.recommendation;
   const needsInput = rec?.decision === 'NEEDS_INPUT';
   const workoutToday = data.nextTraining?.date === data.asOf ? data.nextTraining : null;
-  const missing = <EmptyValue label={t('lastActivity.noValue')} />;
 
   const recommendation: TodayViewModel['recommendation'] = {
     eyebrow: t('hero.eyebrow'),
@@ -161,9 +146,9 @@ export function buildTodayModel(input: TodayModelInput): TodayViewModel {
       ? t('weather.summary', { min: Math.round(day.tempMin), max: Math.round(day.tempMax), wind: Math.round(day.windSpeedMax), rain: number(locale, day.precipitationSum) })
       : '',
     hours: tiles.map((hour, index) => {
-      const Icon = WEATHER_ICON[getWeatherIconConfig(hour.weatherCode).kind];
+      const kind = getWeatherIconConfig(hour.weatherCode).kind;
       const temp = Math.round(hour.temperature);
-      return { hour: clock(hour.hour), icon: <Icon />, value: `${temp}°`, selected: index === best, ariaLabel: t('weather.hour', { hour: clock(hour.hour), temp }) };
+      return { hour: clock(hour.hour), icon: kind, value: `${temp}°`, selected: index === best, ariaLabel: t('weather.hour', { hour: clock(hour.hour), temp }) };
     }),
     to: '/weather',
   } : null;
@@ -177,14 +162,14 @@ export function buildTodayModel(input: TodayModelInput): TodayViewModel {
   const afterBreak = weeksOff != null && form == null;
   const list: TodayViewModel['list'] = [
     {
-      key: 'recovery', icon: <HotelOutlinedIcon />, label: t('widgetTitles.recovery'),
+      key: 'recovery', icon: 'recovery', label: t('widgetTitles.recovery'),
       description: afterBreak ? t('recovery.breakDescription') : form == null ? t('recovery.missingHistory') : t('recovery.formSummary', { form: number(locale, form) }),
-      value: formVerdict ? <Typography variant="body2">{formVerdict.label}</Typography> : missing,
+      value: formVerdict ? formVerdict.label : null,
     },
-    ...(load ? [] : [{ key: 'load', icon: <LayersOutlinedIcon />, label: t('widgetTitles.load'), description: t('load.noHistory'), value: missing }]),
-    ...(nextWorkout ? [] : [{ key: 'next', icon: <EventOutlinedIcon />, label: t('widgetTitles.nextWorkout'), description: t('nextWorkout.noSession') }]),
-    ...(weatherModel ? [] : [{ key: 'weather', icon: <CloudOutlinedIcon />, label: t('widgetTitles.weather'), description: t('weather.description'), to: '/weather' }]),
-    { key: 'decision', icon: <InsightsOutlinedIcon />, label: t('widgetTitles.decision'), description: (reasons.length > 1 ? reasons : [...reasons, t('evidence.empty')]).join(' · ') },
+    ...(load ? [] : [{ key: 'load', icon: 'load' as const, label: t('widgetTitles.load'), description: t('load.noHistory'), value: null }]),
+    ...(nextWorkout ? [] : [{ key: 'next', icon: 'next' as const, label: t('widgetTitles.nextWorkout'), description: t('nextWorkout.noSession') }]),
+    ...(weatherModel ? [] : [{ key: 'weather', icon: 'weather' as const, label: t('widgetTitles.weather'), description: t('weather.description'), to: '/weather' }]),
+    { key: 'decision', icon: 'decision' as const, label: t('widgetTitles.decision'), description: (reasons.length > 1 ? reasons : [...reasons, t('evidence.empty')]).join(' · ') },
   ];
 
   return {

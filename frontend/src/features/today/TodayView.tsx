@@ -1,20 +1,29 @@
+import AcUnitRoundedIcon from '@mui/icons-material/AcUnitRounded';
 import BarChartRoundedIcon from '@mui/icons-material/BarChartRounded';
 import CalendarMonthOutlinedIcon from '@mui/icons-material/CalendarMonthOutlined';
 import CloudOutlinedIcon from '@mui/icons-material/CloudOutlined';
 import DirectionsBikeOutlinedIcon from '@mui/icons-material/DirectionsBikeOutlined';
 import EastRoundedIcon from '@mui/icons-material/EastRounded';
+import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
+import GrainRoundedIcon from '@mui/icons-material/GrainRounded';
+import HotelOutlinedIcon from '@mui/icons-material/HotelOutlined';
+import InsightsOutlinedIcon from '@mui/icons-material/InsightsOutlined';
+import LayersOutlinedIcon from '@mui/icons-material/LayersOutlined';
 import ShowChartRoundedIcon from '@mui/icons-material/ShowChartRounded';
+import ThunderstormOutlinedIcon from '@mui/icons-material/ThunderstormOutlined';
+import WbSunnyOutlinedIcon from '@mui/icons-material/WbSunnyOutlined';
 import { Box, Button, Divider, Stack, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
 
+import type { WeatherIconKind } from '@/constants/weatherIcons';
 import {
-  Backdrop, Delta, HeroCallout, HourTile, Metric, PageHeader, Panel, PowerProfileThumb, ProfileBand, ReadinessGauge, StatusList,
+  Backdrop, Delta, EmptyValue, HeroCallout, HourTile, Metric, PageHeader, Panel, PowerProfileThumb, ProfileBand, ReadinessGauge, StatusList,
   StatusPill, StatusRow, WorkoutTile,
 } from '@/ui';
 
 import { todayMessages } from './messages';
 
-import type { TodayAction, TodayFigure, TodayViewModel } from './types';
+import type { TodayAction, TodayFigure, TodayListIcon, TodayViewModel } from './types';
 import type { ReactNode } from 'react';
 
 export interface TodayViewProps {
@@ -24,6 +33,13 @@ export interface TodayViewProps {
   /** Route drawing of the last ride. */
   route?: ReactNode;
 }
+
+const LIST_ICON: Record<TodayListIcon, ReactNode> = {
+  recovery: <HotelOutlinedIcon />, load: <LayersOutlinedIcon />, next: <EventOutlinedIcon />, weather: <CloudOutlinedIcon />, decision: <InsightsOutlinedIcon />,
+};
+const WEATHER_ICON: Record<WeatherIconKind, ReactNode> = {
+  sunny: <WbSunnyOutlinedIcon />, cloud: <CloudOutlinedIcon />, rain: <GrainRoundedIcon />, snow: <AcUnitRoundedIcon />, storm: <ThunderstormOutlinedIcon />,
+};
 
 const action = (a: TodayAction, props: Record<string, unknown> = {}) => (a.to
   ? <Button component={RouterLink} to={a.to} {...props}>{a.label}</Button>
@@ -117,7 +133,9 @@ export default function TodayView({ model, checkIn, route }: TodayViewProps) {
         {model.list.length ? (
           <Box data-section="list" id="today-list">
             <StatusList ariaLabel={t('todayList')}>
-              {model.list.map((row) => <StatusRow key={row.key} icon={row.icon} label={row.label} description={row.description} to={row.to}>{row.value}</StatusRow>)}
+              {model.list.map((row) => <StatusRow key={row.key} icon={LIST_ICON[row.icon]} label={row.label} description={row.description} to={row.to}>
+                {row.value === undefined ? null : row.value === null ? <EmptyValue label={t('lastActivity.noValue')} /> : <Typography variant="body2">{row.value}</Typography>}
+              </StatusRow>)}
             </StatusList>
           </Box>
         ) : null}
@@ -151,7 +169,7 @@ export default function TodayView({ model, checkIn, route }: TodayViewProps) {
                 <Typography variant="h2" component="p">{weather.window}</Typography>
                 {weather.summary ? <Typography variant="body2" sx={{ mt: 0.5 }}>{weather.summary}</Typography> : null}
                 <Stack direction="row" sx={{ mt: 2, justifyContent: 'space-between', overflowX: 'auto' }}>
-                  {weather.hours.map((h) => <HourTile key={h.hour} {...h} />)}
+                  {weather.hours.map((h) => <HourTile key={h.hour} {...h} icon={WEATHER_ICON[h.icon]} />)}
                 </Stack>
               </Box>
             </Panel>
