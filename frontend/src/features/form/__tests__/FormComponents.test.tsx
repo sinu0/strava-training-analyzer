@@ -137,7 +137,7 @@ describe('ActivityFormContent', () => {
   });
 
   it('shows a dash, not 0, for unknown confidence and effort count', () => {
-    renderWithProviders(<ActivityFormContent form={{ ...form, summary: { ...form.summary, confidence: null, effortCount: null }, efforts: [] }} />);
+    renderWithProviders(<ActivityFormContent form={{ ...form, summary: { ...form.summary, confidence: undefined, effortCount: undefined }, efforts: [] }} />);
     expect(screen.queryByText('0%')).toBeNull();
     expect(screen.queryByText('0')).toBeNull();
   });

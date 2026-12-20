@@ -61,7 +61,7 @@ export interface CalendarViewModel {
   weeks: CalendarCell[][];
   load: { value: string; delta: { text: string; tone: Tone } | null; bars: LoadBar[]; ariaLabel: string };
   season: { title: string; detail: string } | null;
-  week: { title: string; range: string; tss: string; time: string; km: string; done: number; rows: CalendarWeekRow[] };
+  week: { title: string; range: string; tss: string; time: string; km: string; done: number | null; rows: CalendarWeekRow[] };
   day: CalendarDayDetail;
   rhythm: { values: number[]; marker: number; ticks: ProfileTick[]; current: number; ariaLabel: string };
   ahead: Array<{ key: 'load' | 'quality' | 'rest'; title: string; detail: string }>;
@@ -88,6 +88,11 @@ const capitalize = (text: string) => text.charAt(0).toLocaleUpperCase() + text.s
 const clock = (minutes: number) => `${Math.floor(minutes / 60)}:${String(Math.round(minutes % 60)).padStart(2, '0')} h`;
 const signed = (value: number) => `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.round(Math.abs(value))}`;
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
+/** Sum of the known values; null when none is known (an unknown total is not 0). */
+const sumKnown = (values: Array<number | null | undefined>) => {
+  const known = values.filter((value): value is number => value != null);
+  return known.length ? sum(known) : null;
+};
 const categoryLabel = (type: string | null) => (type && type in CATEGORY_LABELS ? CATEGORY_LABELS[type as WorkoutCategory] : null);
 
 export function planName(plan: TrainingPlan): string {
@@ -179,6 +184,9 @@ export function buildCalendarModel({ month, selected, today, days, season, t, lo
   const week = weekOf(selected);
   const ridden = sum(week.map((date) => (rides(get(date)).length ? load(date) : 0)));
   const weekTss = sum(week.map(load));
+  const weekRides = week.flatMap((date) => rides(get(date)));
+  const tssGaps = weekRides.some((ride) => ride.tss == null);
+  const weekKm = sumKnown(weekRides.map((ride) => ride.distanceKm));
   const rows = week.map((date): CalendarWeekRow => {
     const day = get(date);
     const plans = dayPlans(day);
@@ -232,10 +240,10 @@ export function buildCalendarModel({ month, selected, today, days, season, t, lo
     week: {
       title: week.includes(today) ? t('thisWeek') : t('selectedWeek'),
       range: formatDateRange(locale, week[0]!, week[6]!, 'long'),
-      tss: String(Math.round(weekTss)),
+      tss: !tssGaps ? String(Math.round(weekTss)) : weekTss > 0 ? `≥${Math.round(weekTss)}` : '—',
       time: clock(sum(week.map((date) => dayMinutes(get(date), date, today)))),
-      km: String(Math.round(sum(week.flatMap((date) => rides(get(date)).map((ride) => ride.distanceKm ?? 0))))),
-      done: weekTss ? Math.round((ridden / weekTss) * 100) : 0,
+      km: weekKm == null && weekRides.length ? '—' : String(Math.round(weekKm ?? 0)),
+      done: tssGaps ? null : weekTss ? Math.round((ridden / weekTss) * 100) : 0,
       rows,
     },
     day: dayDetail(get(selected), selected, state(selected), t, locale),
@@ -259,6 +267,8 @@ function dayDetail(day: CalendarDay | undefined, date: string, state: PlanDaySta
   const first = plans[0];
   const ridden = rides(day);
   const minutes = first ? plannedMinutes(day) : sum(ridden.map((ride) => ride.durationMin ?? 0));
+  const dayTss = first ? plannedTss(day) : sumKnown(ridden.map((ride) => ride.tss));
+  const dayKm = sumKnown(ridden.map((ride) => ride.distanceKm));
   const tsb = day?.projection?.projectedTsb;
   const category = first ? categoryLabel(first.plannedType) : null;
   const rows: CalendarFigure[] = [];
@@ -278,9 +288,9 @@ function dayDetail(day: CalendarDay | undefined, date: string, state: PlanDaySta
     description: first?.plannedDescription ?? (first || ridden.length ? null : t('noPlanDescription')),
     figures: first || ridden.length ? [
       { label: t('durationLabel'), value: clock(minutes) },
-      { label: t('tssLabel'), value: String(Math.round(first ? plannedTss(day) : sum(ridden.map((ride) => ride.tss ?? 0)))) },
+      { label: t('tssLabel'), value: dayTss == null ? '—' : String(Math.round(dayTss)) },
       ...(first && tsb != null ? [{ label: t('tsbForecastLabel'), value: signed(tsb) }] : []),
-      ...(!first ? [{ label: t('distanceLabel'), value: `${Math.round(sum(ridden.map((ride) => ride.distanceKm ?? 0)))} km` }] : []),
+      ...(!first ? [{ label: t('distanceLabel'), value: dayKm == null ? '—' : `${Math.round(dayKm)} km` }] : []),
     ] : [],
     rows,
     profile: toProfileSegments(first?.workoutStepsSnapshot ?? []),

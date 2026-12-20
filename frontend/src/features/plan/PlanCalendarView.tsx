@@ -87,7 +87,7 @@ export default function PlanCalendarView({ model, onSelect, onMonth, onComplete,
             <Typography variant="h4" component="p">{week.time}</Typography>
             <Typography variant="h4" component="p">{week.km} <Typography component="span" variant="unit">km</Typography></Typography>
           </Stack>
-          <ProgressTrack value={week.done} tone="info" ariaLabel={t('weekDoneAria', { done: week.done })} />
+          {week.done != null ? <ProgressTrack value={week.done} tone="info" ariaLabel={t('weekDoneAria', { done: week.done })} /> : null}
           <Box sx={{ mt: 2 }}>
             <DataTable ariaLabel={t('weekListAria')} columns={[
               { key: 'weekday', label: hidden(t('columns.weekday')) },

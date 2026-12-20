@@ -111,3 +111,20 @@ describe('buildCalendarModel', () => {
     ]);
   });
 });
+
+describe('unknown ride values in the week summary', () => {
+  const noTss = (date: string): CalendarActivity => ({ ...ride(date), tss: null, distanceKm: null });
+  const week = (days: CalendarDay[]) => buildCalendarModel({ ...base, selected: '2026-11-09', days }).week;
+
+  it('shows a dash when no ride of the week has TSS or distance', () => {
+    const w = week([day('2026-11-09', null, noTss('2026-11-09'))]);
+    expect(w).toMatchObject({ tss: '—', km: '—', done: null });
+  });
+
+  it('marks the week TSS as a lower bound when some rides lack it', () => {
+    const w = week([day('2026-11-09', null, ride('2026-11-09', 90)), day('2026-11-10', null, noTss('2026-11-10'))]);
+    expect(w.tss).toBe('≥90');
+    expect(w.km).toBe('30');
+    expect(w.done).toBeNull();
+  });
+});
