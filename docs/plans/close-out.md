@@ -200,7 +200,7 @@ Independent review (Opus agent, 2026-12-20) of the fix branches, all findings fi
 - [ ] Spring Boot 4 / Storybook 11 / ESLint 10 / TypeScript 7: major upgrades, each its own branch
 
 - [x] **Fix the blank production page** (found 2026-12-20 by crawling `http://localhost`): since the charts-chunk commit `94a9b2b` the built app showed nothing (`D is not a function` in `charts-*.js`) — `ui` ↔ `charts` chunk cycle; fixed `6ca5c1f` on `feat/ui-redesign-v2` (stack rebuilt, all screens checked), budget script now fails on any chunk cycle, new `npm run test:e2e:prod` (5/5 fail on the broken config, pass on the fix)
-- [ ] Replace the other full-table `activityRepository.findAll()` loads with projections (PersonalRecordService, GamificationService, ActivityDataQualityService, SyncService:482, AdminController:91) — measure first, like `perf/streak-start-dates`
+- [x] ~~Replace the other full-table `activityRepository.findAll()` loads~~ — measured: not needed. They run only in batch work (records recompute, achievements evaluate, data-quality assess, recalculate-all, admin training effects); the GET endpoints answer in ~3 ms
 - [x] Weight: deleting the goal had no confirmation — now asks (`ab9556d` on batch C); chart axis in the locale number format, unit in the panel title
 - [ ] Weather gauge shows the condition score as "74%" — it is a 0–100 score, not a percentage
 - [ ] Route planner map: the "Profil rowerowy · OpenStreetMap" badge covers the zoom "+" button
