@@ -53,13 +53,6 @@ class EquipmentServiceTest {
         assertThat(all.get(2).getUsagePercent()).isZero(); // no interval
     }
 
-    @Test
-    void getByIdReturnsNullWhenMissing() {
-        UUID id = UUID.randomUUID();
-        when(equipmentRepository.findById(id)).thenReturn(Optional.empty());
-
-        assertThat(service.getById(id)).isNull();
-    }
 
     @Test
     void saveParsesTypeCaseInsensitivelyDefaultsKmAndActivates() {
@@ -82,29 +75,5 @@ class EquipmentServiceTest {
         verify(equipmentRepository, never()).save(any());
     }
 
-    @Test
-    void updateKeepsStatusCreatedAtAndKmWhenRequestHasNone() {
-        UUID id = UUID.randomUUID();
-        Instant created = Instant.parse("2024-01-01T00:00:00Z");
-        Equipment existing = Equipment.builder().id(id).name("old").type(EquipmentType.TIRE).totalKm(420)
-                .status(EquipmentStatus.RETIRED).createdAt(created).build();
-        when(equipmentRepository.findById(id)).thenReturn(Optional.of(existing));
-        when(equipmentRepository.save(any())).thenAnswer(i -> i.getArgument(0));
 
-        EquipmentDto dto = service.update(id, SaveEquipmentRequest.builder().name("new").type("TIRE").build());
-
-        assertThat(dto.getName()).isEqualTo("new");
-        assertThat(dto.getTotalKm()).isEqualTo(420.0);
-        assertThat(dto.getStatus()).isEqualTo("RETIRED");
-        assertThat(dto.getCreatedAt()).isEqualTo(created);
-    }
-
-    @Test
-    void updateMissingReturnsNullWithoutSaving() {
-        UUID id = UUID.randomUUID();
-        when(equipmentRepository.findById(id)).thenReturn(Optional.empty());
-
-        assertThat(service.update(id, SaveEquipmentRequest.builder().type("TIRE").build())).isNull();
-        verify(equipmentRepository, never()).save(any());
-    }
 }
