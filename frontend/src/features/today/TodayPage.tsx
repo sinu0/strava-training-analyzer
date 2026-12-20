@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 
-import LightweightRoutePreview from '@/components/activity/LightweightRoutePreview';
+import { activityMessages } from '@/components/activity/messages';
 import PwaCapabilityBanner from '@/components/PwaCapabilityBanner';
 import MorningCheckInCard from '@/features/checkin/MorningCheckInCard';
 import { useReadiness } from '@/features/checkin/useReadiness';
@@ -9,7 +9,8 @@ import { useLatestTrainingState } from '@/features/fitness/useFitness';
 import { useWeatherGradient, useWeatherLocations } from '@/features/weather/useWeather';
 import { useWeeklySummaries } from '@/hooks/useSummaries';
 import { getLocale, useI18n } from '@/i18n';
-import { ErrorState, LoadingState, Page } from '@/ui';
+import { ErrorState, LoadingState, Page, RouteTrace } from '@/ui';
+import { routeGeometryFromPolyline } from '@/utils/map';
 
 import { todayMessages } from './messages';
 import { buildTodayModel } from './todayModel';
@@ -30,6 +31,7 @@ export default function TodayPage() {
   const activeLocation = locations.data?.find((location) => location.active) ?? locations.data?.[0];
   const weather = useWeatherGradient(activeLocation?.name);
   const t = todayMessages.useT();
+  const ta = activityMessages.useT();
   const f = fitnessMessages.useT();
   const { t: common } = useI18n();
 
@@ -52,13 +54,15 @@ export default function TodayPage() {
     return <ErrorState title={t('todayErrorTitle')} message={t('todayErrorMessage')} onRetry={() => void today.refetch()} />;
   }
 
+  const last = routeGeometryFromPolyline(data.lastActivity?.summaryPolyline);
+
   return (
     <Page maxWidth={1480}>
       <PwaCapabilityBanner />
       <TodayView
         model={model}
         checkIn={<MorningCheckInCard />}
-        route={data.lastActivity ? <LightweightRoutePreview activityName={data.lastActivity.name} summaryPolyline={data.lastActivity.summaryPolyline} height={200} /> : undefined}
+        route={data.lastActivity ? <RouteTrace variant="panel" path={last?.path ?? null} start={last?.start} end={last?.end} height={200} data-testid="lightweight-route-preview" ariaLabel={ta('lightweightRoutePreview.traceAriaLabel', { name: data.lastActivity?.name ?? '' })} emptyLabel={ta('noRoute')} /> : undefined}
       />
     </Page>
   );

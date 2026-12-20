@@ -12,7 +12,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  * Props: `summaryPolyline`, `activityName` (aria label), `height`, `priority`,
  * `showEmptyState` (false → render nothing without a route).
  *
- * Do: use `LightweightRoutePreview` where a full map is too heavy (e.g. Today). Don't: make it
+ * Do: use `RouteTrace variant="panel"` where a full map is too heavy (e.g. Today). Don't: make it
  * interactive — it sits inside clickable cards. Map tiles may not load offline; the frame still renders.
  */
 const meta = {
