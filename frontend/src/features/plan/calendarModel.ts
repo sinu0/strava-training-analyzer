@@ -89,6 +89,14 @@ const clock = (minutes: number) => `${Math.floor(minutes / 60)}:${String(Math.ro
 const signed = (value: number) => `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.round(Math.abs(value))}`;
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
 /** Sum of the known values; null when none is known (an unknown total is not 0). */
+/** "60 min · 45 TSS"; a ride without TSS leaves the sum a lower bound ("≥45") or out when none is known. */
+const rideMeta = (t: PlanT, minutes: number, tss: Array<number | null | undefined>) => {
+  const known = sumKnown(tss);
+  if (known == null) return t('sessionMetaNoTss', { minutes });
+  const gaps = tss.some((value) => value == null);
+  return t('sessionMeta', { minutes, tss: gaps ? `≥${Math.round(known)}` : Math.round(known) });
+};
+
 const sumKnown = (values: Array<number | null | undefined>) => {
   const known = values.filter((value): value is number => value != null);
   return known.length ? sum(known) : null;
@@ -194,7 +202,7 @@ export function buildCalendarModel({ month, selected, today, days, season, t, lo
     const rowState = state(date);
     const title = plans.length ? plans.map(planName).join(' + ') : dayRides.map((ride) => ride.name).join(' + ') || t('restDay');
     const meta = plans.length ? t('sessionMeta', { minutes: plannedMinutes(day), tss: Math.round(plannedTss(day)) })
-      : dayRides.length ? t('sessionMeta', { minutes: Math.round(dayMinutes(day, date, today)), tss: Math.round(load(date)) }) : '';
+      : dayRides.length ? rideMeta(t, Math.round(dayMinutes(day, date, today)), dayRides.map((ride) => ride.tss)) : '';
     return {
       date, weekday: t('weekdays').split(' ')[(at(date).getDay() + 6) % 7] ?? '', dateLabel: format(date, { day: '2-digit', month: '2-digit' }),
       state: rowState, title, meta, done: rowState === 'done', selected: date === selected,

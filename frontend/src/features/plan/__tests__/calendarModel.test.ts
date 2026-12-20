@@ -127,4 +127,10 @@ describe('unknown ride values in the week summary', () => {
     expect(w.km).toBe('30');
     expect(w.done).toBeNull();
   });
+
+  it('says only the time on a day whose ride has no TSS, not "0 TSS"', () => {
+    const w = week([day('2026-11-09', null, noTss('2026-11-09'))]);
+    const row = w.rows.find((r) => r.date === '2026-11-09');
+    expect(row?.meta).toMatch(/^\d+ min$/);
+  });
 });
