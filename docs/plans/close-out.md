@@ -143,7 +143,8 @@ Trial integration on 2026-12-20 (throwaway branch, deleted): all green — tsc, 
 7. `fix/generated-id-save` (from master): planned routes and the day's first health entry were never saved — **user-facing, merge early**
 8. Phase 2: **`feat/redesign-phase2`** = redesign branch + batches A, D, C, B (conflicts in legacy list / FEATURE_MAP / ui test resolved); 589 tests, 728 story tests, e2e 5/5, budget 205 kB — merge after the G6 gate instead of the four batch branches
 9. `perf/streak-start-dates` (from `chore/close-out`): `/api/streak/stats` loaded every activity entity (2.4 s); a start-times projection takes 2 ms. Unit + integration green.
-10. `feat/redesign-legacy-1`, `feat/redesign-legacy-2` (from `feat/redesign-phase2`, in progress): the remaining 70 files on the legacy-sx list, split in two.
+10. `fix/strava-rate-limit-guard` (from master): after a 429 the client sends nothing until the known reset (was ~40 wasted 429s per morning from page loads). Unit tests green.
+11. `feat/redesign-legacy-1`, `feat/redesign-legacy-2` (from `feat/redesign-phase2`, in progress): the remaining 70 files on the legacy-sx list, split in two.
 
 Found in the live backend log (2026-12-20): the nightly route suggestions failed every run; root cause — services set ids on entities with generated UUIDs, so planned routes (0 in the DB) and the first health entry of a day never saved. Fixed on `fix/generated-id-save` `d90d3a7` with a PostgreSQL integration test; rule in DECISIONS.
 
