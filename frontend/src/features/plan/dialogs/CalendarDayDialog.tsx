@@ -160,7 +160,7 @@ export default function CalendarDayDialog({ day: originalDay, open, onClose }: C
           </Alert>
         )}
 
-        {!!planned && !!day.projection && (
+        {!!planned && !!day.projection && (!!day.adjustment || day.projection.projectedReadiness != null) && (
           <Box sx={{ mb: 2 }}>
             <Typography variant="subtitle2" gutterBottom>{t('calendarDayDialog.decisionSimulatorTitle')}</Typography>
             <Alert severity="info" sx={{ mb: 1.5 }}>
@@ -305,8 +305,9 @@ function executionLimiterLabel(limiter: string) {
   }
 }
 
-function buildDecisionScenarios(day: CalendarDay) {
-  const projectedReadiness = day.projection?.projectedReadiness ?? 50;
+export function buildDecisionScenarios(day: CalendarDay) {
+  const projectedReadiness = day.projection?.projectedReadiness;
+  if (projectedReadiness == null) return [];
   const plannedTss = day.planned?.plannedTss ?? 0;
   const t = trainingMessages.t;
 
