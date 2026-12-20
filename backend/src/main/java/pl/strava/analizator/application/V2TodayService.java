@@ -1,5 +1,7 @@
 package pl.strava.analizator.application;
 
+import pl.strava.analizator.domain.model.DataAvailability;
+
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -62,7 +64,7 @@ public class V2TodayService {
         if (load != null) {
             evidence.add(TodayDto.EvidenceDto.builder()
                     .code("TRAINING_LOAD")
-                    .message("Obciążenie 7/42 dni: " + dataLabel(loadAnalytics.getAvailability()))
+                    .message("Obciążenie 7/42 dni: " + dataLabel(loadAnalytics.getAvailability().name()))
                     .source("daily_metrics")
                     .asOf(load.getAsOf())
                     .build());
@@ -74,7 +76,7 @@ public class V2TodayService {
         boolean profileReady = profile != null && profile.hasFtp()
                 && (profile.hasLthr() || (profile.getMaxHrBpm() != null && profile.getMaxHrBpm() > 0));
         HealthService.RecoveryStatus health = findHealth(today);
-        boolean healthAvailable = health != null && "AVAILABLE".equals(health.availability());
+        boolean healthAvailable = health != null && DataAvailability.AVAILABLE == health.availability();
         if (profileReady) {
             evidence.add(TodayDto.EvidenceDto.builder().code("ATHLETE_PROFILE")
                     .message("Profil zawiera FTP i próg tętna")
@@ -221,7 +223,7 @@ public class V2TodayService {
                               SyncStatus sync, TodayDto.RecommendationDto recommendation) {
         if (lastActivity == null) return "UNKNOWN";
         if (quality == null || !"AVAILABLE".equals(quality.getStatus())
-                || load == null || !"AVAILABLE".equals(load.getAvailability()) || !reliableCoverage(loadCoverage) || !profileReady || !healthAvailable
+                || load == null || load.getAvailability() != DataAvailability.AVAILABLE || !reliableCoverage(loadCoverage) || !profileReady || !healthAvailable
                 || recommendation == null || "LOW".equals(recommendation.getConfidence()) || "failed".equals(sync.getStatus())
                 || "rate_limited".equals(sync.getStatus())) return "PARTIAL";
         return "AVAILABLE";
@@ -255,7 +257,7 @@ public class V2TodayService {
             reasons.add("Jakość ostatniej aktywności: " + qualityLabel(quality.getStatus()));
         }
         if (load == null) reasons.add("Brak wiarygodnej historii obciążenia");
-        else if (!"AVAILABLE".equals(load.getAvailability())) reasons.add("Historia obciążenia jest niepełna.");
+        else if (load.getAvailability() != DataAvailability.AVAILABLE) reasons.add("Historia obciążenia jest niepełna.");
         if (loadCoverage == null) reasons.add("Brak informacji o pokryciu obciążenia aktywności");
         else if (!reliableCoverage(loadCoverage)) {
             reasons.add("Obciążenie rozpoznane dla " + loadCoverage.multiply(BigDecimal.valueOf(100))
@@ -265,7 +267,7 @@ public class V2TodayService {
         if (!healthAvailable) reasons.add("Brak pełnych danych zdrowotnych i regeneracyjnych");
         if (recommendation == null) reasons.add("Rekomendacja nie jest dostępna");
         if (lastActivity != null && quality != null && "AVAILABLE".equals(quality.getStatus())
-                && load != null && "AVAILABLE".equals(load.getAvailability()) && reliableCoverage(loadCoverage) && profileReady && healthAvailable
+                && load != null && DataAvailability.AVAILABLE == load.getAvailability() && reliableCoverage(loadCoverage) && profileReady && healthAvailable
                 && recommendation != null) {
             reasons.add("Aktywność, obciążenie, profil, regeneracja i rekomendacja mają aktualne źródła");
             return "HIGH";

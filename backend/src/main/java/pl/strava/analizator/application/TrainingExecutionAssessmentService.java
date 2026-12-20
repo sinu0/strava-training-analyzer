@@ -18,7 +18,7 @@ public class TrainingExecutionAssessmentService {
                 ? summary.getDurationMin() * 100.0 / plan.getPlannedDurationMin() : null;
         var compliance = evaluator.evaluate(plan.getWorkoutStepsSnapshot(), plan.getFtpWatts(), activity);
         Integer score = compliance.getScore();
-        String availability = compliance.getAvailability();
+        String availability = compliance.getAvailability().name();
         String reason = compliance.getReason();
         if (execution != null && activity != null && activity.getId().equals(execution.getActivityId())) {
             boolean currentAlgorithm = WorkoutComplianceEvaluator.VERSION.equals(execution.getComplianceAlgorithmVersion());

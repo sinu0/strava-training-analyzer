@@ -1,5 +1,7 @@
 package pl.strava.analizator.application.dto;
 
+import pl.strava.analizator.domain.model.DataAvailability;
+
 import java.time.LocalDate;
 
 import lombok.AllArgsConstructor;
@@ -16,7 +18,7 @@ import lombok.Setter;
 public class PowerAnalyticsDto {
     private LocalDate from;
     private LocalDate to;
-    private String availability;
+    private DataAvailability availability;
     private PowerCurveDto curve;
     private FtpProgressDto ftp;
     private DurabilityInsightDto durability;

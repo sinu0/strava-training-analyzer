@@ -17,24 +17,24 @@ class WorkoutComplianceEvaluatorTest {
         var result = evaluator.evaluate(steps, 200, Activity.builder().deviceWatts(true)
                 .timeStream(new int[]{0, 1, 10}).powerStream(new int[]{120, 200, 200}).build());
         assertThat(result.getScore()).isEqualTo(10);
-        assertThat(result.getAvailability()).isEqualTo("AVAILABLE");
+        assertThat(result.getAvailability()).isEqualTo(pl.strava.analizator.domain.model.DataAvailability.AVAILABLE);
     }
     @Test void missingOrEstimatedPowerNeverProducesAComplianceScore() {
         var result = evaluator.evaluate(steps, 200, Activity.builder().deviceWatts(false)
                 .timeStream(new int[]{0,10}).powerStream(new int[]{120,120}).build());
-        assertThat(result.getAvailability()).isEqualTo("UNKNOWN");
+        assertThat(result.getAvailability()).isEqualTo(pl.strava.analizator.domain.model.DataAvailability.UNKNOWN);
         assertThat(result.getScore()).isNull();
     }
     @Test void shortRecordingCannotLookLikePerfectExecution() {
         var result = evaluator.evaluate(steps, 200, Activity.builder().deviceWatts(true)
                 .timeStream(new int[]{0,2}).powerStream(new int[]{120,120}).build());
-        assertThat(result.getAvailability()).isEqualTo("PARTIAL");
+        assertThat(result.getAvailability()).isEqualTo(pl.strava.analizator.domain.model.DataAvailability.PARTIAL);
         assertThat(result.getScore()).isNull();
     }
 
     @Test void evaluatesReconstructedTargetsAcrossPauseAndShiftedRecordingStart() {
         Instant start = Instant.parse("2026-09-09T06:00:00Z");
-        var timeline = new WorkoutTimelineReconstructor.Timeline("AVAILABLE", null, List.of(
+        var timeline = new WorkoutTimelineReconstructor.Timeline(pl.strava.analizator.domain.model.DataAvailability.AVAILABLE, null, List.of(
                 new WorkoutTimelineReconstructor.TargetSegment(start, start.plusSeconds(30), 0, 50, 60),
                 new WorkoutTimelineReconstructor.TargetSegment(start.plusSeconds(40), start.plusSeconds(70), 1, 80, 90)));
         int[] time = java.util.stream.IntStream.rangeClosed(0, 75).toArray();
@@ -48,7 +48,7 @@ class WorkoutComplianceEvaluatorTest {
 
         var result = evaluator.evaluate(timeline, 200, activity);
 
-        assertThat(result.getAvailability()).isEqualTo("AVAILABLE");
+        assertThat(result.getAvailability()).isEqualTo(pl.strava.analizator.domain.model.DataAvailability.AVAILABLE);
         assertThat(result.getCoverage()).isEqualTo(1.0);
         assertThat(result.getScore()).isEqualTo(100);
     }

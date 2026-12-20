@@ -27,7 +27,7 @@ class WorkoutTimelineReconstructorTest {
                 event(3, "RESUME", 40, 30_000, 1, "{}"),
                 event(4, "COMPLETE", 70, 60_000, 1, "{}")));
 
-        assertThat(timeline.availability()).isEqualTo("AVAILABLE");
+        assertThat(timeline.availability()).isEqualTo(pl.strava.analizator.domain.model.DataAvailability.AVAILABLE);
         assertThat(timeline.segments()).hasSize(2);
         assertThat(timeline.segments().get(0).startedAt()).isEqualTo(START);
         assertThat(timeline.segments().get(0).endedAt()).isEqualTo(START.plusSeconds(30));
@@ -45,7 +45,7 @@ class WorkoutTimelineReconstructorTest {
                 event(2, "INTENSITY", 30, 30_000, 0, "{\"intensityDeltaPct\":50}"),
                 event(3, "COMPLETE", 60, 60_000, 0, "{}")));
 
-        assertThat(timeline.availability()).isEqualTo("AVAILABLE");
+        assertThat(timeline.availability()).isEqualTo(pl.strava.analizator.domain.model.DataAvailability.AVAILABLE);
         assertThat(timeline.segments()).extracting(
                 WorkoutTimelineReconstructor.TargetSegment::powerPctFtpLow,
                 WorkoutTimelineReconstructor.TargetSegment::powerPctFtpHigh)
@@ -64,7 +64,7 @@ class WorkoutTimelineReconstructorTest {
                 event(3, "PREVIOUS_STEP", 20, 20_000, 0, "{}"),
                 event(4, "COMPLETE", 40, 40_000, 0, "{}")));
 
-        assertThat(timeline.availability()).isEqualTo("AVAILABLE");
+        assertThat(timeline.availability()).isEqualTo(pl.strava.analizator.domain.model.DataAvailability.AVAILABLE);
         assertThat(timeline.segments()).extracting(WorkoutTimelineReconstructor.TargetSegment::stepIndex)
                 .containsExactly(0, 1, 0);
     }
@@ -77,7 +77,7 @@ class WorkoutTimelineReconstructorTest {
                 event(1, "START", 0, 0, 0, "{}"),
                 event(2, "PAUSE", 20, 30_000, 0, "{}")));
 
-        assertThat(timeline.availability()).isEqualTo("UNKNOWN");
+        assertThat(timeline.availability()).isEqualTo(pl.strava.analizator.domain.model.DataAvailability.UNKNOWN);
         assertThat(timeline.segments()).isEmpty();
     }
 
@@ -93,7 +93,7 @@ class WorkoutTimelineReconstructorTest {
                 foreignStart,
                 event(2, "COMPLETE", 60, 60_000, 0, "{}")));
 
-        assertThat(timeline.availability()).isEqualTo("UNKNOWN");
+        assertThat(timeline.availability()).isEqualTo(pl.strava.analizator.domain.model.DataAvailability.UNKNOWN);
         assertThat(timeline.segments()).isEmpty();
     }
 
@@ -107,7 +107,7 @@ class WorkoutTimelineReconstructorTest {
                 event(2, "SKIP_STEP", 10, 10_000, 99, "{}"),
                 event(3, "COMPLETE", 20, 20_000, 99, "{}")));
 
-        assertThat(timeline.availability()).isEqualTo("UNKNOWN");
+        assertThat(timeline.availability()).isEqualTo(pl.strava.analizator.domain.model.DataAvailability.UNKNOWN);
         assertThat(timeline.segments()).isEmpty();
     }
 

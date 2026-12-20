@@ -1,5 +1,7 @@
 package pl.strava.analizator.domain.workout;
 
+import pl.strava.analizator.domain.model.DataAvailability;
+
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -75,7 +77,7 @@ public final class WorkoutTimelineReconstructor {
                 || segments.isEmpty()) {
             return unknown("Odtworzona oś czasu nie zgadza się ze stanem końcowym.");
         }
-        return new Timeline("AVAILABLE", null, List.copyOf(segments));
+        return new Timeline(DataAvailability.AVAILABLE, null, List.copyOf(segments));
     }
 
     private ReplayState advance(List<WorkoutStep> steps, ReplayState original, Instant wallStart,
@@ -197,13 +199,13 @@ public final class WorkoutTimelineReconstructor {
     }
 
     private Timeline unknown(String reason) {
-        return new Timeline("UNKNOWN", reason, List.of());
+        return new Timeline(DataAvailability.UNKNOWN, reason, List.of());
     }
 
     private record ReplayState(int stepIndex, long stepElapsedMs, int intensityAdjustmentPct, boolean running) {
     }
 
-    public record Timeline(String availability, String reason, List<TargetSegment> segments) {
+    public record Timeline(DataAvailability availability, String reason, List<TargetSegment> segments) {
     }
 
     public record TargetSegment(Instant startedAt, Instant endedAt, int stepIndex,

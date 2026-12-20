@@ -1,5 +1,7 @@
 package pl.strava.analizator.application;
 
+import pl.strava.analizator.domain.model.DataAvailability;
+
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
@@ -33,7 +35,7 @@ public class LoadScenarioService {
         PmcDataDto baseline = baselinePoints.isEmpty() ? null : baselinePoints.get(0);
         if (baseline == null || isMissingBaseline(baseline)) {
             return LoadScenarioDto.builder()
-                    .from(from).to(to).availability("UNKNOWN")
+                    .from(from).to(to).availability(DataAvailability.UNKNOWN)
                     .assumptions(List.of("Brak bieżących CTL/ATL; scenariusz nie został policzony od sztucznego zera."))
                     .points(List.of()).build();
         }
@@ -58,7 +60,7 @@ public class LoadScenarioService {
                     .build());
         }
         return LoadScenarioDto.builder()
-                .from(from).to(to).availability("AVAILABLE")
+                .from(from).to(to).availability(DataAvailability.AVAILABLE)
                 .assumptions(List.of(
                         "Scenariusz deterministyczny, nie prognoza wyniku.",
                         "CTL ma stałą czasową 42 dni, ATL 7 dni.",

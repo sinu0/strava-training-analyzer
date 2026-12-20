@@ -1,5 +1,7 @@
 package pl.strava.analizator.application;
 
+import pl.strava.analizator.domain.model.DataAvailability;
+
 import java.time.Clock;
 import java.time.Duration;
 import java.time.OffsetDateTime;
@@ -126,7 +128,7 @@ public class WorkoutActivityMatchingService {
                     ? evaluator.unknown("Brak dziennika dla zmienionej lub niezgodnej osi czasu wykonania.")
                     : evaluator.evaluate(execution.getStepsSnapshot(), execution.getFtpWatts(), activity);
         }
-        return new Compliance("AVAILABLE".equals(result.getAvailability()) ? "COMPLETE" : result.getAvailability(), result.getScore());
+        return new Compliance(result.getAvailability() == DataAvailability.AVAILABLE ? "COMPLETE" : result.getAvailability().name(), result.getScore());
     }
 
     private boolean containsExecutionId(Activity activity, UUID executionId) {

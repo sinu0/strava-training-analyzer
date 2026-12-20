@@ -155,7 +155,7 @@ class AnalyticsServiceReadinessTest {
 
         ReadinessDto readiness = analyticsService.getReadiness();
 
-        assertThat(readiness.getAvailability()).isEqualTo("UNKNOWN");
+        assertThat(readiness.getAvailability()).isEqualTo(pl.strava.analizator.domain.model.DataAvailability.UNKNOWN);
         assertThat(readiness.getScore()).isNull();
         assertThat(readiness.getCtl()).isNull();
         assertThat(readiness.getAtl()).isNull();

@@ -1,5 +1,7 @@
 package pl.strava.analizator.application.dto;
 
+import pl.strava.analizator.domain.model.DataAvailability;
+
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -71,7 +73,7 @@ public class TodayDto {
     @NoArgsConstructor
     @AllArgsConstructor
     public static class LoadSnapshotDto {
-        private String availability;
+        private DataAvailability availability;
         private BigDecimal coverage;
         private BigDecimal temporalCoverage;
         private BigDecimal ctl42;

@@ -40,7 +40,7 @@ class V2AnalyticsControllerTest {
 
         var result = new V2AnalyticsController(analyticsService, new TrainingLoadService(dailyMetricRepository)).load(from, to);
 
-        assertThat(result.getAvailability()).isEqualTo("PARTIAL");
+        assertThat(result.getAvailability()).isEqualTo(pl.strava.analizator.domain.model.DataAvailability.PARTIAL);
         assertThat(result.getCoverage()).isEqualByComparingTo("0.4");
     }
 }

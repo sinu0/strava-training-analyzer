@@ -1,5 +1,7 @@
 package pl.strava.analizator.application.ai;
 
+import pl.strava.analizator.domain.model.DataAvailability;
+
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
@@ -497,7 +499,7 @@ public class TrainingDataAdapter implements TrainingDataPort {
         BigDecimal currentTsb = tsbSeries.get(today);
         boolean complete = currentReadiness != null && currentCtl != null && currentAtl != null && currentTsb != null;
 
-        readiness.put("availability", complete ? "AVAILABLE" : "UNKNOWN");
+        readiness.put("availability", complete ? DataAvailability.AVAILABLE.name() : DataAvailability.UNKNOWN.name());
         readiness.put("currentReadiness", currentReadiness);
         readiness.put("currentTSB", currentTsb);
         readiness.put("currentCTL", currentCtl);
@@ -522,7 +524,7 @@ public class TrainingDataAdapter implements TrainingDataPort {
             return;
         }
         if (structuredReadiness.getAvailability() != null) {
-            readiness.put("availability", structuredReadiness.getAvailability());
+            readiness.put("availability", structuredReadiness.getAvailability().name());
         }
         readiness.put("description", structuredReadiness.getDescription());
         readiness.put("dayType", structuredReadiness.getDayType());

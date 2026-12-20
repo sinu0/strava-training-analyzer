@@ -1,5 +1,7 @@
 package pl.strava.analizator.application;
 
+import pl.strava.analizator.domain.model.DataAvailability;
+
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
@@ -73,7 +75,7 @@ public class HealthService {
                 .toList();
 
         if (healthData.isEmpty()) {
-            return new RecoveryStatus(null, "UNKNOWN", "brak danych", "Brak danych zdrowotnych.", List.of());
+            return new RecoveryStatus(null, DataAvailability.UNKNOWN, "brak danych", "Brak danych zdrowotnych.", List.of());
         }
 
         DailySummary latest = healthData.getLast();
@@ -82,7 +84,7 @@ public class HealthService {
         String description = recoveryDescription(score, latest);
         List<String> alerts = detectAlerts(healthData, latest);
 
-        String availability = healthData.size() >= 3 ? "AVAILABLE" : "PARTIAL";
+        DataAvailability availability = healthData.size() >= 3 ? DataAvailability.AVAILABLE : DataAvailability.PARTIAL;
         return new RecoveryStatus(score, availability, level, description, alerts);
     }
 
@@ -339,5 +341,5 @@ public class HealthService {
             Integer steps,
             Integer activeCalories) {}
 
-    public record RecoveryStatus(Integer score, String availability, String level, String description, List<String> alerts) {}
+    public record RecoveryStatus(Integer score, DataAvailability availability, String level, String description, List<String> alerts) {}
 }

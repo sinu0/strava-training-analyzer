@@ -1,5 +1,7 @@
 package pl.strava.analizator.application;
 
+import pl.strava.analizator.domain.model.DataAvailability;
+
 import pl.strava.analizator.domain.state.DayTypeClassifier;
 import pl.strava.analizator.domain.state.ReadinessScore;
 import java.math.BigDecimal;
@@ -214,8 +216,8 @@ public class AnalyticsService {
             LocalDate p1From, LocalDate p1To, LocalDate p2From, LocalDate p2To) {
         PeriodSummaryDto period1 = getTypedSummaryForRange(p1From, p1To);
         PeriodSummaryDto period2 = getTypedSummaryForRange(p2From, p2To);
-        String availability = period1.getActivityCount() == 0 && period2.getActivityCount() == 0
-                ? "UNKNOWN" : "AVAILABLE";
+        DataAvailability availability = period1.getActivityCount() == 0 && period2.getActivityCount() == 0
+                ? DataAvailability.UNKNOWN : DataAvailability.AVAILABLE;
         return PeriodComparisonDto.builder()
                 .period1(period1)
                 .period2(period2)
@@ -317,7 +319,7 @@ public class AnalyticsService {
 
         if (tsbValue.isEmpty() || ctlValue.isEmpty() || atlValue.isEmpty()) {
             return ReadinessDto.builder()
-                    .availability("UNKNOWN")
+                    .availability(DataAvailability.UNKNOWN)
                     .description("Brak wiarygodnych danych obciążenia. Gotowość treningowa nie została obliczona.")
                     .sessionVariants(List.of())
                     .qualityWindows(List.of())
@@ -361,7 +363,7 @@ public class AnalyticsService {
         }
 
         return ReadinessDto.builder()
-                .availability("AVAILABLE")
+                .availability(DataAvailability.AVAILABLE)
                 .score(score)
                 .level(level)
                 .tsb(tsb)

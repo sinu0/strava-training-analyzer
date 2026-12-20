@@ -312,7 +312,7 @@ class TrainingDataAdapterTest {
         when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(Collections.emptyList());
         when(dailyMetricRepository.findNumericSeries(any(), any())).thenReturn(new TreeMap<>());
         when(analyticsService.getReadiness()).thenReturn(ReadinessDto.builder()
-                .availability("UNKNOWN")
+                .availability(pl.strava.analizator.domain.model.DataAvailability.UNKNOWN)
                 .description("Brak wiarygodnych danych obciążenia.")
                 .sessionVariants(List.of())
                 .qualityWindows(List.of())

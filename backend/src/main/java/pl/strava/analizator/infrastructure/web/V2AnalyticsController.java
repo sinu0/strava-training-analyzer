@@ -1,5 +1,7 @@
 package pl.strava.analizator.infrastructure.web;
 
+import pl.strava.analizator.domain.model.DataAvailability;
+
 import java.time.LocalDate;
 
 import org.springframework.format.annotation.DateTimeFormat;
@@ -52,7 +54,7 @@ public class V2AnalyticsController {
         PowerCurveDto curve = analyticsService.getPowerCurve(from, to, includeUnverified);
         boolean available = curve.getEfforts() != null && !curve.getEfforts().isEmpty();
         return PowerAnalyticsDto.builder().from(from).to(to)
-                .availability(available ? includeUnverified ? "PARTIAL" : "AVAILABLE" : "UNKNOWN")
+                .availability(available ? includeUnverified ? DataAvailability.PARTIAL : DataAvailability.AVAILABLE : DataAvailability.UNKNOWN)
                 .curve(curve)
                 .ftp(analyticsService.getFtpProgress(from, to))
                 // Withheld from V2 until the sampling assumptions and backtest are validated.

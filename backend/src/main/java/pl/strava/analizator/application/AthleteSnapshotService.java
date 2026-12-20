@@ -1,5 +1,7 @@
 package pl.strava.analizator.application;
 
+import pl.strava.analizator.domain.model.DataAvailability;
+
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -44,8 +46,8 @@ public class AthleteSnapshotService {
         var rpe = recent.stream().map(f -> f.getRpe()).filter(Objects::nonNull).mapToInt(Integer::intValue).average();
         List<String> gaps = new ArrayList<>();
         if (latest == null || latest.getDate().isBefore(date.minusDays(1))) gaps.add("Brak aktualnego obciążenia; sprawdź synchronizację i przeliczenia.");
-        if (!"AVAILABLE".equals(load.getAvailability())) gaps.add("Niepełne pokrycie historii obciążenia.");
-        if (recovery == null || !"AVAILABLE".equals(recovery.availability())) gaps.add("Brak pełnych danych regeneracji.");
+        if (load.getAvailability() != DataAvailability.AVAILABLE) gaps.add("Niepełne pokrycie historii obciążenia.");
+        if (recovery == null || recovery.availability() != DataAvailability.AVAILABLE) gaps.add("Brak pełnych danych regeneracji.");
         if (profile == null || !profile.hasFtp()) gaps.add("Brak potwierdzonego FTP w profilu.");
         if (settings.getGoalType() == null) gaps.add("Cel treningowy nie został ustawiony.");
         boolean blocked = settings.getConstraints().stream().anyMatch(c -> !date.isBefore(c.getFrom()) && !date.isAfter(c.getTo()) && "BLOCKED".equals(c.getType()));
@@ -55,7 +57,7 @@ public class AthleteSnapshotService {
                 .availableMinutes(available).environment(settings.getEnvironment())
                 .ctl(latest != null ? latest.getCtl().doubleValue() : null).atl(latest != null ? latest.getAtl().doubleValue() : null)
                 .form(latest != null ? latest.getTsb().doubleValue() : null).loadAsOf(load.getAsOf())
-                .recoveryScore(recovery != null && "AVAILABLE".equals(recovery.availability()) ? recovery.score() : null)
+                .recoveryScore(recovery != null && DataAvailability.AVAILABLE == recovery.availability() ? recovery.score() : null)
                 .goalType(settings.getGoalType()).goalTarget(settings.getTargetValue()).goalDeadline(settings.getDeadline())
                 .plannedWorkoutId(planned != null ? planned.getId() : null).plannedType(planned != null ? planned.getPlannedType() : null)
                 .plannedDurationMinutes(planned != null ? planned.getPlannedDurationMin() : null)
