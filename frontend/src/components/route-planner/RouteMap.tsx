@@ -2,12 +2,11 @@ import ArrowBackIosNewRoundedIcon from '@mui/icons-material/ArrowBackIosNewRound
 import ArrowForwardIosRoundedIcon from '@mui/icons-material/ArrowForwardIosRounded';
 import SaveIcon from '@mui/icons-material/Save';
 import { Box, Stack, Typography, Chip, IconButton, Button } from '@mui/material';
-import { alpha } from '@mui/material/styles';
+
+import { MapOverlay, PageDots } from '@/ui';
 
 import { formatRoutingProfile, routePlannerControlsMessages } from './messages';
-import { getAppThemeTokens, tokens } from '../../theme/theme';
 import RouteDrawingMap, { type RouteWeatherMarker } from '../route/RouteDrawingMap';
-
 
 import type { MapTileVariant } from '../../constants/mapTiles';
 import type { GeneratedRouteSuggestion, GeneratedRouteStyle } from '../../types/route';
@@ -81,7 +80,7 @@ export default function RouteMap({
         highlightIndex={highlightIdx}
       />
       {generatedAlternatives.length > 0 ? (
-        <Box
+        <MapOverlay
           sx={{
             position: 'absolute',
             left: { xs: 10, md: 20 },
@@ -90,12 +89,6 @@ export default function RouteMap({
             zIndex: 1200,
             width: { xs: 'auto', md: 360 },
             maxWidth: 'calc(100% - 20px)',
-            p: 1.25,
-            borderRadius: 3,
-            bgcolor: (theme) => alpha(theme.palette.background.paper, 0.92),
-            border: `1px solid ${alpha(tokens.map.endpoint, 0.14)}`,
-            backdropFilter: 'blur(12px)',
-            boxShadow: `0 20px 40px ${alpha(tokens.map.pathShadow, 0.35)}`,
           }}
         >
           <Stack spacing={1}>
@@ -120,7 +113,7 @@ export default function RouteMap({
                   color="primary"
                   variant="outlined"
                 />
-                <Typography variant="body2" sx={{ fontWeight: (theme) => getAppThemeTokens(theme).type.weight.label }}>
+                <Typography variant="subtitle2">
                   {generatedAlternatives[selectedAlternativeIndex]?.sourceName}
                 </Typography>
               </Stack>
@@ -131,23 +124,21 @@ export default function RouteMap({
                   size="small"
                   aria-label={t('map.previousSuggestion')}
                   onClick={() => onCycleAlternative(-1)}
-                  sx={{ color: 'text.primary' }}
+                  color="inherit"
                 >
-                  <ArrowBackIosNewRoundedIcon sx={{ fontSize: 16 }} />
+                  <ArrowBackIosNewRoundedIcon fontSize="inherit" />
                 </IconButton>
                 <IconButton
                   size="small"
                   aria-label={t('map.nextSuggestion')}
                   onClick={() => onCycleAlternative(1)}
-                  sx={{ color: 'text.primary' }}
+                  color="inherit"
                 >
-                  <ArrowForwardIosRoundedIcon sx={{ fontSize: 16 }} />
+                  <ArrowForwardIosRoundedIcon fontSize="inherit" />
                 </IconButton>
               </Stack>
             </Stack>
-            <Typography variant="caption" sx={{
-              color: "text.secondary"
-            }}>
+            <Typography variant="caption" color="text.secondary">
               {generatedAlternatives[selectedAlternativeIndex]?.strategy}
             </Typography>
             <Stack direction="row" spacing={1} useFlexGap sx={{
@@ -169,30 +160,13 @@ export default function RouteMap({
                 variant="outlined"
               />
             </Stack>
-            <Stack direction="row" spacing={0.75} sx={{
-              justifyContent: "center"
-            }}>
-              {generatedAlternatives.map((suggestion, index) => (
-                <Box
-                  key={`${suggestion.seed}-${suggestion.style}-dot`}
-                  component="button"
-                  type="button"
-                  aria-label={t('map.showSuggestion', { index: index + 1 })}
-                  onClick={() => onSelectAlternative(index)}
-                  sx={{
-                    width: 8,
-                    height: 8,
-                    borderRadius: '50%',
-                     border: 0,
-                     p: 0,
-                     cursor: 'pointer',
-                     bgcolor: index === selectedAlternativeIndex
-                       ? tokens.chart.primary
-                       : (theme) => alpha(theme.palette.text.primary, 0.28),
-                   }}
-                 />
-              ))}
-            </Stack>
+            <PageDots
+              surface="panel"
+              count={generatedAlternatives.length}
+              current={selectedAlternativeIndex}
+              onSelect={onSelectAlternative}
+              dotLabel={(index) => t('map.showSuggestion', { index: index + 1 })}
+            />
             <Stack
               direction="row"
               spacing={1}
@@ -215,7 +189,7 @@ export default function RouteMap({
               </Button>
             </Stack>
           </Stack>
-        </Box>
+        </MapOverlay>
       ) : null}
     </Box>
   );

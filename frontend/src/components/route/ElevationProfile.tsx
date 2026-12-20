@@ -33,7 +33,7 @@ export default function ElevationProfile({ points, onHover }: ElevationProfilePr
 
   if (points.length === 0) {
     return (
-      <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+      <Typography variant="body2" color="text.secondary">
         {t('elevationProfile.emptyHint')}
       </Typography>
     );

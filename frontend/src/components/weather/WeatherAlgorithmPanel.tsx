@@ -2,7 +2,7 @@ import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import AirIcon from '@mui/icons-material/Air';
 import OpacityIcon from '@mui/icons-material/Opacity';
 import ThermostatIcon from '@mui/icons-material/Thermostat';
-import { Box, Slider, Stack, TextField, Typography } from '@mui/material';
+import { Box, FormControl, Slider, Stack, TextField, Typography } from '@mui/material';
 
 import { weatherMessages } from '@/features/weather/messages';
 
@@ -29,12 +29,12 @@ interface WeatherAlgorithmPanelProps {
 /** Quiet group: neutral overline over its fields, no accent bar or card. */
 function GroupCard({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <Box component="fieldset" sx={{ border: 0, m: 0, p: 0, minWidth: 0 }}>
-      <Typography component="legend" variant="overline" sx={{ color: 'text.secondary', display: 'block', mb: 1, p: 0 }}>
+    <FormControl component="fieldset" fullWidth>
+      <Typography component="legend" variant="overline" color="text.secondary" sx={{ display: 'block', mb: 1, p: 0 }}>
         {title}
       </Typography>
       {children}
-    </Box>
+    </FormControl>
   );
 }
 
@@ -62,22 +62,10 @@ function CompactNumberField({
       slotProps={{
         input: {
           endAdornment: adornment ? (
-            <Typography
-              variant="caption"
-              sx={{
-                color: "text.secondary",
-                ml: 0.5
-              }}>
+            <Typography variant="caption" color="text.secondary" sx={{ ml: 0.5 }}>
               {adornment}
             </Typography>
           ) : undefined,
-        },
-        inputLabel: { sx: { fontSize: '0.75rem' } },
-      }}
-      sx={{
-        '& .MuiInputBase-root': {
-          borderRadius: 2,
-          fontSize: '0.85rem',
         },
       }}
     />
@@ -96,10 +84,10 @@ function WeightSlider({
   return (
     <Box>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Typography variant="body2" sx={{ fontWeight: 600 }}>
+        <Typography variant="subtitle2">
           {label}
         </Typography>
-        <Typography variant="body2" sx={{ color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }}>
+        <Typography variant="body2" color="text.secondary">
           {value}
         </Typography>
       </Box>
@@ -116,18 +104,13 @@ export default function WeatherAlgorithmPanel({ profile, onChange }: WeatherAlgo
         <Stack direction="row" spacing={1} sx={{
           alignItems: "center"
         }}>
-          <AccessTimeIcon sx={{ color: 'text.secondary', fontSize: 18 }} />
+          <AccessTimeIcon color="action" fontSize="small" />
           <CompactNumberField
             label={t('algorithmPanel.start')}
             value={profile.rideWindowStartHour}
             onChange={(v) => onChange('rideWindowStartHour', v)}
           />
-          <Typography
-            variant="body2"
-            sx={{
-              color: "text.secondary",
-              px: 0.25
-            }}>
+          <Typography variant="body2" color="text.secondary" sx={{ px: 0.25 }}>
             –
           </Typography>
           <CompactNumberField
@@ -143,7 +126,7 @@ export default function WeatherAlgorithmPanel({ profile, onChange }: WeatherAlgo
           <Stack direction="row" spacing={1} sx={{
             alignItems: "center"
           }}>
-            <ThermostatIcon sx={{ color: 'text.secondary', fontSize: 18 }} />
+            <ThermostatIcon color="action" fontSize="small" />
             <CompactNumberField
               label={t('algorithmPanel.idealMin')}
               value={profile.idealTemperatureMin}
@@ -160,7 +143,7 @@ export default function WeatherAlgorithmPanel({ profile, onChange }: WeatherAlgo
           <Stack direction="row" spacing={1} sx={{
             alignItems: "center"
           }}>
-            <Box sx={{ width: 18 }} />
+            <Box sx={{ width: 20 }} />
             <CompactNumberField
               label={t('algorithmPanel.acceptableMin')}
               value={profile.acceptableTemperatureMin}
@@ -182,7 +165,7 @@ export default function WeatherAlgorithmPanel({ profile, onChange }: WeatherAlgo
           <Stack direction="row" spacing={1} sx={{
             alignItems: "center"
           }}>
-            <AirIcon sx={{ color: 'text.secondary', fontSize: 18 }} />
+            <AirIcon color="action" fontSize="small" />
             <CompactNumberField
               label={t('algorithmPanel.comfortable')}
               value={profile.comfortableWindMax}
@@ -199,7 +182,7 @@ export default function WeatherAlgorithmPanel({ profile, onChange }: WeatherAlgo
           <Stack direction="row" spacing={1} sx={{
             alignItems: "center"
           }}>
-            <OpacityIcon sx={{ color: 'text.secondary', fontSize: 18 }} />
+            <OpacityIcon color="action" fontSize="small" />
             <CompactNumberField
               label={t('algorithmPanel.maxDrizzle')}
               value={profile.drizzleMmMax}

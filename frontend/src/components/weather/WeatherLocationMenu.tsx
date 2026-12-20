@@ -132,7 +132,7 @@ export default function WeatherLocationMenu({
         },
       }}
     >
-      <Typography variant="caption" sx={{ px: 2, py: 0.5, color: 'text.secondary', fontWeight: 700 }}>
+      <Typography variant="caption" color="text.secondary" sx={{ px: 2, py: 0.5 }}>
         {t('locationMenu.locations')}
       </Typography>
 
@@ -147,9 +147,9 @@ export default function WeatherLocationMenu({
         >
           <ListItemIcon>
             {location.active ? (
-              <CheckIcon sx={{ color: 'primary.main', fontSize: 18 }} />
+              <CheckIcon color="primary" fontSize="small" />
             ) : (
-              <LocationOnIcon sx={{ color: 'text.secondary', fontSize: 18 }} />
+              <LocationOnIcon color="action" fontSize="small" />
             )}
           </ListItemIcon>
           <ListItemText
@@ -165,9 +165,8 @@ export default function WeatherLocationMenu({
               event.stopPropagation();
               onDeleteLocation(location.name);
             }}
-            sx={{ color: 'text.secondary', '&:hover': { color: 'error.main' } }}
           >
-            <DeleteIcon sx={{ fontSize: 16 }} />
+            <DeleteIcon fontSize="small" />
           </IconButton>
         </MenuItem>
       ))}
@@ -177,7 +176,7 @@ export default function WeatherLocationMenu({
       {!showAddForm ? (
         <MenuItem onClick={() => setShowAddForm(true)}>
           <ListItemIcon>
-            <LocationOnIcon sx={{ color: 'primary.main', fontSize: 18 }} />
+            <LocationOnIcon color="primary" fontSize="small" />
           </ListItemIcon>
           <ListItemText
             primary={t('locationMenu.addLocation')}
@@ -207,35 +206,24 @@ export default function WeatherLocationMenu({
                 <ListItemButton
                   key={`${result.name}-${result.latitude}-${result.longitude}`}
                   onClick={() => handleSelectResult(result)}
-                  sx={{
-                    borderRadius: 1,
-                    py: 0.5,
-                    '&:hover': { bgcolor: 'action.hover' },
-                  }}
+                  sx={{ py: 0.5 }}
                 >
                   <ListItemIcon sx={{ minWidth: 28 }}>
-                    <LocationOnIcon sx={{ fontSize: 16, color: 'text.secondary' }} />
+                    <LocationOnIcon color="action" fontSize="small" />
                   </ListItemIcon>
                   <ListItemText
                     primary={result.name}
                     secondary={[result.admin1, result.country].filter(Boolean).join(', ')}
                     slotProps={{
                       primary: { variant: 'body2', sx: { fontWeight: 600 } },
-                      secondary: { variant: 'caption', sx: { fontSize: '0.65rem' } }
+                      secondary: { variant: 'caption' }
                     }} />
                 </ListItemButton>
               ))}
             </List>
           )}
           {searchQuery.trim().length >= 2 && !searching && searchResults.length === 0 && (
-            <Typography
-              variant="caption"
-              sx={{
-                color: "text.secondary",
-                display: 'block',
-                textAlign: 'center',
-                py: 1
-              }}>
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', textAlign: 'center', py: 1 }}>
               {t('locationMenu.noResults')}
             </Typography>
           )}
@@ -246,7 +234,8 @@ export default function WeatherLocationMenu({
               resetSearchState();
             }}
             fullWidth
-            sx={{ textTransform: 'none', color: 'text.secondary', mt: 0.5 }}
+            color="inherit"
+            sx={{ mt: 0.5 }}
           >
             {t('locationMenu.cancel')}
           </Button>
@@ -263,7 +252,7 @@ export default function WeatherLocationMenu({
         }}
       >
         <ListItemIcon>
-          <RefreshIcon sx={{ color: 'text.secondary', fontSize: 18 }} />
+          <RefreshIcon color="action" fontSize="small" />
         </ListItemIcon>
         <ListItemText primary={t('locationMenu.refreshData')} slotProps={{
           primary: { variant: 'body2' }

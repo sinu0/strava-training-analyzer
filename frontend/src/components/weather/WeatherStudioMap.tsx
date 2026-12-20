@@ -1,9 +1,9 @@
-import { Box } from '@mui/material';
 import { CircleMarker, MapContainer, TileLayer, useMapEvents } from 'react-leaflet';
 
 import LeafletTeardownGuard from '@/components/common/LeafletTeardownGuard';
 import { tokens } from '@/theme/theme';
 import type { WeatherLocation } from '@/types/analytics';
+import { MapFrame } from '@/ui';
 
 import 'leaflet/dist/leaflet.css';
 
@@ -39,15 +39,7 @@ export default function WeatherStudioMap({
   onSelectPoint,
 }: WeatherStudioMapProps) {
   return (
-    <Box
-      sx={{
-        height: 420,
-        overflow: 'hidden',
-        borderRadius: 4,
-        border: '1px solid',
-        borderColor: 'divider',
-      }}
-    >
+    <MapFrame sx={{ height: 420 }}>
       <MapContainer
         center={[selectedPoint.lat, selectedPoint.lon]}
         zoom={9}
@@ -90,6 +82,6 @@ export default function WeatherStudioMap({
         />
         <LeafletTeardownGuard />
       </MapContainer>
-    </Box>
+    </MapFrame>
   );
 }
