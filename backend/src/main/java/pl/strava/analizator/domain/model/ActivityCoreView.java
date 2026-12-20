@@ -9,13 +9,16 @@ import lombok.Builder;
 import lombok.Getter;
 
 @Getter
-@Builder
+@Builder(toBuilder = true)
 public class ActivityCoreView {
 
     private UUID id;
     private String externalId;
     private String source;
     private String sportType;
+    private String stravaSportType;
+    private Boolean trainer;
+    private String deviceName;
     private String name;
     private String description;
     private OffsetDateTime startedAt;
@@ -38,4 +41,16 @@ public class ActivityCoreView {
     private String summaryPolyline;
     private Instant createdAt;
     private Instant updatedAt;
+
+    public boolean isIndoor() {
+        return Activity.isIndoor(trainer, stravaSportType, deviceName);
+    }
+
+    public boolean isCycling() {
+        return SportTypes.isCycling(sportType);
+    }
+
+    public boolean isOutdoorCycling() {
+        return SportTypes.isOutdoorCycling(sportType) && !isIndoor();
+    }
 }

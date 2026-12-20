@@ -23,6 +23,8 @@ import pl.strava.analizator.domain.gamification.PersonalRecord;
 import pl.strava.analizator.domain.vo.BestEfforts;
 import pl.strava.analizator.domain.gamification.PersonalRecordType;
 import pl.strava.analizator.domain.model.Activity;
+import pl.strava.analizator.domain.model.ActivityCoreView;
+import pl.strava.analizator.domain.port.ActivityReadRepository;
 import pl.strava.analizator.domain.port.ActivityMetricRepository;
 import pl.strava.analizator.domain.port.ActivityRepository;
 import pl.strava.analizator.domain.port.PersonalRecordRepository;
@@ -31,6 +33,7 @@ import pl.strava.analizator.domain.port.PersonalRecordRepository;
 class PersonalRecordServiceTest {
 
     @Mock private PersonalRecordRepository recordRepository;
+    @Mock private ActivityReadRepository activityReadRepository;
     @Mock private ActivityRepository activityRepository;
     @Mock private ActivityMetricRepository metricRepository;
 
@@ -38,7 +41,7 @@ class PersonalRecordServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new PersonalRecordService(recordRepository, activityRepository, metricRepository);
+        service = new PersonalRecordService(recordRepository, activityReadRepository, activityRepository, metricRepository);
     }
 
     @Test
@@ -55,9 +58,9 @@ class PersonalRecordServiceTest {
 
         UUID olderId = UUID.randomUUID();
         UUID newerId = UUID.randomUUID();
-        Activity newer = activity(newerId, 2024, 6, 2);
-        Activity older = activity(olderId, 2024, 6, 1);
-        when(activityRepository.findAll()).thenReturn(List.of(newer, older));
+        ActivityCoreView newer = activity(newerId, 2024, 6, 2);
+        ActivityCoreView older = activity(olderId, 2024, 6, 1);
+        when(activityReadRepository.findAllCores()).thenReturn(List.of(newer, older));
         when(metricRepository.findPowerCurves(any())).thenReturn(Map.of(
                 olderId, BestEfforts.fromJson(Map.of("efforts", Map.of("300", 290.0))),
                 newerId, BestEfforts.fromJson(Map.of("efforts", Map.of("300", 310.0)))));
@@ -76,8 +79,8 @@ class PersonalRecordServiceTest {
     void detectNewRecords_rejectsImplausiblePowerOutlier() {
         when(recordRepository.findAll()).thenReturn(List.of());
         UUID activityId = UUID.randomUUID();
-        Activity activity = activity(activityId, 2024, 6, 1);
-        when(activityRepository.findAll()).thenReturn(List.of(activity));
+        ActivityCoreView activity = activity(activityId, 2024, 6, 1);
+        when(activityReadRepository.findAllCores()).thenReturn(List.of(activity));
         when(metricRepository.findPowerCurves(any())).thenReturn(Map.of(
                 activityId, BestEfforts.fromJson(Map.of("efforts", Map.of("5", 5000.0)))));
 
@@ -89,10 +92,10 @@ class PersonalRecordServiceTest {
     @Test
     void detectNewRecords_runsAndVirtualRidesDoNotSetOutdoorRecords() {
         when(recordRepository.findAll()).thenReturn(List.of());
-        Activity ride = withSport("cycling", 1, 40_000, 400);
-        Activity zwift = withSport("virtual_ride", 2, 100_000, 2000);
-        Activity run = withSport("running", 3, 42_000, 900);
-        when(activityRepository.findAll()).thenReturn(List.of(ride, zwift, run));
+        ActivityCoreView ride = withSport("cycling", 1, 40_000, 400);
+        ActivityCoreView zwift = withSport("virtual_ride", 2, 100_000, 2000);
+        ActivityCoreView run = withSport("running", 3, 42_000, 900);
+        when(activityReadRepository.findAllCores()).thenReturn(List.of(ride, zwift, run));
         when(metricRepository.findPowerCurves(any())).thenReturn(Map.of(
                 zwift.getId(), BestEfforts.fromJson(Map.of("efforts", Map.of("300", 330.0)))));
 
@@ -107,14 +110,14 @@ class PersonalRecordServiceTest {
                 .extracting(PersonalRecord::getRecordValue).containsExactly(330.0);
     }
 
-    private Activity withSport(String sport, int day, int distanceM, int elevationM) {
+    private ActivityCoreView withSport(String sport, int day, int distanceM, int elevationM) {
         return activity(UUID.randomUUID(), 2024, 6, day).toBuilder().sportType(sport)
                 .distanceM(java.math.BigDecimal.valueOf(distanceM))
                 .elevationGainM(java.math.BigDecimal.valueOf(elevationM)).build();
     }
 
-    private Activity activity(UUID id, int year, int month, int day) {
-        return Activity.builder()
+    private ActivityCoreView activity(UUID id, int year, int month, int day) {
+        return ActivityCoreView.builder()
                 .id(id)
                 .sportType("cycling")
                 .startedAt(OffsetDateTime.of(year, month, day, 8, 0, 0, 0, ZoneOffset.UTC))

@@ -50,7 +50,8 @@ public interface ActivityJpaRepository extends JpaRepository<ActivityEntity, UUI
 
     @Query(value = """
             SELECT a.id AS id, a.externalId AS externalId, a.source AS source,
-                   a.sportType AS sportType, a.name AS name, a.description AS description,
+                   a.sportType AS sportType, a.stravaSportType AS stravaSportType,
+                   a.trainer AS trainer, a.deviceName AS deviceName, a.name AS name, a.description AS description,
                    a.startedAt AS startedAt, a.elapsedTimeSec AS elapsedTimeSec,
                    a.movingTimeSec AS movingTimeSec, a.distanceM AS distanceM,
                    a.elevationGainM AS elevationGainM, a.elevationLossM AS elevationLossM,
@@ -90,7 +91,8 @@ public interface ActivityJpaRepository extends JpaRepository<ActivityEntity, UUI
 
     @Query("""
             SELECT a.id AS id, a.externalId AS externalId, a.source AS source,
-                   a.sportType AS sportType, a.name AS name, a.description AS description,
+                   a.sportType AS sportType, a.stravaSportType AS stravaSportType,
+                   a.trainer AS trainer, a.deviceName AS deviceName, a.name AS name, a.description AS description,
                    a.startedAt AS startedAt, a.elapsedTimeSec AS elapsedTimeSec,
                    a.movingTimeSec AS movingTimeSec, a.distanceM AS distanceM,
                    a.elevationGainM AS elevationGainM, a.elevationLossM AS elevationLossM,

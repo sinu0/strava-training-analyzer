@@ -11,6 +11,9 @@ public interface ActivityCoreProjection {
     String getExternalId();
     String getSource();
     String getSportType();
+    String getStravaSportType();
+    Boolean getTrainer();
+    String getDeviceName();
     String getName();
     String getDescription();
     OffsetDateTime getStartedAt();

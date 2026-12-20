@@ -78,6 +78,22 @@ class ActivityReadRepositoryIntegrationTest {
         assertThat(readRepository.findAllCores()).extracting(ActivityCoreView::getName).containsExactly("new", "old");
     }
 
+    @Test
+    void returnsTheFieldsThatDecideIndoorVersusOutdoor() {
+        jpaRepository.save(ActivityEntity.builder().name("zwift").source("STRAVA").sportType("virtual_ride")
+                .stravaSportType("VirtualRide").trainer(true).deviceName("Zwift")
+                .externalId("zwift").startedAt(FROM.plusDays(1)).build());
+
+        var ride = readRepository.findCoresBetween(FROM, TO).getFirst();
+
+        assertThat(ride.getStravaSportType()).isEqualTo("VirtualRide");
+        assertThat(ride.getTrainer()).isTrue();
+        assertThat(ride.getDeviceName()).isEqualTo("Zwift");
+        assertThat(ride.isIndoor()).isTrue();
+        assertThat(ride.isOutdoorCycling()).isFalse();
+        assertThat(readRepository.findCoreById(ride.getId()).orElseThrow().getDeviceName()).isEqualTo("Zwift");
+    }
+
     private void save(String name, OffsetDateTime startedAt) {
         jpaRepository.save(ActivityEntity.builder().name(name).source("STRAVA").sportType("Ride")
                 .externalId(name).startedAt(startedAt).distanceM(BigDecimal.valueOf(40_000)).movingTimeSec(3_600).build());

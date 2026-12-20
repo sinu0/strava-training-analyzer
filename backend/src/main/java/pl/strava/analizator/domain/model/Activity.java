@@ -114,7 +114,12 @@ public class Activity {
 
     /** Ridden indoors (trainer or virtual): no wind, no drafting, no traffic. */
     public boolean isIndoor() {
-        return Boolean.TRUE.equals(trainer) || isVirtualRide();
+        return isIndoor(trainer, stravaSportType, deviceName);
+    }
+
+    /** The single indoor rule, shared with {@link ActivityCoreView}. */
+    public static boolean isIndoor(Boolean trainer, String stravaSportType, String deviceName) {
+        return Boolean.TRUE.equals(trainer) || isVirtualRide(stravaSportType, deviceName);
     }
 
     /** Any bike ride, including virtual ones (power, load and time are real). */
