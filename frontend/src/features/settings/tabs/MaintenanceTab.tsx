@@ -8,7 +8,7 @@ import { ActionRow } from '@/components/settings/SettingsSection';
 import { useRebuildFtpHistory, useRebuildHeatmap, useRecalculateAllTrainingEffects } from '@/hooks/useAnalytics';
 import { StatusList } from '@/ui';
 
-const done = (text: string) => <Typography variant="body2" sx={{ color: 'text.secondary' }}>{text}</Typography>;
+const done = (text: string) => <Typography variant="body2" color="text.secondary">{text}</Typography>;
 
 /** History rebuilds as one divided list of rows, each with a quiet action and its result note. */
 export default function MaintenanceTab() {

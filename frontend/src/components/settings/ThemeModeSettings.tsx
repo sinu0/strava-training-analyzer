@@ -1,11 +1,11 @@
 import DarkModeOutlinedIcon from '@mui/icons-material/DarkModeOutlined';
 import LightModeOutlinedIcon from '@mui/icons-material/LightModeOutlined';
 
-import ChoiceCardGroup from '@/components/settings/ChoiceCardGroup';
 import SettingsSection from '@/components/settings/SettingsSection';
 import { useColorMode } from '@/context/ThemeModeContext';
 import { useI18n } from '@/i18n';
 import type { AppColorMode } from '@/theme/theme';
+import { ChoiceCardGroup } from '@/ui';
 
 import type { ReactNode } from 'react';
 

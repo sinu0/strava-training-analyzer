@@ -42,7 +42,7 @@ export default function AthleteTab() {
   }, [profileVersion]);
 
   if (profileQuery.isLoading || (profile && !form)) return <SkeletonCard height={360} />;
-  if (!profile || !form) return <Typography variant="body2" sx={{ color: 'text.secondary' }}>{t('athlete.loadError')}</Typography>;
+  if (!profile || !form) return <Typography variant="body2" color="text.secondary">{t('athlete.loadError')}</Typography>;
 
   const errors = validateProfileForm(form);
   const hasErrors = Object.keys(errors).length > 0;
@@ -127,7 +127,7 @@ export default function AthleteTab() {
               description={t('athlete.weightHint')}
             >
               <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-                <Typography variant="body1" sx={{ fontWeight: 700, display: { xs: 'none', sm: 'block' } }}>
+                <Typography variant="subtitle1" sx={{ display: { xs: 'none', sm: 'block' } }}>
                   {profile.weightKg != null
                     ? `${Number(profile.weightKg).toLocaleString(getLocale(), { maximumFractionDigits: 1 })} kg`
                     : <EmptyValue label={t('athlete.weightMissing')} showLabel />}
@@ -140,9 +140,9 @@ export default function AthleteTab() {
       </SettingsSection>
 
       <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1.5, alignItems: 'center', justifyContent: 'flex-end' }}>
-        {status === 'saved' && <Typography variant="body2" sx={{ color: 'text.secondary' }}>{t('athlete.saved')}</Typography>}
-        {status === 'noChanges' && <Typography variant="body2" sx={{ color: 'text.secondary' }}>{t('athlete.noChanges')}</Typography>}
-        {!!updateProfile.isError && <Typography role="alert" variant="body2" sx={{ color: 'error.main' }}>{t('athlete.saveError')}</Typography>}
+        {status === 'saved' && <Typography variant="body2" color="text.secondary">{t('athlete.saved')}</Typography>}
+        {status === 'noChanges' && <Typography variant="body2" color="text.secondary">{t('athlete.noChanges')}</Typography>}
+        {!!updateProfile.isError && <Typography role="alert" variant="body2" color="error.main">{t('athlete.saveError')}</Typography>}
         <Button
           variant="contained"
           startIcon={updateProfile.isPending ? <CircularProgress size={16} color="inherit" /> : null}

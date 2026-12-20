@@ -26,7 +26,7 @@ export default function GeneralTab() {
           }}
         />
       ) : preferences.isError ? (
-        <Typography variant="body2" sx={{ color: 'text.secondary' }}>{t('general.shortcutsError')}</Typography>
+        <Typography variant="body2" color="text.secondary">{t('general.shortcutsError')}</Typography>
       ) : (
         <SkeletonCard height={160} />
       )}

@@ -118,6 +118,8 @@ export { default as PlayerStep } from './PlayerStep';
 export type { PlayerStepProps } from './PlayerStep';
 export { default as StepList } from './StepList';
 export type { StepListItem, StepListProps } from './StepList';
+export { default as ChoiceCardGroup } from './ChoiceCardGroup';
+export type { ChoiceCardOption } from './ChoiceCardGroup';
 export { default as ChoiceList } from './ChoiceList';
 export type { ChoiceListItem, ChoiceListProps } from './ChoiceList';
 export { default as LoadBars } from './LoadBars';

@@ -26,7 +26,7 @@ export default function SettingsSection({ title, description, action, children, 
       <Stack direction="row" sx={{ gap: 2, alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap' }}>
         <Box sx={{ minWidth: 0, flex: '1 1 240px' }}>
           <Typography component={level} variant="h6" sx={tokens.type.display}>{title}</Typography>
-          {description ? <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.25, maxWidth: 760 }}>{description}</Typography> : null}
+          {description ? <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25, maxWidth: 760 }}>{description}</Typography> : null}
         </Box>
         {action ? <Box sx={{ flexShrink: 0 }}>{action}</Box> : null}
       </Stack>
