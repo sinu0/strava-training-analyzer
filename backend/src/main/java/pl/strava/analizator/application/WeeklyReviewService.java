@@ -1,5 +1,7 @@
 package pl.strava.analizator.application;
 
+import pl.strava.analizator.domain.model.DataAvailability;
+
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -45,7 +47,7 @@ public class WeeklyReviewService {
                 .actualMinutes(actualDurationKnown ? rides.stream().mapToInt(a -> a.getMovingTimeSec()).sum()/60 : null)
                 .completionRatio(scheduled.isEmpty() ? null : completed/(double)scheduled.size())
                 .averageRpe(rpe.isPresent() ? rpe.getAsDouble() : null).feedbackCount((int)responses.stream().filter(r -> r.getRpe() != null).count())
-                .availability(reasons.isEmpty() ? "AVAILABLE" : "PARTIAL").algorithmVersion(TrainingDecisionEngine.VERSION)
+                .availability(reasons.isEmpty() ? DataAvailability.AVAILABLE : DataAvailability.PARTIAL).algorithmVersion(TrainingDecisionEngine.VERSION)
                 .recommendation(advice).reasons(reasons).build();
     }
 }

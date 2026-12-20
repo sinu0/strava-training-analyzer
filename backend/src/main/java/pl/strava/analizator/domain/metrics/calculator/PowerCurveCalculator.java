@@ -8,6 +8,7 @@ import pl.strava.analizator.domain.metrics.ActivityMetricCalculator;
 import pl.strava.analizator.domain.metrics.PowerTimeline;
 import pl.strava.analizator.domain.model.Activity;
 import pl.strava.analizator.domain.model.AthleteProfile;
+import pl.strava.analizator.domain.metrics.MetricNames;
 import pl.strava.analizator.domain.vo.BestEfforts;
 
 /**
@@ -22,7 +23,7 @@ public class PowerCurveCalculator implements ActivityMetricCalculator<BestEffort
 
     @Override
     public String metricName() {
-        return "power_curve";
+        return MetricNames.POWER_CURVE;
     }
 
     @Override

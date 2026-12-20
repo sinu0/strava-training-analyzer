@@ -3,7 +3,6 @@ package pl.strava.analizator.infrastructure.persistence.adapter;
 import java.sql.Date;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -48,12 +47,6 @@ public class TrainingStateRepositoryAdapter implements TrainingStateRepository {
             statement.setString(8, write(state.reasons()));
             statement.setString(9, version);
         });
-    }
-
-    @Override
-    public List<DailyTrainingState> findRange(LocalDate from, LocalDate to) {
-        return jdbc.query("SELECT *, reasons::text AS reasons_json FROM training_state WHERE local_date >= ? AND local_date < ? "
-                + "ORDER BY local_date", this::map, Date.valueOf(from), Date.valueOf(to));
     }
 
     @Override

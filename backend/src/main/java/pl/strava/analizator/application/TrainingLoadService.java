@@ -1,5 +1,7 @@
 package pl.strava.analizator.application;
 
+import pl.strava.analizator.domain.model.DataAvailability;
+
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
@@ -48,9 +50,9 @@ public class TrainingLoadService {
                 .divide(BigDecimal.valueOf(coverage.size()), 4, RoundingMode.HALF_UP);
         LocalDate asOf = points.stream().filter(TrainingLoadService::complete).map(PmcDataDto::getDate)
                 .max(LocalDate::compareTo).orElse(null);
-        String availability = count == 0 ? "UNKNOWN"
+        DataAvailability availability = count == 0 ? DataAvailability.UNKNOWN
                 : temporal.compareTo(BigDecimal.ONE) < 0 || loadCoverage == null || loadCoverage.compareTo(MIN_COVERAGE) < 0
-                    ? "PARTIAL" : "AVAILABLE";
+                    ? DataAvailability.PARTIAL : DataAvailability.AVAILABLE;
         return LoadAnalyticsDto.builder().from(from).to(to).asOf(asOf).availability(availability)
                 .coverage(loadCoverage).temporalCoverage(temporal).points(points).build();
     }

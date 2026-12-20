@@ -11,7 +11,7 @@ import lombok.Setter;
 
 @Getter @Setter @Builder @NoArgsConstructor @AllArgsConstructor
 public class TrainingPreferences {
-    private String goalType;
+    private GoalType goalType;
     private Double targetValue;
     private LocalDate deadline;
     @Builder.Default private Map<String, Integer> availableMinutes = Map.of();

@@ -6,6 +6,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import pl.strava.analizator.infrastructure.heatmap.HeatmapTileRenderer;
 import pl.strava.analizator.application.heatmap.HeatmapService;
 import pl.strava.analizator.domain.heatmap.HeatmapSegmentView;
 import pl.strava.analizator.infrastructure.config.SecurityConfig;
@@ -59,7 +60,7 @@ class HeatmapTileControllerTest {
 
     @Test
     void singlePassIsVisibleAndQueryIsPaddedBeyondTheTile() throws Exception {
-        double[] tile = HeatmapTileController.tileBounds(14, 9100, 5560);
+        double[] tile = HeatmapTileRenderer.tileBounds(14, 9100, 5560);
         double midLat = (tile[0] + tile[1]) / 2;
         HeatmapSegmentView seg = new HeatmapSegmentView(midLat, tile[2] - 0.01, midLat, tile[3] + 0.01, 1);
         when(heatmapService.segmentsIn(anyDouble(), anyDouble(), anyDouble(), anyDouble())).thenReturn(List.of(seg));
@@ -90,7 +91,7 @@ class HeatmapTileControllerTest {
 
     @Test
     void shortGapAlongALineIsFilled() {
-        double[] tile = HeatmapTileController.tileBounds(17, 72_800, 44_400);
+        double[] tile = HeatmapTileRenderer.tileBounds(17, 72_800, 44_400);
         double lat = (tile[0] + tile[1]) / 2;
         double lngMid = (tile[2] + tile[3]) / 2;
         double gap = 12 / (111_195 * Math.cos(Math.toRadians(lat))); // 12 m
@@ -105,35 +106,35 @@ class HeatmapTileControllerTest {
 
     /** Alpha midway between two east–west lines {@code metres} apart at z17. */
     private static int alphaBetweenParallelLines(double metres) {
-        double[] tile = HeatmapTileController.tileBounds(17, 72_800, 44_400);
+        double[] tile = HeatmapTileRenderer.tileBounds(17, 72_800, 44_400);
         double lat = (tile[0] + tile[1]) / 2;
         double offset = metres / 2 / 111_195;
         List<HeatmapSegmentView> segments = List.of(
                 new HeatmapSegmentView(lat + offset, tile[2] - 0.001, lat + offset, tile[3] + 0.001, 3),
                 new HeatmapSegmentView(lat - offset, tile[2] - 0.001, lat - offset, tile[3] + 0.001, 3));
         BufferedImage image = render(17, segments, 3);
-        int row = (int) Math.round(HeatmapTileController.latToPixel(lat, 17, 44_400));
+        int row = (int) Math.round(HeatmapTileRenderer.latToPixel(lat, 17, 44_400));
         return image.getRGB(128, row) >>> 24;
     }
 
     private static BufferedImage render(int z, List<HeatmapSegmentView> segments, int maxCount) {
-        double[] tile = HeatmapTileController.tileBounds(z, 72_800, 44_400);
-        double sigma = HeatmapTileController.sigmaPixels(z, (tile[0] + tile[1]) / 2);
-        return HeatmapTileController.renderDensity(z, 72_800, 44_400, segments, maxCount, sigma,
-                HeatmapTileController.padPixels(sigma));
+        double[] tile = HeatmapTileRenderer.tileBounds(z, 72_800, 44_400);
+        double sigma = HeatmapTileRenderer.sigmaPixels(z, (tile[0] + tile[1]) / 2);
+        return HeatmapTileRenderer.renderDensity(z, 72_800, 44_400, segments, maxCount, sigma,
+                HeatmapTileRenderer.padPixels(sigma));
     }
 
     @Test
     void colorRatioIsLogOfCountOverLogOfGlobalMax() {
-        assertThat(HeatmapTileController.colorRatio(1, 1)).isZero();
-        assertThat(HeatmapTileController.colorRatio(1, 100)).isZero();
-        assertThat(HeatmapTileController.colorRatio(10, 100)).isEqualTo(0.5, within(1e-9));
-        assertThat(HeatmapTileController.colorRatio(100, 100)).isEqualTo(1.0);
+        assertThat(HeatmapTileRenderer.colorRatio(1, 1)).isZero();
+        assertThat(HeatmapTileRenderer.colorRatio(1, 100)).isZero();
+        assertThat(HeatmapTileRenderer.colorRatio(10, 100)).isEqualTo(0.5, within(1e-9));
+        assertThat(HeatmapTileRenderer.colorRatio(100, 100)).isEqualTo(1.0);
     }
 
     @Test
     void tileBounds_correctForZ12X2200Y1400() {
-        double[] b = HeatmapTileController.tileBounds(12, 2200, 1400);
+        double[] b = HeatmapTileRenderer.tileBounds(12, 2200, 1400);
         assertThat(b[0]).isLessThan(b[1]);
         assertThat(b[2]).isLessThan(b[3]);
         assertThat(b[0]).isGreaterThan(40.0);
@@ -142,14 +143,14 @@ class HeatmapTileControllerTest {
 
     @Test
     void colorInterpolation_ratioZeroIsBrightBlue() {
-        int[] c = HeatmapTileController.interpolateColor(0.0);
+        int[] c = HeatmapTileRenderer.interpolateColor(0.0);
         assertThat(c[0]).isEqualTo(0x00);
         assertThat(c[2]).isEqualTo(0xFF);
     }
 
     @Test
     void colorInterpolation_ratioOneIsRed() {
-        int[] c = HeatmapTileController.interpolateColor(1.0);
+        int[] c = HeatmapTileRenderer.interpolateColor(1.0);
         assertThat(c[0]).isEqualTo(0xFF);
         assertThat(c[1]).isEqualTo(0x00);
         assertThat(c[2]).isEqualTo(0x00);
@@ -157,6 +158,6 @@ class HeatmapTileControllerTest {
 
     @Test
     void lonToPixel_centerOfTileIsHalfTileSize() {
-        assertThat(HeatmapTileController.lonToPixel(-90.0, 1, 0)).isEqualTo(128.0);
+        assertThat(HeatmapTileRenderer.lonToPixel(-90.0, 1, 0)).isEqualTo(128.0);
     }
 }

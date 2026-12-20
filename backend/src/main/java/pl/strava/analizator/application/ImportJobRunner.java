@@ -9,6 +9,7 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 import lombok.RequiredArgsConstructor;
+import pl.strava.analizator.application.dto.SyncStatus;
 import pl.strava.analizator.application.form.FormModelJobService;
 import pl.strava.analizator.domain.model.ProcessingJob;
 import pl.strava.analizator.domain.port.ProcessingJobRepository;
@@ -20,7 +21,8 @@ public class ImportJobRunner {
     private static final Logger log = LoggerFactory.getLogger(ImportJobRunner.class);
 
     private final ProcessingJobRepository jobRepository;
-    private final SyncService syncService;
+    private final StravaSyncService syncService;
+    private final StravaRepairService repairService;
     private final FormModelJobService formModelJobService;
 
     @Async
@@ -39,23 +41,23 @@ public class ImportJobRunner {
                 .build());
 
         try {
-            SyncService.SyncProgressListener progress = stage -> updateStage(jobId, stage);
-            SyncService.SyncStatus result = switch (job.getMode()) {
+            SyncProgressListener progress = stage -> updateStage(jobId, stage);
+            SyncStatus result = switch (job.getMode()) {
                 case "FULL" -> syncService.syncFull(progress);
-                case "POWER_PROVENANCE" -> syncService.resyncPowerProvenance(progress);
-                case "ACTIVITY_METADATA" -> syncService.resyncActivityMetadata(progress);
+                case "POWER_PROVENANCE" -> repairService.resyncPowerProvenance(progress);
+                case "ACTIVITY_METADATA" -> repairService.resyncActivityMetadata(progress);
                 default -> syncService.syncRecent(progress);
             };
-            boolean retryable = "rate_limited".equals(result.status());
-            Instant retryAt = retryable && result.rateLimitResetsAt() != null
-                    ? result.rateLimitResetsAt()
+            boolean retryable = "rate_limited".equals(result.getStatus());
+            Instant retryAt = retryable && result.getRateLimitResetsAt() != null
+                    ? result.getRateLimitResetsAt()
                     : retryable ? Instant.now().plusSeconds(900) : null;
             updateTerminal(
                     jobId,
                     retryable ? "RETRYABLE" : "COMPLETED",
-                    null,
+                    result.getFailed() > 0 ? result.getFailed() + " activities failed (see the log)" : null,
                     retryAt);
-            if (result.imported() > 0) {
+            if (result.getImported() > 0) {
                 refreshFormModel();
             }
         } catch (TransientSourceException exception) {
@@ -73,7 +75,7 @@ public class ImportJobRunner {
         }
     }
 
-    private void updateStage(UUID jobId, SyncService.SyncStage stage) {
+    private void updateStage(UUID jobId, SyncStage stage) {
         jobRepository.findById(jobId).ifPresent(current -> jobRepository.save(current.toBuilder()
                 .stage(stage.name())
                 .updatedAt(Instant.now())

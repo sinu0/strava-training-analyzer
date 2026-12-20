@@ -29,12 +29,14 @@ public class WeatherGradientDto {
         private int dailyScore;
         private String bestWindowStart;
         private String bestWindowEnd;
-        private int bestWindowScore;
-        private double tempMin;
-        private double tempMax;
-        private double precipitationSum;
-        private double windSpeedMax;
-        private int weatherCode;
+        // null when no best window could be determined
+        private Integer bestWindowScore;
+        // null when the provider gave no value for the day
+        private Double tempMin;
+        private Double tempMax;
+        private Double precipitationSum;
+        private Double windSpeedMax;
+        private Integer weatherCode;
         private String weatherDescription;
         private List<HourScore> hourlyScores;
     }

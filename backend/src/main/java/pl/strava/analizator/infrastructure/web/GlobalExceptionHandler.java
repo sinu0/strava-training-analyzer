@@ -12,43 +12,15 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
-import pl.strava.analizator.application.ActivityNotFoundException;
-import pl.strava.analizator.application.ProfileNotFoundException;
-import pl.strava.analizator.application.RideRecordingNotFoundException;
-import pl.strava.analizator.application.ProcessingJobNotFoundException;
-import pl.strava.analizator.application.SegmentNotFoundException;
+import pl.strava.analizator.application.NotFoundException;
 import pl.strava.analizator.application.UiPreferencesConflictException;
 import pl.strava.analizator.application.ai.AiModuleDisabledException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    @ExceptionHandler(ProfileNotFoundException.class)
-    public ResponseEntity<Map<String, Object>> handleProfileNotFound(ProfileNotFoundException ex) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                .body(errorBody(HttpStatus.NOT_FOUND, ex.getMessage()));
-    }
-
-    @ExceptionHandler(ActivityNotFoundException.class)
-    public ResponseEntity<Map<String, Object>> handleActivityNotFound(ActivityNotFoundException ex) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                .body(errorBody(HttpStatus.NOT_FOUND, ex.getMessage()));
-    }
-
-    @ExceptionHandler(ProcessingJobNotFoundException.class)
-    public ResponseEntity<Map<String, Object>> handleJobNotFound(ProcessingJobNotFoundException ex) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                .body(errorBody(HttpStatus.NOT_FOUND, ex.getMessage()));
-    }
-
-    @ExceptionHandler(SegmentNotFoundException.class)
-    public ResponseEntity<Map<String, Object>> handleSegmentNotFound(SegmentNotFoundException ex) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                .body(errorBody(HttpStatus.NOT_FOUND, ex.getMessage()));
-    }
-
-    @ExceptionHandler(RideRecordingNotFoundException.class)
-    public ResponseEntity<Map<String, Object>> handleRideRecordingNotFound(RideRecordingNotFoundException ex) {
+    @ExceptionHandler(NotFoundException.class)
+    public ResponseEntity<Map<String, Object>> handleNotFound(NotFoundException ex) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(errorBody(HttpStatus.NOT_FOUND, ex.getMessage()));
     }

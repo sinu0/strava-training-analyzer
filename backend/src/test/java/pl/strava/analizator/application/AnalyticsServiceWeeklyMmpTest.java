@@ -20,9 +20,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import pl.strava.analizator.application.dto.WeeklyMmpDto;
-import pl.strava.analizator.domain.model.Activity;
+import pl.strava.analizator.domain.vo.BestEfforts;
+import pl.strava.analizator.domain.model.ActivityCoreView;
 import pl.strava.analizator.domain.port.ActivityMetricRepository;
-import pl.strava.analizator.domain.port.ActivityRepository;
+import pl.strava.analizator.domain.port.ActivityReadRepository;
 import pl.strava.analizator.domain.port.AthleteProfileRepository;
 import pl.strava.analizator.domain.port.DailyMetricRepository;
 import pl.strava.analizator.domain.port.DailySummaryRepository;
@@ -30,7 +31,7 @@ import pl.strava.analizator.domain.port.DailySummaryRepository;
 class AnalyticsServiceWeeklyMmpTest {
 
     private DailyMetricRepository dailyMetricRepository;
-    private ActivityRepository activityRepository;
+    private ActivityReadRepository activityReadRepository;
     private ActivityMetricRepository activityMetricRepository;
     private AthleteProfileRepository athleteProfileRepository;
     private DailySummaryRepository dailySummaryRepository;
@@ -43,12 +44,12 @@ class AnalyticsServiceWeeklyMmpTest {
         TimeZone.setDefault(TimeZone.getTimeZone("Europe/Warsaw"));
 
         dailyMetricRepository = mock(DailyMetricRepository.class);
-        activityRepository = mock(ActivityRepository.class);
+        activityReadRepository = mock(ActivityReadRepository.class);
         activityMetricRepository = mock(ActivityMetricRepository.class);
         athleteProfileRepository = mock(AthleteProfileRepository.class);
         dailySummaryRepository = mock(DailySummaryRepository.class);
         analyticsService = new AnalyticsService(java.time.Clock.systemDefaultZone(),
-                dailyMetricRepository, activityRepository,
+                dailyMetricRepository, activityReadRepository,
                 activityMetricRepository, athleteProfileRepository, dailySummaryRepository);
     }
 
@@ -59,7 +60,7 @@ class AnalyticsServiceWeeklyMmpTest {
 
     @Test
     void getWeeklyMmp_emptyDateRange_returnsEmptyList() {
-        when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(List.of());
+        when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of());
 
         List<WeeklyMmpDto> result = analyticsService.getWeeklyMmp(
                 LocalDate.of(2024, 6, 1), LocalDate.of(2024, 6, 30));
@@ -77,20 +78,17 @@ class AnalyticsServiceWeeklyMmpTest {
         OffsetDateTime wed = LocalDate.of(2024, 7, 10)
                 .atStartOfDay(ZoneId.systemDefault()).toOffsetDateTime().plusHours(10);
 
-        Activity a1 = Activity.builder().id(id1).startedAt(mon).build();
-        Activity a2 = Activity.builder().id(id2).startedAt(wed).build();
+        ActivityCoreView a1 = ActivityCoreView.builder().id(id1).startedAt(mon).build();
+        ActivityCoreView a2 = ActivityCoreView.builder().id(id2).startedAt(wed).build();
 
-        when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(List.of(a1, a2));
+        when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of(a1, a2));
 
-        // Activity 1: 5min best = 300W
-        Map<String, Object> curve1 = Map.of("efforts", Map.of("300", 300.0));
-        when(activityMetricRepository.findJsonValue(eq(id1), eq("power_curve")))
-                .thenReturn(Optional.of(curve1));
+        // ActivityCoreView 1: 5min best = 300W
 
-        // Activity 2: 5min best = 320W (higher)
-        Map<String, Object> curve2 = Map.of("efforts", Map.of("300", 320.0));
-        when(activityMetricRepository.findJsonValue(eq(id2), eq("power_curve")))
-                .thenReturn(Optional.of(curve2));
+        // ActivityCoreView 2: 5min best = 320W (higher)
+        when(activityMetricRepository.findPowerCurves(any())).thenReturn(Map.of(
+                id1, BestEfforts.fromJson(Map.of("efforts", Map.of("300", 300.0))),
+                id2, BestEfforts.fromJson(Map.of("efforts", Map.of("300", 320.0)))));
 
         List<WeeklyMmpDto> result = analyticsService.getWeeklyMmp(
                 LocalDate.of(2024, 7, 1), LocalDate.of(2024, 7, 14));
@@ -112,14 +110,13 @@ class AnalyticsServiceWeeklyMmpTest {
         OffsetDateTime week2 = LocalDate.of(2024, 7, 15)
                 .atStartOfDay(ZoneId.systemDefault()).toOffsetDateTime().plusHours(10);
 
-        Activity a1 = Activity.builder().id(id1).startedAt(week1).build();
-        Activity a2 = Activity.builder().id(id2).startedAt(week2).build();
+        ActivityCoreView a1 = ActivityCoreView.builder().id(id1).startedAt(week1).build();
+        ActivityCoreView a2 = ActivityCoreView.builder().id(id2).startedAt(week2).build();
 
-        when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(List.of(a1, a2));
+        when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of(a1, a2));
 
-        Map<String, Object> curve = Map.of("efforts", Map.of("60", 400.0, "300", 280.0));
-        when(activityMetricRepository.findJsonValue(any(), eq("power_curve")))
-                .thenReturn(Optional.of(curve));
+        BestEfforts curve = BestEfforts.fromJson(Map.of("efforts", Map.of("60", 400.0, "300", 280.0)));
+        when(activityMetricRepository.findPowerCurves(any())).thenReturn(Map.of(id1, curve, id2, curve));
 
         List<WeeklyMmpDto> result = analyticsService.getWeeklyMmp(
                 LocalDate.of(2024, 7, 1), LocalDate.of(2024, 7, 21));
@@ -137,10 +134,9 @@ class AnalyticsServiceWeeklyMmpTest {
         OffsetDateTime time = LocalDate.of(2024, 7, 8)
                 .atStartOfDay(ZoneId.systemDefault()).toOffsetDateTime().plusHours(10);
 
-        Activity a1 = Activity.builder().id(id1).startedAt(time).build();
-        when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(List.of(a1));
-        when(activityMetricRepository.findJsonValue(eq(id1), eq("power_curve")))
-                .thenReturn(Optional.empty());
+        ActivityCoreView a1 = ActivityCoreView.builder().id(id1).startedAt(time).build();
+        when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of(a1));
+        when(activityMetricRepository.findPowerCurves(any())).thenReturn(Map.of());
 
         List<WeeklyMmpDto> result = analyticsService.getWeeklyMmp(
                 LocalDate.of(2024, 7, 1), LocalDate.of(2024, 7, 14));

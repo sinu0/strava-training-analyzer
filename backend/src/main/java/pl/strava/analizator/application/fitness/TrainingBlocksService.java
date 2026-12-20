@@ -3,6 +3,7 @@ package pl.strava.analizator.application.fitness;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
+import pl.strava.analizator.domain.model.SportTypes;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -119,7 +120,7 @@ public class TrainingBlocksService {
     }
 
     private static boolean isCycling(ActivityCoreView activity) {
-        return "cycling".equals(activity.getSportType()) || "virtual_ride".equals(activity.getSportType());
+        return SportTypes.isCycling(activity.getSportType());
     }
 
     private static boolean inRange(LocalDate date, LocalDate from, LocalDate toExclusive) {

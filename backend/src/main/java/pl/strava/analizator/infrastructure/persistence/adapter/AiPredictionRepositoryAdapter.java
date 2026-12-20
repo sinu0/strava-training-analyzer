@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 
 import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.domain.ai.AiPrediction;
+import pl.strava.analizator.application.NotFoundException;
 import pl.strava.analizator.domain.ai.PredictionType;
 import pl.strava.analizator.domain.port.AiPredictionRepository;
 import pl.strava.analizator.infrastructure.persistence.entity.AiPredictionEntity;
@@ -82,11 +83,11 @@ public class AiPredictionRepositoryAdapter implements AiPredictionRepository {
     }
 
     @Override
-    public AiPrediction updateAccuracy(UUID id, Map<String, Object> actualData, double accuracyScore) {
+    public AiPrediction updateAccuracy(UUID id, Map<String, Object> actualData, Double accuracyScore) {
         AiPredictionEntity entity = jpaRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Prediction not found: " + id));
+                .orElseThrow(() -> new NotFoundException("Prediction not found: " + id));
         entity.setActualData(actualData);
-        entity.setAccuracyScore(BigDecimal.valueOf(accuracyScore));
+        entity.setAccuracyScore(accuracyScore != null ? BigDecimal.valueOf(accuracyScore) : null);
         entity.setVerifiedAt(Instant.now());
         return toDomain(jpaRepository.save(entity));
     }

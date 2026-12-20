@@ -9,12 +9,12 @@ import pl.strava.analizator.domain.port.WorkoutFileExporter;
 public class WorkoutFileExporterAdapter implements WorkoutFileExporter {
 
     @Override
-    public byte[] encodeAsZwo(WorkoutTemplate template, int ftpWatts) {
+    public byte[] encodeAsZwo(WorkoutTemplate template) {
         return ZwoEncoder.encode(template);
     }
 
     @Override
-    public byte[] encodeAsFit(WorkoutTemplate template, int ftpWatts) {
+    public byte[] encodeAsFit(WorkoutTemplate template, Integer ftpWatts) {
         return FitWorkoutEncoder.encode(template, ftpWatts);
     }
 }

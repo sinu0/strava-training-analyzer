@@ -1,5 +1,7 @@
 package pl.strava.analizator.application.dto;
 
+import pl.strava.analizator.domain.model.DataAvailability;
+
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -9,7 +11,6 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import pl.strava.analizator.application.SyncService;
 
 @Getter
 @Setter
@@ -27,7 +28,7 @@ public class TodayDto {
     private ActivitySummaryDto lastActivity;
     private LoadSnapshotDto load;
     private TrainingPlanDto nextTraining;
-    private SyncService.SyncStatus sync;
+    private SyncStatus sync;
 
     @Getter
     @Setter
@@ -72,7 +73,7 @@ public class TodayDto {
     @NoArgsConstructor
     @AllArgsConstructor
     public static class LoadSnapshotDto {
-        private String availability;
+        private DataAvailability availability;
         private BigDecimal coverage;
         private BigDecimal temporalCoverage;
         private BigDecimal ctl42;

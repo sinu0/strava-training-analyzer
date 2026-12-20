@@ -28,7 +28,6 @@ import pl.strava.analizator.domain.model.WorkoutTemplate;
 /** Encodes workout files through Garmin's official FIT SDK and current profile. */
 public final class FitWorkoutEncoder {
     private static final SecureRandom RANDOM = new SecureRandom();
-    private static final int DEFAULT_FTP = 200;
     private static final int MAX_WORKOUT_NAME_BYTES = 40;
     private static final int MAX_STEP_NAME_BYTES = 40;
     private static final int MAX_NOTES_BYTES = 200;
@@ -36,11 +35,8 @@ public final class FitWorkoutEncoder {
     private FitWorkoutEncoder() {
     }
 
-    public static byte[] encode(WorkoutTemplate template) {
-        return encode(template, DEFAULT_FTP);
-    }
-
-    public static byte[] encode(WorkoutTemplate template, int ftpWatts) {
+    /** {@code ftpWatts} null = unknown FTP: targets stay % FTP, only the watt hint in the notes is left out. */
+    public static byte[] encode(WorkoutTemplate template, Integer ftpWatts) {
         List<FitStep> steps = expandSteps(template.getSteps());
         if (steps.isEmpty()) {
             throw new IllegalArgumentException("FIT workout requires at least one step");
@@ -168,7 +164,7 @@ public final class FitWorkoutEncoder {
                 target == WktStepTarget.POWER ? new int[]{(int) low, (int) high} : null);
     }
 
-    private static WorkoutStepMesg toMesg(int index, FitStep step, int ftpWatts) {
+    private static WorkoutStepMesg toMesg(int index, FitStep step, Integer ftpWatts) {
         WorkoutStepMesg message = new WorkoutStepMesg();
         message.setMessageIndex(index);
         message.setDurationType(WktStepDuration.getByValue((short) Byte.toUnsignedInt(step.durationType())));
@@ -198,9 +194,9 @@ public final class FitWorkoutEncoder {
         return message;
     }
 
-    private static String buildNotes(FitStep step, int ftpWatts) {
+    private static String buildNotes(FitStep step, Integer ftpWatts) {
         String instructions = step.instructions() != null ? step.instructions().trim() : "";
-        if (step.powerRangePct() == null || ftpWatts <= 0) {
+        if (step.powerRangePct() == null || ftpWatts == null || ftpWatts <= 0) {
             return instructions;
         }
         int lowWatts = Math.round(ftpWatts * step.powerRangePct()[0] / 100f);

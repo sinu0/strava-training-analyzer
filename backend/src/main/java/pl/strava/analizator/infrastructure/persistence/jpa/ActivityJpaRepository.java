@@ -13,7 +13,6 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import pl.strava.analizator.domain.vo.ActivityTimelineEntry;
 import pl.strava.analizator.infrastructure.persistence.entity.ActivityEntity;
 
 @Repository
@@ -46,15 +45,13 @@ public interface ActivityJpaRepository extends JpaRepository<ActivityEntity, UUI
             """)
     long countUnknownPowerProvenanceActivities();
 
-    @Query("SELECT NEW pl.strava.analizator.domain.vo.ActivityTimelineEntry(YEAR(a.startedAt), MONTH(a.startedAt), COUNT(a)) FROM ActivityEntity a GROUP BY YEAR(a.startedAt), MONTH(a.startedAt) ORDER BY YEAR(a.startedAt) DESC, MONTH(a.startedAt) DESC")
-    List<ActivityTimelineEntry> findTimeline();
-
     @Query("SELECT MAX(a.startedAt) FROM ActivityEntity a WHERE a.source = :source")
     Optional<OffsetDateTime> findLatestStartedAtBySource(String source);
 
     @Query(value = """
             SELECT a.id AS id, a.externalId AS externalId, a.source AS source,
-                   a.sportType AS sportType, a.name AS name, a.description AS description,
+                   a.sportType AS sportType, a.stravaSportType AS stravaSportType,
+                   a.trainer AS trainer, a.deviceName AS deviceName, a.name AS name, a.description AS description,
                    a.startedAt AS startedAt, a.elapsedTimeSec AS elapsedTimeSec,
                    a.movingTimeSec AS movingTimeSec, a.distanceM AS distanceM,
                    a.elevationGainM AS elevationGainM, a.elevationLossM AS elevationLossM,
@@ -94,7 +91,8 @@ public interface ActivityJpaRepository extends JpaRepository<ActivityEntity, UUI
 
     @Query("""
             SELECT a.id AS id, a.externalId AS externalId, a.source AS source,
-                   a.sportType AS sportType, a.name AS name, a.description AS description,
+                   a.sportType AS sportType, a.stravaSportType AS stravaSportType,
+                   a.trainer AS trainer, a.deviceName AS deviceName, a.name AS name, a.description AS description,
                    a.startedAt AS startedAt, a.elapsedTimeSec AS elapsedTimeSec,
                    a.movingTimeSec AS movingTimeSec, a.distanceM AS distanceM,
                    a.elevationGainM AS elevationGainM, a.elevationLossM AS elevationLossM,
@@ -136,4 +134,7 @@ public interface ActivityJpaRepository extends JpaRepository<ActivityEntity, UUI
 
     @Query("SELECT a.id, a.name FROM ActivityEntity a WHERE a.id IN :ids")
     List<Object[]> findNamesByIds(@Param("ids") List<UUID> ids);
+
+    @Query("SELECT a.startedAt FROM ActivityEntity a WHERE a.startedAt IS NOT NULL")
+    List<java.time.OffsetDateTime> findAllStartTimes();
 }

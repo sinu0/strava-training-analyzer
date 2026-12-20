@@ -1,5 +1,7 @@
 package pl.strava.analizator.application;
 
+import pl.strava.analizator.domain.model.DataAvailability;
+
 import java.time.Clock;
 import java.time.Duration;
 import java.time.OffsetDateTime;
@@ -60,7 +62,7 @@ public class WorkoutActivityMatchingService {
         OffsetDateTime to = OffsetDateTime.ofInstant(execution.getFinishedAt().plus(MATCH_WINDOW), ZoneOffset.UTC);
         long executionSeconds = Math.max(1, execution.getWorkoutElapsedMs() / 1000);
         return activityRepository.findByStartedAtBetween(from, to).stream()
-                .filter(this::isCycling)
+                .filter(Activity::isCycling)
                 .filter(activity -> containsExecutionId(activity, execution.getId())
                         || credibleTiming(activity, execution, executionSeconds))
                 .toList();
@@ -126,7 +128,7 @@ public class WorkoutActivityMatchingService {
                     ? evaluator.unknown("Brak dziennika dla zmienionej lub niezgodnej osi czasu wykonania.")
                     : evaluator.evaluate(execution.getStepsSnapshot(), execution.getFtpWatts(), activity);
         }
-        return new Compliance("AVAILABLE".equals(result.getAvailability()) ? "COMPLETE" : result.getAvailability(), result.getScore());
+        return new Compliance(result.getAvailability() == DataAvailability.AVAILABLE ? "COMPLETE" : result.getAvailability().name(), result.getScore());
     }
 
     private boolean containsExecutionId(Activity activity, UUID executionId) {
@@ -135,17 +137,9 @@ public class WorkoutActivityMatchingService {
                 || (activity.getDescription() != null && activity.getDescription().toLowerCase(Locale.ROOT).contains(marker));
     }
 
-    private boolean isCycling(Activity activity) {
-        if (activity.getSportType() == null) {
-            return false;
-        }
-        String sport = activity.getSportType().toLowerCase(Locale.ROOT);
-        return sport.contains("ride") || sport.contains("cycling") || sport.contains("bike");
-    }
-
     private WorkoutExecution find(UUID id) {
         return executionRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Workout execution not found: " + id));
+                .orElseThrow(() -> new NotFoundException("Workout execution not found: " + id));
     }
 
     private record Compliance(String status, Integer score) {

@@ -1,5 +1,7 @@
 package pl.strava.analizator.application;
 
+import pl.strava.analizator.domain.model.DataAvailability;
+
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
@@ -11,6 +13,7 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 
 import lombok.RequiredArgsConstructor;
+import pl.strava.analizator.domain.metrics.calculator.CtlAtlTsbCalculator;
 import pl.strava.analizator.application.dto.LoadScenarioDto;
 import pl.strava.analizator.application.dto.LoadScenarioPointDto;
 import pl.strava.analizator.application.dto.PmcDataDto;
@@ -32,7 +35,7 @@ public class LoadScenarioService {
         PmcDataDto baseline = baselinePoints.isEmpty() ? null : baselinePoints.get(0);
         if (baseline == null || isMissingBaseline(baseline)) {
             return LoadScenarioDto.builder()
-                    .from(from).to(to).availability("UNKNOWN")
+                    .from(from).to(to).availability(DataAvailability.UNKNOWN)
                     .assumptions(List.of("Brak bieżących CTL/ATL; scenariusz nie został policzony od sztucznego zera."))
                     .points(List.of()).build();
         }
@@ -46,8 +49,8 @@ public class LoadScenarioService {
         List<LoadScenarioPointDto> points = new ArrayList<>();
         for (LocalDate date = from; !date.isAfter(to); date = date.plusDays(1)) {
             BigDecimal tss = plannedTss.getOrDefault(date, BigDecimal.ZERO);
-            ctl += (tss.doubleValue() - ctl) / 42.0;
-            atl += (tss.doubleValue() - atl) / 7.0;
+            ctl = CtlAtlTsbCalculator.nextCtl(ctl, tss.doubleValue());
+            atl = CtlAtlTsbCalculator.nextAtl(atl, tss.doubleValue());
             points.add(LoadScenarioPointDto.builder()
                     .date(date)
                     .plannedTss(tss)
@@ -57,7 +60,7 @@ public class LoadScenarioService {
                     .build());
         }
         return LoadScenarioDto.builder()
-                .from(from).to(to).availability("AVAILABLE")
+                .from(from).to(to).availability(DataAvailability.AVAILABLE)
                 .assumptions(List.of(
                         "Scenariusz deterministyczny, nie prognoza wyniku.",
                         "CTL ma stałą czasową 42 dni, ATL 7 dni.",

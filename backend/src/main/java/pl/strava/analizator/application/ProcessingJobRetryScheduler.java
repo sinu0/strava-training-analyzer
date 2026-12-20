@@ -14,7 +14,7 @@ public class ProcessingJobRetryScheduler {
     private static final Logger log = LoggerFactory.getLogger(ProcessingJobRetryScheduler.class);
 
     private final ImportJobService importJobService;
-    private final SyncService syncService;
+    private final StravaSyncService syncService;
 
     @Scheduled(fixedDelayString = "${processing-jobs.retry-poll-ms:30000}")
     public void resumeDueImports() {
@@ -27,7 +27,7 @@ public class ProcessingJobRetryScheduler {
         }
     }
 
-    /** Lives here, not in SyncService, so the tick never blocks behind a running import. */
+    /** Lives here, not in StravaSyncService, so the tick never blocks behind a running import. */
     @Scheduled(fixedDelayString = "${strava.auto-sync.poll-ms:60000}")
     public void autoSyncRecent() {
         try {

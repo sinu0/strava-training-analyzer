@@ -12,6 +12,7 @@ import java.util.Random;
 import org.springframework.stereotype.Service;
 
 import lombok.RequiredArgsConstructor;
+import pl.strava.analizator.domain.geo.Geo;
 import pl.strava.analizator.application.dto.RouteGenerationRequestDto;
 import pl.strava.analizator.domain.model.Activity;
 import pl.strava.analizator.domain.model.GeneratedRouteSuggestion;
@@ -27,7 +28,6 @@ import pl.strava.analizator.domain.port.PlannedRouteRepository;
 public class RouteGeneratorService {
 
     private static final int RECENT_ACTIVITY_LIMIT = 120;
-    private static final double EARTH_RADIUS_M = 6_371_000d;
     private static final double LOOP_THRESHOLD_M = 1_500d;
     private static final double START_PROXIMITY_M = 15_000d;
     private static final double NON_LOOP_ENDPOINT_PROXIMITY_M = 4_000d;
@@ -282,7 +282,7 @@ public class RouteGeneratorService {
                 point = jitterPoint(anchoredPolyline, fraction, jitterMeters, random);
             }
 
-            if (!waypoints.isEmpty() && haversineDistance(waypoints.getLast(), point) < 180d && index < fractions.size() - 1) {
+            if (!waypoints.isEmpty() && distance(waypoints.getLast(), point) < 180d && index < fractions.size() - 1) {
                 continue;
             }
             waypoints.add(point);
@@ -298,7 +298,7 @@ public class RouteGeneratorService {
         if (("longer".equals(style) || "harder".equals(style)) && targetDistanceM > template.distanceM() * 1.08d) {
             int insertIndex = Math.max(1, waypoints.size() / 2);
             double[] detour = jitterPoint(anchoredPolyline, 0.58d, jitterMeters * 1.35d, random);
-            if (haversineDistance(waypoints.get(insertIndex - 1), detour) > 250d) {
+            if (distance(waypoints.get(insertIndex - 1), detour) > 250d) {
                 waypoints.add(insertIndex, detour);
             }
         }
@@ -350,7 +350,7 @@ public class RouteGeneratorService {
     }
 
     private List<double[]> rotateLoop(List<double[]> polyline, int anchorIndex) {
-        int uniquePoints = haversineDistance(polyline.getFirst(), polyline.getLast()) <= LOOP_THRESHOLD_M
+        int uniquePoints = distance(polyline.getFirst(), polyline.getLast()) <= LOOP_THRESHOLD_M
                 ? polyline.size() - 1
                 : polyline.size();
         if (uniquePoints <= 1) {
@@ -474,7 +474,7 @@ public class RouteGeneratorService {
     }
 
     private RouteTemplate toRouteTemplate(Activity activity) {
-        if (!isCyclingActivity(activity)) {
+        if (!activity.isOutdoorCycling()) {
             return null;
         }
 
@@ -513,36 +513,19 @@ public class RouteGeneratorService {
         return List.of();
     }
 
-    private boolean isCyclingActivity(Activity activity) {
-        if (activity.getSportType() == null) {
-            return false;
-        }
-        String sport = activity.getSportType().toLowerCase(Locale.ROOT);
-        return sport.contains("ride") || sport.contains("cycling");
-    }
-
     private boolean isLoop(List<double[]> polyline) {
         // an out-and-back also ends at its start; retracing it would make a ridden-twice "loop"
         return polyline.size() > 2
-                && haversineDistance(polyline.getFirst(), polyline.getLast()) <= LOOP_THRESHOLD_M
+                && distance(polyline.getFirst(), polyline.getLast()) <= LOOP_THRESHOLD_M
                 && RouteOverlap.repeatedFraction(polyline) < MAX_LOOP_REPEATED_FRACTION;
     }
 
     private double calculateDistance(List<double[]> polyline) {
         double distance = 0;
         for (int index = 1; index < polyline.size(); index++) {
-            distance += haversineDistance(polyline.get(index - 1), polyline.get(index));
+            distance += distance(polyline.get(index - 1), polyline.get(index));
         }
         return distance;
-    }
-
-    private double haversineDistance(double[] first, double[] second) {
-        double dLat = Math.toRadians(second[0] - first[0]);
-        double dLon = Math.toRadians(second[1] - first[1]);
-        double a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
-                + Math.cos(Math.toRadians(first[0])) * Math.cos(Math.toRadians(second[0]))
-                * Math.sin(dLon / 2) * Math.sin(dLon / 2);
-        return EARTH_RADIUS_M * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
     private String normalizeStyle(String style) {
@@ -596,7 +579,7 @@ public class RouteGeneratorService {
         double minDistanceTo(double[] start) {
             double best = Double.MAX_VALUE;
             for (int index = 0; index < polyline.size(); index++) {
-                double distance = distanceBetween(polyline.get(index), start);
+                double distance = distance(polyline.get(index), start);
                 if (distance < best) {
                     best = distance;
                 }
@@ -608,7 +591,7 @@ public class RouteGeneratorService {
             int bestIndex = 0;
             double bestDistance = Double.MAX_VALUE;
             for (int index = 0; index < polyline.size(); index++) {
-                double distance = distanceBetween(polyline.get(index), start);
+                double distance = distance(polyline.get(index), start);
                 if (distance < bestDistance) {
                     bestDistance = distance;
                     bestIndex = index;
@@ -622,20 +605,15 @@ public class RouteGeneratorService {
         }
 
         double distanceToFirstEndpoint(double[] start) {
-            return distanceBetween(polyline.getFirst(), start);
+            return distance(polyline.getFirst(), start);
         }
 
         double distanceToLastEndpoint(double[] start) {
-            return distanceBetween(polyline.getLast(), start);
+            return distance(polyline.getLast(), start);
         }
+    }
 
-        private double distanceBetween(double[] point, double[] start) {
-            double dLat = Math.toRadians(point[0] - start[0]);
-            double dLon = Math.toRadians(point[1] - start[1]);
-            double a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
-                    + Math.cos(Math.toRadians(start[0])) * Math.cos(Math.toRadians(point[0]))
-                    * Math.sin(dLon / 2) * Math.sin(dLon / 2);
-            return EARTH_RADIUS_M * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-        }
+    private static double distance(double[] a, double[] b) {
+        return Geo.distanceMeters(a[0], a[1], b[0], b[1]);
     }
 }

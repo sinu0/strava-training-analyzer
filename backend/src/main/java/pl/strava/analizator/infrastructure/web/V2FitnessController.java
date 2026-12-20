@@ -1,7 +1,6 @@
 package pl.strava.analizator.infrastructure.web;
 
 import java.time.LocalDate;
-import java.util.List;
 import java.util.UUID;
 
 import org.springframework.format.annotation.DateTimeFormat;
@@ -50,13 +49,6 @@ public class V2FitnessController {
     @GetMapping("/forecast")
     public ResponseEntity<ForecastDto> getForecast() {
         return fitnessService.forecast().map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.noContent().build());
-    }
-
-    @GetMapping("/state")
-    public List<TrainingStateDto> getStates(
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
-        return trainingStateService.range(from, to);
     }
 
     @GetMapping("/state/latest")

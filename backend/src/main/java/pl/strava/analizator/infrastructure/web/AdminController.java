@@ -16,18 +16,9 @@ import org.springframework.web.bind.annotation.RestController;
 import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.application.DailyMetricsService;
 import pl.strava.analizator.application.StravaConfigPort;
-import pl.strava.analizator.application.WorkoutEvaluationService;
 import pl.strava.analizator.application.dto.StravaConfigDto;
 import pl.strava.analizator.application.heatmap.HeatmapService;
-import pl.strava.analizator.domain.model.Activity;
-import pl.strava.analizator.domain.model.ActivityTrainingEffect;
-import pl.strava.analizator.domain.model.AthleteProfile;
-import pl.strava.analizator.domain.model.DailySummary;
-import pl.strava.analizator.domain.port.ActivityRepository;
-import pl.strava.analizator.domain.port.ActivityTrainingEffectRepository;
-import pl.strava.analizator.domain.port.AthleteProfileRepository;
-import pl.strava.analizator.domain.port.DailySummaryRepository;
-import pl.strava.analizator.infrastructure.weather.WeatherCacheScheduler;
+import pl.strava.analizator.application.weather.WeatherCacheService;
 
 @RestController
 @RequestMapping("/api/admin")
@@ -37,14 +28,9 @@ public class AdminController {
     private static final Logger log = LoggerFactory.getLogger(AdminController.class);
 
     private final StravaConfigPort stravaConfigProvider;
-    private final WeatherCacheScheduler weatherCacheScheduler;
+    private final WeatherCacheService weatherCacheService;
     private final HeatmapService heatmapService;
     private final DailyMetricsService dailyMetricsService;
-    private final ActivityRepository activityRepository;
-    private final ActivityTrainingEffectRepository trainingEffectRepository;
-    private final WorkoutEvaluationService workoutEvaluationService;
-    private final AthleteProfileRepository profileRepository;
-    private final DailySummaryRepository dailySummaryRepository;
 
     @GetMapping("/strava-config")
     public ResponseEntity<StravaConfigDto> getStravaConfig() {
@@ -53,12 +39,8 @@ public class AdminController {
 
     @PutMapping("/strava-config")
     public ResponseEntity<StravaConfigDto> updateStravaConfig(
-            @RequestBody Map<String, String> body) {
-        stravaConfigProvider.saveConfig(
-                body.get("clientId"),
-                body.get("clientSecret"),
-                body.get("webhookToken")
-        );
+            @RequestBody pl.strava.analizator.application.dto.StravaConfigUpdateRequest body) {
+        stravaConfigProvider.saveConfig(body.getClientId(), body.getClientSecret(), body.getWebhookToken());
         return ResponseEntity.ok(stravaConfigProvider.getCurrentConfig());
     }
 
@@ -69,8 +51,8 @@ public class AdminController {
     }
 
     @GetMapping("/weather-job-status")
-    public ResponseEntity<WeatherCacheScheduler.JobStatus> getWeatherJobStatus() {
-        return ResponseEntity.ok(weatherCacheScheduler.getLastJobStatus());
+    public ResponseEntity<WeatherCacheService.JobStatus> getWeatherJobStatus() {
+        return ResponseEntity.ok(weatherCacheService.getLastJobStatus());
     }
 
     @PostMapping("/heatmap/rebuild")
@@ -83,37 +65,5 @@ public class AdminController {
     public ResponseEntity<Map<String, String>> rebuildFtpHistory() {
         dailyMetricsService.rebuildFtpHistory();
         return ResponseEntity.ok(Map.of("status", "ok", "message", "FTP history rebuilt successfully"));
-    }
-
-    @PostMapping("/recalculate-all-training-effects")
-    public ResponseEntity<Map<String, Object>> recalculateAllTrainingEffects() {
-        AthleteProfile profile = profileRepository.findFirst().orElse(null);
-        var activities = activityRepository.findAll();
-        int success = 0;
-        int failed = 0;
-        for (Activity activity : activities) {
-            try {
-                DailySummary daySummary = null;
-                if (activity.getStartedAt() != null) {
-                    daySummary = dailySummaryRepository.findByDate(
-                            activity.getStartedAt().toLocalDate()).orElse(null);
-                }
-                ActivityTrainingEffect effect = workoutEvaluationService
-                        .calculateTrainingEffect(activity, profile, daySummary);
-                trainingEffectRepository.save(effect);
-                success++;
-            } catch (Exception e) {
-                log.warn("Failed to calculate training effect for activity {}: {}",
-                        activity.getId(), e.getMessage());
-                failed++;
-            }
-        }
-        log.info("Recalculated training effects: {}/{} succeeded", success, success + failed);
-        return ResponseEntity.ok(Map.of(
-                "status", "ok",
-                "total", success + failed,
-                "success", success,
-                "failed", failed
-        ));
     }
 }

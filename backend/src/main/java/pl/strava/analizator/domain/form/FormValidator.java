@@ -13,6 +13,7 @@ import java.util.TreeSet;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import pl.strava.analizator.domain.metrics.calculator.CtlAtlTsbCalculator;
 import pl.strava.analizator.domain.form.FormValidationReport.FormCorrelation;
 import pl.strava.analizator.domain.form.FormValidationReport.FormPersistence;
 import pl.strava.analizator.domain.form.FormValidationReport.FormSplitHalf;
@@ -115,8 +116,8 @@ public class FormValidator {
         for (LocalDate date = tss.firstKey(); !date.isAfter(tss.lastKey().plusDays(1)); date = date.plusDays(1)) {
             state.put(date, new double[] {ctl, atl});
             double load = tss.getOrDefault(date, 0.0);
-            ctl += (load - ctl) / 42.0;
-            atl += (load - atl) / 7.0;
+            ctl = CtlAtlTsbCalculator.nextCtl(ctl, load);
+            atl = CtlAtlTsbCalculator.nextAtl(atl, load);
         }
         List<Double> x = new ArrayList<>();
         List<Double> y = new ArrayList<>();

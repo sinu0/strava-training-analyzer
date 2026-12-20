@@ -27,7 +27,7 @@ import com.github.tomakehurst.wiremock.http.Fault;
 import com.github.tomakehurst.wiremock.stubbing.Scenario;
 
 import pl.strava.analizator.application.PolylineCodec;
-import pl.strava.analizator.domain.heatmap.GeoPoint;
+import pl.strava.analizator.domain.geo.GeoPoint;
 import pl.strava.analizator.domain.heatmap.MatchProfile;
 import pl.strava.analizator.domain.heatmap.MatchedTrace;
 import pl.strava.analizator.domain.heatmap.MatchedTrace.Edge;

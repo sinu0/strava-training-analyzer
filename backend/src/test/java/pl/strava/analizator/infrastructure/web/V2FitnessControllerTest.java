@@ -73,13 +73,11 @@ class V2FitnessControllerTest {
     void stateForecastAndBlocks() throws Exception {
         when(trainingStateService.latest()).thenReturn(Optional.of(TrainingStateDto.builder().date(LocalDate.of(2026, 9, 6))
                 .state("POSITIVE_ADAPTATION").rawState("POSITIVE_ADAPTATION").build()));
-        when(trainingStateService.range(null, null)).thenReturn(List.of());
         when(fitnessService.forecast()).thenReturn(Optional.of(ForecastDto.builder().trusted(false).champion("mean").build()));
         when(trainingBlocksService.blocks()).thenReturn(TrainingBlocksDto.builder().blockDays(42).minBlocks(6).build());
         when(fitnessService.ride(UUID.fromString("33333333-3333-3333-3333-333333333333"))).thenReturn(Optional.empty());
 
         mockMvc.perform(get("/api/v2/fitness/state/latest")).andExpect(jsonPath("$.state").value("POSITIVE_ADAPTATION"));
-        mockMvc.perform(get("/api/v2/fitness/state")).andExpect(status().isOk());
         mockMvc.perform(get("/api/v2/fitness/forecast")).andExpect(jsonPath("$.trusted").value(false));
         mockMvc.perform(get("/api/v2/fitness/blocks")).andExpect(jsonPath("$.blockDays").value(42));
         mockMvc.perform(get("/api/v2/fitness/activities/33333333-3333-3333-3333-333333333333")).andExpect(status().isNoContent());

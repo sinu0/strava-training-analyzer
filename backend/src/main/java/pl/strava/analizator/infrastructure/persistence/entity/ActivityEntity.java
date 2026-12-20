@@ -19,6 +19,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
+import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -165,10 +166,12 @@ public class ActivityEntity {
     private Instant updatedAt;
 
     /**
-     * Inner class for typed JSONB streams mapping.
+     * Inner class for typed JSONB streams mapping. Value equality is required: without it Hibernate sees the
+     * streams as changed on every flush and rewrites the row (and its TOAST) after a mere read.
      */
     @Getter
     @Setter
+    @EqualsAndHashCode
     @NoArgsConstructor
     @AllArgsConstructor
     @Builder

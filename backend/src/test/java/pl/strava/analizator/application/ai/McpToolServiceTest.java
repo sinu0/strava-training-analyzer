@@ -1,10 +1,12 @@
 package pl.strava.analizator.application.ai;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -90,5 +92,26 @@ class McpToolServiceTest {
 
         assertThat(result.content()).contains("TSS");
         assertThat(result.content()).containsPattern("88[,.]0");
+    }
+
+    @Test
+    void pmcWithoutAtlAndTsbShowsThemAsUnknownNotZero() {
+        LocalDate day = LocalDate.now().minusDays(1);
+        when(dailyMetricRepository.findNumericSeries(eq("ctl"), any())).thenReturn(Map.of(day, BigDecimal.valueOf(55)));
+        when(dailyMetricRepository.findNumericSeries(eq("atl"), any())).thenReturn(Map.of());
+        when(dailyMetricRepository.findNumericSeries(eq("tsb"), any())).thenReturn(Map.of());
+
+        var result = service.execute(new ToolCall("1", "get_pmc_data", Map.of("days", 14)), null);
+
+        assertThat(result.content()).contains(day.toString()).contains("55").contains("—").doesNotContain(" 0 ");
+    }
+
+    @Test
+    void aFailingRepositoryIsReportedAsAnErrorNotAsMissingData() {
+        when(dailyMetricRepository.findNumericSeries(eq("ctl"), any())).thenThrow(new IllegalStateException("db down"));
+
+        var result = service.execute(new ToolCall("1", "get_pmc_data", Map.of("days", 14)), null);
+
+        assertThat(result.content()).startsWith("TOOL ERROR").doesNotContain("not available").doesNotContain("db down");
     }
 }

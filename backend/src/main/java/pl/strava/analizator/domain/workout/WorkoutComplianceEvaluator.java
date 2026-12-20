@@ -1,5 +1,7 @@
 package pl.strava.analizator.domain.workout;
 
+import pl.strava.analizator.domain.model.DataAvailability;
+
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -34,7 +36,7 @@ public class WorkoutComplianceEvaluator {
     }
 
     public WorkoutCompliance evaluate(WorkoutTimelineReconstructor.Timeline timeline, Integer ftp, Activity activity) {
-        if (timeline == null || !"AVAILABLE".equals(timeline.availability())) {
+        if (timeline == null || timeline.availability() != DataAvailability.AVAILABLE) {
             return unknown(timeline != null && timeline.reason() != null
                     ? timeline.reason() : "Brak odtworzonej osi czasu wykonania.");
         }
@@ -76,7 +78,7 @@ public class WorkoutComplianceEvaluator {
         }
         if (observed == 0) return unknown("Brak porównywalnego odcinka nagrania.");
         double coverage = Math.min(1, observed / (double) expected);
-        return WorkoutCompliance.builder().availability(coverage >= 0.9 ? "AVAILABLE" : "PARTIAL")
+        return WorkoutCompliance.builder().availability(coverage >= 0.9 ? DataAvailability.AVAILABLE : DataAvailability.PARTIAL)
                 .score(coverage >= 0.9 ? (int)Math.round(matched * 100.0 / observed) : null)
                 .coverage(coverage).reason(coverage >= 0.9 ? "Czas w celu mocy; pomiar urządzenia." : "Za małe pokrycie czasowe, aby ocenić wykonanie.").build();
     }
@@ -85,6 +87,6 @@ public class WorkoutComplianceEvaluator {
     }
 
     public WorkoutCompliance unknown(String reason) {
-        return WorkoutCompliance.builder().availability("UNKNOWN").reason(reason).build();
+        return WorkoutCompliance.builder().availability(DataAvailability.UNKNOWN).reason(reason).build();
     }
 }

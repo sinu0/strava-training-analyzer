@@ -50,7 +50,7 @@ class TimeInZonesCalculatorTest {
         TimeInZones result = calculator.calculate(Activity.builder().heartrateStream(hr).build(), profile);
 
         assertThat(result.getHrZoneSeconds().get("Z3")).isEqualTo(100);
-        assertThat(result.totalHrSeconds()).isEqualTo(100);
+        assertThat(result.getHrZoneSeconds().values().stream().mapToInt(Integer::intValue).sum()).isEqualTo(100);
     }
 
     @Test
@@ -70,7 +70,7 @@ class TimeInZonesCalculatorTest {
 
         TimeInZones result = calculator.calculate(Activity.builder().timeStream(time).powerStream(power).build(), profile);
 
-        assertThat(result.totalPowerSeconds()).isEqualTo(10); // 3 + 3 + 3 + last sample 1 s
+        assertThat(result.getPowerZoneSeconds().values().stream().mapToInt(Integer::intValue).sum()).isEqualTo(10); // 3 + 3 + 3 + last sample 1 s
     }
 
     @Test
@@ -82,5 +82,32 @@ class TimeInZonesCalculatorTest {
         TimeInZones result = calculator.calculate(Activity.builder().heartrateStream(hr).build(), lthrOnly);
 
         assertThat(result.getHrZoneSeconds().get("Z3")).isEqualTo(100);
+    }
+
+    @Test
+    void zoneSecondsFollowTheTimeStreamNotTheSampleCount() {
+        // 300 samples at 1 s in Z2 (170 W = 68 %), then 300 samples at 3 s in Z4 (250 W = 100 %)
+        int[] power = new int[600];
+        int[] time = new int[600];
+        for (int i = 0; i < 600; i++) {
+            power[i] = i < 300 ? 170 : 250;
+            time[i] = i < 300 ? i : 300 + (i - 300) * 3;
+        }
+
+        var zones = TimeInZonesCalculator.powerZoneSeconds(power, time, 250, 0);
+
+        assertThat(zones.get("Z2")).isEqualTo(300);
+        assertThat(zones.get("Z4")).isEqualTo(299 * 3 + 1); // the last sample has no successor: 1 s
+        // per sample, as the training effect used to do, it would be 600 s / 600 s each
+    }
+
+    @Test
+    void heartRateDropoutsAreSkippedWhenAskedAndLthrBoundsAreUsed() {
+        int[] hr = {0, 0, 150, 150}; // LTHR 170 -> 88 % = Z3
+
+        var zones = TimeInZonesCalculator.hrZoneSeconds(hr, null, 170, true, 1);
+
+        assertThat(zones.get("Z3")).isEqualTo(2);
+        assertThat(zones.get("Z1")).isZero();
     }
 }

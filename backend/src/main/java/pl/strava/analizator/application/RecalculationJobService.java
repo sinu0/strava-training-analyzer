@@ -22,7 +22,7 @@ public class RecalculationJobService {
         Instant now = Instant.now();
         ProcessingJob job = jobRepository.save(ProcessingJob.builder()
                 .jobType("RECALCULATION").mode("ALL")
-                .stage(SyncService.SyncStage.CALCULATE_METRICS.name())
+                .stage(SyncStage.CALCULATE_METRICS.name())
                 .status("QUEUED").createdAt(now).updatedAt(now).build());
         jobRunner.start(job.getId());
         return job;

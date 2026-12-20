@@ -229,7 +229,7 @@ class TrainingDataAdapterTest {
     }
 
     @Test
-    void buildContext_pmcDataIncludesCurrentValues() {
+    void buildContext_pmcDataLeavesOutUnknownCurrentValuesInsteadOfZero() {
         when(athleteProfileRepository.findFirst()).thenReturn(Optional.empty());
         when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(Collections.emptyList());
         when(dailyMetricRepository.findNumericSeries(eq("ctl"), any())).thenReturn(new TreeMap<>());
@@ -242,9 +242,24 @@ class TrainingDataAdapterTest {
         TrainingContext context = adapter.buildContext(PredictionType.FTP_PREDICTION);
 
         assertThat(context.getPmcData()).isNotNull();
-        assertThat(context.getPmcData()).containsKey("currentCTL");
-        assertThat(context.getPmcData()).containsKey("currentATL");
-        assertThat(context.getPmcData()).containsKey("currentTSB");
+        assertThat(context.getPmcData()).doesNotContainKeys("currentCTL", "currentATL", "currentTSB");
+    }
+
+    @Test
+    void buildContext_pmcDataCarriesTodaysComputedValues() {
+        java.time.LocalDate today = java.time.LocalDate.now();
+        when(athleteProfileRepository.findFirst()).thenReturn(Optional.empty());
+        when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(Collections.emptyList());
+        when(dailyMetricRepository.findNumericSeries(eq("ctl"), any())).thenReturn(new TreeMap<>(Map.of(today, BigDecimal.valueOf(61))));
+        when(dailyMetricRepository.findNumericSeries(eq("atl"), any())).thenReturn(new TreeMap<>());
+        when(dailyMetricRepository.findNumericSeries(eq("tsb"), any())).thenReturn(new TreeMap<>());
+        when(dailyMetricRepository.findNumericSeries(eq("ftp"), any())).thenReturn(new TreeMap<>());
+        when(dailyMetricRepository.findNumericSeries(eq("daily_tss"), any())).thenReturn(new TreeMap<>());
+        when(dailyMetricRepository.findNumericSeries(eq("readiness"), any())).thenReturn(new TreeMap<>());
+
+        TrainingContext context = adapter.buildContext(PredictionType.FTP_PREDICTION);
+
+        assertThat(context.getPmcData()).containsEntry("currentCTL", BigDecimal.valueOf(61)).doesNotContainKey("currentATL");
     }
 
     @Test
@@ -312,7 +327,7 @@ class TrainingDataAdapterTest {
         when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(Collections.emptyList());
         when(dailyMetricRepository.findNumericSeries(any(), any())).thenReturn(new TreeMap<>());
         when(analyticsService.getReadiness()).thenReturn(ReadinessDto.builder()
-                .availability("UNKNOWN")
+                .availability(pl.strava.analizator.domain.model.DataAvailability.UNKNOWN)
                 .description("Brak wiarygodnych danych obciążenia.")
                 .sessionVariants(List.of())
                 .qualityWindows(List.of())

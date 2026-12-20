@@ -1,5 +1,9 @@
 package pl.strava.analizator.application;
 
+import pl.strava.analizator.domain.model.DataAvailability;
+
+import pl.strava.analizator.domain.state.DayTypeClassifier;
+import pl.strava.analizator.domain.state.ReadinessScore;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.DayOfWeek;
@@ -40,15 +44,17 @@ import pl.strava.analizator.application.dto.SaveReadinessCheckInRequest;
 import pl.strava.analizator.application.dto.WeeklyMmpDto;
 import pl.strava.analizator.application.dto.WeeklySummaryDto;
 import pl.strava.analizator.application.dto.ZoneDistributionDto;
-import pl.strava.analizator.domain.model.Activity;
+import pl.strava.analizator.domain.metrics.MetricNames;
+import pl.strava.analizator.domain.model.ActivityCoreView;
 import pl.strava.analizator.domain.model.AthleteProfile;
 import pl.strava.analizator.domain.model.DailySummary;
 import pl.strava.analizator.domain.model.MetricResult;
 import pl.strava.analizator.domain.port.ActivityMetricRepository;
-import pl.strava.analizator.domain.port.ActivityRepository;
+import pl.strava.analizator.domain.port.ActivityReadRepository;
 import pl.strava.analizator.domain.port.AthleteProfileRepository;
 import pl.strava.analizator.domain.port.DailyMetricRepository;
 import pl.strava.analizator.domain.port.DailySummaryRepository;
+import pl.strava.analizator.domain.vo.BestEfforts;
 import pl.strava.analizator.domain.vo.DateRange;
 
 @Service
@@ -57,9 +63,8 @@ public class AnalyticsService {
 
     private final java.time.Clock clock;
 
-    private static final String POWER_CURVE_METRIC = "power_curve";
-    private static final String TIME_IN_ZONES_METRIC = "time_in_zones";
-    private static final String TSS_METRIC = "training_stress_score";
+    private static final String TIME_IN_ZONES_METRIC = MetricNames.TIME_IN_ZONES;
+    private static final String TSS_METRIC = MetricNames.TSS;
 
     private static final Map<Integer, String> DURATION_LABELS = Map.ofEntries(
             Map.entry(1, "1s"), Map.entry(5, "5s"), Map.entry(10, "10s"),
@@ -71,7 +76,7 @@ public class AnalyticsService {
 
 
     private final DailyMetricRepository dailyMetricRepository;
-    private final ActivityRepository activityRepository;
+    private final ActivityReadRepository activityReadRepository;
     private final ActivityMetricRepository activityMetricRepository;
     private final AthleteProfileRepository athleteProfileRepository;
     private final DailySummaryRepository dailySummaryRepository;
@@ -91,26 +96,15 @@ public class AnalyticsService {
     }
 
     public PowerCurveDto getPowerCurve(LocalDate from, LocalDate to, boolean includeUnverified) {
-        List<Activity> activities = findActivitiesBetween(from, to);
+        List<ActivityCoreView> activities = findActivitiesBetween(from, to);
 
         Map<Integer, Double> bestEfforts = new TreeMap<>();
 
-        for (Activity a : activities) {
-            if (!includeUnverified && !Boolean.TRUE.equals(a.getDeviceWatts())) continue;
-            List<MetricResult> metrics = activityMetricRepository.findAllByActivityId(a.getId());
-            for (MetricResult m : metrics) {
-                if (POWER_CURVE_METRIC.equals(m.getMetricName()) && m.getJsonValue() != null) {
-                    Map<String, Object> curveJson = m.getJsonValue();
-                    Object effortsObj = curveJson.get("efforts");
-                    if (effortsObj instanceof Map<?, ?> effortsMap) {
-                        for (Map.Entry<?, ?> e : effortsMap.entrySet()) {
-                            int duration = Integer.parseInt(String.valueOf(e.getKey()));
-                            double watts = Double.parseDouble(String.valueOf(e.getValue()));
-                            bestEfforts.merge(duration, watts, (current, candidate) -> Double.max(current, candidate));
-                        }
-                    }
-                }
-            }
+        List<UUID> ids = activities.stream()
+                .filter(a -> includeUnverified || Boolean.TRUE.equals(a.getDeviceWatts()))
+                .map(ActivityCoreView::getId).toList();
+        for (BestEfforts curve : activityMetricRepository.findPowerCurves(ids).values()) {
+            curve.getEfforts().forEach((duration, watts) -> bestEfforts.merge(duration, watts, Double::max));
         }
 
         return PowerCurveDto.builder().efforts(bestEfforts).source(includeUnverified ? "MIXED_UNVERIFIED" : "MEASURED_ONLY")
@@ -123,11 +117,11 @@ public class AnalyticsService {
      * Zone distribution: aggregate time in zones across activities within a date range.
      */
     public ZoneDistributionDto getZoneDistribution(String zoneType, LocalDate from, LocalDate to) {
-        List<Activity> activities = findActivitiesBetween(from, to);
+        List<ActivityCoreView> activities = findActivitiesBetween(from, to);
 
         Map<String, Integer> totalZoneSeconds = new LinkedHashMap<>();
 
-        for (Activity a : activities) {
+        for (ActivityCoreView a : activities) {
             List<MetricResult> metrics = activityMetricRepository.findAllByActivityId(a.getId());
             for (MetricResult m : metrics) {
                 if (TIME_IN_ZONES_METRIC.equals(m.getMetricName()) && m.getJsonValue() != null) {
@@ -162,13 +156,13 @@ public class AnalyticsService {
         LocalDate now = LocalDate.now(clock);
         LocalDate start = now.minusWeeks(weeks).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
 
-        List<Activity> activities = activityRepository.findByStartedAtBetween(
+        List<ActivityCoreView> activities = activityReadRepository.findCoresBetween(
                 startOfDay(start),
                 startOfNextDay(now));
 
         // Group by ISO week start (Monday)
-        Map<LocalDate, List<Activity>> weekGroups = new LinkedHashMap<>();
-        for (Activity a : activities) {
+        Map<LocalDate, List<ActivityCoreView>> weekGroups = new LinkedHashMap<>();
+        for (ActivityCoreView a : activities) {
             if (a.getStartedAt() != null) {
                 LocalDate weekStart = a.getStartedAt().toLocalDate()
                         .with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
@@ -178,14 +172,14 @@ public class AnalyticsService {
 
         List<WeeklySummaryDto> result = new ArrayList<>();
         for (LocalDate weekStart = start; !weekStart.isAfter(now); weekStart = weekStart.plusWeeks(1)) {
-            List<Activity> weekActivities = weekGroups.getOrDefault(weekStart, List.of());
+            List<ActivityCoreView> weekActivities = weekGroups.getOrDefault(weekStart, List.of());
 
             BigDecimal totalDist = BigDecimal.ZERO;
             int totalTime = 0;
             BigDecimal totalElev = BigDecimal.ZERO;
             BigDecimal totalTss = BigDecimal.ZERO;
 
-            for (Activity a : weekActivities) {
+            for (ActivityCoreView a : weekActivities) {
                 if (a.getDistanceM() != null) totalDist = totalDist.add(a.getDistanceM());
                 if (a.getMovingTimeSec() != null) totalTime += a.getMovingTimeSec();
                 if (a.getElevationGainM() != null) totalElev = totalElev.add(a.getElevationGainM());
@@ -218,50 +212,12 @@ public class AnalyticsService {
         return result;
     }
 
-    /**
-     * Aggregate summary for a period (last week/month/year).
-     */
-    public Map<String, Object> getSummary(String period) {
-        LocalDate now = LocalDate.now(clock);
-        LocalDate from = switch (period) {
-            case "week" -> now.minusWeeks(1);
-            case "month" -> now.minusMonths(1);
-            case "year" -> now.minusYears(1);
-            default -> now.minusMonths(1);
-        };
-
-        List<Activity> activities = activityRepository.findByStartedAtBetween(
-                startOfDay(from),
-                startOfNextDay(now));
-
-        BigDecimal totalDist = BigDecimal.ZERO;
-        int totalTime = 0;
-        BigDecimal totalElev = BigDecimal.ZERO;
-        int count = activities.size();
-
-        for (Activity a : activities) {
-            if (a.getDistanceM() != null) totalDist = totalDist.add(a.getDistanceM());
-            if (a.getMovingTimeSec() != null) totalTime += a.getMovingTimeSec();
-            if (a.getElevationGainM() != null) totalElev = totalElev.add(a.getElevationGainM());
-        }
-
-        return Map.of(
-                "period", period,
-                "from", from.toString(),
-                "to", now.toString(),
-                "activityCount", count,
-                "totalDistanceM", totalDist,
-                "totalTimeSec", totalTime,
-                "totalElevationM", totalElev
-        );
-    }
-
     public PeriodComparisonDto comparePeriodsTyped(
             LocalDate p1From, LocalDate p1To, LocalDate p2From, LocalDate p2To) {
         PeriodSummaryDto period1 = getTypedSummaryForRange(p1From, p1To);
         PeriodSummaryDto period2 = getTypedSummaryForRange(p2From, p2To);
-        String availability = period1.getActivityCount() == 0 && period2.getActivityCount() == 0
-                ? "UNKNOWN" : "AVAILABLE";
+        DataAvailability availability = period1.getActivityCount() == 0 && period2.getActivityCount() == 0
+                ? DataAvailability.UNKNOWN : DataAvailability.AVAILABLE;
         return PeriodComparisonDto.builder()
                 .period1(period1)
                 .period2(period2)
@@ -270,11 +226,11 @@ public class AnalyticsService {
     }
 
     private PeriodSummaryDto getTypedSummaryForRange(LocalDate from, LocalDate to) {
-        List<Activity> activities = findActivitiesBetween(from, to);
+        List<ActivityCoreView> activities = findActivitiesBetween(from, to);
         BigDecimal totalDist = BigDecimal.ZERO;
         int totalTime = 0;
         BigDecimal totalElev = BigDecimal.ZERO;
-        for (Activity activity : activities) {
+        for (ActivityCoreView activity : activities) {
             if (activity.getDistanceM() != null) totalDist = totalDist.add(activity.getDistanceM());
             if (activity.getMovingTimeSec() != null) totalTime += activity.getMovingTimeSec();
             if (activity.getElevationGainM() != null) totalElev = totalElev.add(activity.getElevationGainM());
@@ -363,7 +319,7 @@ public class AnalyticsService {
 
         if (tsbValue.isEmpty() || ctlValue.isEmpty() || atlValue.isEmpty()) {
             return ReadinessDto.builder()
-                    .availability("UNKNOWN")
+                    .availability(DataAvailability.UNKNOWN)
                     .description("Brak wiarygodnych danych obciążenia. Gotowość treningowa nie została obliczona.")
                     .sessionVariants(List.of())
                     .qualityWindows(List.of())
@@ -376,25 +332,11 @@ public class AnalyticsService {
         double ctl = ctlValue.orElseThrow().doubleValue();
         double atl = atlValue.orElseThrow().doubleValue();
 
-        // Readiness calculation:
-        // TSB contribution: TSB range typically -30 to +30, map to 0-60 points
-        // Positive TSB = rested, negative = fatigued
-        double tsbScore = Math.max(0, Math.min(60, (tsb + 30) * 2));
-
-        // Fitness base bonus: higher CTL = better prepared (up to 25 points)
-        double fitnessBonus = Math.min(25, ctl * 0.5);
-
-        // Fatigue penalty: if ATL is much higher than CTL, penalty (up to -15)
-        double fatiguePenalty = 0;
-        if (ctl > 0 && atl > ctl * 1.3) {
-            fatiguePenalty = Math.min(15, (atl - ctl) * 0.5);
-        }
-
-        int baseScore = (int) Math.round(Math.max(0, Math.min(100, tsbScore + fitnessBonus - fatiguePenalty)));
+        int baseScore = ReadinessScore.rounded(ctl, atl, tsb);
         int score = clampReadinessScore(baseScore
                 + (healthSignals != null ? healthSignals.getScoreAdjustment() : 0)
                 + (checkIn != null ? checkIn.getScoreAdjustment() : 0));
-        DayTypeDecision dayType = classifyDayType(score, tsb, ctl, atl);
+        DayTypeClassifier.DayType dayType = DayTypeClassifier.classify(score, tsb, ctl, atl);
         List<ReadinessWindowDto> qualityWindows = buildQualityWindows(score, tsb, ctl, atl);
         ReadinessWindowDto bestQualityWindow = selectBestQualityWindow(qualityWindows);
 
@@ -421,7 +363,7 @@ public class AnalyticsService {
         }
 
         return ReadinessDto.builder()
-                .availability("AVAILABLE")
+                .availability(DataAvailability.AVAILABLE)
                 .score(score)
                 .level(level)
                 .tsb(tsb)
@@ -468,10 +410,10 @@ public class AnalyticsService {
     public DurabilityInsightDto getDurabilityInsights() {
         OffsetDateTime from = OffsetDateTime.now(ZoneOffset.UTC).minusDays(90);
         OffsetDateTime to = OffsetDateTime.now(ZoneOffset.UTC);
-        List<Activity> activities = activityRepository.findByStartedAtBetween(from, to).stream()
+        List<ActivityCoreView> activities = activityReadRepository.findCoresBetween(from, to).stream()
                 .filter(activity -> activity.getStartedAt() != null)
                 .filter(activity -> activity.getMovingTimeSec() != null && activity.getMovingTimeSec() >= 45 * 60)
-                .sorted(Comparator.comparing(Activity::getStartedAt).reversed())
+                .sorted(Comparator.comparing(ActivityCoreView::getStartedAt).reversed())
                 .limit(6)
                 .toList();
 
@@ -480,14 +422,11 @@ public class AnalyticsService {
                     .trend("NO_DATA")
                     .label("Brak danych")
                     .description("Potrzeba kilku dłuższych jazd z mocą i tętnem, żeby ocenić odporność na zmęczenie.")
-                    .avgAerobicDecoupling(BigDecimal.ZERO)
-                    .avgPowerFade(BigDecimal.ZERO)
-                    .avgDurabilityScore(0)
                     .workouts(List.of())
                     .build();
         }
 
-        List<UUID> activityIds = activities.stream().map(Activity::getId).toList();
+        List<UUID> activityIds = activities.stream().map(ActivityCoreView::getId).toList();
         Map<UUID, BigDecimal> tssByActivity = activityMetricRepository.findNumericValues(activityIds, "tss");
         Map<UUID, BigDecimal> decouplingByActivity = activityMetricRepository.findNumericValues(activityIds, "aerobic_decoupling");
         Map<UUID, BigDecimal> powerFadeByActivity = activityMetricRepository.findNumericValues(activityIds, "power_fade");
@@ -504,12 +443,12 @@ public class AnalyticsService {
                 .map(DurabilityWorkoutDto::getPowerFade)
                 .filter(value -> value != null)
                 .toList());
-        int avgDurabilityScore = (int) Math.round(workouts.stream()
+        Integer avgDurabilityScore = workouts.stream()
                 .map(DurabilityWorkoutDto::getDurabilityScore)
                 .filter(score -> score != null)
                 .mapToInt(Integer::intValue)
                 .average()
-                .orElse(0));
+                .stream().mapToObj(avg -> (int) Math.round(avg)).findFirst().orElse(null);
 
         String trend = classifyDurabilityTrend(avgDurabilityScore, avgDecoupling, avgPowerFade);
         return DurabilityInsightDto.builder()
@@ -531,7 +470,7 @@ public class AnalyticsService {
     }
 
     private ReadinessWindowDto buildQualityWindow(String label, LocalDate date, int score, double tsb, double ctl, double atl) {
-        DayTypeDecision decision = classifyDayType(score, tsb, ctl, atl);
+        DayTypeClassifier.DayType decision = DayTypeClassifier.classify(score, tsb, ctl, atl);
         return ReadinessWindowDto.builder()
                 .date(date)
                 .label(label)
@@ -604,7 +543,7 @@ public class AnalyticsService {
         LocalDate today = LocalDate.now(clock);
         OffsetDateTime from = today.minusDays(42).atStartOfDay().atOffset(ZoneOffset.UTC);
         OffsetDateTime to = today.plusDays(1).atStartOfDay().atOffset(ZoneOffset.UTC);
-        List<Activity> activities = activityRepository.findByStartedAtBetween(from, to).stream()
+        List<ActivityCoreView> activities = activityReadRepository.findCoresBetween(from, to).stream()
                 .filter(activity -> activity.getStartedAt() != null)
                 .filter(activity -> activity.getMovingTimeSec() != null && activity.getMovingTimeSec() >= 30 * 60)
                 .toList();
@@ -617,7 +556,7 @@ public class AnalyticsService {
             );
         }
 
-        List<UUID> activityIds = activities.stream().map(Activity::getId).toList();
+        List<UUID> activityIds = activities.stream().map(ActivityCoreView::getId).toList();
         Map<UUID, BigDecimal> intensityFactors = activityMetricRepository.findNumericValues(activityIds, "intensity_factor");
         Map<UUID, BigDecimal> decouplingValues = activityMetricRepository.findNumericValues(activityIds, "aerobic_decoupling");
         LocalDate currentBlockStart = today.minusDays(20);
@@ -644,47 +583,6 @@ public class AnalyticsService {
                         sumSystemLoad(activities, intensityFactors, decouplingValues, currentBlockStart, today, "LONG_ENDURANCE"),
                         sumSystemLoad(activities, intensityFactors, decouplingValues, previousBlockStart, previousBlockEnd, "LONG_ENDURANCE"))
         );
-    }
-
-    private DayTypeDecision classifyDayType(int score, double tsb, double ctl, double atl) {
-        double atlCtlRatio = ctl > 0 ? atl / ctl : 0;
-        if (score < 20 || tsb < -30 || atlCtlRatio >= 1.45) {
-            return new DayTypeDecision(
-                    "OFF",
-                    "Wolne",
-                    "Priorytetem jest odpoczynek albo bardzo lekka mobilność.");
-        }
-        if (score < 35 || tsb < -20 || atlCtlRatio >= 1.35) {
-            return new DayTypeDecision(
-                    "RECOVERY",
-                    "Regeneracja",
-                    "Najlepszy będzie bardzo lekki trening regeneracyjny albo krótka spokojna jazda.");
-        }
-        if (score < 55 || tsb < -5) {
-            return new DayTypeDecision(
-                    "ENDURANCE",
-                    "Tlen",
-                    "Najlepszy będzie spokojny trening tlenowy z kontrolą obciążenia.");
-        }
-        if (score < 70 || tsb < 5) {
-            return new DayTypeDecision(
-                    "TEMPO",
-                    "Tempo",
-                    "Dzień pasuje do stabilnego tempa bez wchodzenia w pełną jakość.");
-        }
-        if (score < 85 || tsb < 12) {
-            return new DayTypeDecision(
-                    "THRESHOLD",
-                    "Próg",
-                    "To dobre okno na solidny bodziec progowy lub sweet spot.");
-        }
-        return new DayTypeDecision(
-                "HIGH_INTENSITY",
-                "Mocny bodziec",
-                "Jesteś świeży — to dobry moment na interwały, mocny akcent albo test.");
-    }
-
-    private record DayTypeDecision(String type, String label, String focus) {
     }
 
     private ReadinessHealthSignalsDto buildHealthSignals(DailySummary summary, AthleteProfile profile) {
@@ -768,7 +666,7 @@ public class AnalyticsService {
     }
 
     private DurabilityWorkoutDto toDurabilityWorkout(
-            Activity activity,
+            ActivityCoreView activity,
             Map<UUID, BigDecimal> tssByActivity,
             Map<UUID, BigDecimal> decouplingByActivity,
             Map<UUID, BigDecimal> powerFadeByActivity) {
@@ -786,7 +684,11 @@ public class AnalyticsService {
                 .build();
     }
 
-    private int calculateDurabilityScore(BigDecimal decoupling, BigDecimal powerFade) {
+    /** Null when neither decoupling nor power fade is known: no data is not a perfect score. */
+    private Integer calculateDurabilityScore(BigDecimal decoupling, BigDecimal powerFade) {
+        if (decoupling == null && powerFade == null) {
+            return null;
+        }
         double penalty = Math.max(0.0, decoupling != null ? decoupling.doubleValue() : 0.0) * 4.0
                 + Math.max(0.0, powerFade != null ? powerFade.doubleValue() : 0.0) * 3.0;
         return clampReadinessScore((int) Math.round(100 - penalty));
@@ -794,7 +696,7 @@ public class AnalyticsService {
 
     private BigDecimal average(List<BigDecimal> values) {
         if (values.isEmpty()) {
-            return BigDecimal.ZERO;
+            return null;
         }
         BigDecimal sum = values.stream().reduce(BigDecimal.ZERO, BigDecimal::add);
         return sum.divide(BigDecimal.valueOf(values.size()), 2, RoundingMode.HALF_UP);
@@ -835,7 +737,7 @@ public class AnalyticsService {
     }
 
     private BigDecimal sumSystemLoad(
-            List<Activity> activities,
+            List<ActivityCoreView> activities,
             Map<UUID, BigDecimal> intensityFactors,
             Map<UUID, BigDecimal> decouplingValues,
             LocalDate from,
@@ -851,7 +753,7 @@ public class AnalyticsService {
                 .setScale(1, RoundingMode.HALF_UP);
     }
 
-    private BigDecimal progressionLoadFor(Activity activity, BigDecimal intensityFactor, BigDecimal decoupling, String system) {
+    private BigDecimal progressionLoadFor(ActivityCoreView activity, BigDecimal intensityFactor, BigDecimal decoupling, String system) {
         if (activity.getMovingTimeSec() == null) {
             return BigDecimal.ZERO;
         }
@@ -966,15 +868,19 @@ public class AnalyticsService {
         };
     }
 
-    private String classifyDurabilityTrend(int avgDurabilityScore, BigDecimal avgDecoupling, BigDecimal avgPowerFade) {
+    private String classifyDurabilityTrend(Integer avgDurabilityScore, BigDecimal avgDecoupling, BigDecimal avgPowerFade) {
+        if (avgDurabilityScore == null) {
+            return "NO_DATA";
+        }
+        // an unknown average neither confirms nor refutes its threshold; the score already comes from the known one
         if (avgDurabilityScore >= 75
-                && avgDecoupling.compareTo(BigDecimal.valueOf(5)) < 0
-                && avgPowerFade.compareTo(BigDecimal.valueOf(4)) < 0) {
+                && (avgDecoupling == null || avgDecoupling.compareTo(BigDecimal.valueOf(5)) < 0)
+                && (avgPowerFade == null || avgPowerFade.compareTo(BigDecimal.valueOf(4)) < 0)) {
             return "STABLE";
         }
         if (avgDurabilityScore < 55
-                || avgDecoupling.compareTo(BigDecimal.valueOf(8)) >= 0
-                || avgPowerFade.compareTo(BigDecimal.valueOf(6)) >= 0) {
+                || (avgDecoupling != null && avgDecoupling.compareTo(BigDecimal.valueOf(8)) >= 0)
+                || (avgPowerFade != null && avgPowerFade.compareTo(BigDecimal.valueOf(6)) >= 0)) {
             return "FADE_RISK";
         }
         return "BUILDING";
@@ -996,9 +902,15 @@ public class AnalyticsService {
             case "BUILDING" -> "Odporność jest jeszcze w budowie, ale bez mocnych czerwonych flag; dobry moment na kontrolowane długie tleny.";
             default -> "Brakuje dłuższych sesji z wiarygodnymi danymi, żeby ocenić odporność na zmęczenie.";
         };
-        return summary + String.format(" Średnio decoupling %s%%, power fade %s%%.",
-                avgDecoupling.setScale(1, RoundingMode.HALF_UP),
-                avgPowerFade.setScale(1, RoundingMode.HALF_UP));
+        if (avgDecoupling == null && avgPowerFade == null) {
+            return summary;
+        }
+        return summary + String.format(" Średnio decoupling %s, power fade %s.",
+                formatPercent(avgDecoupling), formatPercent(avgPowerFade));
+    }
+
+    private String formatPercent(BigDecimal value) {
+        return value == null ? "brak danych" : value.setScale(1, RoundingMode.HALF_UP) + "%";
     }
 
     private List<ReadinessSessionVariantDto> buildSessionVariants(String dayType) {
@@ -1092,9 +1004,9 @@ public class AnalyticsService {
         };
     }
 
-    private Map<LocalDate, List<Activity>> groupActivitiesByWeekStart(List<Activity> activities) {
-        Map<LocalDate, List<Activity>> weekGroups = new LinkedHashMap<>();
-        for (Activity a : activities) {
+    private Map<LocalDate, List<ActivityCoreView>> groupActivitiesByWeekStart(List<ActivityCoreView> activities) {
+        Map<LocalDate, List<ActivityCoreView>> weekGroups = new LinkedHashMap<>();
+        for (ActivityCoreView a : activities) {
             if (a.getStartedAt() != null) {
                 LocalDate weekStart = a.getStartedAt().toLocalDate()
                         .with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
@@ -1113,29 +1025,21 @@ public class AnalyticsService {
      * standard duration across all activities that week.
      */
     public List<WeeklyMmpDto> getWeeklyMmp(LocalDate from, LocalDate to) {
-        List<Activity> activities = findActivitiesBetween(from, to);
+        List<ActivityCoreView> activities = findActivitiesBetween(from, to);
 
         Map<LocalDate, Map<Integer, Double>> weekBests = new TreeMap<>();
 
-        for (Activity a : activities) {
-            if (a.getStartedAt() == null) {
+        Map<UUID, BestEfforts> curves = activityMetricRepository.findPowerCurves(
+                activities.stream().map(ActivityCoreView::getId).toList());
+        for (ActivityCoreView a : activities) {
+            BestEfforts curve = curves.get(a.getId());
+            if (a.getStartedAt() == null || curve == null) {
                 continue;
             }
             LocalDate weekStart = a.getStartedAt().toLocalDate()
                     .with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
-
-            activityMetricRepository.findJsonValue(a.getId(), POWER_CURVE_METRIC)
-                    .ifPresent(curveJson -> {
-                        Object effortsObj = curveJson.get("efforts");
-                        if (effortsObj instanceof Map<?, ?> effortsMap) {
-                            Map<Integer, Double> best = weekBests.computeIfAbsent(weekStart, k -> new TreeMap<>());
-                            for (Map.Entry<?, ?> e : effortsMap.entrySet()) {
-                                int duration = Integer.parseInt(String.valueOf(e.getKey()));
-                                double watts = Double.parseDouble(String.valueOf(e.getValue()));
-                                best.merge(duration, watts, Double::max);
-                            }
-                        }
-                    });
+            Map<Integer, Double> best = weekBests.computeIfAbsent(weekStart, k -> new TreeMap<>());
+            curve.getEfforts().forEach((duration, watts) -> best.merge(duration, watts, Double::max));
         }
 
         List<WeeklyMmpDto> result = new ArrayList<>();
@@ -1166,8 +1070,8 @@ public class AnalyticsService {
     // ── Race Readiness Projection ─────────────────────────────────────────
 
 
-    private List<Activity> findActivitiesBetween(LocalDate from, LocalDate to) {
-        return activityRepository.findByStartedAtBetween(startOfDay(from), startOfNextDay(to));
+    private List<ActivityCoreView> findActivitiesBetween(LocalDate from, LocalDate to) {
+        return activityReadRepository.findCoresBetween(startOfDay(from), startOfNextDay(to));
     }
 
     private OffsetDateTime startOfDay(LocalDate date) {

@@ -45,7 +45,7 @@ public class WorkoutExecutionService {
             throw new IllegalStateException("Inne wykonanie treningu jest już aktywne: " + active.getId());
         });
         TrainingPlan plan = trainingPlanRepository.findById(scheduledWorkoutId)
-                .orElseThrow(() -> new IllegalArgumentException("Scheduled workout not found: " + scheduledWorkoutId));
+                .orElseThrow(() -> new NotFoundException("Scheduled workout not found: " + scheduledWorkoutId));
         var expandedSteps = WorkoutStepExpander.expand(plan.getWorkoutStepsSnapshot());
         if (expandedSteps.isEmpty()) {
             throw new IllegalStateException("Scheduled workout has no executable snapshot");
@@ -170,7 +170,7 @@ public class WorkoutExecutionService {
 
     private WorkoutExecution find(UUID id) {
         return executionRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Workout execution not found: " + id));
+                .orElseThrow(() -> new NotFoundException("Workout execution not found: " + id));
     }
 
     private void appendEvent(WorkoutExecution execution, String type, String key, Instant at, String payload) {

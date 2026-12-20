@@ -62,3 +62,24 @@ def test_api_contract():
                "minTrain": 40}
     body = client.post("/v1/forecast/walk-forward", json=payload).json()
     assert body["trusted"] is False and body["algorithms"] == {}
+
+
+def test_unknown_tss_is_not_a_rest_day():
+    inputs = synthetic()
+    day = inputs.loads.index[200]
+    loads = inputs.loads.copy()
+    loads.loc[day, "tss"] = float("nan")
+    features = forecast.load_features(loads)
+    assert np.isnan(features.loc[day + timedelta(days=1), "tss1"])
+    assert features.loc[day + timedelta(days=1), "restDays"] == 0
+    assert not features["ctl"].loc[day:].isna().any()  # the EWMA skips the day instead of zeroing it
+    result = forecast.run(forecast.ForecastInput(loads, inputs.targets), min_train=60)
+    blocked = {d for d in inputs.targets.index if 0 < (d - day).days <= forecast.SEQUENCE_DAYS}
+    assert result["sessions"] == len(inputs.targets) - len(blocked)
+
+
+def test_api_accepts_null_tss():
+    client = TestClient(app)
+    payload = {"loads": [{"date": "2025-01-01", "tss": None, "srpe": 0}, {"date": "2025-01-03", "tss": 40, "srpe": 0}],
+               "targets": [{"date": "2025-01-01", "value": 1.0}], "minTrain": 40}
+    assert client.post("/v1/forecast/walk-forward", json=payload).status_code == 200

@@ -1,10 +1,13 @@
 package pl.strava.analizator.application;
 
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 
 import lombok.RequiredArgsConstructor;
+import pl.strava.analizator.domain.model.WorkoutDeliveryCapability;
+import pl.strava.analizator.domain.port.WorkoutDeliveryPort;
 import pl.strava.analizator.domain.model.WorkoutTemplate;
 import pl.strava.analizator.domain.model.TrainingPlan;
 import pl.strava.analizator.domain.port.AthleteProfileRepository;
@@ -15,15 +18,19 @@ import pl.strava.analizator.domain.port.WorkoutFileExporter;
 @RequiredArgsConstructor
 public class WorkoutExportService {
 
-    private static final int DEFAULT_FTP = 200;
-
     private final TrainingPlanRepository trainingPlanRepository;
     private final AthleteProfileRepository athleteProfileRepository;
     private final WorkoutFileExporter workoutFileExporter;
+    private final WorkoutDeliveryPort deliveryPort;
+
+    /** How a workout can reach the trainer (file export, Bluetooth, …). */
+    public List<WorkoutDeliveryCapability> deliveryCapabilities() {
+        return deliveryPort.capabilities();
+    }
 
     public byte[] exportScheduledAsZwo(UUID scheduledWorkoutId) {
         TrainingPlan plan = findScheduled(scheduledWorkoutId);
-        return workoutFileExporter.encodeAsZwo(snapshot(plan), scheduledFtp(plan));
+        return workoutFileExporter.encodeAsZwo(snapshot(plan));
     }
 
     public byte[] exportScheduledAsFit(UUID scheduledWorkoutId) {
@@ -31,9 +38,9 @@ public class WorkoutExportService {
         return workoutFileExporter.encodeAsFit(snapshot(plan), scheduledFtp(plan));
     }
 
-    private TrainingPlan findScheduled(UUID id) {
+    public TrainingPlan findScheduled(UUID id) {
         return trainingPlanRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Scheduled workout not found: " + id));
+                .orElseThrow(() -> new NotFoundException("Scheduled workout not found: " + id));
     }
 
     private WorkoutTemplate snapshot(TrainingPlan plan) {
@@ -48,13 +55,13 @@ public class WorkoutExportService {
                 .targetTss(plan.getPlannedTss()).build();
     }
 
-    private int scheduledFtp(TrainingPlan plan) {
-        return plan.getFtpWatts() != null ? plan.getFtpWatts() : getAthleteFtp();
-    }
-
-    private int getAthleteFtp() {
+    /** Null when unknown: the export never invents an FTP. */
+    private Integer scheduledFtp(TrainingPlan plan) {
+        if (plan.getFtpWatts() != null) {
+            return plan.getFtpWatts();
+        }
         return athleteProfileRepository.findFirst()
-                .map(p -> p.getFtpWatts() != null ? p.getFtpWatts().intValue() : DEFAULT_FTP)
-                .orElse(DEFAULT_FTP);
+                .map(p -> p.getFtpWatts() != null ? p.getFtpWatts().intValue() : null)
+                .orElse(null);
     }
 }

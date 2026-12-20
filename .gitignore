@@ -5,6 +5,8 @@ certs/
 secrets/
 *.env.local
 *.env.production
+# AI eval outputs hold private training data
+ai-eval-out/
 
 # === Java / Gradle ===
 backend/.gradle/
@@ -51,7 +53,7 @@ image-gen/__pycache__/
 
 # === Detached files ===
 materials/
-tools/
+tools/llm-svg-studio/
 PROMPT.md
 AI_PROMPT.md
 AI_PROGRESS.md
@@ -63,6 +65,7 @@ AI_PROGRESS.md
 !frontend/public/illustrations/v4/*.webp
 !docs/images/*.webp
 !docs/design/redesign/*.webp
+!docs/design/redesign/v2/*.webp
 !/image-gen/*.py
 .playwright-mcp/
 

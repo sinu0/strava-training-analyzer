@@ -1,5 +1,6 @@
 package pl.strava.analizator.application;
 
+import pl.strava.analizator.domain.state.ReadinessScore;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
@@ -21,25 +22,30 @@ import org.springframework.stereotype.Service;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import pl.strava.analizator.domain.metrics.DailyTrainingLoad;
+import pl.strava.analizator.domain.metrics.MetricNames;
 import pl.strava.analizator.domain.metrics.calculator.CtlAtlTsbCalculator;
 import pl.strava.analizator.domain.metrics.calculator.TrainingMonotonyCalculator;
-import pl.strava.analizator.domain.model.Activity;
+import pl.strava.analizator.domain.model.ActivityCoreView;
 import pl.strava.analizator.domain.model.AthleteProfile;
 import pl.strava.analizator.domain.model.MetricResult;
 import pl.strava.analizator.domain.port.ActivityMetricRepository;
-import pl.strava.analizator.domain.port.ActivityRepository;
+import pl.strava.analizator.domain.port.ActivityReadRepository;
 import pl.strava.analizator.domain.port.AthleteProfileRepository;
 import pl.strava.analizator.domain.port.DailyMetricRepository;
+import pl.strava.analizator.domain.vo.BestEfforts;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class DailyMetricsService {
 
+    /** After an unknown day the chain restarts from zero; 2×τ(CTL) lets the unknown seed fade below ~14 %. */
+    private static final int PMC_WARMUP_DAYS = 84;
+
     private final java.time.Clock clock;
 
-    private static final String TSS_METRIC = "training_stress_score";
-    private static final String HR_TSS_METRIC = "hr_training_stress_score";
+    private static final String TSS_METRIC = MetricNames.TSS;
+    private static final String HR_TSS_METRIC = MetricNames.HR_TSS;
     private static final String EF_METRIC = "efficiency_factor";
     private static final String NP_METRIC = "normalized_power";
     /** Everything recalculateAll derives; FTP history and session-RPE load are kept. */
@@ -47,7 +53,6 @@ public class DailyMetricsService {
             "daily_tss", "ctl", "atl", "tsb", "readiness",
             "training_monotony", "training_strain", "training_monotony_warning",
             "training_load_coverage", "training_load_provenance", EF_METRIC, NP_METRIC);
-    private static final String POWER_CURVE_METRIC = "power_curve";
     // Correction factors for estimating FTP from TRAINING-RIDE best efforts.
     // These differ from the Coggan 20-min TEST protocol (0.95) because training-ride
     // segments lack the pre-depletion warm-up and are not all-out maximal test efforts.
@@ -56,7 +61,7 @@ public class DailyMetricsService {
     private static final double FACTOR_FROM_30MIN = 0.91; // ~91% of best training 30-min effort
     private static final double FACTOR_FROM_60MIN = 1.00; // 60-min best IS FTP by definition
 
-    private final ActivityRepository activityRepository;
+    private final ActivityReadRepository activityReadRepository;
     private final ActivityMetricRepository activityMetricRepository;
     private final AthleteProfileRepository athleteProfileRepository;
     private final DailyMetricRepository dailyMetricRepository;
@@ -85,7 +90,7 @@ public class DailyMetricsService {
      * locks for minutes; the price is a few seconds in which the derived rows are being rewritten.
      */
     public synchronized void recalculateAll() {
-        List<Activity> activities = activityRepository.findByStartedAtBetween(
+        List<ActivityCoreView> activities = activityReadRepository.findCoresBetween(
                 OffsetDateTime.now(clock).minusYears(20),
                 OffsetDateTime.now(clock).plusDays(1));
         if (activities.isEmpty()) {
@@ -106,9 +111,11 @@ public class DailyMetricsService {
         DailyLoadBuild loadBuild = buildDailyLoads(activities, effectiveFtp);
         saveDailyLoadQuality(loadBuild);
         saveDailyTss(loadBuild.dailyLoads());
-        if (!loadBuild.pmcLoads().isEmpty()) {
-            savePmc(loadBuild.pmcLoads());
-            saveTrainingMonotony(loadBuild.pmcLoads(), profile);
+        for (PmcSegment segment : loadBuild.pmcSegments()) {
+            if (!segment.loads().isEmpty()) {
+                savePmc(segment.loads(), segment.publishFrom());
+                saveTrainingMonotony(segment.loads(), profile);
+            }
         }
         // Write today's effective FTP; full history is backfilled once by backfillFtpHistory()
         saveFtp(effectiveFtp);
@@ -120,7 +127,7 @@ public class DailyMetricsService {
      * to populate the full historical FTP trend. Normal syncs just update today's value.
      */
     public void rebuildFtpHistory() {
-        List<Activity> all = activityRepository.findByStartedAtBetween(
+        List<ActivityCoreView> all = activityReadRepository.findCoresBetween(
                 OffsetDateTime.now(clock).minusYears(20),
                 OffsetDateTime.now(clock).plusDays(1));
         if (all.isEmpty()) return;
@@ -134,14 +141,14 @@ public class DailyMetricsService {
     /**
      * Aggregate per-activity numeric metrics (EF, NP) into daily values (average per day).
      */
-    private void saveDailyActivityMetrics(List<Activity> activities) {
+    private void saveDailyActivityMetrics(List<ActivityCoreView> activities) {
         Map<LocalDate, List<BigDecimal>> efByDate = new TreeMap<>();
         Map<LocalDate, List<BigDecimal>> npByDate = new TreeMap<>();
-        List<UUID> activityIds = activities.stream().map(Activity::getId).filter(java.util.Objects::nonNull).toList();
+        List<UUID> activityIds = activities.stream().map(ActivityCoreView::getId).filter(java.util.Objects::nonNull).toList();
         Map<UUID, BigDecimal> efValues = activityMetricRepository.findNumericValues(activityIds, EF_METRIC);
         Map<UUID, BigDecimal> npValues = activityMetricRepository.findNumericValues(activityIds, NP_METRIC);
 
-        for (Activity activity : activities) {
+        for (ActivityCoreView activity : activities) {
             if (activity.getStartedAt() == null || !Boolean.TRUE.equals(activity.getDeviceWatts())) continue;
             LocalDate date = activity.getStartedAt().atZoneSameInstant(clock.getZone()).toLocalDate();
 
@@ -164,17 +171,17 @@ public class DailyMetricsService {
         });
     }
 
-    private DailyLoadBuild buildDailyLoads(List<Activity> activities, double effectiveFtp) {
+    private DailyLoadBuild buildDailyLoads(List<ActivityCoreView> activities, double effectiveFtp) {
         Map<LocalDate, BigDecimal> byDate = new TreeMap<>();
         Map<LocalDate, Integer> activityCountByDate = new TreeMap<>();
         Map<LocalDate, Integer> knownCountByDate = new TreeMap<>();
         Map<LocalDate, Map<String, Integer>> sourcesByDate = new TreeMap<>();
-        List<UUID> activityIds = activities.stream().map(Activity::getId).filter(java.util.Objects::nonNull).toList();
+        List<UUID> activityIds = activities.stream().map(ActivityCoreView::getId).filter(java.util.Objects::nonNull).toList();
         Map<UUID, BigDecimal> powerTss = activityMetricRepository.findNumericValues(activityIds, TSS_METRIC);
         Map<UUID, BigDecimal> heartRateTss = activityMetricRepository.findNumericValues(activityIds, HR_TSS_METRIC);
         Map<UUID, BigDecimal> normalizedPower = activityMetricRepository.findNumericValues(activityIds, NP_METRIC);
 
-        for (Activity activity : activities) {
+        for (ActivityCoreView activity : activities) {
             if (activity.getStartedAt() == null) {
                 continue;
             }
@@ -209,13 +216,16 @@ public class DailyMetricsService {
         LocalDate start = activityCountByDate.keySet().iterator().next();
         LocalDate end = LocalDate.now(clock);
         List<DailyTrainingLoad> dailyLoads = new ArrayList<>();
-        List<DailyTrainingLoad> pmcLoads = new ArrayList<>();
-        boolean pmcInputsComplete = true;
+        // the first ride starts the chain from a true zero; after an unknown day it restarts from an unknown seed
+        List<PmcSegment> pmcSegments = new ArrayList<>();
+        PmcSegment segment = new PmcSegment(new ArrayList<>(), start);
+        pmcSegments.add(segment);
         for (LocalDate date = start; !date.isAfter(end); date = date.plusDays(1)) {
             int activityCount = activityCountByDate.getOrDefault(date, 0);
             boolean dayComplete = knownCountByDate.getOrDefault(date, 0) == activityCount;
             if (!dayComplete) {
-                pmcInputsComplete = false;
+                segment = new PmcSegment(new ArrayList<>(), date.plusDays(1 + PMC_WARMUP_DAYS));
+                pmcSegments.add(segment);
                 continue;
             }
             DailyTrainingLoad load = DailyTrainingLoad.builder()
@@ -223,20 +233,20 @@ public class DailyMetricsService {
                     .tss(byDate.getOrDefault(date, BigDecimal.ZERO))
                     .build();
             dailyLoads.add(load);
-            if (pmcInputsComplete) pmcLoads.add(load);
+            segment.loads().add(load);
         }
         Map<LocalDate, BigDecimal> coverageByDate = new TreeMap<>();
         activityCountByDate.forEach((date, total) -> coverageByDate.put(date,
                 BigDecimal.valueOf(knownCountByDate.getOrDefault(date, 0))
                         .divide(BigDecimal.valueOf(total), 4, RoundingMode.HALF_UP)));
-        return new DailyLoadBuild(dailyLoads, pmcLoads, coverageByDate, sourcesByDate);
+        return new DailyLoadBuild(dailyLoads, pmcSegments, coverageByDate, sourcesByDate);
     }
 
     /**
      * Estimate TSS from NP: TSS = (duration × NP × IF) / (FTP × 3600) × 100
      * where IF = NP / FTP
      */
-    private BigDecimal estimateTssFromNp(Activity activity, double ftp, BigDecimal normalizedPower) {
+    private BigDecimal estimateTssFromNp(ActivityCoreView activity, double ftp, BigDecimal normalizedPower) {
         if (normalizedPower == null || activity.getMovingTimeSec() == null) {
             return null;
         }
@@ -259,9 +269,13 @@ public class DailyMetricsService {
 
     private record DailyLoadBuild(
             List<DailyTrainingLoad> dailyLoads,
-            List<DailyTrainingLoad> pmcLoads,
+            List<PmcSegment> pmcSegments,
             Map<LocalDate, BigDecimal> coverageByDate,
             Map<LocalDate, Map<String, Integer>> sourcesByDate) {
+    }
+
+    /** Unbroken run of complete days; CTL/ATL/TSB published from the chain start or the end of the warm-up after an unknown day. */
+    private record PmcSegment(List<DailyTrainingLoad> loads, LocalDate publishFrom) {
     }
 
     /**
@@ -277,63 +291,50 @@ public class DailyMetricsService {
      *   <li>2-parameter Critical Power model across 5/10/20/30-min durations</li>
      * </ol>
      */
-    private double estimateFtpFromPowerCurves(List<Activity> activities) {
-        double best5min  = 0;
-        double best10min = 0;
-        double best20min = 0;
-        double best30min = 0;
-        double best60min = 0;
+    private double estimateFtpFromPowerCurves(List<ActivityCoreView> activities) {
+        FtpEvidence best = new FtpEvidence();
+        List<ActivityCoreView> measured = activities.stream()
+                .filter(a -> Boolean.TRUE.equals(a.getDeviceWatts())).toList();
+        activityMetricRepository.findPowerCurves(measured.stream().map(ActivityCoreView::getId).toList())
+                .values().forEach(best::add);
 
-        for (Activity activity : activities) {
-            if (!Boolean.TRUE.equals(activity.getDeviceWatts())) continue;
-            Optional<Map<String, Object>> curveOpt =
-                    activityMetricRepository.findJsonValue(activity.getId(), POWER_CURVE_METRIC);
-            if (curveOpt.isEmpty()) continue;
-
-            Object effortsObj = curveOpt.get().get("efforts");
-            if (!(effortsObj instanceof Map<?, ?> effortsMap)) continue;
-
-            best5min  = Math.max(best5min,  extractPower(effortsMap, 300));
-            best10min = Math.max(best10min, extractPower(effortsMap, 600));
-            best20min = Math.max(best20min, extractPower(effortsMap, 1200));
-            best30min = Math.max(best30min, extractPower(effortsMap, 1800));
-            best60min = Math.max(best60min, extractPower(effortsMap, 3600));
-        }
-
-        List<Double> estimates = new ArrayList<>();
-
-        // Longer durations are more reliable — add them first.
-        if (best60min > 0) estimates.add(best60min * FACTOR_FROM_60MIN);
-        if (best30min > 0) estimates.add(best30min * FACTOR_FROM_30MIN);
-        if (best20min > 0) estimates.add(best20min * FACTOR_FROM_20MIN);
-
-        // 2-parameter Critical Power model via linear regression (most physiologically robust).
-        double cpEstimate = estimateViaCriticalPower(best5min, best10min, best20min, best30min);
-        if (cpEstimate > 0) estimates.add(cpEstimate);
-
+        List<Double> estimates = best.estimates();
         if (estimates.isEmpty()) return 0;
 
         double estimatedFtp = median(estimates);
         log.info("Estimated FTP: {}W (estimates={}, 20-min best: {}W, 30-min best: {}W, 60-min best: {}W)",
                 Math.round(estimatedFtp),
                 estimates.stream().map(e -> String.format("%.0f", e)).collect(Collectors.joining(",")),
-                Math.round(best20min), Math.round(best30min), Math.round(best60min));
+                Math.round(best.best20min), Math.round(best.best30min), Math.round(best.best60min));
         return estimatedFtp;
     }
 
-    /**
-     * Extract best-effort power for a given duration (seconds) from the power curve map.
-     * Handles both String and Integer keys (depends on JSON serialisation round-trip).
-     */
-    private double extractPower(Map<?, ?> effortsMap, int durationSeconds) {
-        Object val = effortsMap.get(String.valueOf(durationSeconds));
-        if (val == null) val = effortsMap.get(durationSeconds);
-        if (val == null) return 0;
-        try {
-            double power = Double.parseDouble(String.valueOf(val));
-            return power > 0 ? power : 0;
-        } catch (NumberFormatException e) {
-            return 0;
+    /** Running best efforts across activities; the basis of every FTP estimate. */
+    private final class FtpEvidence {
+        double best5min, best10min, best20min, best30min, best60min;
+
+        void add(BestEfforts curve) {
+            best5min  = Math.max(best5min,  power(curve, 300));
+            best10min = Math.max(best10min, power(curve, 600));
+            best20min = Math.max(best20min, power(curve, 1200));
+            best30min = Math.max(best30min, power(curve, 1800));
+            best60min = Math.max(best60min, power(curve, 3600));
+        }
+
+        private double power(BestEfforts curve, int durationSeconds) {
+            Double watts = curve.getEffort(durationSeconds);
+            return watts != null && watts > 0 ? watts : 0;
+        }
+
+        /** Longer durations are more reliable — added first; CP model is the 2-parameter regression. */
+        List<Double> estimates() {
+            List<Double> estimates = new ArrayList<>();
+            if (best60min > 0) estimates.add(best60min * FACTOR_FROM_60MIN);
+            if (best30min > 0) estimates.add(best30min * FACTOR_FROM_30MIN);
+            if (best20min > 0) estimates.add(best20min * FACTOR_FROM_20MIN);
+            double cp = estimateViaCriticalPower(best5min, best10min, best20min, best30min);
+            if (cp > 0) estimates.add(cp);
+            return estimates;
         }
     }
 
@@ -387,14 +388,17 @@ public class DailyMetricsService {
         }
     }
 
-    private void savePmc(List<DailyTrainingLoad> loads) {
+    private void savePmc(List<DailyTrainingLoad> loads, LocalDate publishFrom) {
         List<CtlAtlTsbCalculator.PmcDataPoint> points = ctlAtlTsbCalculator.calculate(loads, null);
         for (CtlAtlTsbCalculator.PmcDataPoint point : points) {
+            if (point.getDate().isBefore(publishFrom)) {
+                continue;
+            }
             dailyMetricRepository.saveAll(point.getDate(), List.of(
-                    MetricResult.numeric("ctl", point.getCtl()),
-                    MetricResult.numeric("atl", point.getAtl()),
-                    MetricResult.numeric("tsb", point.getTsb()),
-                    MetricResult.numeric("readiness", calculateReadiness(point.getCtl(), point.getAtl(), point.getTsb()))
+                    MetricResult.numeric(MetricNames.CTL, point.getCtl()),
+                    MetricResult.numeric(MetricNames.ATL, point.getAtl()),
+                    MetricResult.numeric(MetricNames.TSB, point.getTsb()),
+                    MetricResult.numeric("readiness", ReadinessScore.raw(point.getCtl(), point.getAtl(), point.getTsb()))
             ));
         }
     }
@@ -416,7 +420,7 @@ public class DailyMetricsService {
 
     private void saveFtp(double effectiveFtp) {
         if (effectiveFtp > 0) {
-            dailyMetricRepository.save(LocalDate.now(clock), MetricResult.numeric("ftp", effectiveFtp));
+            dailyMetricRepository.save(LocalDate.now(clock), MetricResult.numeric(MetricNames.FTP, effectiveFtp));
         }
     }
 
@@ -425,7 +429,7 @@ public class DailyMetricsService {
      * For each date D, FTP is estimated from all activities on or before D.
      * This gives a meaningful trend line in the FTP chart instead of a flat line.
      */
-    public void backfillFtpHistory(List<Activity> allActivities, double currentProfileFtp) {
+    public void backfillFtpHistory(List<ActivityCoreView> allActivities, double currentProfileFtp) {
         // Collect unique dates (one per calendar day), sorted ascending
         List<LocalDate> activityDates = allActivities.stream()
                 .filter(a -> a.getStartedAt() != null && Boolean.TRUE.equals(a.getDeviceWatts()))
@@ -437,40 +441,27 @@ public class DailyMetricsService {
         if (activityDates.isEmpty()) return;
 
         // For efficiency: sort activities by date and process incrementally
-        List<Activity> sorted = allActivities.stream()
+        List<ActivityCoreView> sorted = allActivities.stream()
                 .filter(a -> a.getStartedAt() != null && Boolean.TRUE.equals(a.getDeviceWatts()))
                 .sorted(Comparator.comparing(a -> a.getStartedAt().atZoneSameInstant(clock.getZone()).toLocalDate()))
                 .toList();
 
         double prev = 0;
         int actIdx = 0;
-        double best5min = 0, best10min = 0, best20min = 0, best30min = 0, best60min = 0;
+        FtpEvidence best = new FtpEvidence();
+        Map<UUID, BestEfforts> curves = activityMetricRepository.findPowerCurves(
+                sorted.stream().map(ActivityCoreView::getId).toList());
 
         for (LocalDate date : activityDates) {
             // Accumulate activities up to and including this date
             while (actIdx < sorted.size()
                     && !sorted.get(actIdx).getStartedAt().atZoneSameInstant(clock.getZone()).toLocalDate().isAfter(date)) {
-                Activity a = sorted.get(actIdx++);
-                Optional<Map<String, Object>> curveOpt =
-                        activityMetricRepository.findJsonValue(a.getId(), POWER_CURVE_METRIC);
-                if (curveOpt.isPresent()) {
-                    Object effortsObj = curveOpt.get().get("efforts");
-                    if (effortsObj instanceof Map<?, ?> effortsMap) {
-                        best5min  = Math.max(best5min,  extractPower(effortsMap, 300));
-                        best10min = Math.max(best10min, extractPower(effortsMap, 600));
-                        best20min = Math.max(best20min, extractPower(effortsMap, 1200));
-                        best30min = Math.max(best30min, extractPower(effortsMap, 1800));
-                        best60min = Math.max(best60min, extractPower(effortsMap, 3600));
-                    }
-                }
+                ActivityCoreView a = sorted.get(actIdx++);
+                BestEfforts curve = curves.get(a.getId());
+                if (curve != null) best.add(curve);
             }
 
-            List<Double> estimates = new ArrayList<>();
-            if (best60min > 0) estimates.add(best60min * FACTOR_FROM_60MIN);
-            if (best30min > 0) estimates.add(best30min * FACTOR_FROM_30MIN);
-            if (best20min > 0) estimates.add(best20min * FACTOR_FROM_20MIN);
-            double cp = estimateViaCriticalPower(best5min, best10min, best20min, best30min);
-            if (cp > 0) estimates.add(cp);
+            List<Double> estimates = best.estimates();
 
             if (!estimates.isEmpty()) {
                 // Historical points may only use evidence available on that date.
@@ -478,7 +469,7 @@ public class DailyMetricsService {
                 // would leak today's knowledge into the past.
                 double ftp = median(estimates);
                 if (ftp != prev) {
-                    dailyMetricRepository.save(date, MetricResult.numeric("ftp", ftp));
+                    dailyMetricRepository.save(date, MetricResult.numeric(MetricNames.FTP, ftp));
                     prev = ftp;
                 }
             }
@@ -486,17 +477,8 @@ public class DailyMetricsService {
         // Always write today's value
         double currentFtp = Math.max(prev, currentProfileFtp);
         if (currentFtp > 0) {
-            dailyMetricRepository.save(LocalDate.now(clock), MetricResult.numeric("ftp", currentFtp));
+            dailyMetricRepository.save(LocalDate.now(clock), MetricResult.numeric(MetricNames.FTP, currentFtp));
         }
     }
 
-    private double calculateReadiness(double ctl, double atl, double tsb) {
-        double tsbScore = Math.max(0, Math.min(60, (tsb + 30) * 2));
-        double fitnessBonus = Math.min(25, ctl * 0.5);
-        double fatiguePenalty = 0;
-        if (ctl > 0 && atl > ctl * 1.3) {
-            fatiguePenalty = Math.min(15, (atl - ctl) * 0.5);
-        }
-        return Math.max(0, Math.min(100, tsbScore + fitnessBonus - fatiguePenalty));
-    }
 }

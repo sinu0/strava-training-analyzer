@@ -31,8 +31,11 @@ public class NormalizedPowerCalculator implements ActivityMetricCalculator<Doubl
     @Override
     public Double calculate(Activity activity, AthleteProfile profile) {
         // seconds, not samples: auto-pause and 1–3 s recording would otherwise stretch or glue windows
-        int[] powerStream = PowerTimeline.oneHz(activity.getTimeStream(), activity.getPowerStream());
+        return of(PowerTimeline.oneHz(activity.getTimeStream(), activity.getPowerStream()));
+    }
 
+    /** NP of a power series already on a 1 Hz time base (see {@link PowerTimeline#oneHz}); shared with laps. */
+    public static double of(int[] powerStream) {
         if (powerStream.length < ROLLING_WINDOW) {
             return averagePower(powerStream);
         }
@@ -62,7 +65,7 @@ public class NormalizedPowerCalculator implements ActivityMetricCalculator<Doubl
         return Math.pow(avgFourthPower, 0.25);
     }
 
-    private double averagePower(int[] powerStream) {
+    private static double averagePower(int[] powerStream) {
         double sum = 0;
         for (int w : powerStream) {
             sum += w;

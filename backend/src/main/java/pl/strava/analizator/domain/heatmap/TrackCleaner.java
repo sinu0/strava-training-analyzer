@@ -1,5 +1,7 @@
 package pl.strava.analizator.domain.heatmap;
 
+import pl.strava.analizator.domain.geo.Geo;
+import pl.strava.analizator.domain.geo.GeoPoint;
 import java.util.ArrayList;
 import java.util.List;
 

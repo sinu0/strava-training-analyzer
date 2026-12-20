@@ -16,8 +16,6 @@ public class TrainingPreferencesService {
 
     @Transactional public TrainingPreferences save(TrainingPreferences request) {
         if (request.getRevision() != get().getRevision()) throw new UiPreferencesConflictException("Kontekst zmienił się. Odśwież dane przed zapisem.");
-        if (request.getGoalType() != null && !Set.of("FTP", "ENDURANCE", "CONSISTENCY", "EVENT").contains(request.getGoalType()))
-            throw new IllegalArgumentException("Nieobsługiwany cel treningowy");
         if (request.getTargetValue() != null && (!Double.isFinite(request.getTargetValue()) || request.getTargetValue() <= 0))
             throw new IllegalArgumentException("Wartość celu musi być dodatnia");
         if (request.getAvailableMinutes() == null || request.getConstraints() == null || request.getConstraints().size() > 100)

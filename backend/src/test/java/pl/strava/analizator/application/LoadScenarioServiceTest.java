@@ -37,7 +37,7 @@ class LoadScenarioServiceTest {
 
         var result = service.calculate(from, from.plusDays(7));
 
-        assertThat(result.getAvailability()).isEqualTo("UNKNOWN");
+        assertThat(result.getAvailability()).isEqualTo(pl.strava.analizator.domain.model.DataAvailability.UNKNOWN);
         assertThat(result.getPoints()).isEmpty();
     }
 
@@ -53,7 +53,7 @@ class LoadScenarioServiceTest {
 
         var result = service.calculate(from, from.plusDays(1));
 
-        assertThat(result.getAvailability()).isEqualTo("AVAILABLE");
+        assertThat(result.getAvailability()).isEqualTo(pl.strava.analizator.domain.model.DataAvailability.AVAILABLE);
         assertThat(result.getPoints()).hasSize(2);
         assertThat(result.getPoints().get(0).getPlannedTss()).isEqualByComparingTo("80");
         assertThat(result.getAssumptions()).anyMatch(value -> value.contains("nie prognoza"));

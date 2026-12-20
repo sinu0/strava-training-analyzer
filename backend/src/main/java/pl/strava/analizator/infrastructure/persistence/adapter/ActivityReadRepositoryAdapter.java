@@ -1,10 +1,12 @@
 package pl.strava.analizator.infrastructure.persistence.adapter;
 
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 
 import lombok.RequiredArgsConstructor;
@@ -34,12 +36,21 @@ public class ActivityReadRepositoryAdapter implements ActivityReadRepository {
         return jpaRepository.findV2CoreById(id).map(this::toDomain);
     }
 
+    @Override
+    public List<ActivityCoreView> findCoresBetween(OffsetDateTime from, OffsetDateTime to) {
+        return jpaRepository.findV2Summaries(null, null, from, to, Pageable.unpaged()).getContent().stream()
+                .map(this::toDomain).toList();
+    }
+
     private ActivityCoreView toDomain(ActivityCoreProjection projection) {
         return ActivityCoreView.builder()
                 .id(projection.getId())
                 .externalId(projection.getExternalId())
                 .source(projection.getSource())
                 .sportType(projection.getSportType())
+                .stravaSportType(projection.getStravaSportType())
+                .trainer(projection.getTrainer())
+                .deviceName(projection.getDeviceName())
                 .name(projection.getName())
                 .description(projection.getDescription())
                 .startedAt(projection.getStartedAt())

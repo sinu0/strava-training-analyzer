@@ -48,7 +48,7 @@ public class MlSidecarForecastAdapter implements ForecastPort {
         for (LocalDate day : days) {
             Map<String, Object> load = new LinkedHashMap<>();
             load.put("date", day.toString());
-            load.put("tss", dailyTss.getOrDefault(day, 0.0));
+            load.put("tss", dailyTss.containsKey(day) ? (Object) dailyTss.get(day) : (Object) 0.0); // null = unknown TSS, absent = rest
             load.put("srpe", dailySrpe.getOrDefault(day, 0.0));
             loads.add(load);
         }

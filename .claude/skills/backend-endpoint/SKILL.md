@@ -16,7 +16,6 @@ Base package: `backend/src/main/java/pl/strava/analizator/`. Find the area's con
 ## Verify
 
 ```bash
-export JAVA_HOME=/usr/lib/jvm/java-21-openjdk   # the sdkman default 25 breaks the Kotlin DSL
 cd backend && ./gradlew test --tests '*NameTest' && ./gradlew test
 ./gradlew integrationTest                       # Docker; writes build/openapi.json
 cd ../frontend && npm run api:generate && npx tsc --noEmit   # DTO/endpoint change ⇒ regenerate the TS types

@@ -1,5 +1,7 @@
 package pl.strava.analizator.application.ai;
 
+import pl.strava.analizator.domain.model.DataAvailability;
+
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
@@ -193,6 +195,12 @@ public class TrainingDataAdapter implements TrainingDataPort {
             || name.equals("aerobic_decoupling");
     }
 
+    private static void putIfKnown(Map<String, Object> map, String key, Object value) {
+        if (value != null) {
+            map.put(key, value);
+        }
+    }
+
     private Map<String, Object> buildPmcData(int daysBack) {
         Map<String, Object> pmc = new HashMap<>();
         LocalDate from = LocalDate.now().minusDays(daysBack);
@@ -203,9 +211,10 @@ public class TrainingDataAdapter implements TrainingDataPort {
         Map<LocalDate, BigDecimal> atlSeries = dailyMetricRepository.findNumericSeries("atl", range);
         Map<LocalDate, BigDecimal> tsbSeries = dailyMetricRepository.findNumericSeries("tsb", range);
 
-        pmc.put("currentCTL", ctlSeries.getOrDefault(to, BigDecimal.ZERO));
-        pmc.put("currentATL", atlSeries.getOrDefault(to, BigDecimal.ZERO));
-        pmc.put("currentTSB", tsbSeries.getOrDefault(to, BigDecimal.ZERO));
+        // today's value only when it was computed: a missing day is unknown, not 0
+        putIfKnown(pmc, "currentCTL", ctlSeries.get(to));
+        putIfKnown(pmc, "currentATL", atlSeries.get(to));
+        putIfKnown(pmc, "currentTSB", tsbSeries.get(to));
 
         // Include trend: last 7 data points
         pmc.put("ctlLast7Days", lastNEntries(ctlSeries, 7));
@@ -497,7 +506,7 @@ public class TrainingDataAdapter implements TrainingDataPort {
         BigDecimal currentTsb = tsbSeries.get(today);
         boolean complete = currentReadiness != null && currentCtl != null && currentAtl != null && currentTsb != null;
 
-        readiness.put("availability", complete ? "AVAILABLE" : "UNKNOWN");
+        readiness.put("availability", complete ? DataAvailability.AVAILABLE.name() : DataAvailability.UNKNOWN.name());
         readiness.put("currentReadiness", currentReadiness);
         readiness.put("currentTSB", currentTsb);
         readiness.put("currentCTL", currentCtl);
@@ -522,7 +531,7 @@ public class TrainingDataAdapter implements TrainingDataPort {
             return;
         }
         if (structuredReadiness.getAvailability() != null) {
-            readiness.put("availability", structuredReadiness.getAvailability());
+            readiness.put("availability", structuredReadiness.getAvailability().name());
         }
         readiness.put("description", structuredReadiness.getDescription());
         readiness.put("dayType", structuredReadiness.getDayType());

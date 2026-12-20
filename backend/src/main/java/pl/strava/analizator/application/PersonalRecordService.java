@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
@@ -18,11 +19,15 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import pl.strava.analizator.domain.gamification.PersonalRecord;
 import pl.strava.analizator.domain.gamification.PersonalRecordType;
+import pl.strava.analizator.domain.metrics.MetricNames;
 import pl.strava.analizator.domain.model.Activity;
+import pl.strava.analizator.domain.model.ActivityCoreView;
 import pl.strava.analizator.domain.model.ActivityDataQualityPolicy;
 import pl.strava.analizator.domain.port.ActivityMetricRepository;
+import pl.strava.analizator.domain.port.ActivityReadRepository;
 import pl.strava.analizator.domain.port.ActivityRepository;
 import pl.strava.analizator.domain.port.PersonalRecordRepository;
+import pl.strava.analizator.domain.vo.BestEfforts;
 
 @Service
 @RequiredArgsConstructor
@@ -30,6 +35,7 @@ import pl.strava.analizator.domain.port.PersonalRecordRepository;
 public class PersonalRecordService {
 
     private final PersonalRecordRepository recordRepository;
+    private final ActivityReadRepository activityReadRepository;
     private final ActivityRepository activityRepository;
     private final ActivityMetricRepository metricRepository;
 
@@ -42,19 +48,21 @@ public class PersonalRecordService {
                         PersonalRecord::getRecordValue,
                         Math::max));
 
-        List<Activity> activities = activityRepository.findAll();
+        List<ActivityCoreView> activities = activityReadRepository.findAllCores();
         List<PersonalRecord> newRecords = new ArrayList<>();
 
-        List<Activity> bikeActivities = activities.stream()
+        List<ActivityCoreView> bikeActivities = activities.stream()
                 .filter(a -> a.getStartedAt() != null)
-                .filter(a -> a.getSportType() == null || !a.getSportType().equalsIgnoreCase("VirtualRide"))
-                .sorted(Comparator.comparing(Activity::getStartedAt))
+                .filter(ActivityCoreView::isCycling)
+                .sorted(Comparator.comparing(ActivityCoreView::getStartedAt))
                 .toList();
 
         checkPowerRecords(bikeActivities, currentBests, newRecords);
-        checkDistanceRecords(bikeActivities, currentBests, newRecords);
-        checkElevationRecords(bikeActivities, currentBests, newRecords);
-        checkSpeedRecords(bikeActivities, currentBests, newRecords);
+        // distance, speed and elevation only count on a real road; power, time and load are valid indoors too
+        List<ActivityCoreView> outdoorActivities = bikeActivities.stream().filter(ActivityCoreView::isOutdoorCycling).toList();
+        checkDistanceRecords(outdoorActivities, currentBests, newRecords);
+        checkElevationRecords(outdoorActivities, currentBests, newRecords);
+        checkSpeedRecords(outdoorActivities, currentBests, newRecords);
         checkDurationRecords(bikeActivities, currentBests, newRecords);
         checkWeeklyRecords(bikeActivities, currentBests, newRecords);
         checkStreakRecords(bikeActivities, currentBests, newRecords);
@@ -77,31 +85,41 @@ public class PersonalRecordService {
                 .toList();
     }
 
-    private void checkPowerRecords(List<Activity> activities, Map<PersonalRecordType, Double> bests,
+    private void checkPowerRecords(List<ActivityCoreView> activities, Map<PersonalRecordType, Double> bests,
                                    List<PersonalRecord> newRecords) {
+        Map<UUID, BestEfforts> curves = loadPowerCurves(activities);
         checkSingleActivityRecord(activities, bests, newRecords, PersonalRecordType.BEST_5S_POWER,
-                a -> findPowerCurveEffort(a, 5), "best 5s power");
+                a -> effort(curves, a, 5), "best 5s power");
         checkSingleActivityRecord(activities, bests, newRecords, PersonalRecordType.BEST_1MIN_POWER,
-                a -> findPowerCurveEffort(a, 60), "best 1min power");
+                a -> effort(curves, a, 60), "best 1min power");
         checkSingleActivityRecord(activities, bests, newRecords, PersonalRecordType.BEST_5MIN_POWER,
-                a -> findPowerCurveEffort(a, 300), "best 5min power");
+                a -> effort(curves, a, 300), "best 5min power");
         checkSingleActivityRecord(activities, bests, newRecords, PersonalRecordType.BEST_20MIN_POWER,
-                a -> findPowerCurveEffort(a, 1200), "best 20min power");
+                a -> effort(curves, a, 1200), "best 20min power");
     }
 
-    private void checkDistanceRecords(List<Activity> activities, Map<PersonalRecordType, Double> bests,
+    private Map<UUID, BestEfforts> loadPowerCurves(List<ActivityCoreView> activities) {
+        return metricRepository.findPowerCurves(activities.stream().map(ActivityCoreView::getId).toList());
+    }
+
+    private Double effort(Map<UUID, BestEfforts> curves, ActivityCoreView activity, int durationSeconds) {
+        BestEfforts curve = curves.get(activity.getId());
+        return curve != null ? curve.getEffort(durationSeconds) : null;
+    }
+
+    private void checkDistanceRecords(List<ActivityCoreView> activities, Map<PersonalRecordType, Double> bests,
                                       List<PersonalRecord> newRecords) {
         checkSingleActivityRecord(activities, bests, newRecords, PersonalRecordType.LONGEST_RIDE,
                 a -> toDouble(a.getDistanceM()) / 1000.0, "distance km");
     }
 
-    private void checkElevationRecords(List<Activity> activities, Map<PersonalRecordType, Double> bests,
+    private void checkElevationRecords(List<ActivityCoreView> activities, Map<PersonalRecordType, Double> bests,
                                        List<PersonalRecord> newRecords) {
         checkSingleActivityRecord(activities, bests, newRecords, PersonalRecordType.MOST_ELEVATION_SINGLE,
                 a -> toDouble(a.getElevationGainM()), "elevation");
     }
 
-    private void checkSpeedRecords(List<Activity> activities, Map<PersonalRecordType, Double> bests,
+    private void checkSpeedRecords(List<ActivityCoreView> activities, Map<PersonalRecordType, Double> bests,
                                    List<PersonalRecord> newRecords) {
         checkSingleActivityRecord(activities, bests, newRecords, PersonalRecordType.FASTEST_AVG_SPEED,
                 a -> toDouble(a.getAvgSpeedMs()) * 3.6, "avg speed km/h");
@@ -110,13 +128,13 @@ public class PersonalRecordService {
                 this::estimate40kmSpeed, "40km speed");
     }
 
-    private void checkDurationRecords(List<Activity> activities, Map<PersonalRecordType, Double> bests,
+    private void checkDurationRecords(List<ActivityCoreView> activities, Map<PersonalRecordType, Double> bests,
                                       List<PersonalRecord> newRecords) {
         checkSingleActivityRecord(activities, bests, newRecords, PersonalRecordType.LONGEST_DURATION,
                 a -> a.getMovingTimeSec() != null ? a.getMovingTimeSec() / 60.0 : null, "duration min");
     }
 
-    private void checkWeeklyRecords(List<Activity> activities, Map<PersonalRecordType, Double> bests,
+    private void checkWeeklyRecords(List<ActivityCoreView> activities, Map<PersonalRecordType, Double> bests,
                                     List<PersonalRecord> newRecords) {
         Map<LocalDate, Double> weeklyHours = activities.stream()
                 .filter(a -> a.getStartedAt() != null)
@@ -146,7 +164,7 @@ public class PersonalRecordService {
         }
 
         Map<LocalDate, Double> weeklyElevation = activities.stream()
-                .filter(a -> a.getStartedAt() != null)
+                .filter(a -> a.getStartedAt() != null && a.isOutdoorCycling())
                 .collect(Collectors.groupingBy(
                         a -> a.getStartedAt().toLocalDate().with(DayOfWeek.MONDAY),
                         Collectors.summingDouble(a -> toDouble(a.getElevationGainM()))
@@ -173,7 +191,7 @@ public class PersonalRecordService {
         }
     }
 
-    private void checkStreakRecords(List<Activity> activities, Map<PersonalRecordType, Double> bests,
+    private void checkStreakRecords(List<ActivityCoreView> activities, Map<PersonalRecordType, Double> bests,
                                     List<PersonalRecord> newRecords) {
         Set<LocalDate> activeDays = activities.stream()
                 .filter(a -> a.getStartedAt() != null)
@@ -243,10 +261,10 @@ public class PersonalRecordService {
         }
     }
 
-    private void checkTssRecords(List<Activity> activities, Map<PersonalRecordType, Double> bests,
+    private void checkTssRecords(List<ActivityCoreView> activities, Map<PersonalRecordType, Double> bests,
                                  List<PersonalRecord> newRecords) {
-        var activityIds = activities.stream().map(Activity::getId).toList();
-        var tssMap = metricRepository.findNumericValues(activityIds, "training_stress_score");
+        var activityIds = activities.stream().map(ActivityCoreView::getId).toList();
+        var tssMap = metricRepository.findNumericValues(activityIds, MetricNames.TSS);
 
         for (var a : activities) {
             var tss = tssMap.get(a.getId());
@@ -268,9 +286,9 @@ public class PersonalRecordService {
         }
     }
 
-    private void checkSingleActivityRecord(List<Activity> activities, Map<PersonalRecordType, Double> bests,
+    private void checkSingleActivityRecord(List<ActivityCoreView> activities, Map<PersonalRecordType, Double> bests,
                                            List<PersonalRecord> newRecords, PersonalRecordType type,
-                                           java.util.function.Function<Activity, Double> extractor, String label) {
+                                           java.util.function.Function<ActivityCoreView, Double> extractor, String label) {
         double previous = bests.getOrDefault(type, 0.0);
 
         for (var a : activities) {
@@ -307,7 +325,11 @@ public class PersonalRecordService {
         };
     }
 
-    private Double estimate40kmSpeed(Activity activity) {
+    private Double estimate40kmSpeed(ActivityCoreView core) {
+        // streams are heavy: load them only for rides long enough to contain a 40 km stretch
+        if (core.getDistanceM() == null || core.getDistanceM().doubleValue() < 40_000) return null;
+        Activity activity = activityRepository.findById(core.getId()).orElse(null);
+        if (activity == null) return null;
         double[] distance = activity.getDistanceStream();
         int[] time = activity.getTimeStream();
         if (distance == null || time == null || distance.length != time.length || distance.length < 2) {
@@ -328,21 +350,6 @@ public class PersonalRecordService {
             }
         }
         return bestKmh > 0 ? bestKmh : null;
-    }
-
-    private Double findPowerCurveEffort(Activity activity, int durationSeconds) {
-        try {
-            Optional<Map<String, Object>> curve = metricRepository.findJsonValue(activity.getId(), "power_curve");
-            if (curve.isEmpty()) return null;
-            Object effortsValue = curve.get().get("efforts");
-            if (!(effortsValue instanceof Map<?, ?> efforts)) return null;
-            Object value = efforts.get(String.valueOf(durationSeconds));
-            if (value == null) value = efforts.get(durationSeconds);
-            return value instanceof Number number ? number.doubleValue() : null;
-        } catch (RuntimeException exception) {
-            log.debug("Could not read power curve for activity {}: {}", activity.getId(), exception.getMessage());
-            return null;
-        }
     }
 
     private double toDouble(BigDecimal value) {

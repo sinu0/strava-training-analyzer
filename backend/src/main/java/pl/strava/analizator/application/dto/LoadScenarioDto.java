@@ -1,5 +1,7 @@
 package pl.strava.analizator.application.dto;
 
+import pl.strava.analizator.domain.model.DataAvailability;
+
 import java.time.LocalDate;
 import java.util.List;
 
@@ -17,7 +19,7 @@ import lombok.Setter;
 public class LoadScenarioDto {
     private LocalDate from;
     private LocalDate to;
-    private String availability;
+    private DataAvailability availability;
     private List<String> assumptions;
     private List<LoadScenarioPointDto> points;
 }

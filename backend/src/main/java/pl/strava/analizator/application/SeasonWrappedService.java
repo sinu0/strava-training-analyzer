@@ -14,14 +14,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import lombok.RequiredArgsConstructor;
-import pl.strava.analizator.domain.model.Activity;
-import pl.strava.analizator.domain.port.ActivityRepository;
+import pl.strava.analizator.domain.model.ActivityCoreView;
+import pl.strava.analizator.domain.port.ActivityReadRepository;
 
 @Service
 @RequiredArgsConstructor
 public class SeasonWrappedService {
 
-    private final ActivityRepository activityRepository;
+    private final ActivityReadRepository activityReadRepository;
     private final StreakService streakService;
 
     @Transactional(readOnly = true)
@@ -29,7 +29,8 @@ public class SeasonWrappedService {
         OffsetDateTime from = OffsetDateTime.of(year, 1, 1, 0, 0, 0, 0, ZoneOffset.UTC);
         OffsetDateTime to = OffsetDateTime.of(year + 1, 1, 1, 0, 0, 0, 0, ZoneOffset.UTC);
 
-        List<Activity> activities = activityRepository.findByStartedAtBetween(from, to);
+        // summary rows only: loading full activities parsed every ride's streams (~285 kB each, 1.2 s a year)
+        List<ActivityCoreView> activities = activityReadRepository.findCoresBetween(from, to);
 
         double totalKm = activities.stream().mapToDouble(a -> toDouble(a.getDistanceM()) / 1000.0).sum();
         double totalElevation = activities.stream().mapToDouble(a -> toDouble(a.getElevationGainM())).sum();
@@ -47,7 +48,7 @@ public class SeasonWrappedService {
                 .max(Comparator.comparing(a -> toDouble(a.getElevationGainM())))
                 .orElse(null);
 
-        // Best month (by total TSS estimation via hours*30)
+        // Best month = most moving hours (no TSS here; hours are known for every ride)
         Map<String, Double> monthHours = new LinkedHashMap<>();
         for (var a : activities) {
             if (a.getStartedAt() != null) {

@@ -1,5 +1,7 @@
 package pl.strava.analizator.application.dto;
 
+import pl.strava.analizator.domain.model.DataAvailability;
+
 import java.time.LocalDate;
 import java.math.BigDecimal;
 import java.util.List;
@@ -19,7 +21,7 @@ public class LoadAnalyticsDto {
     private LocalDate from;
     private LocalDate to;
     private LocalDate asOf;
-    private String availability;
+    private DataAvailability availability;
     private BigDecimal coverage;
     private BigDecimal temporalCoverage;
     private List<PmcDataDto> points;

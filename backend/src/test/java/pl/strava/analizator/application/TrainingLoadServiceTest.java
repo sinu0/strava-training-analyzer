@@ -29,7 +29,7 @@ class TrainingLoadServiceTest {
         when(repository.findNumericSeries(eq("training_load_coverage"), any()))
                 .thenReturn(Map.of(from, BigDecimal.ONE));
         var result = new TrainingLoadService(repository).getLoad(from, from.plusDays(2));
-        assertThat(result.getAvailability()).isEqualTo("PARTIAL");
+        assertThat(result.getAvailability()).isEqualTo(pl.strava.analizator.domain.model.DataAvailability.PARTIAL);
         assertThat(result.getAsOf()).isEqualTo(from);
         assertThat(result.getTemporalCoverage()).isEqualByComparingTo("0.3333");
         assertThat(result.getPoints().get(1).getCtl()).isNull();
@@ -46,7 +46,7 @@ class TrainingLoadServiceTest {
         when(repository.findNumericSeries(eq("training_load_coverage"), any()))
                 .thenReturn(Map.of(date, BigDecimal.ONE));
         var result = new TrainingLoadService(repository).getLoad(date, date);
-        assertThat(result.getAvailability()).isEqualTo("AVAILABLE");
+        assertThat(result.getAvailability()).isEqualTo(pl.strava.analizator.domain.model.DataAvailability.AVAILABLE);
         assertThat(result.getPoints().get(0).getCtl()).isZero();
     }
 }

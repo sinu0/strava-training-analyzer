@@ -29,12 +29,6 @@ public class EquipmentService {
                 .toList();
     }
 
-    public EquipmentDto getById(UUID id) {
-        return equipmentRepository.findById(id)
-                .map(this::toDto)
-                .orElse(null);
-    }
-
     @Transactional
     public EquipmentDto save(SaveEquipmentRequest request) {
         EquipmentType type = EquipmentType.valueOf(request.getType().toUpperCase());
@@ -56,32 +50,6 @@ public class EquipmentService {
                 .build();
 
         return toDto(equipmentRepository.save(equipment));
-    }
-
-    @Transactional
-    public EquipmentDto update(UUID id, SaveEquipmentRequest request) {
-        var existing = equipmentRepository.findById(id).orElse(null);
-        if (existing == null) return null;
-
-        EquipmentType type = EquipmentType.valueOf(request.getType().toUpperCase());
-
-        Equipment updated = Equipment.builder()
-                .id(id)
-                .name(request.getName())
-                .type(type)
-                .brand(request.getBrand())
-                .model(request.getModel())
-                .purchaseDate(request.getPurchaseDate())
-                .purchasePrice(request.getPurchasePrice())
-                .replacementIntervalKm(request.getReplacementIntervalKm())
-                .totalKm(request.getTotalKm() != null ? request.getTotalKm() : existing.getTotalKm())
-                .status(existing.getStatus())
-                .notes(request.getNotes())
-                .createdAt(existing.getCreatedAt())
-                .updatedAt(Instant.now())
-                .build();
-
-        return toDto(equipmentRepository.save(updated));
     }
 
     @Transactional

@@ -67,12 +67,25 @@ class FitWorkoutEncoderTest {
     }
 
     @Test
+    void unknownFtpKeepsPercentTargetsAndOmitsWattHint() {
+        WorkoutTemplate template = WorkoutTemplate.builder().name("T").steps(List.of(WorkoutStep.builder()
+                .type("steady").durationSec(600).powerPctFtpLow(100).powerPctFtpHigh(110).build())).build();
+
+        byte[] fit = FitWorkoutEncoder.encode(template, null);
+
+        WorkoutStepMesg step = decode(fit).stream().filter(WorkoutStepMesg.class::isInstance)
+                .map(WorkoutStepMesg.class::cast).findFirst().orElseThrow();
+        assertThat(step.getCustomTargetPowerLow()).isEqualTo(100);
+        assertThat(step.getNotes()).isNull();
+    }
+
+    @Test
     void producesNonEmptyByteArray() {
         WorkoutTemplate template = buildTemplate("Simple Workout", List.of(
                 WorkoutStep.builder().type("steady").durationSec(600).powerPctFtpLow(75).powerPctFtpHigh(75).build()
         ));
 
-        byte[] fit = FitWorkoutEncoder.encode(template);
+        byte[] fit = FitWorkoutEncoder.encode(template, null);
 
         assertThat(fit).isNotEmpty();
         assertThat(fit.length).isGreaterThan(14);
@@ -84,7 +97,7 @@ class FitWorkoutEncoderTest {
                 WorkoutStep.builder().type("steady").durationSec(600).powerPctFtpLow(75).powerPctFtpHigh(75).build()
         ));
 
-        byte[] fit = FitWorkoutEncoder.encode(template);
+        byte[] fit = FitWorkoutEncoder.encode(template, null);
 
         assertThat(fit.length).isGreaterThanOrEqualTo(12);
         String signature = new String(fit, 8, 4, StandardCharsets.US_ASCII);
@@ -97,7 +110,7 @@ class FitWorkoutEncoderTest {
                 WorkoutStep.builder().type("steady").durationSec(240).powerPctFtpLow(115).powerPctFtpHigh(120).build()
         ));
 
-        byte[] fit = FitWorkoutEncoder.encode(template);
+        byte[] fit = FitWorkoutEncoder.encode(template, null);
 
         String content = new String(fit, StandardCharsets.US_ASCII);
         assertThat(content).contains("VO2max 5x4min");
@@ -109,7 +122,7 @@ class FitWorkoutEncoderTest {
                 WorkoutStep.builder().type("steady").durationSec(600).powerPctFtpLow(75).powerPctFtpHigh(75).build()
         ));
 
-        byte[] fit = FitWorkoutEncoder.encode(template);
+        byte[] fit = FitWorkoutEncoder.encode(template, null);
 
         assertThat(fit[0]).isEqualTo((byte) 14);
         int dataSize = (fit[4] & 0xFF)
@@ -127,7 +140,7 @@ class FitWorkoutEncoderTest {
                 WorkoutStep.builder().type("cooldown").durationSec(300).powerPctFtpLow(30).powerPctFtpHigh(50).build()
         ));
 
-        byte[] fit = FitWorkoutEncoder.encode(template);
+        byte[] fit = FitWorkoutEncoder.encode(template, null);
 
         assertThat(fit).isNotEmpty();
         String signature = new String(fit, 8, 4, StandardCharsets.US_ASCII);
@@ -283,7 +296,7 @@ class FitWorkoutEncoderTest {
                 WorkoutStep.builder().type("cooldown").durationSec(300).powerPctFtpLow(30).powerPctFtpHigh(50).build()
         ));
 
-        byte[] fit = FitWorkoutEncoder.encode(template);
+        byte[] fit = FitWorkoutEncoder.encode(template, null);
 
         // Verify file is valid (num_valid_steps is embedded, hard to parse; verify CRC ok)
         assertThat(fit).isNotEmpty();
@@ -315,7 +328,7 @@ class FitWorkoutEncoderTest {
                 WorkoutStep.builder().type("steady").durationSec(600).powerPctFtpLow(75).powerPctFtpHigh(75).build()
         ));
 
-        byte[] fit = FitWorkoutEncoder.encode(template);
+        byte[] fit = FitWorkoutEncoder.encode(template, null);
 
         // The last 2 bytes are the file CRC. CRC was computed over all preceding bytes.
         // Re-compute CRC over bytes [0, len-2) and compare with last 2 bytes.
@@ -336,7 +349,7 @@ class FitWorkoutEncoderTest {
                     WorkoutStep.builder().type("steady").durationSec(600).powerPctFtpLow(75).powerPctFtpHigh(75).build()
                 )).build();
 
-        byte[] fit = FitWorkoutEncoder.encode(template);
+        byte[] fit = FitWorkoutEncoder.encode(template, null);
 
         // Manufacturer bytes are in the FILE_ID data message. Find by searching for 0xFF 0xFF pattern
         // after the workout step definition bytes. We verify the file is valid at minimum.

@@ -16,6 +16,5 @@ A metric is never computed in a controller, DTO or the frontend — it is a calc
 ## Verify
 
 ```bash
-export JAVA_HOME=/usr/lib/jvm/java-21-openjdk
 cd backend && ./gradlew test --tests '*<Name>CalculatorTest' && ./gradlew test
 ```

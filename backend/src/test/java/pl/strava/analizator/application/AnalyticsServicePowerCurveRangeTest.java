@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 import pl.strava.analizator.domain.port.ActivityMetricRepository;
-import pl.strava.analizator.domain.port.ActivityRepository;
+import pl.strava.analizator.domain.port.ActivityReadRepository;
 import pl.strava.analizator.domain.port.AthleteProfileRepository;
 import pl.strava.analizator.domain.port.DailyMetricRepository;
 import pl.strava.analizator.domain.port.DailySummaryRepository;
@@ -25,7 +25,7 @@ import pl.strava.analizator.domain.port.DailySummaryRepository;
 class AnalyticsServicePowerCurveRangeTest {
 
     private DailyMetricRepository dailyMetricRepository;
-    private ActivityRepository activityRepository;
+    private ActivityReadRepository activityReadRepository;
     private ActivityMetricRepository activityMetricRepository;
     private AthleteProfileRepository athleteProfileRepository;
     private DailySummaryRepository dailySummaryRepository;
@@ -38,15 +38,15 @@ class AnalyticsServicePowerCurveRangeTest {
         TimeZone.setDefault(TimeZone.getTimeZone("Europe/Warsaw"));
 
         dailyMetricRepository = mock(DailyMetricRepository.class);
-        activityRepository = mock(ActivityRepository.class);
+        activityReadRepository = mock(ActivityReadRepository.class);
         activityMetricRepository = mock(ActivityMetricRepository.class);
         athleteProfileRepository = mock(AthleteProfileRepository.class);
         dailySummaryRepository = mock(DailySummaryRepository.class);
         analyticsService = new AnalyticsService(java.time.Clock.systemDefaultZone(),
-                dailyMetricRepository, activityRepository,
+                dailyMetricRepository, activityReadRepository,
                 activityMetricRepository, athleteProfileRepository, dailySummaryRepository);
 
-        when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(List.of());
+        when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of());
     }
 
     @AfterEach
@@ -56,24 +56,22 @@ class AnalyticsServicePowerCurveRangeTest {
 
     @Test
     void powerCurveExcludesEstimatedAndUnprovenSources() {
-        var measured = pl.strava.analizator.domain.model.Activity.builder().id(java.util.UUID.randomUUID()).deviceWatts(true).build();
-        var estimated = pl.strava.analizator.domain.model.Activity.builder().id(java.util.UUID.randomUUID()).deviceWatts(false).build();
-        var unknown = pl.strava.analizator.domain.model.Activity.builder().id(java.util.UUID.randomUUID()).build();
-        when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(List.of(measured, estimated, unknown));
-        when(activityMetricRepository.findAllByActivityId(measured.getId())).thenReturn(List.of(
-                pl.strava.analizator.domain.model.MetricResult.json("power_curve", java.util.Map.of("efforts", java.util.Map.of("1200", 200)))));
+        var measured = pl.strava.analizator.domain.model.ActivityCoreView.builder().id(java.util.UUID.randomUUID()).deviceWatts(true).build();
+        var estimated = pl.strava.analizator.domain.model.ActivityCoreView.builder().id(java.util.UUID.randomUUID()).deviceWatts(false).build();
+        var unknown = pl.strava.analizator.domain.model.ActivityCoreView.builder().id(java.util.UUID.randomUUID()).build();
+        when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of(measured, estimated, unknown));
+        when(activityMetricRepository.findPowerCurves(List.of(measured.getId()))).thenReturn(java.util.Map.of(
+                measured.getId(), pl.strava.analizator.domain.vo.BestEfforts.fromJson(java.util.Map.of("efforts", java.util.Map.of("1200", 200)))));
         var curve = analyticsService.getPowerCurve(LocalDate.now(), LocalDate.now());
         assertThat(curve.getEfforts()).containsEntry(1200, 200.0);
-        org.mockito.Mockito.verify(activityMetricRepository, org.mockito.Mockito.never()).findAllByActivityId(estimated.getId());
-        org.mockito.Mockito.verify(activityMetricRepository, org.mockito.Mockito.never()).findAllByActivityId(unknown.getId());
     }
 
     @Test
     void unverifiedHistoryRequiresOptInAndIsExplicitlyLabeled() {
-        var unknown = pl.strava.analizator.domain.model.Activity.builder().id(java.util.UUID.randomUUID()).build();
-        when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(List.of(unknown));
-        when(activityMetricRepository.findAllByActivityId(unknown.getId())).thenReturn(List.of(
-                pl.strava.analizator.domain.model.MetricResult.json("power_curve", java.util.Map.of("efforts", java.util.Map.of("1200", 200)))));
+        var unknown = pl.strava.analizator.domain.model.ActivityCoreView.builder().id(java.util.UUID.randomUUID()).build();
+        when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of(unknown));
+        when(activityMetricRepository.findPowerCurves(List.of(unknown.getId()))).thenReturn(java.util.Map.of(
+                unknown.getId(), pl.strava.analizator.domain.vo.BestEfforts.fromJson(java.util.Map.of("efforts", java.util.Map.of("1200", 200)))));
         var curve = analyticsService.getPowerCurve(LocalDate.now(), LocalDate.now(), true);
         assertThat(curve.getEfforts()).containsEntry(1200, 200.0);
         assertThat(curve.getSource()).isEqualTo("MIXED_UNVERIFIED");
@@ -87,7 +85,7 @@ class AnalyticsServicePowerCurveRangeTest {
 
         ArgumentCaptor<OffsetDateTime> fromCaptor = ArgumentCaptor.forClass(OffsetDateTime.class);
         ArgumentCaptor<OffsetDateTime> toCaptor = ArgumentCaptor.forClass(OffsetDateTime.class);
-        verify(activityRepository).findByStartedAtBetween(fromCaptor.capture(), toCaptor.capture());
+        verify(activityReadRepository).findCoresBetween(fromCaptor.capture(), toCaptor.capture());
 
         assertThat(fromCaptor.getValue()).isEqualTo(OffsetDateTime.parse("2024-07-15T00:00:00+02:00"));
         assertThat(toCaptor.getValue()).isEqualTo(OffsetDateTime.parse("2024-07-16T00:00:00+02:00"));

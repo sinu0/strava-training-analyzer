@@ -1,20 +1,4 @@
 export interface paths {
-    "/api/activities": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["listActivities"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/activities/{activityId}/ai-note": {
         parameters: {
             query?: never;
@@ -137,22 +121,6 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["rebuildHeatmap"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/recalculate-all-training-effects": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["recalculateAllTrainingEffects"];
         delete?: never;
         options?: never;
         head?: never;
@@ -438,9 +406,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["getAll_1"];
+        get: operations["getAll"];
         put?: never;
-        post: operations["create_1"];
+        post: operations["create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -454,8 +422,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["getById_1"];
-        put: operations["update_1"];
+        get?: never;
+        put?: never;
         post?: never;
         delete: operations["delete_1"];
         options?: never;
@@ -614,7 +582,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["getRoute"];
+        get?: never;
         put?: never;
         post?: never;
         delete: operations["deleteRoute"];
@@ -649,22 +617,6 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["generateRouteAlternatives"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/routes/generate/persist": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["generateAndPersist"];
         delete?: never;
         options?: never;
         head?: never;
@@ -751,54 +703,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/sync/data": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete: operations["clearData"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/sync/recalculate-activity-metrics": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["recalculateActivityMetrics"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/sync/recalculate-metrics": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["recalculateMetrics"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/sync/status": {
         parameters: {
             query?: never;
@@ -831,22 +735,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/sync/strava/full": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["fullSync"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/sync/strava/photos": {
         parameters: {
             query?: never;
@@ -857,22 +745,6 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["syncActivityPhotos"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/sync/strava/recent": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["recentSync"];
         delete?: never;
         options?: never;
         head?: never;
@@ -982,9 +854,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["getAll"];
+        get: operations["getAll_1"];
         put?: never;
-        post: operations["create"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -998,8 +870,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["getById"];
-        put: operations["update"];
+        get?: never;
+        put?: never;
         post?: never;
         delete: operations["delete"];
         options?: never;
@@ -1287,22 +1159,6 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getHrModel"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/fitness/state": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getStates"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2302,7 +2158,7 @@ export interface components {
             calculatedAt?: string;
             dataQuality?: string;
             details?: {
-                [key: string]: Record<string, never>;
+                [key: string]: unknown;
             };
             /** Format: uuid */
             id?: string;
@@ -2457,6 +2313,10 @@ export interface components {
             weightKg?: number;
         };
         AutoSyncConfig: {
+            /** Format: int32 */
+            intervalMinutes?: number;
+        };
+        AutoSyncConfigRequest: {
             /** Format: int32 */
             intervalMinutes?: number;
         };
@@ -2633,7 +2493,7 @@ export interface components {
             /** Format: int32 */
             order?: number;
             settings?: {
-                [key: string]: Record<string, never>;
+                [key: string]: unknown;
             };
             /** Format: int32 */
             span?: number;
@@ -2927,6 +2787,19 @@ export interface components {
             /** Format: int32 */
             stressAvg?: number;
         };
+        HealthMetricsRequest: {
+            /** Format: int32 */
+            bodyBattery?: number;
+            hrvRmssd?: number;
+            /** Format: int32 */
+            restingHrBpm?: number;
+            /** Format: int32 */
+            sleepDurationSeconds?: number;
+            /** Format: int32 */
+            sleepScore?: number;
+            /** Format: int32 */
+            stressAvg?: number;
+        };
         HealthOverview: {
             hrvTrend?: components["schemas"]["HrvTrend"];
             latest?: components["schemas"]["DailySummary"];
@@ -3063,7 +2936,8 @@ export interface components {
         LoadAnalyticsDto: {
             /** Format: date */
             asOf?: string;
-            availability?: string;
+            /** @enum {string} */
+            availability?: "AVAILABLE" | "PARTIAL" | "UNKNOWN";
             coverage?: number;
             /** Format: date */
             from?: string;
@@ -3074,7 +2948,8 @@ export interface components {
         };
         LoadScenarioDto: {
             assumptions?: string[];
-            availability?: string;
+            /** @enum {string} */
+            availability?: "AVAILABLE" | "PARTIAL" | "UNKNOWN";
             /** Format: date */
             from?: string;
             points?: components["schemas"]["LoadScenarioPointDto"][];
@@ -3093,7 +2968,8 @@ export interface components {
             /** Format: date */
             asOf?: string;
             atl7?: number;
-            availability?: string;
+            /** @enum {string} */
+            availability?: "AVAILABLE" | "PARTIAL" | "UNKNOWN";
             coverage?: number;
             ctl42?: number;
             form?: number;
@@ -3155,7 +3031,7 @@ export interface components {
             name?: string;
             numericValue?: number;
             structuredValue?: {
-                [key: string]: Record<string, never>;
+                [key: string]: unknown;
             };
         };
         NewActivitiesCheck: {
@@ -3182,7 +3058,8 @@ export interface components {
             requiredFrom?: string;
         };
         PeriodComparisonDto: {
-            availability?: string;
+            /** @enum {string} */
+            availability?: "AVAILABLE" | "PARTIAL" | "UNKNOWN";
             period1?: components["schemas"]["PeriodSummaryDto"];
             period2?: components["schemas"]["PeriodSummaryDto"];
         };
@@ -3245,7 +3122,8 @@ export interface components {
             tsbDelta?: number;
         };
         PowerAnalyticsDto: {
-            availability?: string;
+            /** @enum {string} */
+            availability?: "AVAILABLE" | "PARTIAL" | "UNKNOWN";
             curve?: components["schemas"]["PowerCurveDto"];
             durability?: components["schemas"]["DurabilityInsightDto"];
             /** Format: date */
@@ -3290,7 +3168,7 @@ export interface components {
             /** Format: double */
             accuracyScore?: number;
             actualData?: {
-                [key: string]: Record<string, never>;
+                [key: string]: unknown;
             };
             /** Format: double */
             confidence?: number;
@@ -3303,7 +3181,7 @@ export interface components {
             predictionType?: string;
             providerName?: string;
             structuredData?: {
-                [key: string]: Record<string, never>;
+                [key: string]: unknown;
             };
             summary?: string;
             /** Format: date-time */
@@ -3349,7 +3227,8 @@ export interface components {
         ReadinessDto: {
             /** Format: double */
             atl?: number;
-            availability?: string;
+            /** @enum {string} */
+            availability?: "AVAILABLE" | "PARTIAL" | "UNKNOWN";
             bestQualityWindowLabel?: string;
             checkIn?: components["schemas"]["ReadinessCheckInDto"];
             /** Format: double */
@@ -3422,7 +3301,8 @@ export interface components {
         };
         RecoveryStatus: {
             alerts?: string[];
-            availability?: string;
+            /** @enum {string} */
+            availability?: "AVAILABLE" | "PARTIAL" | "UNKNOWN";
             description?: string;
             level?: string;
             /** Format: int32 */
@@ -3755,12 +3635,19 @@ export interface components {
             hasWebhookToken?: boolean;
             webhookTokenSource?: string;
         };
+        StravaConfigUpdateRequest: {
+            clientId?: string;
+            clientSecret?: string;
+            webhookToken?: string;
+        };
         StressTrend: {
             avg?: number;
             /** Format: int32 */
             current?: number;
         };
         SyncStatus: {
+            /** Format: int32 */
+            failed?: number;
             /** Format: int32 */
             imported?: number;
             /** Format: date-time */
@@ -3817,7 +3704,7 @@ export interface components {
         TrainingConstraintDto: {
             /** Format: date */
             from: string;
-            note?: string;
+            note?: string | null;
             /** Format: date */
             to: string;
             /** @enum {string} */
@@ -3831,15 +3718,15 @@ export interface components {
             };
             constraints: components["schemas"]["TrainingConstraintDto"][];
             /** Format: date */
-            deadline?: string;
+            deadline?: string | null;
             /** @enum {string} */
             environment: "MIXED" | "INDOOR" | "OUTDOOR";
-            /** @enum {string} */
-            goalType?: "FTP" | "ENDURANCE" | "CONSISTENCY" | "EVENT";
+            /** @enum {string|null} */
+            goalType?: "FTP" | "ENDURANCE" | "CONSISTENCY" | "EVENT" | null;
             /** Format: int64 */
             revision: number;
             /** Format: double */
-            targetValue?: number;
+            targetValue?: number | null;
             timezone?: string;
         };
         TrainingDayProjectionDto: {
@@ -4020,7 +3907,8 @@ export interface components {
             /** Format: int32 */
             actualMinutes?: number;
             algorithmVersion: string;
-            availability: string;
+            /** @enum {string} */
+            availability: "AVAILABLE" | "PARTIAL" | "UNKNOWN";
             /** Format: double */
             averageRpe?: number;
             /** Format: int32 */
@@ -4270,7 +4158,7 @@ export interface components {
             /** Format: int32 */
             revision?: number;
             steps?: {
-                [key: string]: Record<string, never>;
+                [key: string]: unknown;
             }[];
             /** Format: int32 */
             targetDurationMin?: number;
@@ -4285,40 +4173,6 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    listActivities: {
-        parameters: {
-            query?: {
-                from?: string;
-                maxAvgHr?: number;
-                maxAvgPowerW?: number;
-                maxDistanceKm?: number;
-                maxDurationMin?: number;
-                minAvgHr?: number;
-                minAvgPowerW?: number;
-                minDistanceKm?: number;
-                minDurationMin?: number;
-                page?: number;
-                size?: number;
-                sportType?: string;
-                to?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ActivitySummaryPageDto"];
-                };
-            };
-        };
-    };
     getNote: {
         parameters: {
             query?: never;
@@ -4503,28 +4357,6 @@ export interface operations {
             };
         };
     };
-    recalculateAllTrainingEffects: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": {
-                        [key: string]: Record<string, never>;
-                    };
-                };
-            };
-        };
-    };
     getStravaConfig: {
         parameters: {
             query?: never;
@@ -4554,9 +4386,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": {
-                    [key: string]: string;
-                };
+                "application/json": components["schemas"]["StravaConfigUpdateRequest"];
             };
         };
         responses: {
@@ -4718,7 +4548,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    [key: string]: Record<string, never>;
+                    [key: string]: unknown;
                 };
             };
         };
@@ -4950,7 +4780,7 @@ export interface operations {
             };
         };
     };
-    getAll_1: {
+    getAll: {
         parameters: {
             query?: never;
             header?: never;
@@ -4970,59 +4800,11 @@ export interface operations {
             };
         };
     };
-    create_1: {
+    create: {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SaveEquipmentRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["EquipmentDto"];
-                };
-            };
-        };
-    };
-    getById_1: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["EquipmentDto"];
-                };
-            };
-        };
-    };
-    update_1: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
             cookie?: never;
         };
         requestBody: {
@@ -5111,9 +4893,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": {
-                    [key: string]: Record<string, never>;
-                };
+                "application/json": components["schemas"]["HealthMetricsRequest"];
             };
         };
         responses: {
@@ -5299,28 +5079,6 @@ export interface operations {
             };
         };
     };
-    getRoute: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PlannedRoute"];
-                };
-            };
-        };
-    };
     deleteRoute: {
         parameters: {
             query?: never;
@@ -5387,30 +5145,6 @@ export interface operations {
             };
         };
     };
-    generateAndPersist: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RouteGenerationRequestDto"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PlannedRoute"];
-                };
-            };
-        };
-    };
     previewRoute: {
         parameters: {
             query?: never;
@@ -5453,7 +5187,7 @@ export interface operations {
                 };
                 content: {
                     "*/*": {
-                        [key: string]: Record<string, never>;
+                        [key: string]: unknown;
                     };
                 };
             };
@@ -5477,7 +5211,7 @@ export interface operations {
                 };
                 content: {
                     "*/*": {
-                        [key: string]: Record<string, never>;
+                        [key: string]: unknown;
                     };
                 };
             };
@@ -5499,7 +5233,7 @@ export interface operations {
                 };
                 content: {
                     "*/*": {
-                        [key: string]: Record<string, never>;
+                        [key: string]: unknown;
                     };
                 };
             };
@@ -5534,9 +5268,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": {
-                    [key: string]: number;
-                };
+                "application/json": components["schemas"]["AutoSyncConfigRequest"];
             };
         };
         responses: {
@@ -5548,60 +5280,6 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["AutoSyncConfig"];
                 };
-            };
-        };
-    };
-    clearData: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    recalculateActivityMetrics: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    recalculateMetrics: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
         };
     };
@@ -5645,47 +5323,7 @@ export interface operations {
             };
         };
     };
-    fullSync: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["SyncStatus"];
-                };
-            };
-        };
-    };
     syncActivityPhotos: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["SyncStatus"];
-                };
-            };
-        };
-    };
-    recentSync: {
         parameters: {
             query?: never;
             header?: never;
@@ -5863,7 +5501,7 @@ export interface operations {
             };
         };
     };
-    getAll: {
+    getAll_1: {
         parameters: {
             query?: {
                 category?: string;
@@ -5881,82 +5519,6 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["WorkoutTemplateDto"][];
-                };
-            };
-        };
-    };
-    create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    [key: string]: Record<string, never>;
-                };
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["WorkoutTemplateDto"];
-                };
-            };
-        };
-    };
-    getById: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["WorkoutTemplateDto"];
-                };
-            };
-        };
-    };
-    update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    [key: string]: Record<string, never>;
-                };
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["WorkoutTemplateDto"];
                 };
             };
         };
@@ -6452,29 +6014,6 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["HrModelHistoryDto"];
-                };
-            };
-        };
-    };
-    getStates: {
-        parameters: {
-            query?: {
-                from?: string;
-                to?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["TrainingStateDto"][];
                 };
             };
         };

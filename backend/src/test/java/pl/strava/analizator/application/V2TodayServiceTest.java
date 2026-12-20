@@ -20,6 +20,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import pl.strava.analizator.application.dto.SyncStatus;
 import pl.strava.analizator.application.dto.ActivitySummaryPageDto;
 import pl.strava.analizator.application.dto.ActivitySummaryDto;
 import pl.strava.analizator.application.dto.ActivityDataQualityDto;
@@ -36,7 +37,7 @@ class V2TodayServiceTest {
     @Mock private V2ActivityService activityService;
     @Mock private TrainingLoadService trainingLoadService;
     @Mock private TrainingPlanService trainingPlanService;
-    @Mock private SyncService syncService;
+    @Mock private StravaSyncService syncService;
     @Mock private ActivityDataQualityService dataQualityService;
     @Mock private AthleteProfileRepository athleteProfileRepository;
     @Mock private HealthService healthService;
@@ -55,10 +56,10 @@ class V2TodayServiceTest {
     void noDataIsUnknownAndNeverPresentedAsZeroLoad() {
         when(activityService.findActivities(isNull(), isNull(), any(), anyInt(), anyInt()))
                 .thenReturn(ActivitySummaryPageDto.builder().items(List.of()).build());
-        when(trainingLoadService.getLoad(any(), any())).thenReturn(pl.strava.analizator.application.dto.LoadAnalyticsDto.builder().availability("UNKNOWN").points(List.of()).build());
+        when(trainingLoadService.getLoad(any(), any())).thenReturn(pl.strava.analizator.application.dto.LoadAnalyticsDto.builder().availability(pl.strava.analizator.domain.model.DataAvailability.UNKNOWN).points(List.of()).build());
         when(trainingPlanService.getPlans(any(), any())).thenReturn(List.of());
         when(syncService.getLastSyncStatus())
-                .thenReturn(new SyncService.SyncStatus("idle", null, 0, 0, null));
+                .thenReturn(new SyncStatus("idle", null, 0, 0, null));
         when(coachService.getTodayDecision()).thenThrow(new IllegalStateException("no data"));
 
         var result = service.getToday();
@@ -79,17 +80,18 @@ class V2TodayServiceTest {
                 .thenReturn(ActivitySummaryPageDto.builder().items(List.of(activity)).build());
         when(dataQualityService.get(activityId)).thenReturn(ActivityDataQualityDto.builder()
                 .activityId(activityId).status("PARTIAL").issues(List.of("MISSING_TRAINING_STREAM")).build());
-        when(trainingLoadService.getLoad(any(), any())).thenReturn(pl.strava.analizator.application.dto.LoadAnalyticsDto.builder().availability("UNKNOWN").points(List.of()).build());
+        when(trainingLoadService.getLoad(any(), any())).thenReturn(pl.strava.analizator.application.dto.LoadAnalyticsDto.builder().availability(pl.strava.analizator.domain.model.DataAvailability.UNKNOWN).points(List.of()).build());
         when(trainingPlanService.getPlans(any(), any())).thenReturn(List.of());
         when(syncService.getLastSyncStatus())
-                .thenReturn(new SyncService.SyncStatus("completed", null, 0, 0, null));
+                .thenReturn(new SyncStatus("completed", null, 0, 0, null));
         when(coachService.getTodayDecision()).thenThrow(new IllegalStateException("no recommendation"));
 
         var result = service.getToday();
 
         assertThat(result.getDataStatus()).isEqualTo("PARTIAL");
         assertThat(result.getConfidence().getLevel()).isNotEqualTo("HIGH");
-        assertThat(result.getEvidence()).anyMatch(item -> "DATA_QUALITY".equals(item.getCode()));
+        assertThat(result.getEvidence()).anyMatch(item -> "DATA_QUALITY".equals(item.getCode())
+                && "Jakość ostatniej aktywności: częściowa".equals(item.getMessage()));
     }
 
     @Test
@@ -103,15 +105,15 @@ class V2TodayServiceTest {
         when(dataQualityService.get(activityId)).thenReturn(ActivityDataQualityDto.builder()
                 .activityId(activityId).status("AVAILABLE").issues(List.of()).build());
         when(trainingLoadService.getLoad(any(), any())).thenReturn(pl.strava.analizator.application.dto.LoadAnalyticsDto.builder()
-                .availability("PARTIAL").coverage(BigDecimal.valueOf(0.4)).temporalCoverage(BigDecimal.ONE)
+                .availability(pl.strava.analizator.domain.model.DataAvailability.PARTIAL).coverage(BigDecimal.valueOf(0.4)).temporalCoverage(BigDecimal.ONE)
                 .points(List.of(PmcDataDto.builder().date(today).ctl(BigDecimal.valueOf(42)).atl(BigDecimal.valueOf(50))
                         .tsb(BigDecimal.valueOf(-8)).build())).build());
         when(athleteProfileRepository.findFirst()).thenReturn(Optional.of(AthleteProfile.builder()
                 .ftpWatts((short) 230).lthrBpm((short) 171).build()));
         when(healthService.getRecoveryStatus(today)).thenReturn(
-                new HealthService.RecoveryStatus(75, "AVAILABLE", "dobra", "ok", List.of()));
+                new HealthService.RecoveryStatus(75, pl.strava.analizator.domain.model.DataAvailability.AVAILABLE, "dobra", "ok", List.of()));
         when(trainingPlanService.getPlans(any(), any())).thenReturn(List.of());
-        when(syncService.getLastSyncStatus()).thenReturn(new SyncService.SyncStatus("completed", null, 0, 0, null));
+        when(syncService.getLastSyncStatus()).thenReturn(new SyncStatus("completed", null, 0, 0, null));
         when(coachService.getTodayDecision()).thenReturn(AdaptiveCoachResponse.builder()
                 .decision("TRAIN").reasoning(List.of()).insight("Trening")
                 .bestSession(AdaptiveCoachResponse.SessionOptionDto.builder()

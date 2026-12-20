@@ -13,7 +13,7 @@ class ProcessingJobRetrySchedulerTest {
     void scheduledTickResumesDueImports() {
         ImportJobService importJobs = mock(ImportJobService.class);
 
-        new ProcessingJobRetryScheduler(importJobs, mock(SyncService.class)).resumeDueImports();
+        new ProcessingJobRetryScheduler(importJobs, mock(StravaSyncService.class)).resumeDueImports();
 
         verify(importJobs).retryDueJobs();
     }
@@ -21,7 +21,7 @@ class ProcessingJobRetrySchedulerTest {
     @Test
     void autoSyncTickQueuesARecentImportWhenNewRidesAreDue() {
         ImportJobService importJobs = mock(ImportJobService.class);
-        SyncService sync = mock(SyncService.class);
+        StravaSyncService sync = mock(StravaSyncService.class);
         when(sync.newActivitiesDue()).thenReturn(true);
 
         new ProcessingJobRetryScheduler(importJobs, sync).autoSyncRecent();
@@ -32,7 +32,7 @@ class ProcessingJobRetrySchedulerTest {
     @Test
     void autoSyncTickDoesNothingWithoutNewRides() {
         ImportJobService importJobs = mock(ImportJobService.class);
-        SyncService sync = mock(SyncService.class);
+        StravaSyncService sync = mock(StravaSyncService.class);
 
         new ProcessingJobRetryScheduler(importJobs, sync).autoSyncRecent();
 

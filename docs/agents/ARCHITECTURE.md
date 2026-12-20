@@ -11,7 +11,7 @@ Read only the section your task needs. Feature details → `FEATURE_MAP.md`.
 | Frontend | React 19, TS, Vite, MUI 9, TanStack Query, Recharts, Leaflet | `frontend/` |
 | ML sidecar (optional) | Python 3.12, FastAPI, LightGBM, PyTorch CPU — stateless walk-forward training of the day-form model | `ml/` (compose profile `ml`, :8000) |
 | AI (optional) | Ollama/OpenAI/Anthropic/Gemini/Azure, prompts as files | `backend/src/main/resources/ai/prompts/` |
-| Graphics (GPU) | Python + Z-Image-Turbo; Node asset studio (SVG from LLM, Z-Image sets) | `image-gen/`, `tools/llm-svg-studio/` (local, not in git) |
+| Graphics (GPU) | Python + Z-Image-Turbo; Node asset studio (SVG from LLM, Z-Image sets) | `image-gen/` (scripts tracked in git; caches ignored), `tools/llm-svg-studio/` (local, not in git) |
 
 Compose: `db` :5432, `backend` :8080, `frontend` (nginx) :80, `ollama` (profile `ai`) :11435, `ml` (profile `ml`) :8000 — all bound to `127.0.0.1`; `valhalla` (profile `maps`: route planner, elevation, heatmap map matching) internal only, routing + SRTM elevation tiles in volume `valhalla_data`.
 Dev: frontend `npm run dev` → :5173 with proxy `/api` → :8080. Swagger: `:8080/swagger-ui.html`.
@@ -40,8 +40,8 @@ Dependency rules: `web → application → domain(port)`; `infrastructure.*` imp
 
 ## Key flows
 
-- **Strava import**: `SyncController`/`V2JobController` → `ImportJobService` + `ImportJobRunner` (persistent jobs, stages `FETCH_SUMMARY → FETCH_DETAIL → REFRESH_PROVENANCE → REFRESH_METADATA → STORE_ACTIVITY → CALCULATE_METRICS → UPDATE_DAILY → DERIVE_INSIGHTS → COMPLETE`) → `SyncService` → `StravaSyncAdapter`. Jobs: retry (`ProcessingJobRetryScheduler`), recovery after restart, no parallel jobs of the same type.
-- **Metrics**: `MetricRegistry` runs every `ActivityMetricCalculator` bean → `MetricResult` (calculator version, fingerprint, `computedAt`, `asOf`) → `MetricPersistenceService`. Daily: `DailyMetricsService`, load: `TrainingLoadService` (CTL/ATL/TSB). Reads (`AnalyticsService`) use stored values, no recalculation. Recalculation: `RecalculationJobService`.
+- **Strava import**: `SyncController`/`V2JobController` → `ImportJobService` + `ImportJobRunner` (persistent jobs, stages `FETCH_SUMMARY → FETCH_DETAIL → REFRESH_PROVENANCE → REFRESH_METADATA → STORE_ACTIVITY → CALCULATE_METRICS → UPDATE_DAILY → DERIVE_INSIGHTS → COMPLETE`) → `StravaSyncService` (full/recent sync, check, auto-sync) or `StravaRepairService` (photos, streams, power provenance, metadata) → `StravaSyncAdapter`. Both share `SyncStatusTracker` (status + run lock). Every stored activity goes through `ActivityImportPipeline`: one ordered step list (heatmap → segments → route match → metrics → training effect → data quality → AI note → workout match), one try/log/continue wrapper; callers pick a subset (import, re-derive, repairs, recalculation). A failed daily-metrics rebuild fails the run (`DailyMetricsRebuildException`). Jobs: retry (`ProcessingJobRetryScheduler`), recovery after restart, no parallel jobs of the same type.
+- **Metrics**: `MetricRegistry` runs every `ActivityMetricCalculator` bean → `MetricResult` (calculator version, fingerprint, `computedAt`, `asOf`) → `MetricPersistenceService`. Daily: `DailyMetricsService`, load: `TrainingLoadService` (CTL/ATL/TSB). Reads (`AnalyticsService`) use stored values, no recalculation. Recalculation: `RecalculationJobService` → `ActivityRecalculationService` (metrics + training effect through `ActivityImportPipeline`).
 - **Planning and coaching**: `TrainingPlanService` (plans, calendar, adjustments), `WorkoutTemplateService`, `CoachService` → `AdaptiveCoachService` (deterministic policy over the `AthleteSnapshotService` snapshot), `LoadScenarioService`, `WeeklyReviewService`.
 - **Workout execution**: `WorkoutExecutionService` (event log, offline sync), `WorkoutEvaluationService` + `domain/workout/WorkoutComplianceEvaluator` (`workout-compliance-v3`, timeline reconstruction), `RideRecordingService` + `infrastructure/export/FitActivityEncoder` (trainer recording → FIT).
 - **Day form (ML)**: job `FORM_MODEL` (manual via `/api/v2/form/jobs`, automatic after an import with new rides) → `FormDatasetService` builds one row per cycling segment effort (oldest ride first, streams loaded one ride at a time, Open-Meteo archive weather cached in `activity_weather_history`) → sidecar `POST /v1/form/walk-forward` returns out-of-sample expectations → residuals `log(actual/expected)` → `FormAggregator` (ride = shrunk weighted mean, day, 90-day prior trend, z-score vs prior spread) → tables `segment_effort_form`, `activity_form_scores`, `daily_form_scores`, run log `ml_model_runs`.
@@ -73,7 +73,7 @@ Tests: vitest (`src/__tests__/`, `features/*/__tests__`), Playwright `e2e/tests`
 
 ## Large files — read in ranges (grep + offset)
 
-`schema.ts` (208 kB, grep only), `AnalyticsService` (56 kB), `TrainingPlanService` (52 kB), `SyncService` (40 kB), `application/ai/` `AiActivityNoteService`, `AiPredictionService`, `TrainingDataAdapter` (~35 kB each), `PromptRegistry`, `McpToolService` (27–30 kB), `theme.ts` (33 kB), `HealthPage.tsx` (28 kB), `WeatherService`, `RouteGeneratorService` (27 kB).
+Files over ~700 lines (`wc -l`): `AnalyticsService` (1208), `TrainingPlanService` (1043), `theme.ts` (915), `AiActivityNoteService` (775), `AiPredictionService` (727); `schema.ts` (generated, grep only). Close behind: `TrainingDataAdapter` (695), `useRoutePlannerState.ts` (681), `RouteGeneratorService` (641), `PromptRegistry` (557).
 
 ## Optional tooling setup
 

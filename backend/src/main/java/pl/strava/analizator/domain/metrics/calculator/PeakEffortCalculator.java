@@ -4,6 +4,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 import pl.strava.analizator.domain.metrics.ActivityMetricCalculator;
+import pl.strava.analizator.domain.metrics.PowerTimeline;
 import pl.strava.analizator.domain.model.Activity;
 import pl.strava.analizator.domain.model.AthleteProfile;
 
@@ -23,6 +24,11 @@ public class PeakEffortCalculator implements ActivityMetricCalculator<Map<String
     }
 
     @Override
+    public String calculatorVersion() {
+        return "2"; // 2: power windows on a 1 Hz time base (HR and speed still per sample)
+    }
+
+    @Override
     public boolean supports(Activity activity) {
         return activity.hasPowerData() || activity.hasHeartrateData() || activity.hasVelocityData();
     }
@@ -32,7 +38,7 @@ public class PeakEffortCalculator implements ActivityMetricCalculator<Map<String
         Map<String, Object> result = new LinkedHashMap<>();
 
         if (activity.hasPowerData()) {
-            result.put("power", computePeaks(toDoubleArray(activity.getPowerStream())));
+            result.put("power", computePeaks(toDoubleArray(PowerTimeline.oneHz(activity.getTimeStream(), activity.getPowerStream()))));
         }
         if (activity.hasHeartrateData()) {
             result.put("heartrate", computePeaks(toDoubleArray(activity.getHeartrateStream())));

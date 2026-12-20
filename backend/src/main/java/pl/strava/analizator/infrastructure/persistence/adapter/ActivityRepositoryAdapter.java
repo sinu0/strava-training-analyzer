@@ -8,16 +8,11 @@ import java.util.Map;
 import java.util.LinkedHashMap;
 
 import org.springframework.data.domain.PageRequest;
-import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Component;
 
 import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.domain.model.Activity;
 import pl.strava.analizator.domain.port.ActivityRepository;
-import pl.strava.analizator.domain.vo.ActivityFilter;
-import pl.strava.analizator.domain.vo.ActivityPage;
-import pl.strava.analizator.domain.vo.ActivityTimelineEntry;
-import pl.strava.analizator.infrastructure.persistence.ActivitySpecifications;
 import pl.strava.analizator.infrastructure.persistence.entity.ActivityEntity;
 import pl.strava.analizator.infrastructure.persistence.jpa.ActivityJpaRepository;
 import pl.strava.analizator.infrastructure.persistence.mapper.ActivityEntityMapper;
@@ -79,20 +74,6 @@ public class ActivityRepositoryAdapter implements ActivityRepository {
     }
 
     @Override
-    public ActivityPage findFiltered(ActivityFilter filter) {
-        PageRequest pr = PageRequest.of(filter.page(), filter.size());
-        Specification<ActivityEntity> spec = ActivitySpecifications.withFilter(filter);
-        org.springframework.data.domain.Page<ActivityEntity> result = jpaRepository.findAll(spec, pr);
-        List<Activity> items = result.getContent().stream().map(mapper::toDomain).toList();
-        return new ActivityPage(items, result.getTotalElements(), filter.page(), filter.size(), result.getTotalPages());
-    }
-
-    @Override
-    public List<ActivityTimelineEntry> getTimeline() {
-        return jpaRepository.findTimeline();
-    }
-
-    @Override
     public boolean existsByExternalIdAndSource(String externalId, String source) {
         return jpaRepository.existsByExternalIdAndSource(externalId, source);
     }
@@ -140,6 +121,11 @@ public class ActivityRepositoryAdapter implements ActivityRepository {
             result.put((UUID) row[0], (String) row[1]);
         }
         return result;
+    }
+
+    @Override
+    public List<OffsetDateTime> findAllStartTimes() {
+        return jpaRepository.findAllStartTimes();
     }
 
     @Override

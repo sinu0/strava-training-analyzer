@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.domain.metrics.PowerTimeline;
 import pl.strava.analizator.domain.metrics.calculator.NormalizedPowerCalculator;
+import pl.strava.analizator.domain.metrics.calculator.TimeInZonesCalculator;
 import pl.strava.analizator.domain.model.Activity;
 import pl.strava.analizator.domain.model.ActivityTrainingEffect;
 import pl.strava.analizator.domain.model.AthleteProfile;
@@ -21,7 +22,6 @@ import pl.strava.analizator.domain.model.DailySummary;
 public class WorkoutEvaluationService {
 
     private static final NormalizedPowerCalculator NORMALIZED_POWER = new NormalizedPowerCalculator();
-    private static final BigDecimal DEFAULT_BASELINE_HRV = BigDecimal.valueOf(50);
 
     // ──────────────────────────────────────────────
     //  Training Effect calculation (post-workout auto-scoring)
@@ -65,17 +65,16 @@ public class WorkoutEvaluationService {
         // 6. Quality Score (how well was the session executed?)
         Integer qualityScore = null;
         if (hasPower) {
-            double vi = estimateVariabilityIndex(activity);
-            double powerFade = estimatePowerFade(activity);
-            qualityScore = computeQualityScore(vi, powerFade, primaryBenefit);
+            Double vi = estimateVariabilityIndex(activity);
+            // without a variability index the quality score cannot be judged
+            qualityScore = vi != null ? computeQualityScore(vi, estimatePowerFade(activity), primaryBenefit) : null;
         }
 
         // 7. Recovery Time
-        BigDecimal tsb = resolveTsb(daySummary);
-        BigDecimal hrvCurrent = (daySummary != null && daySummary.getHrvRmssd() != null)
-                ? daySummary.getHrvRmssd() : null;
+        // No TSB or personal HRV baseline reaches this calculator yet: both factors stay neutral
+        // (a guessed baseline of 50 ms or TSB 0 would bend the recovery time as if they were data).
         Integer recoveryHours = loadKnown
-                ? calculateRecoveryTime(activity, ftpWatts, tsb, hrvCurrent, DEFAULT_BASELINE_HRV) : null;
+                ? calculateRecoveryTime(activity, ftpWatts, null, null, null) : null;
 
         // Diagnostic details
         Map<String, Object> details = new HashMap<>();
@@ -105,10 +104,11 @@ public class WorkoutEvaluationService {
 
     // ── Training Score (0-100) ──
 
-    int calculateTrainingScore(Activity activity, short ftpWatts) {
-        double tss = estimateTss(activity, ftpWatts);
-        double ifVal = estimateIf(activity, ftpWatts);
-        double vi = estimateVariabilityIndex(activity);
+    Integer calculateTrainingScore(Activity activity, short ftpWatts) {
+        Double tss = estimateTss(activity, ftpWatts);
+        Double ifVal = estimateIf(activity, ftpWatts);
+        if (tss == null || ifVal == null) return null;
+        Double vi = estimateVariabilityIndex(activity);
 
         double tssScore = Math.min(100, 20.0 * Math.log(1 + tss / 10.0));
 
@@ -116,7 +116,8 @@ public class WorkoutEvaluationService {
         double optimalIf = 0.95 - 0.05 * Math.log(Math.max(durationHours, 0.1) + 1);
         double ifScore = 1.0 - Math.abs(ifVal - optimalIf) * 0.6;
 
-        double viScore = vi > 1.5 ? 0.85 : (vi > 1.3 ? 0.95 : 1.0);
+        // unknown VI leaves the score without the variability penalty
+        double viScore = vi == null ? 1.0 : vi > 1.5 ? 0.85 : (vi > 1.3 ? 0.95 : 1.0);
 
         return (int) Math.max(0, Math.min(100, Math.round(tssScore * ifScore * viScore)));
     }
@@ -130,7 +131,7 @@ public class WorkoutEvaluationService {
         int movingSeconds = activity.getMovingTimeSec() != null ? activity.getMovingTimeSec() : hr.length;
         double durationMinutes = movingSeconds / 60.0;
 
-        Map<Integer, Double> zoneTimeMin = hrZoneTimeMinutes(hr, anchorBpm, useLthr, movingSeconds);
+        Map<Integer, Double> zoneTimeMin = hrZoneTimeMinutes(activity, anchorBpm, useLthr);
 
         double[] weights = {10.0, 25.0, 40.0, 55.0, 80.0, 25.0};
         double aerobicStimulus = 0;
@@ -155,7 +156,7 @@ public class WorkoutEvaluationService {
 
         int movingSeconds = activity.getMovingTimeSec() != null ? activity.getMovingTimeSec() : power.length;
 
-        Map<Integer, Double> zoneTimeMin = powerZoneTimeMinutes(power, ftpWatts, movingSeconds);
+        Map<Integer, Double> zoneTimeMin = powerZoneTimeMinutes(activity, ftpWatts);
 
         double[] weights = {30.0, 60.0, 90.0};
         double anaerobicStimulus = 0;
@@ -163,11 +164,13 @@ public class WorkoutEvaluationService {
             anaerobicStimulus += zoneTimeMin.getOrDefault(z, 0.0) * weights[z - 5];
         }
 
-        double peakBonus = computePeakPowerBonus(power, ftpWatts, movingSeconds);
+        // seconds, not samples: smart recording (2-3 s) would otherwise shrink the windows and the density
+        int[] oneHz = PowerTimeline.oneHz(activity.getTimeStream(), power);
+        double peakBonus = computePeakPowerBonus(oneHz, ftpWatts, movingSeconds);
 
         double totalTimeSec = Math.max(movingSeconds, 1);
         double timeAbove110 = 0;
-        for (int p : power) {
+        for (int p : oneHz) {
             if (p > ftpWatts * 1.10) timeAbove110++;
         }
         double densityBonus = 1.0 + (timeAbove110 / totalTimeSec) * 5.0;
@@ -188,7 +191,7 @@ public class WorkoutEvaluationService {
         int dominantZone = 1;
 
         if (power != null && power.length > 0 && ftpWatts != null) {
-            Map<Integer, Double> zoneTimeMin = powerZoneTimeMinutes(power, ftpWatts, movingSeconds);
+            Map<Integer, Double> zoneTimeMin = powerZoneTimeMinutes(activity, ftpWatts);
             double maxWeighted = 0;
             int secondZone = 1;
             double secondWeighted = 0;
@@ -223,7 +226,7 @@ public class WorkoutEvaluationService {
         } else if (activity.hasHeartrateData() && hrAnchor > 0) {
             int anchor = hrAnchor;
             boolean useLthr = lthr > 0;
-            Map<Integer, Double> zoneTimeMin = hrZoneTimeMinutes(activity.getHeartrateStream(), anchor, useLthr, movingSeconds);
+            Map<Integer, Double> zoneTimeMin = hrZoneTimeMinutes(activity, anchor, useLthr);
             double maxWeighted = 0;
             for (int z = 1; z <= 5; z++) {
                 double weighted = zoneTimeMin.getOrDefault(z, 0.0) * zoneWeights[z - 1];
@@ -247,10 +250,11 @@ public class WorkoutEvaluationService {
 
     // ── Recovery Time (hours) ──
 
-    int calculateRecoveryTime(Activity activity, short ftpWatts, BigDecimal tsb,
+    Integer calculateRecoveryTime(Activity activity, short ftpWatts, BigDecimal tsb,
                               BigDecimal hrvCurrent, BigDecimal baselineHrv) {
-        double tss = estimateTss(activity, ftpWatts);
-        double ifVal = estimateIf(activity, ftpWatts);
+        Double tss = estimateTss(activity, ftpWatts);
+        Double ifVal = estimateIf(activity, ftpWatts);
+        if (tss == null || ifVal == null) return null;
 
         double baseHours = tss / 7.0;
 
@@ -259,11 +263,14 @@ public class WorkoutEvaluationService {
                         ifVal <= 0.95 ? 1.3 :
                                 ifVal <= 1.05 ? 1.7 : 2.0;
 
-        double tsbVal = tsb != null ? tsb.doubleValue() : 0;
-        double fatigueMultiplier = tsbVal >= 0 ? 0.85 :
-                tsbVal >= -10 ? 1.0 :
-                        tsbVal >= -20 ? 1.2 :
-                                tsbVal >= -30 ? 1.5 : 2.0;
+        double fatigueMultiplier = 1.0;
+        if (tsb != null) {
+            double tsbVal = tsb.doubleValue();
+            fatigueMultiplier = tsbVal >= 0 ? 0.85 :
+                    tsbVal >= -10 ? 1.0 :
+                            tsbVal >= -20 ? 1.2 :
+                                    tsbVal >= -30 ? 1.5 : 2.0;
+        }
 
         double hrvMultiplier = 1.0;
         if (hrvCurrent != null && baselineHrv != null && baselineHrv.doubleValue() > 0) {
@@ -279,56 +286,19 @@ public class WorkoutEvaluationService {
 
     // ── Zone classification helpers ──
 
-    private Map<Integer, Double> hrZoneTimeMinutes(int[] hrStream, int anchorBpm, boolean useLthr, int movingSeconds) {
-        Map<Integer, Double> zoneTime = new HashMap<>();
-        if (hrStream.length == 0 || movingSeconds <= 0) return zoneTime;
-
-        double secPerSample = (double) movingSeconds / hrStream.length;
-
-        for (int h : hrStream) {
-            if (h <= 0) continue;
-            double pct = ((double) h / anchorBpm) * 100.0;
-            int zone;
-            if (useLthr) {
-                if (pct < 68) zone = 1;
-                else if (pct < 83) zone = 2;
-                else if (pct < 94) zone = 3;
-                else if (pct < 105) zone = 4;
-                else zone = 5;
-            } else {
-                if (pct < 60) zone = 1;
-                else if (pct < 70) zone = 2;
-                else if (pct < 80) zone = 3;
-                else if (pct < 90) zone = 4;
-                else if (pct < 100) zone = 5;
-                else zone = 6;
-            }
-            zoneTime.merge(zone, secPerSample / 60.0, Double::sum);
-        }
-        return zoneTime;
+    private Map<Integer, Double> hrZoneTimeMinutes(Activity activity, int anchorBpm, boolean useLthr) {
+        return toMinutes(TimeInZonesCalculator.hrZoneSeconds(activity.getHeartrateStream(), activity.getTimeStream(),
+                anchorBpm, useLthr, 1)); // 0 bpm is a dropout, not Z1
     }
 
-    private Map<Integer, Double> powerZoneTimeMinutes(int[] powerStream, short ftpWatts, int movingSeconds) {
-        Map<Integer, Double> zoneTime = new HashMap<>();
-        if (powerStream.length == 0 || movingSeconds <= 0) return zoneTime;
+    private Map<Integer, Double> powerZoneTimeMinutes(Activity activity, short ftpWatts) {
+        return toMinutes(TimeInZonesCalculator.powerZoneSeconds(activity.getPowerStream(), activity.getTimeStream(), ftpWatts, 0));
+    }
 
-        double secPerSample = (double) movingSeconds / powerStream.length;
-        double ftp = ftpWatts;
-
-        for (int p : powerStream) {
-            if (p < 0) continue;
-            double pct = (p / ftp) * 100.0;
-            int zone;
-            if (pct < 55) zone = 1;
-            else if (pct < 75) zone = 2;
-            else if (pct < 90) zone = 3;
-            else if (pct < 105) zone = 4;
-            else if (pct < 120) zone = 5;
-            else if (pct < 150) zone = 6;
-            else zone = 7;
-            zoneTime.merge(zone, secPerSample / 60.0, Double::sum);
-        }
-        return zoneTime;
+    private static Map<Integer, Double> toMinutes(Map<String, Integer> zoneSeconds) {
+        Map<Integer, Double> minutes = new HashMap<>();
+        zoneSeconds.forEach((zone, sec) -> minutes.put(Integer.parseInt(zone.substring(1)), sec / 60.0));
+        return minutes;
     }
 
     private int zoneForPowerPct(double pct) {
@@ -386,7 +356,8 @@ public class WorkoutEvaluationService {
 
     // ── TSS / IF / VI estimation from raw data ──
 
-    private double estimateTss(Activity activity, short ftpWatts) {
+    /** {@code null} when the power data cannot give a load (no stream and no measured average, or all-zero power). */
+    private Double estimateTss(Activity activity, short ftpWatts) {
         int[] power = activity.getPowerStream();
         Integer movingSec = activity.getMovingTimeSec();
         if (power == null || power.length == 0) {
@@ -394,30 +365,31 @@ public class WorkoutEvaluationService {
                 double ifVal = activity.getAvgPowerW() / (double) ftpWatts;
                 return (movingSec / 3600.0) * ifVal * ifVal * 100.0;
             }
-            return 30;
+            return null;
         }
         double np = normalizedPower(activity);
-        if (np <= 0) return 30;
+        if (np <= 0) return null;
         double intensity = np / ftpWatts;
         double hours = (movingSec != null ? movingSec : power.length) / 3600.0;
         return hours * intensity * intensity * 100.0;
     }
 
-    private double estimateIf(Activity activity, short ftpWatts) {
+    private Double estimateIf(Activity activity, short ftpWatts) {
         int[] power = activity.getPowerStream();
         if (power == null || power.length == 0) {
-            return activity.getAvgPowerW() != null ? activity.getAvgPowerW() / (double) ftpWatts : 0.70;
+            return activity.getAvgPowerW() != null ? activity.getAvgPowerW() / (double) ftpWatts : null;
         }
         double np = normalizedPower(activity);
-        return np > 0 ? np / ftpWatts : 0.70;
+        return np > 0 ? np / ftpWatts : null;
     }
 
-    private double estimateVariabilityIndex(Activity activity) {
+    /** Null without power or with zero average power: a VI of 1.0 would claim a perfectly steady ride. */
+    Double estimateVariabilityIndex(Activity activity) {
         int[] power = activity.getPowerStream();
-        if (power == null || power.length == 0) return 1.0;
+        if (power == null || power.length == 0) return null;
         double np = normalizedPower(activity);
         double avg = java.util.Arrays.stream(PowerTimeline.oneHz(activity.getTimeStream(), power)).average().orElse(0);
-        return avg > 0 ? np / avg : 1.0;
+        return avg > 0 ? np / avg : null;
     }
 
     /** Same algorithm as the stored {@code normalized_power} metric. */
@@ -480,10 +452,6 @@ public class WorkoutEvaluationService {
     }
 
     // ── TSB resolution ──
-
-    private BigDecimal resolveTsb(DailySummary daySummary) {
-        return null; // TSB is computed externally via PMC; caller should provide or we use 0
-    }
 
     // ── Stats helpers ──
 

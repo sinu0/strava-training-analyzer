@@ -13,8 +13,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import lombok.RequiredArgsConstructor;
-import pl.strava.analizator.infrastructure.weather.WeatherCacheScheduler;
-import pl.strava.analizator.infrastructure.weather.WeatherService;
+import pl.strava.analizator.application.weather.WeatherCacheService;
+import pl.strava.analizator.application.weather.WeatherService;
 import pl.strava.analizator.application.dto.WeatherDto;
 import pl.strava.analizator.application.dto.WeatherGradientDto;
 import pl.strava.analizator.application.dto.WeatherLocationDto;
@@ -25,7 +25,7 @@ import pl.strava.analizator.application.dto.WeatherLocationDto;
 public class WeatherController {
 
     private final WeatherService weatherService;
-    private final WeatherCacheScheduler cacheScheduler;
+    private final WeatherCacheService cacheService;
 
     @GetMapping("/current")
     public ResponseEntity<WeatherDto> getCurrentWeather(
@@ -52,13 +52,13 @@ public class WeatherController {
 
     @PostMapping("/gradient/refresh")
     public ResponseEntity<Void> refreshGradient(@RequestParam String location) {
-        cacheScheduler.refreshLocation(location);
+        cacheService.refreshLocation(location);
         return ResponseEntity.ok().build();
     }
 
     @PostMapping("/gradient/refresh-all")
     public ResponseEntity<Void> refreshAllGradients() {
-        cacheScheduler.refreshWeatherCache();
+        cacheService.refreshAll();
         return ResponseEntity.ok().build();
     }
 
@@ -76,7 +76,7 @@ public class WeatherController {
             @RequestParam double lon) {
         WeatherLocationDto created = weatherService.addLocation(name, lat, lon);
         // Immediately compute cache for the new location
-        cacheScheduler.refreshLocation(name);
+        cacheService.refreshLocation(name);
         return ResponseEntity.ok(created);
     }
 
