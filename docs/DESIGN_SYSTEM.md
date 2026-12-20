@@ -40,7 +40,7 @@ npm run test:stories       # every story renders in headless Chromium and passes
 | Lists | `StatusList` + `StatusRow`: `divided` (hairline rows in a panel) or `cards` (each row a framed box with icon bubble, status chip, chevron) |
 | Inputs | `CheckInScale` (1–5 radio pills, `framed` row), `SearchField` (pill search), `FilterSelect` (icon + dropdown) |
 | Status and progress | `StatusPill` (chips: soft = status with icon/dot, solid = selected filter, outline = tag, glass; `tone` or `color`), `ProgressTrack` (bar / marker / segments), `ReadinessGauge` (270° arc, value or no score), `StepProgress` (current workout step), `CalendarDay` (today / done / planned / rest / missed) |
-| Charts | `StreamChart` (ride streams with series toggles, interval bands, value card), `ZoneBars` (time in zones), `DotMatrixRow`, `DotMatrixChart`, `Sparkline`, `ProfileBand` (elevation-style trend), `PowerProfileThumb` (zone-coloured workout profile), `WorkoutTile` (planned workout with its profile), `ChartFrame` + `useChartVisuals()` for Recharts |
+| Charts | `StreamChart` (ride streams with series toggles, interval bands, value card), `TrendChart` (one accent trend with a reference line, or stacked parts per day), `ZoneBars` (time in zones), `DotMatrixRow`, `DotMatrixChart`, `Sparkline`, `ProfileBand` (elevation-style trend), `PowerProfileThumb` (zone-coloured workout profile), `WorkoutTile` (planned workout with its profile), `ChartFrame` + `useChartVisuals()` for Recharts |
 | Actions | `RoundAction` (media / accent / bubble / outline = icon action beside buttons / accentOutline = engaged control; `shape`) |
 | States | `LoadingState`, `ErrorState`, `EmptyState`, `SkeletonCard` |
 

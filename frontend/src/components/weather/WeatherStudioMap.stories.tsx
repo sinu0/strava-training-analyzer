@@ -9,7 +9,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 /**
  * 420 px Leaflet map of the weather studio: saved locations as circles (active one larger), the
  * selected point highlighted; clicking the map or a location selects a point to forecast.
- * Used in `pages/WeatherPage.tsx`. Tiles load from the network — offline the map stays grey.
+ * Used in `features/weather/WeatherPage.tsx`. Tiles load from the network — offline the map stays grey.
  *
  * Props: `selectedPoint` ({lat, lon, label}), `locations`, `onSelectPoint`.
  *

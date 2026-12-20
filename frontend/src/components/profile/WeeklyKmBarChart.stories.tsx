@@ -10,7 +10,7 @@ const KEY = ['weeklySummaries', 12];
 
 /**
  * Bar chart of the last twelve weeks with a distance / time / elevation toggle; the current week is
- * highlighted. Used by `pages/ProfilePage.tsx` (`<WeeklyKmBarChart />`).
+ * highlighted. Used by `features/profile/ProfilePage.tsx` (`<WeeklyKmBarChart />`).
  *
  * Data: `useWeeklySummaries(12)` → `['weeklySummaries', 12]` (newest first; the chart reverses it).
  * Do: give it a sized parent — it uses `ResponsiveContainer`. Don't: hard-code metric colours in new code;

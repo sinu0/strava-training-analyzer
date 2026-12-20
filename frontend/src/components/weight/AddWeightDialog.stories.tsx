@@ -14,7 +14,7 @@ function OpenDialog({ initial, pending }: { initial: Values; pending: boolean })
 }
 
 /**
- * Form dialog for a new weigh-in (kg, date, notes), built on `FormDialog`. Used on `pages/WeightPage.tsx`.
+ * Form dialog for a new weigh-in (kg, date, notes), built on `FormDialog`. Used on `features/weight/WeightPage.tsx`.
  *
  * Props: `dialog` (state from `useFormDialog`), `pending` (disables submit), `onSubmit`. Submit stays
  * disabled until weight and date are filled. Do keep validation limits (30–300 kg) in sync with the backend.

@@ -12,7 +12,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  * Instagram-style weekly summary: four auto-advancing slides (week overview, load and readiness, best
  * week by TSS, streak) with a progress bar, arrows/keyboard navigation and pause on hover. Built from
  * `StoryProgressBar` and `SummaryStoryContent` (both internal, shown below). Used by
- * `pages/ProfilePage.tsx` (`<SummaryStoryModal open={storyOpen} weeklySummaries={weekly} readiness=… streak=… />`).
+ * `features/profile/ProfilePage.tsx` (`<SummaryStoryModal open={storyOpen} weeklySummaries={weekly} readiness=… streak=… />`).
  *
  * Props: `open`, `onClose`, `weeklySummaries` (newest first), `readiness` (optional), `streak`.
  * Do: show missing CTL/ATL/TSB/readiness as "—". Don't: change the slide count without `TOTAL_SLIDES`.

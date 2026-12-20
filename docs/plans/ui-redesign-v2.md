@@ -173,8 +173,8 @@ Constraints:
 - [ ] Then the screens without a mockup, on the nearest pattern:
   - segments / matched rides → history list;
   - segment detail / routes → ride detail;
-  - weather / profile → Today hero + list;
-  - health / weight → analysis chart panel;
+  - weather / profile → Today hero + list (done in `feat/redesign-batch-c`: `WeatherView`, `ProfileView` + `Reference/Screens/{Weather,Profile}`);
+  - health / weight → analysis chart panel (done in `feat/redesign-batch-c`: `HealthView`, `WeightView` on the new `TrendChart` + `Reference/Screens/{Health,Weight}`);
   - settings / more / data → divided list.
 
 **Agent acceptance:**

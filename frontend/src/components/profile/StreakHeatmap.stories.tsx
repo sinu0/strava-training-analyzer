@@ -9,7 +9,7 @@ const YEAR = new Date().getFullYear();
 /**
  * GitHub-style activity heatmap for the current year (levels 0–4 from `tokens.chart.heatmap`) with the
  * current streak, longest streak and active days above it. Renders nothing until both queries have data.
- * Used by `pages/ProfilePage.tsx` (`<StreakHeatmap />`).
+ * Used by `features/profile/ProfilePage.tsx` (`<StreakHeatmap />`).
  *
  * Data: `useStreakCalendar(year)` → `['streak-calendar', year]`, `useStreakStats` → `['streak-stats']`.
  * Do: keep colours in `tokens.chart.heatmap`. Don't: render a fake zero calendar while data is missing.
