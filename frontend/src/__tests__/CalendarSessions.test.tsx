@@ -36,6 +36,7 @@ describe('calendar sessions', () => {
     render(<QueryClientProvider client={new QueryClient()}><ThemeProvider theme={theme}><MemoryRouter>
       <CalendarDayDialog day={day} open onClose={vi.fn()} />
     </MemoryRouter></ThemeProvider></QueryClientProvider>);
+    expect(screen.getByText('sobota, 5 września 2026')).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: 'Sesja 2: Wieczór' }));
     expect(screen.getByText('Ocena niedostępna')).toBeDefined();
     expect(screen.getByText(/Dystans nieznany/)).toBeDefined();
