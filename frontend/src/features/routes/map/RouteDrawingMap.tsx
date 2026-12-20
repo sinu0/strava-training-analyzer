@@ -4,7 +4,6 @@ import L, { type LeafletEvent, type LeafletMouseEvent } from 'leaflet';
 import { useCallback, useEffect, useRef } from 'react';
 import {
   CircleMarker,
-  MapContainer,
   Marker,
   Polyline,
   Popup,
@@ -13,14 +12,13 @@ import {
   useMapEvents,
 } from 'react-leaflet';
 
-import 'leaflet/dist/leaflet.css';
-import LeafletTeardownGuard from '@/components/common/LeafletTeardownGuard';
 import { routePlannerControlsMessages } from '@/components/route-planner/messages';
 import { CYCLE_PATHS_OVERLAY, CYCLE_ROUTES_OVERLAY, MAP_TILE_CONFIG, type MapTileVariant } from '@/constants/mapTiles';
 import { getWeatherIconConfig } from '@/constants/weatherIcons';
 import { getAppThemeTokens, type AppThemeTokens } from '@/theme/theme';
 import type { WeatherData } from '@/types/analytics';
 import { MapOverlay } from '@/ui';
+import LeafletMap from '@/ui/LeafletMap';
 import { getWeatherUiIconPath } from '@/utils/illustrationAssets';
 import { findRouteInsertionIndex } from '@/utils/routePlannerMap';
 
@@ -335,16 +333,7 @@ export default function RouteDrawingMap({
     <div style={{ position: 'relative', width: '100%', height: '100%' }}>
       {/* Test hook: render a hidden indicator when weather markers should be shown so e2e can assert reliably */}
       {!!showWeather && !!((weatherStops && weatherStops.length > 0) || polyline.length >= 2 || waypoints.length >= 2) && <div data-testid="route-weather-indicator" style={{ display: 'none' }} />}
-      <MapContainer
-        center={waypoints[0] ?? DEFAULT_CENTER}
-        zoom={13}
-        style={{ height: '100%', width: '100%' }}
-        scrollWheelZoom
-      >
-        <TileLayer
-          url={MAP_TILE_CONFIG[mapVariant].url}
-          attribution={MAP_TILE_CONFIG[mapVariant].attribution}
-        />
+      <LeafletMap center={waypoints[0] ?? DEFAULT_CENTER} zoom={13} tile={mapVariant} scrollWheelZoom>
         {showCycleRoutes ? (
           <>
             <TileLayer url={CYCLE_PATHS_OVERLAY.url} attribution={CYCLE_PATHS_OVERLAY.attribution} />
@@ -424,8 +413,7 @@ export default function RouteDrawingMap({
         ))}
 
         <HighlightMarker polyline={polyline} index={highlightIndex} />
-        <LeafletTeardownGuard />
-      </MapContainer>
+      </LeafletMap>
 
       {/* top-right: Leaflet's zoom control holds the top-left corner */}
       <MapOverlay shape="pill" placement="top-right">

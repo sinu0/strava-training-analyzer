@@ -1,48 +1,15 @@
 import { Box, Stack, Typography, CircularProgress } from '@mui/material';
-import * as L from 'leaflet';
-import { useEffect } from 'react';
-import { MapContainer, TileLayer, useMap } from 'react-leaflet';
+import { useMemo } from 'react';
+import { TileLayer } from 'react-leaflet';
 
-import 'leaflet/dist/leaflet.css';
-import LeafletTeardownGuard from '@/components/common/LeafletTeardownGuard';
 import { routePlannerControlsMessages } from '@/components/route-planner/messages';
-import { MAP_TILE_CONFIG } from '@/constants/mapTiles';
 import { useRouteHeatmap } from '@/hooks/useActivities';
 import ColorRamp from '@/ui/ColorRamp';
+import LeafletMap from '@/ui/LeafletMap';
 import MapOverlay from '@/ui/MapOverlay';
 import { useTokens } from '@/ui/tokens';
 
 const DEFAULT_CENTER: [number, number] = [50.0647, 19.945];
-
-// ── BoundsFitter ──────────────────────────────────────────────────────────────
-function BoundsFitter({ bounds }: { bounds: L.LatLngBoundsExpression }) {
-  const map = useMap();
-  useEffect(() => {
-    let resizeFrameId: number | null = null;
-    const syncMap = () => {
-      map.invalidateSize(false);
-      map.fitBounds(bounds, { padding: [30, 30] });
-    };
-    const scheduleSync = () => {
-      if (resizeFrameId != null) window.cancelAnimationFrame(resizeFrameId);
-      resizeFrameId = window.requestAnimationFrame(syncMap);
-    };
-    const frameId = window.requestAnimationFrame(syncMap);
-    const observer = typeof ResizeObserver === 'undefined'
-      ? null
-      : new ResizeObserver(scheduleSync);
-    observer?.observe(map.getContainer());
-    window.addEventListener('resize', scheduleSync);
-
-    return () => {
-      window.cancelAnimationFrame(frameId);
-      if (resizeFrameId != null) window.cancelAnimationFrame(resizeFrameId);
-      observer?.disconnect();
-      window.removeEventListener('resize', scheduleSync);
-    };
-  }, [map, bounds]);
-  return null;
-}
 
 // ── StatsOverlay ──────────────────────────────────────────────────────────────
 interface StatsOverlayProps {
@@ -99,6 +66,11 @@ function LegendOverlay() {
 export default function RouteHeatmap() {
   const t = routePlannerControlsMessages.useT();
   const { data, isLoading } = useRouteHeatmap();
+  const bounds = data?.bounds;
+  const fit = useMemo(
+    () => (bounds ? { bounds: [[bounds.south, bounds.west], [bounds.north, bounds.east]] as [[number, number], [number, number]], padding: 30 } : null),
+    [bounds],
+  );
 
   if (isLoading) {
     return (
@@ -138,35 +110,19 @@ export default function RouteHeatmap() {
     );
   }
 
-  const leafletBounds: L.LatLngBoundsExpression | null = data.bounds
-    ? [[data.bounds.south, data.bounds.west], [data.bounds.north, data.bounds.east]]
-    : null;
-
   return (
     <Box
       data-testid="route-heatmap"
       style={{ height: '72vh' }}
       sx={{ position: 'relative', minHeight: 500, maxHeight: 720 }}
     >
-      <MapContainer
-        center={DEFAULT_CENTER}
-        zoom={10}
-        style={{ height: '100%', width: '100%' }}
-        zoomControl={true}
-        attributionControl={true}
-      >
-        <TileLayer
-          url={MAP_TILE_CONFIG.standard.url}
-          attribution={MAP_TILE_CONFIG.standard.attribution}
-        />
+      <LeafletMap center={DEFAULT_CENTER} zoom={10} tile="standard" fit={fit}>
         <TileLayer
           url={`/api/activities/heatmap/tile/{z}/{x}/{y}.png?v=${data.version}`}
           opacity={0.85}
           maxZoom={18}
         />
-        {!!leafletBounds && <BoundsFitter bounds={leafletBounds} />}
-        <LeafletTeardownGuard />
-      </MapContainer>
+      </LeafletMap>
       <StatsOverlay
         routeCount={data.routeCount}
         totalDistanceKm={data.totalDistanceKm}

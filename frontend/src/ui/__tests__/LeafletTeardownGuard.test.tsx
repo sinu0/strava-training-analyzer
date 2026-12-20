@@ -3,7 +3,7 @@ import { createRef } from 'react';
 import { MapContainer } from 'react-leaflet';
 import { describe, expect, it } from 'vitest';
 
-import LeafletTeardownGuard from '@/components/common/LeafletTeardownGuard';
+import LeafletTeardownGuard from '../LeafletTeardownGuard';
 
 import type { Map as LeafletMap } from 'leaflet';
 
