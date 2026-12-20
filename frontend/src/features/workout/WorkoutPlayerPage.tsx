@@ -38,7 +38,7 @@ export default function WorkoutPlayerPage() {
     }
   }, [ftpWatts, recordSample]);
 
-  const trainer = useTrainerSession(execution, { onSample });
+  const trainer = useTrainerSession(execution, { onSample, onHeartbeat: player.reconcile });
   const [autoPause, setAutoPause] = useLocalStorage('workout-auto-pause', true);
   const [cueVolume, setCueVolume] = useLocalStorage('workout-cue-volume', 0.6);
   useStepCues(execution, cueVolume);

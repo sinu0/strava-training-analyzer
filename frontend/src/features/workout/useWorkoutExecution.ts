@@ -89,13 +89,15 @@ export function useWorkoutExecution(executionId: string) {
     };
   }, []);
 
+  const reconcile = useCallback(() => {
+    setExecution((current) => (current?.status === 'RUNNING' ? reconcileWorkout(current, monotonicNow()) : current));
+  }, [monotonicNow]);
+
   useEffect(() => {
     if (executionStatus !== 'RUNNING') return;
-    const timer = window.setInterval(() => {
-      setExecution((current) => (current ? reconcileWorkout(current, monotonicNow()) : current));
-    }, 250);
+    const timer = window.setInterval(reconcile, 250);
     return () => window.clearInterval(timer);
-  }, [executionStatus, monotonicNow]);
+  }, [executionStatus, reconcile]);
 
   useEffect(() => {
     if (!execution) return;
@@ -171,5 +173,5 @@ export function useWorkoutExecution(executionId: string) {
     setExecution((current) => (current ? workoutReducer(current, { type: 'COMPLETE', nowMs: monotonicNow() }) : current));
   }, [monotonicNow]);
 
-  return { execution, setExecution, loading, loadError, locked, online, saving, setSaving, wakeMode, sendAction, abort, complete };
+  return { execution, setExecution, loading, loadError, locked, online, saving, setSaving, wakeMode, sendAction, abort, complete, reconcile };
 }
