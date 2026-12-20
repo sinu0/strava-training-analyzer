@@ -11,7 +11,7 @@ import { useRecentActivities } from '@/hooks/useAnalytics';
 import { getLocale } from '@/i18n';
 import { getAppThemeTokens } from '@/theme/theme';
 import type { ActivitySummary } from '@/types/activity';
-import { GlassStat, MediaCaption, PageDots, PhotoTile, RoundAction, StatusList, StatusRow } from '@/ui';
+import { MediaCaption, PageDots, PhotoTile, RoundAction, StatusList, StatusRow } from '@/ui';
 import { formatDistance, formatDuration } from '@/utils/formatters';
 
 import type { TransitionProps } from '@mui/material/transitions';
@@ -53,10 +53,6 @@ function formatStartedAt(value?: string) {
   }
 
   return new Date(value).toLocaleString(getLocale());
-}
-
-function Stat({ label, value }: { label: string; value: string | null }) {
-  return value ? <GlassStat label={label} value={value} /> : null;
 }
 
 export default function ProfileGallery() {
@@ -229,12 +225,13 @@ export default function ProfileGallery() {
                   {t('gallery.openActivity')}
                 </Button>
               )}
-            >
-              <Stat label={t('gallery.distance')} value={currentPhoto.activity.distanceM ? formatDistance(currentPhoto.activity.distanceM) : null} />
-              <Stat label={t('gallery.time')} value={currentPhoto.activity.movingTimeSec ? formatDuration(currentPhoto.activity.movingTimeSec) : null} />
-              <Stat label={t('gallery.avgPower')} value={currentPhoto.activity.avgPowerW ? `${Math.round(currentPhoto.activity.avgPowerW)} W` : null} />
-              <Stat label={t('gallery.avgHr')} value={currentPhoto.activity.avgHeartrate ? `${Math.round(currentPhoto.activity.avgHeartrate)} bpm` : null} />
-            </MediaCaption>
+              stats={[
+                { label: t('gallery.distance'), value: currentPhoto.activity.distanceM ? formatDistance(currentPhoto.activity.distanceM) : null },
+                { label: t('gallery.time'), value: currentPhoto.activity.movingTimeSec ? formatDuration(currentPhoto.activity.movingTimeSec) : null },
+                { label: t('gallery.avgPower'), value: currentPhoto.activity.avgPowerW ? `${Math.round(currentPhoto.activity.avgPowerW)} W` : null },
+                { label: t('gallery.avgHr'), value: currentPhoto.activity.avgHeartrate ? `${Math.round(currentPhoto.activity.avgHeartrate)} bpm` : null },
+              ].filter((stat): stat is { label: string; value: string } => stat.value != null)}
+            />
           </Box>
         )}
       </Dialog>

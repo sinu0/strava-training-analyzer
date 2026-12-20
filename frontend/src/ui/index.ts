@@ -46,7 +46,7 @@ export type { KeyNumber, KeyNumbersBandProps } from './KeyNumbersBand';
 export { default as LegendStat } from './LegendStat';
 export type { LegendStatProps } from './LegendStat';
 export { default as MediaCaption } from './MediaCaption';
-export type { MediaCaptionProps } from './MediaCaption';
+export type { MediaCaptionProps, MediaCaptionStat } from './MediaCaption';
 export { default as Metric } from './Metric';
 export type { MetricProps } from './Metric';
 export { default as Page } from './Page';
