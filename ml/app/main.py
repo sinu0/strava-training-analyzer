@@ -89,7 +89,7 @@ def hr_model_rolling(request: HrModelRequest) -> dict:
 
 class DailyLoad(BaseModel):
     date: date
-    tss: float = 0.0
+    tss: float | None = None  # null = a ride with unknown TSS (never a rest day)
     srpe: float = 0.0
 
 
@@ -110,7 +110,11 @@ def forecast_walk_forward(request: ForecastRequest) -> dict:
         return {"modelVersion": forecast.MODEL_VERSION, "target": "cardiacCostBpm", "sessions": len(request.targets),
                 "algorithms": {}, "champion": None, "trusted": False, "next": None}
     loads = pd.DataFrame([{"date": pd.Timestamp(item.date), "tss": item.tss, "srpe": item.srpe} for item in request.loads])
-    loads = loads.groupby("date").sum()
-    loads = loads.reindex(pd.date_range(loads.index.min(), loads.index.max())).fillna(0.0)
+    loads = loads.groupby("date").sum(min_count=1)
+    loads["srpe"] = loads["srpe"].fillna(0.0)
+    days = pd.date_range(loads.index.min(), loads.index.max())
+    rest = days.difference(loads.index)  # days absent from the request are rest days; a null TSS stays unknown
+    loads = loads.reindex(days)
+    loads.loc[rest] = 0.0
     targets = pd.Series([item.value for item in request.targets], index=pd.DatetimeIndex([pd.Timestamp(item.date) for item in request.targets]))
     return forecast.run(forecast.ForecastInput(loads, targets), request.minTrain)

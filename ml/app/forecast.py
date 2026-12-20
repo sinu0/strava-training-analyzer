@@ -39,7 +39,7 @@ def _ewma(series: pd.Series, days: float) -> pd.Series:
 
 def load_features(loads: pd.DataFrame) -> pd.DataFrame:
     """Features known on the morning of each day (only earlier days' load)."""
-    tss = loads["tss"].fillna(0.0)
+    tss = loads["tss"]  # NaN = a ride with unknown TSS: the EWMAs skip it (no zero impulse)
     srpe = loads["srpe"].fillna(0.0)
     features = pd.DataFrame(index=loads.index)
     features["ctl"] = _ewma(tss, 42)
@@ -49,7 +49,7 @@ def load_features(loads: pd.DataFrame) -> pd.DataFrame:
     features["tss1"] = tss
     features["tss3"] = tss.rolling(3, min_periods=1).sum()
     features["tss7"] = tss.rolling(7, min_periods=1).sum()
-    active = (tss + srpe) > 0
+    active = tss.isna() | ((tss + srpe) > 0)
     rest = []
     count = 0
     for value in active:
@@ -60,7 +60,7 @@ def load_features(loads: pd.DataFrame) -> pd.DataFrame:
 
 
 def _impulse(tss: pd.Series, tau: float) -> pd.Series:
-    return _ewma(tss.fillna(0.0), tau).shift(1)
+    return _ewma(tss, tau).shift(1)
 
 
 class Persistence:
@@ -141,7 +141,7 @@ class Gru:
     name = "gru"
 
     def __init__(self, loads: pd.DataFrame, epochs: int = 60):
-        self.loads = loads.fillna(0.0)
+        self.loads = loads  # windows with an unknown-TSS day are never used (see run)
         self.epochs = epochs
         self.network = None
         self.scale = None
@@ -149,7 +149,7 @@ class Gru:
     def _sequence(self, when) -> np.ndarray:
         end = pd.Timestamp(when) - timedelta(days=1)
         window = self.loads.loc[end - timedelta(days=SEQUENCE_DAYS - 1):end]
-        values = window.reindex(pd.date_range(end - timedelta(days=SEQUENCE_DAYS - 1), end)).fillna(0.0).to_numpy()
+        values = window.reindex(pd.date_range(end - timedelta(days=SEQUENCE_DAYS - 1), end)).fillna(0.0).to_numpy()  # only pads days before the history starts
         return values / self.scale
 
     def fit(self, history: pd.Series):
@@ -157,7 +157,7 @@ class Gru:
         from torch import nn
 
         torch.manual_seed(SEED)
-        self.scale = np.maximum(self.loads.to_numpy().std(axis=0), 1.0)
+        self.scale = np.maximum(np.nanstd(self.loads.to_numpy(), axis=0), 1.0)
         x = torch.tensor(np.stack([self._sequence(d) for d in history.index]), dtype=torch.float32)
         y = torch.tensor(history.to_numpy(), dtype=torch.float32).unsqueeze(1)
         self.mean = float(history.mean())
@@ -194,9 +194,14 @@ def run(inputs: ForecastInput, min_train: int = 40, factories: dict | None = Non
     loads = inputs.loads.sort_index()
     # one extra zero-load day so "tomorrow" has features (they only use earlier days)
     full_range = pd.date_range(loads.index.min(), loads.index.max() + timedelta(days=1))
-    loads = loads.reindex(full_range).fillna(0.0)
+    added = full_range.difference(loads.index)
+    loads = loads.reindex(full_range)
+    loads.loc[added] = 0.0  # days absent from the input are rest days; NaN TSS stays unknown
+    # a session is not predictable (or scorable) when a ride with unknown TSS lies in the GRU window before it
+    blocked = loads["tss"].isna().rolling(SEQUENCE_DAYS, min_periods=1).max().shift(1).fillna(0).astype(bool)
     targets = inputs.targets.sort_index()
     targets = targets.groupby(level=0).mean()
+    targets = targets[~blocked.reindex(targets.index, fill_value=False)]
     features = load_features(loads)
     factories = factories or {
         "banister": lambda: Banister(loads),
@@ -232,7 +237,7 @@ def run(inputs: ForecastInput, min_train: int = 40, factories: dict | None = Non
     baseline = min(metrics[name]["mae"] for name in baselines if name in metrics)
     trusted = champion not in baselines and metrics[champion]["mae"] <= baseline * (1 - MIN_IMPROVEMENT)
     result.update(champion=champion, trusted=bool(trusted))
-    if trusted:
+    if trusted and not blocked.loc[loads.index.max()]:
         tomorrow = loads.index.max()
         model = factories[champion]().fit(targets)
         result["next"] = {"date": tomorrow.date().isoformat(), "value": round(model.predict(targets, tomorrow), 2)}

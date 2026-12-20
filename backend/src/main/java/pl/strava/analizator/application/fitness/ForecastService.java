@@ -33,6 +33,10 @@ public class ForecastService {
         DateRange range = DateRange.of(LocalDate.of(2000, 1, 1), today.plusDays(1));
         Map<LocalDate, Double> tss = new TreeMap<>();
         dailyMetricRepository.findNumericSeries("daily_tss", range).forEach((day, value) -> tss.put(day, value.doubleValue()));
+        // a day with a ride but no TSS is unknown (null), not a rest day
+        activityReadRepository.findAllCores()
+                .forEach(activity -> tss.putIfAbsent(
+                        activity.getStartedAt().atZoneSameInstant(clock.getZone()).toLocalDate(), null));
         Map<LocalDate, Double> srpe = new TreeMap<>();
         dailyMetricRepository.findNumericSeries(ActivityFeedbackService.DAILY_LOAD_METRIC, range)
                 .forEach((day, value) -> srpe.put(day, value.doubleValue()));
