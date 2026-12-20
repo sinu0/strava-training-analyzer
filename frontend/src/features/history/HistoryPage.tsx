@@ -11,9 +11,9 @@ import PolishDateField from '@/components/common/PolishDateField';
 import { getLocale } from '@/i18n';
 import { EmptyState, ErrorState, FilterSelect, LoadingState, Page, StatusList, StatusRow, ToggleGroup } from '@/ui';
 import { getPolishPaginationAriaLabel } from '@/utils/accessibility';
-import { localDate, parseLocalDate } from '@/utils/localDate';
+import { localDate } from '@/utils/localDate';
 
-import { presetRange, rangePreset, toHistoryRows, type RangePreset } from './historyModel';
+import { dateBoundary, groupRowsByDay, presetRange, rangePreset, toHistoryRows, type RangePreset } from './historyModel';
 import HistoryView from './HistoryView';
 import { historyMessages } from './messages';
 import { useHistoryActivities } from './useHistory';
@@ -21,11 +21,6 @@ import { useHistoryActivities } from './useHistory';
 const RouteHeatmap = lazy(() => import('@/features/history/map/RouteHeatmap'));
 type HistoryView = 'list' | 'calendar' | 'map';
 const PAGE_SIZES = ['10', '20', '50'];
-
-function dateBoundary(value: string | null, end = false) {
-  if (!value) return undefined;
-  return `${value}T${end ? '23:59:59' : '00:00:00'}Z`;
-}
 
 /** Adapter of the history screen: URL params and `/v2/activities` in, `HistoryView` props out (`toHistoryRows`). */
 export default function HistoryPage() {
@@ -98,24 +93,16 @@ export default function HistoryPage() {
   } else if (!activities.data?.items.length) {
     body = <EmptyState title={t('page.emptyTitle')} description={t('page.emptyDescription')} />;
   } else if (view === 'calendar') {
-    const grouped = new Map<string, typeof rows>();
-    for (const [index, item] of activities.data.items.entries()) {
-      const date = item.startedAt.slice(0, 10);
-      grouped.set(date, [...(grouped.get(date) ?? []), rows[index]!]);
-    }
     body = (
       <Stack spacing={2.5}>
-        {[...grouped.entries()].map(([date, items]) => {
-          const dayLabel = parseLocalDate(date).toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' });
-          return (
-            <Box key={date} component="section" aria-label={dayLabel}>
-              <Typography variant="eyebrow" component="h2">{dayLabel}</Typography>
-              <StatusList>
-                {items.map((row) => <StatusRow key={row.id} icon={<DirectionsBikeOutlinedIcon />} label={row.name} description={`${row.distance} · ${row.time}`} to={row.to} />)}
-              </StatusList>
-            </Box>
-          );
-        })}
+        {groupRowsByDay(activities.data.items, rows, locale).map(({ date, label, rows: items }) => (
+          <Box key={date} component="section" aria-label={label}>
+            <Typography variant="eyebrow" component="h2">{label}</Typography>
+            <StatusList>
+              {items.map((row) => <StatusRow key={row.id} icon={<DirectionsBikeOutlinedIcon />} label={row.name} description={`${row.distance} · ${row.time}`} to={row.to} />)}
+            </StatusList>
+          </Box>
+        ))}
       </Stack>
     );
   }
