@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Route, Routes } from 'react-router-dom';
 
-import ActivityRoutePreview from '@/components/activity/ActivityRoutePreview';
 import AppLayout from '@/components/layout/AppLayout';
+import ActivityRoutePreview from '@/features/history/activity/ActivityRoutePreview';
 import { buildActivityDetailModel } from '@/features/history/activityDetailModel';
 import ActivityDetailView, { type DetailTab } from '@/features/history/ActivityDetailView';
 import { historyMessages } from '@/features/history/messages';

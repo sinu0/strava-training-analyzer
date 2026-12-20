@@ -7,7 +7,7 @@ import { activityMessages } from '@/components/activity/messages';
 import MapFrame from '@/ui/MapFrame';
 import MapOverlay from '@/ui/MapOverlay';
 
-const ActivityMap = lazy(() => import('@/components/ActivityMap'));
+const ActivityMap = lazy(() => import('@/features/history/map/ActivityMap'));
 
 interface ActivityRoutePreviewProps {
   activityName: string;

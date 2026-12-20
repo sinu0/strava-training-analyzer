@@ -4,13 +4,14 @@ import { Box, Button, Collapse, Stack, Typography } from '@mui/material';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
+import { segmentComponentsMessages } from '@/components/segments/messages';
+import SegmentRouteMap from '@/components/segments/SegmentRouteMap';
 import { useActivitySegments } from '@/hooks/useSegments';
 import { getLocale } from '@/i18n';
 import { EmptyState, ErrorState, LoadingState, Panel, StatusItem, StatusList, useTokens } from '@/ui';
 
-import { segmentComponentsMessages } from './messages';
 import SegmentRankTrophy from './SegmentRankTrophy';
-import SegmentRouteMap from './SegmentRouteMap';
+
 
 interface ActivitySegmentsPanelProps { activityId: string }
 

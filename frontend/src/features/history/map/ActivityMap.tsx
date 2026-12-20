@@ -3,17 +3,15 @@ import { useEffect, useMemo } from 'react';
 import { MapContainer, TileLayer, Polyline, useMap } from 'react-leaflet';
 
 import LeafletTeardownGuard from '@/components/common/LeafletTeardownGuard';
+import { MAP_TILE_CONFIG, DEFAULT_MAP_TILE_VARIANT } from '@/constants/mapTiles';
 import { useI18n } from '@/i18n';
+import type { GeoJsonFeature } from '@/types/activity';
 import MapFrame from '@/ui/MapFrame';
-
-import { MAP_TILE_CONFIG, DEFAULT_MAP_TILE_VARIANT } from '../constants/mapTiles';
-import { ROUTE_COLORS } from '../utils/colors';
+import { ROUTE_COLORS } from '@/utils/colors';
 import {
   extractActivityRoutePositions,
   getRouteBounds,
-} from '../utils/map';
-
-import type { GeoJsonFeature } from '../types/activity';
+} from '@/utils/map';
 
 import 'leaflet/dist/leaflet.css';
 

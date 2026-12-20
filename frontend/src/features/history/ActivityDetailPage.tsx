@@ -1,12 +1,12 @@
 import { useMemo } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 
-import ActivityRoutePreview from '@/components/activity/ActivityRoutePreview';
-import LapsTab from '@/components/activity/LapsTab';
-import ActivitySegmentsPanel from '@/components/segments/ActivitySegmentsPanel';
 import ActivityFeedbackCard from '@/features/feedback/ActivityFeedbackCard';
 import RideCardiacCostCard from '@/features/fitness/RideCardiacCostCard';
 import ActivityFormCard from '@/features/form/ActivityFormCard';
+import ActivityRoutePreview from '@/features/history/activity/ActivityRoutePreview';
+import LapsTab from '@/features/history/activity/LapsTab';
+import ActivitySegmentsPanel from '@/features/history/segments/ActivitySegmentsPanel';
 import ActivitySensorCard from '@/features/sensors/ActivitySensorCard';
 import { useMatchedRide } from '@/hooks/useMatchedRides';
 import { useActivitySegments } from '@/hooks/useSegments';

@@ -6,12 +6,12 @@ import {
 } from '@mui/material';
 import { useState, useMemo, useCallback } from 'react';
 
+import { activityMessages } from '@/components/activity/messages';
 import type { ActivityLap } from '@/types/activity';
 import { Panel } from '@/ui';
 import { formatDuration, formatDistance, formatPower } from '@/utils/formatters';
 
 import LapCard from './LapCard';
-import { activityMessages } from './messages';
 
 export interface BrushRange {
   startIndex: number;

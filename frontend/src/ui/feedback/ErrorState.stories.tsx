@@ -4,7 +4,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 
 /**
  * Shared error alert with an optional retry (e.g. `features/plan/PlanReviewView`,
- * `components/segments/ActivitySegmentsPanel`). Title and retry label default to the i18n
+ * `features/history/segments/ActivitySegmentsPanel`). Title and retry label default to the i18n
  * `common.error` / `common.retry` texts — switch the language in the toolbar.
  *
  * - Do: pass `onRetry` whenever the failed request can simply be repeated (query `refetch`).

@@ -3,10 +3,10 @@ import { render, screen } from '@testing-library/react';
 import { Suspense } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
-import ActivityRoutePreview from '@/components/activity/ActivityRoutePreview';
+import ActivityRoutePreview from '@/features/history/activity/ActivityRoutePreview';
 import theme from '@/theme/theme';
 
-vi.mock('@/components/ActivityMap', () => ({
+vi.mock('@/features/history/map/ActivityMap', () => ({
   default: ({ summaryPolyline }: { summaryPolyline?: string | null }) => (
     <div data-testid="preview-leaflet-map">{summaryPolyline}</div>
   ),

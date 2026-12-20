@@ -6,12 +6,11 @@ import { MapContainer, TileLayer, useMap } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import LeafletTeardownGuard from '@/components/common/LeafletTeardownGuard';
 import { routePlannerControlsMessages } from '@/components/route-planner/messages';
+import { MAP_TILE_CONFIG } from '@/constants/mapTiles';
+import { useRouteHeatmap } from '@/hooks/useActivities';
 import ColorRamp from '@/ui/ColorRamp';
 import MapOverlay from '@/ui/MapOverlay';
-
-import { MAP_TILE_CONFIG } from '../constants/mapTiles';
-import { useRouteHeatmap } from '../hooks/useActivities';
-import { ROUTE_HEATMAP_COLORS } from '../utils/colors';
+import { ROUTE_HEATMAP_COLORS } from '@/utils/colors';
 
 const DEFAULT_CENTER: [number, number] = [50.0647, 19.945];
 

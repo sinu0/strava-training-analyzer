@@ -16,13 +16,13 @@ import {
   ReferenceLine,
 } from 'recharts';
 
+import { activityMessages } from '@/components/activity/messages';
 import { getAppThemeTokens } from '@/theme/theme';
 import type { ActivityLap } from '@/types/activity';
 import { LegendDot, Metric, SelectableCard, StatusPill } from '@/ui';
 import { getChartVisuals } from '@/utils/chartStyles';
 import { formatDuration, formatDistance } from '@/utils/formatters';
 
-import { activityMessages } from './messages';
 
 interface LapCardProps {
   lap: ActivityLap;

@@ -2,7 +2,7 @@ import { ThemeProvider } from '@mui/material/styles';
 import { render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import ActivityMap from '../components/ActivityMap';
+import ActivityMap from '../features/history/map/ActivityMap';
 import theme from '../theme/theme';
 
 const fitBoundsMock = vi.fn();

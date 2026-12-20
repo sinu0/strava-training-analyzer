@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 
-import ActivitySegmentsPanel from '@/components/segments/ActivitySegmentsPanel';
+import ActivitySegmentsPanel from '@/features/history/segments/ActivitySegmentsPanel';
 import theme from '@/theme/theme';
 
 vi.mock('@/components/segments/SegmentRouteMap', () => ({ default: () => <div data-testid="activity-segment-map" /> }));

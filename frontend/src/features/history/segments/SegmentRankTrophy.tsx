@@ -1,6 +1,6 @@
+import { segmentComponentsMessages } from '@/components/segments/messages';
 import { RankTrophy } from '@/ui';
 
-import { segmentComponentsMessages } from './messages';
 
 const PODIUM = { 1: 'gold', 2: 'silver', 3: 'bronze' } as const;
 

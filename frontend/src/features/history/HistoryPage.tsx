@@ -18,7 +18,7 @@ import HistoryView from './HistoryView';
 import { historyMessages } from './messages';
 import { useHistoryActivities } from './useHistory';
 
-const RouteHeatmap = lazy(() => import('@/components/RouteHeatmap'));
+const RouteHeatmap = lazy(() => import('@/features/history/map/RouteHeatmap'));
 type HistoryView = 'list' | 'calendar' | 'map';
 const PAGE_SIZES = ['10', '20', '50'];
 
