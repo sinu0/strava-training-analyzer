@@ -1,6 +1,4 @@
 [
-  "src/components/activity/InteractiveStreamsChart.tsx",
-  "src/components/activity/LapCard.tsx",
   "src/components/admin/AiStatusSection.tsx",
   "src/components/admin/EquipmentSection.tsx",
   "src/components/admin/StravaConfigSection.tsx",
