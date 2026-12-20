@@ -78,7 +78,6 @@
   "src/features/workout/ScheduledWorkoutPage.tsx",
   "src/features/workout/WorkoutSummary.tsx",
   "src/pages/HealthPage.tsx",
-  "src/pages/NotFoundPage.tsx",
   "src/pages/ProfilePage.tsx",
   "src/pages/WeatherPage.tsx",
   "src/storybook/Foundations.stories.tsx",
