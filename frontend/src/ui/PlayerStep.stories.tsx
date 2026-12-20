@@ -47,3 +47,6 @@ export const LapStep: Story = {
     progress: 0, scale: ['01:05', 'LAP'], next: 'Następny: Koniec treningu',
   },
 };
+
+/** `flash`: the last 3 s of a step — a blinking warning ring with the 3-2-1 beeps (steady when motion is reduced). */
+export const Flash: Story = { args: { flash: true, countdown: '0:02' } };

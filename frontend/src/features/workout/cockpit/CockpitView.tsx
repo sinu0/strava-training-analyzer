@@ -146,16 +146,7 @@ export default function CockpitView({
             </Box>
           </Stack>
 
-          <Box component="section" aria-label={t('stepCard.ariaLabel')} sx={{
-            gridArea: 'step', minWidth: 0, borderRadius: 3, outlineOffset: 4,
-            // 3-2-1 before the step ends: a blinking ring with the beeps, steady when motion is reduced
-            ...(step.flash ? {
-              outline: (theme: Theme) => `4px solid ${theme.palette.warning.main}`,
-              '@keyframes stepCueFlash': { '50%': { outlineColor: 'transparent' } },
-              animation: 'stepCueFlash 1s steps(1) infinite',
-              '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
-            } : {}),
-          }}>
+          <Box component="section" aria-label={t('stepCard.ariaLabel')} sx={{ gridArea: 'step', minWidth: 0 }}>
             <PlayerStep
               chips={(
                 <>
@@ -175,6 +166,7 @@ export default function CockpitView({
               next={step.next}
               aside={step.summary}
               note={step.note}
+              flash={step.flash}
             />
           </Box>
 
