@@ -29,9 +29,6 @@ export const activityMessages = defineMessages({
       gpsBadge: 'Trasa GPS',
       gpsRoute: 'Trasa GPS',
     },
-    lightweightRoutePreview: {
-      traceAriaLabel: 'Ślad trasy: {name}',
-    },
     lapCard: {
       intensity: {
         VO2: 'VO2max',
@@ -98,9 +95,6 @@ export const activityMessages = defineMessages({
       mapAriaLabel: 'Route map: {name}',
       gpsBadge: 'GPS route',
       gpsRoute: 'GPS route',
-    },
-    lightweightRoutePreview: {
-      traceAriaLabel: 'Route trace: {name}',
     },
     lapCard: {
       intensity: {

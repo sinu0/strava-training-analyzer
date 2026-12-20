@@ -1,6 +1,7 @@
 import { Box, Button, CircularProgress, Stack, Typography } from '@mui/material';
 
-import { StatusRow, useTokens } from '@/ui';
+import { StatusRow } from './StatusList';
+import { useTokens } from './tokens';
 
 import type { ReactNode } from 'react';
 
@@ -17,7 +18,6 @@ export interface SettingsSectionProps {
 /**
  * One group of a settings tab: display-italic heading + calm description, content (usually a `StatusList`) below.
  * No surface — groups are separated by space and the list dividers.
- * Promotion candidate for `@/ui` (same shape as the Showcase "Stan treningowy" header).
  */
 export default function SettingsSection({ title, description, action, children, level = 'h3' }: SettingsSectionProps) {
   const tokens = useTokens();

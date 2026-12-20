@@ -1,4 +1,4 @@
-import { toProfileSegments } from '@/components/training/workoutChartUtils';
+import { toProfileSegments } from '@/features/workout/chart/workoutChartUtils';
 import type { CalendarActivity, CalendarDay, TrainingPlan, WorkoutCategory } from '@/types/training';
 import type { CalendarDayState, LoadBar, PowerProfileSegment, ProfileTick, Tone } from '@/ui';
 import { parseLocalDate } from '@/utils/localDate';

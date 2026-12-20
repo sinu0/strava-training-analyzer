@@ -4,9 +4,8 @@ import {
 import { useState } from 'react';
 
 import PolishDateField from '@/components/common/PolishDateField';
-import SettingsSection, { SettingsStack } from '@/components/settings/SettingsSection';
 import { getLocale } from '@/i18n';
-import { ErrorState, LoadingState, StatusItem, StatusList, StatusPill } from '@/ui';
+import { SettingsSection, SettingsStack, ErrorState, LoadingState, StatusItem, StatusList, StatusPill } from '@/ui';
 
 import { sensorMessages } from './messages';
 import { trustTone, type SensorKey, type StatusKey, type TrustKey } from './sensorFormat';

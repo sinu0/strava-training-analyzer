@@ -1,9 +1,10 @@
 import { render } from '@testing-library/react';
 import { describe, it, expect } from 'vitest';
 
-import WorkoutPowerChart from '../components/training/WorkoutPowerChart';
+import type { WorkoutStep } from '@/types/training';
 
-import type { WorkoutStep } from '../types/training';
+import WorkoutPowerChart from '../WorkoutPowerChart';
+
 
 const SAMPLE_STEPS: WorkoutStep[] = [
   { type: 'warmup', durationSec: 300, powerPctFtpLow: 45, powerPctFtpHigh: 70 },

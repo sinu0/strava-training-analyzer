@@ -6,7 +6,7 @@ import {
 } from '@mui/material';
 import { useState, useMemo, useCallback } from 'react';
 
-import { activityMessages } from '@/components/activity/messages';
+import { activityMessages } from '@/features/history/activityMessages';
 import type { ActivityLap } from '@/types/activity';
 import { Panel } from '@/ui';
 import { formatDuration, formatDistance, formatPower } from '@/utils/formatters';

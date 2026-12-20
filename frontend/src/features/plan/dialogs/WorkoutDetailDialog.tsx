@@ -13,7 +13,7 @@ import {
 } from '@mui/material';
 import { useState } from 'react';
 
-import WorkoutPowerChart from '@/components/training/WorkoutPowerChart';
+import WorkoutPowerChart from '@/features/workout/chart/WorkoutPowerChart';
 import type { WorkoutTemplate } from '@/types/training';
 import { CATEGORY_LABELS } from '@/utils/workoutCategory';
 

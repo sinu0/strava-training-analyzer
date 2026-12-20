@@ -4,9 +4,8 @@ import PersonIcon from '@mui/icons-material/PersonOutlineOutlined';
 import WebhookIcon from '@mui/icons-material/WebhookOutlined';
 import { Box, Button, CircularProgress, Stack, TextField, Tooltip, Typography } from '@mui/material';
 
-import SettingsSection, { SettingsStack } from '@/components/settings/SettingsSection';
 import { adminMessages } from '@/features/settings/admin/messages';
-import { EmptyValue, StatusList, StatusPill, StatusRow } from '@/ui';
+import { SettingsSection, SettingsStack, EmptyValue, StatusList, StatusPill, StatusRow } from '@/ui';
 
 export interface StravaConfig {
   clientId: string;

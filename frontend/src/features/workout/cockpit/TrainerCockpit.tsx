@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import type { ActualPowerPoint } from '@/components/training/WorkoutPowerChart';
+import type { ActualPowerPoint } from '@/features/workout/chart/WorkoutPowerChart';
 import { getLocale } from '@/i18n';
 import type { WorkoutExecution } from '@/types/training';
 

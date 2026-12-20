@@ -4,8 +4,8 @@ import SaveIcon from '@mui/icons-material/Save';
 import { Box, Stack, Typography, Chip, IconButton, Button } from '@mui/material';
 
 
-import { formatRoutingProfile, routePlannerControlsMessages } from '@/components/route-planner/messages';
 import type { MapTileVariant } from '@/constants/mapTiles';
+import { formatRoutingProfile, routePlannerControlsMessages } from '@/features/routes/messages';
 import type { GeneratedRouteSuggestion, GeneratedRouteStyle } from '@/types/route';
 import { MapOverlay, PageDots } from '@/ui';
 

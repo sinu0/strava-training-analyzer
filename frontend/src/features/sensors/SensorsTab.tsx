@@ -1,4 +1,4 @@
-import { SettingsStack } from '@/components/settings/SettingsSection';
+import { SettingsStack } from '@/ui';
 
 import CalibrationChart from './CalibrationChart';
 import SensorPeriodsSection from './SensorPeriodsSection';

@@ -7,14 +7,13 @@ import { Box, Button, CircularProgress, Divider, Stack, TextField, Typography } 
 import { useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 
-import SettingsSection, { ActionRow, SettingsStack } from '@/components/settings/SettingsSection';
 import { buildJobModel } from '@/features/data/dataJobsModel';
 import { dataJobsMessages } from '@/features/data/messages';
 import type { ProcessingJob } from '@/features/data/useDataJobs';
 import { formatTimestamp, StatusChip } from '@/features/settings/admin/adminUtils';
 import { adminMessages } from '@/features/settings/admin/messages';
 import type { SyncStatus } from '@/types/admin';
-import { Metric, ProgressTrack, StatusList, StatusPill, StatusRow } from '@/ui';
+import { SettingsSection, ActionRow, SettingsStack, Metric, ProgressTrack, StatusList, StatusPill, StatusRow } from '@/ui';
 
 export interface SyncStatusSectionProps {
   syncStatus: SyncStatus | undefined;

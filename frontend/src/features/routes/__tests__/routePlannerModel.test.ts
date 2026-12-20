@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { routePlannerControlsMessages } from '@/components/route-planner/messages';
+import { routePlannerControlsMessages } from '@/features/routes/messages';
 import { buildRouteSummary, plannerCaption, toSavedRouteRows, type RouteSummaryInput } from '@/features/routes/routePlannerModel';
 import { routePreview, savedRoutes } from '@/storybook/fixtures/route';
 import { formatDuration } from '@/utils/formatters';

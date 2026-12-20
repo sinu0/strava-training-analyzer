@@ -2,7 +2,7 @@ import { Box } from '@mui/material';
 import { useMemo } from 'react';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
-import { segmentComponentsMessages } from '@/components/segments/messages';
+import { segmentComponentsMessages } from '@/features/segments/components/messages';
 import { getLocale } from '@/i18n';
 import type { SegmentEffort } from '@/types/segments';
 import { useChartVisuals, useTokens } from '@/ui';

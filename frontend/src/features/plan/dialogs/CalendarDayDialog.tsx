@@ -4,7 +4,7 @@ import { Alert, Dialog, DialogTitle, DialogContent, DialogActions, Button, Typog
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-import WorkoutPowerChart from '@/components/training/WorkoutPowerChart';
+import WorkoutPowerChart from '@/features/workout/chart/WorkoutPowerChart';
 import { scheduledExportUrl } from '@/features/workout/workoutApi';
 import {
   useUpdatePlanStatus,

@@ -1,9 +1,8 @@
 import PlaceIcon from '@mui/icons-material/PlaceOutlined';
 import { Box, Button, CircularProgress, Divider, Stack, Typography } from '@mui/material';
 
-import SettingsSection, { SettingsStack } from '@/components/settings/SettingsSection';
 import { adminMessages } from '@/features/settings/admin/messages';
-import { Metric, StatusList, StatusRow } from '@/ui';
+import { SettingsSection, SettingsStack, Metric, StatusList, StatusRow } from '@/ui';
 
 import { StatusChip, formatTimestamp } from './adminUtils';
 

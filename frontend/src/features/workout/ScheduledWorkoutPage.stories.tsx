@@ -18,7 +18,7 @@ const WORKOUT_KEY = ['scheduled-workout', 'plan-1'];
  * `GET /v2/workouts/executions/active` (`['active-workout-execution']`),
  * `GET /v2/workouts/delivery-capabilities` (`['workout-delivery-capabilities']`); start → `POST …/executions/start`.
  * Adapter over `ScheduledWorkoutView` (`buildScheduledWorkoutModel`): `PageHeader` with the start/resume button (the one filled button),
- * `KeyNumbersBand`, a `Panel` with `PowerProfileThumb`, a delivery `Panel` with `StatusList` (files, Garmin); `@/components/PwaCapabilityBanner`.
+ * `KeyNumbersBand`, a `Panel` with `PowerProfileThumb`, a delivery `Panel` with `StatusList` (files, Garmin); `@/pwa/PwaCapabilityBanner`.
  *
  * Do: block start while another execution is active. Don't: re-derive steps from the template — show the snapshot.
  */

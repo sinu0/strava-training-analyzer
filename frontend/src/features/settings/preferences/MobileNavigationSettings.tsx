@@ -2,11 +2,10 @@ import CheckIcon from '@mui/icons-material/Check';
 import { Button, Stack, Typography } from '@mui/material';
 import { useState } from 'react';
 
-import SettingsSection from '@/components/settings/SettingsSection';
 import { useI18n } from '@/i18n';
 import { PRIMARY_NAVIGATION } from '@/navigation/appNavigation';
 import type { UiPreferences } from '@/types/uiPreferences';
-import { ToggleGroup } from '@/ui';
+import { SettingsSection, ToggleGroup } from '@/ui';
 
 interface MobileNavigationSettingsProps {
   preferences: UiPreferences;

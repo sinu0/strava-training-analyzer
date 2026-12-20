@@ -2,10 +2,9 @@ import MapIcon from '@mui/icons-material/MapOutlined';
 import TimelineIcon from '@mui/icons-material/TimelineOutlined';
 import { Typography } from '@mui/material';
 
-import { ActionRow } from '@/components/settings/SettingsSection';
 import { adminMessages } from '@/features/settings/admin/messages';
 import { useRebuildFtpHistory, useRebuildHeatmap } from '@/features/settings/useSync';
-import { StatusList } from '@/ui';
+import { ActionRow, StatusList } from '@/ui';
 
 const done = (text: string) => <Typography variant="body2" color="text.secondary">{text}</Typography>;
 

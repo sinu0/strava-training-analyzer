@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef } from 'react';
 
-import { routePlannerControlsMessages } from '@/components/route-planner/messages';
+import { routePlannerControlsMessages } from '@/features/routes/messages';
 import {
   fetchElevation,
   fetchRoute,

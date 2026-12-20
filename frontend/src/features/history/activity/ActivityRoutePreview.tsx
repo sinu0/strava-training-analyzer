@@ -3,7 +3,7 @@ import RouteOutlinedIcon from '@mui/icons-material/RouteOutlined';
 import { Skeleton, Stack, Typography } from '@mui/material';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 
-import { activityMessages } from '@/components/activity/messages';
+import { activityMessages } from '@/features/history/activityMessages';
 import MapFrame from '@/ui/MapFrame';
 import MapOverlay from '@/ui/MapOverlay';
 

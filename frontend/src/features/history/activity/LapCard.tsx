@@ -16,7 +16,7 @@ import {
   ReferenceLine,
 } from 'recharts';
 
-import { activityMessages } from '@/components/activity/messages';
+import { activityMessages } from '@/features/history/activityMessages';
 import { getAppThemeTokens } from '@/theme/theme';
 import type { ActivityLap } from '@/types/activity';
 import { LegendDot, Metric, SelectableCard, StatusPill } from '@/ui';

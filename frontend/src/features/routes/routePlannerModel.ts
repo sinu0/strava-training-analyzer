@@ -1,5 +1,5 @@
-import { formatRoutingNotice, formatRoutingProfile, type routePlannerControlsMessages } from '@/components/route-planner/messages';
 import type { MapTileVariant } from '@/constants/mapTiles';
+import { formatRoutingNotice, formatRoutingProfile, type routePlannerControlsMessages } from '@/features/routes/messages';
 import type { PlannedRoute, RoutePreview } from '@/types/route';
 import { formatDuration } from '@/utils/formatters';
 

@@ -1,4 +1,4 @@
-import { toProfileSegments } from '@/components/training/workoutChartUtils';
+import { toProfileSegments } from '@/features/workout/chart/workoutChartUtils';
 import type { TrainingPlan, WorkoutDeliveryCapability, WorkoutExecution } from '@/types/training';
 import type { PowerProfileSegment } from '@/ui';
 

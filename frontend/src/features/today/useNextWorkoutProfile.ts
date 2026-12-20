@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
-import { toProfileSegments } from '@/components/training/workoutChartUtils';
+import { toProfileSegments } from '@/features/workout/chart/workoutChartUtils';
 import { getScheduledWorkout } from '@/features/workout/workoutApi';
 
 
