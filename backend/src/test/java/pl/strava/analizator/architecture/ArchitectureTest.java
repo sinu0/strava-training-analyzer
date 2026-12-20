@@ -76,6 +76,15 @@ class ArchitectureTest {
                 .check(classes);
     }
 
+    @Test
+    void controllers_should_go_through_services_not_ports() {
+        // repositories and other ports belong to application services; a controller holding one grows logic
+        noClasses().that().resideInAPackage("..infrastructure.web..")
+                .should().dependOnClassesThat().resideInAPackage("..domain.port..")
+                .allowEmptyShould(true)
+                .check(classes);
+    }
+
     // --- AI Module specific rules ---
 
     @Test
