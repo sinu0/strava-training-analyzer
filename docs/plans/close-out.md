@@ -122,7 +122,7 @@ Deliberately skipped: moving 20 controllers under `/api/v2`, splitting `Analytic
 ## Verification
 
 - After each phase: `cd frontend && npm run quality && npm run api:check && npm run test:stories`; `cd backend && JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew test integrationTest`; `node scripts/check-agent-docs.mjs`.
-- Redesign: overlay story matches the mockup, real page at `http://localhost/<route>` on live data, `npm run test:e2e:critical` green, legacy list shrinks to zero.
+- Redesign: overlay story matches the mockup, real page at `http://localhost/<route>` on live data, `npm run test:e2e:critical` **and `npm run test:e2e:prod`** green (the production build — dev mode has no chunks), legacy list shrinks to zero.
 - AI: after `V74` the backend starts on a copy of the DB from backup; with `AI_ENABLED=false` the app works unchanged.
 - Features: planner — regression test + a loop with target elevation on Valhalla (profile `maps`) by hand; forecast — `buildTodayModel` test + Today screen.
 - End: `docker compose up -d --build`, `git branch -a` shows only `master`, `git status` clean, `git worktree list` one entry, GitHub CI green after push (with consent).
@@ -142,6 +142,8 @@ Trial integration on 2026-12-20 (throwaway branch, deleted): all green — tsc, 
 6. `chore/deps-patch` (from master): npm audit fix (prod advisories 3 → 0) + Spring Boot 3.5.16 / springdoc 2.8.17; regenerates `schema.ts` — after merging it, rerun `integrationTest` + `npm run api:generate` on the merged tree (the elevation branch also touches `schema.ts`)
 7. `fix/generated-id-save` (from master): planned routes and the day's first health entry were never saved — **user-facing, merge early**
 8. Phase 2: **`feat/redesign-phase2`** = redesign branch + batches A, D, C, B (conflicts in legacy list / FEATURE_MAP / ui test resolved); 589 tests, 728 story tests, e2e 5/5, budget 205 kB — merge after the G6 gate instead of the four batch branches
+9. `perf/streak-start-dates` (from `chore/close-out`): `/api/streak/stats` loaded every activity entity (2.4 s); a start-times projection takes 2 ms. Unit + integration green.
+10. `feat/redesign-legacy-1`, `feat/redesign-legacy-2` (from `feat/redesign-phase2`, in progress): the remaining 70 files on the legacy-sx list, split in two.
 
 Found in the live backend log (2026-12-20): the nightly route suggestions failed every run; root cause — services set ids on entities with generated UUIDs, so planned routes (0 in the DB) and the first health entry of a day never saved. Fixed on `fix/generated-id-save` `d90d3a7` with a PostgreSQL integration test; rule in DECISIONS.
 
@@ -196,5 +198,12 @@ Independent review (Opus agent, 2026-12-20) of the fix branches, all findings fi
 - [ ] Dev-only npm advisories (7 moderate): vitest 5.0.0 is pinned by Storybook 10 peer ranges, glob via react-docgen — retry with Storybook 11
 - [ ] Minor npm updates (React 19.3, MUI 9.6, TanStack Query, axios) cost ~11 kB of initial JS — find what grew before taking them
 - [ ] Spring Boot 4 / Storybook 11 / ESLint 10 / TypeScript 7: major upgrades, each its own branch
+
+- [x] **Fix the blank production page** (found 2026-12-20 by crawling `http://localhost`): since the charts-chunk commit `94a9b2b` the built app showed nothing (`D is not a function` in `charts-*.js`) — `ui` ↔ `charts` chunk cycle; fixed `6ca5c1f` on `feat/ui-redesign-v2` (stack rebuilt, all screens checked), budget script now fails on any chunk cycle, new `npm run test:e2e:prod` (5/5 fail on the broken config, pass on the fix)
+- [ ] Replace the other full-table `activityRepository.findAll()` loads with projections (PersonalRecordService, GamificationService, ActivityDataQualityService, SyncService:482, AdminController:91) — measure first, like `perf/streak-start-dates`
+- [x] Weight: deleting the goal had no confirmation — now asks (`ab9556d` on batch C); chart axis in the locale number format, unit in the panel title
+- [ ] Weather gauge shows the condition score as "74%" — it is a 0–100 score, not a percentage
+- [ ] Route planner map: the "Profil rowerowy · OpenStreetMap" badge covers the zoom "+" button
+- [ ] Route planner: alternatives overlay on `RouteMap` still legacy-styled; Settings tab contents still old styling; `FormModelCard` is a legacy Widget (legacy agents may clear some)
 
 Baseline 2026-12-20 on master `e7f1d6d`: `check-agent-docs` ok, `./gradlew test` green, `npm run quality` green; backup `backups/strava-20261220T021821Z-1260323.tar` verified (1143 activities, 73 migrations).
