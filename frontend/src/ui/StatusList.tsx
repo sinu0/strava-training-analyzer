@@ -1,5 +1,5 @@
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
-import { Box, ButtonBase, Typography } from '@mui/material';
+import { Box, ButtonBase, Typography, type SxProps, type Theme } from '@mui/material';
 import { createContext, useContext, type ReactNode } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 
@@ -16,14 +16,16 @@ export interface StatusListProps {
   children: ReactNode;
   ariaLabel?: string;
   variant?: StatusListVariant;
+  /** Numbered order (ranked efforts): renders an `ol`. */
+  ordered?: boolean;
 }
 
 /** List of `StatusRow`s; replaces a mosaic of equal cards. */
-export function StatusList({ children, ariaLabel, variant = 'divided' }: StatusListProps) {
+export function StatusList({ children, ariaLabel, variant = 'divided', ordered = false }: StatusListProps) {
   const tokens = useTokens();
   return (
     <VariantContext.Provider value={variant}>
-      <Box component="ul" aria-label={ariaLabel} sx={{
+      <Box component={ordered ? 'ol' : 'ul'} aria-label={ariaLabel} sx={{
         listStyle: 'none', m: 0, p: 0,
         ...(variant === 'divided'
           ? { borderTop: `1px solid ${tokens.panel.divider}`, '& > li': { borderBottom: `1px solid ${tokens.panel.divider}` }, '& > li:last-of-type': { borderBottom: 0 } }
@@ -86,5 +88,28 @@ export function StatusRow({ icon, label, description, children, to }: StatusRowP
         </ButtonBase>
       ) : <Box sx={row}>{content}</Box>}
     </li>
+  );
+}
+
+export interface StatusItemProps {
+  children: ReactNode;
+  /** Tints the row, e.g. while its route is highlighted on a map. */
+  highlighted?: boolean;
+  onMouseEnter?: () => void;
+  onMouseLeave?: () => void;
+  /** Layout only (direction, gap, alignment); the look comes from the list. */
+  sx?: SxProps<Theme>;
+}
+
+/** Free-form row of a `StatusList` for content a `StatusRow` cannot hold (wrapping pills, several actions, a collapsible preview). */
+export function StatusItem({ children, highlighted = false, onMouseEnter, onMouseLeave, sx }: StatusItemProps) {
+  const tokens = useTokens();
+  return (
+    <Box component="li" onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave} sx={[
+      { py: 1.5, px: 1, borderRadius: `${tokens.radius.control}px`, transition: tokens.transition, bgcolor: highlighted ? tokens.hoverOverlay : undefined },
+      ...(Array.isArray(sx) ? sx : [sx]),
+    ]}>
+      {children}
+    </Box>
   );
 }

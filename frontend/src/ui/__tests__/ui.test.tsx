@@ -7,10 +7,10 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { createAppTheme, getThemeTokens, type AppColorMode } from '@/theme/theme';
 import {
-  CalendarDay, ChartFrame, HourTile, TrendChart, CheckInScale, CompareChart, DataTable, Delta, DotMatrixChart, DotMatrixRow, EmptyValue, FilterSelect, HeroCard, KeyNumbersBand, IconRail, LegendStat, Metric, PageHeader, Panel,
+  CalendarDay, ChartFrame, ChartTooltipCard, HourTile, TrendChart, CheckInScale, CompareChart, DataTable, Delta, DotMatrixChart, DotMatrixRow, EmptyValue, FilterSelect, HeroCard, KeyNumbersBand, IconRail, LegendDot, LegendStat, Metric, PageHeader, Panel,
   PlayerReadout, PlayerStep, PowerProfileThumb, ProfileBand, ProgressTrack, RankTrophy, ReadinessGauge, RoundAction, SearchField, SectionNav, SegmentedTabs, StepList, StepProgress, ToggleGroup,
   WorkoutTile, ZoneBars, Sparkline, StatRow, StatusList,
-  StatusPill, StatusRow, Surface, Widget, WidgetGrid, WidgetCell,
+  StatusItem, StatusPill, StatusRow, Surface, Widget, WidgetGrid, WidgetCell,
 } from '@/ui';
 
 function renderIn(mode: AppColorMode, ui: React.ReactElement) {
@@ -388,6 +388,23 @@ describe.each<AppColorMode>(['light', 'dark'])('@/ui in %s mode', (mode) => {
     expect(screen.getByRole('tab', { name: 'Porównaj' })).toHaveAttribute('aria-selected', 'true');
     fireEvent.click(screen.getByRole('tab', { name: 'Obciążenie' }));
     expect(onChange).toHaveBeenCalledWith('load');
+  });
+
+  it('StatusList ordered renders a named numbered list of StatusItems', () => {
+    renderIn(mode, <StatusList ordered ariaLabel="Segmenty"><StatusItem highlighted>Kocierz</StatusItem><StatusItem>Żywiec</StatusItem></StatusList>);
+    const list = screen.getByRole('list', { name: 'Segmenty' });
+    expect(list.tagName).toBe('OL');
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+  });
+
+  it('ChartTooltipCard shows the title, figures with notes and note-only lines', () => {
+    renderIn(mode, (
+      <ChartTooltipCard title="12.03" rows={[
+        { key: 'ctl', label: <LegendDot size="body" color="currentColor" label="Fitness" />, value: '61.4', note: '+0.8' },
+        { key: 'dur', label: '12:00' },
+      ]} />
+    ));
+    for (const text of ['12.03', 'Fitness', '61.4', '+0.8', '12:00']) expect(screen.getByText(text)).toBeInTheDocument();
   });
 
   it('EmptyValue hides the dash from assistive tech but keeps the label', () => {
