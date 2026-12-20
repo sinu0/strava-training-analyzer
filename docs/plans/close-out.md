@@ -57,17 +57,17 @@ Each screen: `*View.tsx` (props only) + `*Model.ts` with a test + story in `stor
 - [ ] Batch C (hero + list / chart panel): weather, profile, health, weight
 - [ ] Batch D (split list): settings, more, data, `NotFoundPage`, Plan tabs `context`/`review`
 - [ ] Open v2 items: hero illustration (`TODAY_BACKDROP` in `features/today/todayModel.tsx:23`, also imported by a story), Manrope text face (`theme/theme.ts:6`, `components/route/RouteDrawingMap.tsx:80,112`)
-- [x] Legacy list = 0 → delete `eslint.legacy-sx.json` and its handling in `eslint.config.mjs`; retire `Surface`/`Widget`/`WidgetGrid` (84 uses)
+- [ ] Legacy list = 0 → delete `eslint.legacy-sx.json` and its handling in `eslint.config.mjs`; retire `Surface`/`Widget`/`WidgetGrid` (84 uses)
 
 ## Phase 3 — dead frontend code (`chore/close-out`, after phase 1; rest after phase 2)
 
-- [ ] Delete unimported parts (`WidgetHeader`, `HeroCard` done): `GlassStat`, `StatRow`, `DotMatrix*` (+ stories, 48 baselines), `components/common/TabsNav`, `storybook/RedesignProposals.stories.tsx`, 4 empty `src/storybook/*` legacy-list entries
+- [ ] Delete unimported parts: `WidgetHeader`, `HeroCard`, `GlassStat`, `StatRow`, `DotMatrix*` (+ stories, 48 baselines), `components/common/TabsNav`, `storybook/RedesignProposals.stories.tsx`, 4 empty `src/storybook/*` legacy-list entries
 - [ ] Delete unused images in `public/` (~8 MB: `readiness-*`, `hero-*`, `bg-*`, `weather-*`, some `empty-*`, `badge-*`) — `rg` each name, badges and weather are looked up by name at runtime
 - [ ] Remove `@dnd-kit/*`; move `@testing-library/dom` to `devDependencies`
 - [ ] After phase 2: delete new `@/ui` parts still unused; keep one implementation each of streams chart, route preview, elevation profile, tabs
 - [ ] Rename "V2": `ActivityDetailV2Page`, `useV2Analytics`, `HistoryPageV2.test`, `v2-critical-flows.spec.ts` (+ script `test:e2e:critical`)
 - [ ] Move what finished screens take from `@/components` into `features/*` or `@/ui`; delete emptied folders
-- [ ] Record visual baselines for `Reference/Screens/*`; fix `aria-label` in `ui/Page.tsx:63`
+- [ ] Record visual baselines for `Reference/Screens/*`; fix the guard message ("Surface / Widget" → `Panel`) and `aria-label` in `ui/Page.tsx:63`
 
 ## Phase 4 — AI: evaluate, then execute the decision (`feat/ai-explain`)
 
