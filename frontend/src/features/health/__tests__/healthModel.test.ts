@@ -25,6 +25,12 @@ describe('buildHealthModel', () => {
     expect(stages.series[stages.series.length - 1]).toMatchObject({ key: 'awake', muted: true });
   });
 
+  it('keeps a missing sleep stage null so the chart shows a gap, not 0 h', () => {
+    const [day] = healthTimeline();
+    const model = buildHealthModel({ overview: healthOverview(), timeline: [{ ...day!, deepSleepSeconds: 3600, remSleepSeconds: null }], recovery: recoveryStatus, t, locale: 'pl-PL' });
+    expect(model.tabs.sleep.charts[1]!.data[0]).toMatchObject({ deep: 1, rem: null });
+  });
+
   it('keeps an unknown recovery unscored and marks every tab empty without data', () => {
     const model = buildHealthModel({ overview: emptyHealthOverview, timeline: [], recovery: unknownRecovery, t, locale: 'pl-PL' });
 

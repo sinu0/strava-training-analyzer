@@ -59,10 +59,10 @@ export function buildHealthModel({ overview, timeline, recovery, t, locale }: He
   }));
   const stages = (timeline ?? []).filter((d) => d.deepSleepSeconds != null).map((d) => ({
     date: day(d.date),
-    deep: hours(d.deepSleepSeconds) ?? 0,
-    light: hours(d.lightSleepSeconds) ?? 0,
-    rem: hours(d.remSleepSeconds) ?? 0,
-    awake: hours(d.awakeSleepSeconds) ?? 0,
+    deep: hours(d.deepSleepSeconds),
+    light: hours(d.lightSleepSeconds),
+    rem: hours(d.remSleepSeconds),
+    awake: hours(d.awakeSleepSeconds),
   }));
   const has = (...keys: Array<keyof (typeof points)[number]>) => points.some((p) => keys.some((key) => p[key] != null));
   const area = (key: keyof (typeof points)[number] & string, title: string, label: string, extra: Partial<HealthChart> = {}): HealthChart =>
