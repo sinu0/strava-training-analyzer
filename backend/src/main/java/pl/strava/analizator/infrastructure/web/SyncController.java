@@ -12,58 +12,63 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import lombok.RequiredArgsConstructor;
+import pl.strava.analizator.application.dto.SyncStatus;
+import pl.strava.analizator.application.ActivityRecalculationService;
 import pl.strava.analizator.application.DailyMetricsService;
-import pl.strava.analizator.application.SyncService;
+import pl.strava.analizator.application.StravaRepairService;
+import pl.strava.analizator.application.StravaSyncService;
 
 @RestController
 @RequestMapping("/api/sync")
 @RequiredArgsConstructor
 public class SyncController {
 
-    private final SyncService syncService;
+    private final StravaSyncService syncService;
+    private final StravaRepairService repairService;
     private final DailyMetricsService dailyMetricsService;
+    private final ActivityRecalculationService recalculationService;
 
     @PostMapping("/strava/full")
-    public ResponseEntity<SyncService.SyncStatus> fullSync() {
-        SyncService.SyncStatus status = syncService.syncFull();
+    public ResponseEntity<SyncStatus> fullSync() {
+        SyncStatus status = syncService.syncFull();
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(status);
     }
 
     @PostMapping("/strava/recent")
-    public ResponseEntity<SyncService.SyncStatus> recentSync() {
-        SyncService.SyncStatus status = syncService.syncRecent();
+    public ResponseEntity<SyncStatus> recentSync() {
+        SyncStatus status = syncService.syncRecent();
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(status);
     }
 
     @GetMapping("/strava/check")
-    public ResponseEntity<SyncService.NewActivitiesCheck> checkNewActivities() {
+    public ResponseEntity<StravaSyncService.NewActivitiesCheck> checkNewActivities() {
         return ResponseEntity.ok(syncService.checkForNewActivities());
     }
 
     @PostMapping("/strava/photos")
-    public ResponseEntity<SyncService.SyncStatus> syncActivityPhotos() {
-        SyncService.SyncStatus status = syncService.syncActivityPhotos();
+    public ResponseEntity<SyncStatus> syncActivityPhotos() {
+        SyncStatus status = repairService.syncActivityPhotos();
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(status);
     }
 
     @PostMapping("/strava/resync-streams")
-    public ResponseEntity<SyncService.SyncStatus> resyncStreams() {
-        SyncService.SyncStatus status = syncService.resyncStreams();
+    public ResponseEntity<SyncStatus> resyncStreams() {
+        SyncStatus status = repairService.resyncStreams();
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(status);
     }
 
     @GetMapping("/status")
-    public ResponseEntity<SyncService.SyncStatus> syncStatus() {
+    public ResponseEntity<SyncStatus> syncStatus() {
         return ResponseEntity.ok(syncService.getLastSyncStatus());
     }
 
     @GetMapping("/auto-sync-config")
-    public ResponseEntity<SyncService.AutoSyncConfig> getAutoSyncConfig() {
+    public ResponseEntity<StravaSyncService.AutoSyncConfig> getAutoSyncConfig() {
         return ResponseEntity.ok(syncService.getAutoSyncConfig());
     }
 
     @PutMapping("/auto-sync-config")
-    public ResponseEntity<SyncService.AutoSyncConfig> updateAutoSyncConfig(@RequestBody Map<String, Integer> body) {
+    public ResponseEntity<StravaSyncService.AutoSyncConfig> updateAutoSyncConfig(@RequestBody Map<String, Integer> body) {
         Integer minutes = body.get("intervalMinutes");
         if (minutes == null || minutes < 1 || minutes > 1440) {
             return ResponseEntity.badRequest().build();
@@ -79,7 +84,7 @@ public class SyncController {
 
     @PostMapping("/recalculate-activity-metrics")
     public ResponseEntity<Void> recalculateActivityMetrics() {
-        syncService.recalculateAllActivityMetrics();
+        recalculationService.recalculateAllActivityMetrics();
         return ResponseEntity.noContent().build();
     }
 }

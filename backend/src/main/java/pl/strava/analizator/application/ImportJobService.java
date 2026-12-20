@@ -107,11 +107,11 @@ public class ImportJobService {
         return mode;
     }
 
-    private SyncService.SyncStage initialStage(String mode) {
+    private SyncStage initialStage(String mode) {
         return switch (mode) {
-            case "POWER_PROVENANCE" -> SyncService.SyncStage.REFRESH_PROVENANCE;
-            case "ACTIVITY_METADATA" -> SyncService.SyncStage.REFRESH_METADATA;
-            default -> SyncService.SyncStage.FETCH_SUMMARY;
+            case "POWER_PROVENANCE" -> SyncStage.REFRESH_PROVENANCE;
+            case "ACTIVITY_METADATA" -> SyncStage.REFRESH_METADATA;
+            default -> SyncStage.FETCH_SUMMARY;
         };
     }
 }

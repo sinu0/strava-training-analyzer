@@ -15,7 +15,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import pl.strava.analizator.application.ActivityService;
-import pl.strava.analizator.application.SyncService;
+import pl.strava.analizator.application.StravaSyncService;
 import pl.strava.analizator.application.WorkoutEvaluationService;
 import pl.strava.analizator.application.heatmap.HeatmapService;
 import pl.strava.analizator.application.dto.ActivityHeatmapDto;
@@ -51,7 +51,7 @@ class ActivityControllerTest {
     private ActivityService activityService;
 
     @MockitoBean
-    private SyncService syncService;
+    private StravaSyncService syncService;
 
     @MockitoBean
     private HeatmapService heatmapService;

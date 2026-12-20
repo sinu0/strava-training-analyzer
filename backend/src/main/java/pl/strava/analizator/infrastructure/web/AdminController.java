@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.application.DailyMetricsService;
 import pl.strava.analizator.application.StravaConfigPort;
-import pl.strava.analizator.application.TrainingEffectRecalculationService;
+import pl.strava.analizator.application.ActivityRecalculationService;
 import pl.strava.analizator.application.dto.StravaConfigDto;
 import pl.strava.analizator.application.heatmap.HeatmapService;
 import pl.strava.analizator.application.weather.WeatherCacheService;
@@ -32,7 +32,7 @@ public class AdminController {
     private final WeatherCacheService weatherCacheService;
     private final HeatmapService heatmapService;
     private final DailyMetricsService dailyMetricsService;
-    private final TrainingEffectRecalculationService trainingEffectRecalculationService;
+    private final ActivityRecalculationService recalculationService;
 
     @GetMapping("/strava-config")
     public ResponseEntity<StravaConfigDto> getStravaConfig() {
@@ -75,6 +75,6 @@ public class AdminController {
 
     @PostMapping("/recalculate-all-training-effects")
     public ResponseEntity<Map<String, Object>> recalculateAllTrainingEffects() {
-        return ResponseEntity.ok(trainingEffectRecalculationService.recalculateAll());
+        return ResponseEntity.ok(recalculationService.recalculateAllTrainingEffects());
     }
 }
