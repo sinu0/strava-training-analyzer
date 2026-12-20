@@ -1,4 +1,4 @@
-import WeatherJobSection from '@/components/admin/WeatherJobSection';
+import WeatherJobSection from '@/features/settings/admin/WeatherJobSection';
 import { useRefreshAllWeatherCache, useRefreshWeatherCache, useWeatherJobStatus, useWeatherLocations } from '@/features/weather/useWeather';
 
 export default function WeatherTab() {

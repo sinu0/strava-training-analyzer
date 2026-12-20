@@ -6,9 +6,9 @@ import TimerIcon from '@mui/icons-material/TimerOutlined';
 import { Box, Button, CircularProgress, Divider, Stack, TextField, Typography } from '@mui/material';
 import { useState } from 'react';
 
-import { formatTimestamp, StatusChip } from '@/components/admin/adminUtils';
-import { adminMessages } from '@/components/admin/messages';
 import SettingsSection, { ActionRow, SettingsStack } from '@/components/settings/SettingsSection';
+import { formatTimestamp, StatusChip } from '@/features/settings/admin/adminUtils';
+import { adminMessages } from '@/features/settings/admin/messages';
 import { Metric, StatusList, StatusPill, StatusRow } from '@/ui';
 
 export interface SyncStatus {

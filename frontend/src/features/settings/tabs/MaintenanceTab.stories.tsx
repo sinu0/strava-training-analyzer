@@ -8,7 +8,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  * Settings → Maintenance: rebuild the heatmap and FTP history, recalculate all training effects. Action-only (no queries).
  *
  * Data: mutations `useRebuildHeatmap`, `useRebuildFtpHistory`, `useRecalculateAllTrainingEffects` (`features/settings/useSync`).
- * Built from `@/ui` `Panel`; `components/admin/TrainingEffectsSection`.
+ * Built from `@/ui` `Panel`; `features/settings/admin/TrainingEffectsSection`.
  *
  * Do: show a pending spinner per action. Don't: chain rebuilds automatically.
  */

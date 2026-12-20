@@ -1,6 +1,6 @@
 import { Typography } from '@mui/material';
 
-import MobileNavigationSettings from '@/components/settings/MobileNavigationSettings';
+import MobileNavigationSettings from '@/features/settings/preferences/MobileNavigationSettings';
 import { useSaveUiPreferences, useUiPreferences } from '@/hooks/useUiPreferences';
 import { Page } from '@/ui';
 

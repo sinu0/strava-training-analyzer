@@ -3,8 +3,8 @@ import BiotechIcon from '@mui/icons-material/BiotechOutlined';
 import BoltIcon from '@mui/icons-material/BoltOutlined';
 import { Typography } from '@mui/material';
 
-import { aiCoachingStyleMessages } from '@/components/settings/messages';
 import SettingsSection from '@/components/settings/SettingsSection';
+import { aiCoachingStyleMessages } from '@/features/settings/preferences/messages';
 import { useAiSettings, useUpdateAiSettings } from '@/hooks/useAi';
 import type { AiCoachingStyle } from '@/types/ai';
 import { ChoiceCardGroup } from '@/ui';

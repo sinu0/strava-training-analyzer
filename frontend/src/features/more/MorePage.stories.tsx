@@ -9,7 +9,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  * and the mobile bottom-navigation editor.
  *
  * Data: `useUiPreferences` → `GET /v2/ui-preferences` (`['v2','ui-preferences']`, saved with `PUT`)
- * for `components/settings/MobileNavigationSettings`.
+ * for `features/settings/preferences/MobileNavigationSettings`.
  * Built from `@/ui` `Page`, `Panel`; MUI `ButtonBase` tiles with theme tokens.
  *
  * Do: add new secondary screens as a tile here. Don't: duplicate bottom-nav entries as tiles.

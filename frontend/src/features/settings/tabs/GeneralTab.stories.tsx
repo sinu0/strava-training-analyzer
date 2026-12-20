@@ -8,7 +8,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  * Settings → General: colour mode, UI language and the mobile bottom-navigation shortcuts.
  *
  * Data: `useUiPreferences` → `GET /v2/ui-preferences` (key `['v2','ui-preferences']`), `useSaveUiPreferences` → `PUT /v2/ui-preferences`; theme and language come from `ThemeModeContext` / `useI18n`.
- * Built from `@/ui` `Panel`, `SkeletonCard`; sections `components/settings/{ThemeModeSettings,LanguageSettings,MobileNavigationSettings}`.
+ * Built from `@/ui` `Panel`, `SkeletonCard`; sections `features/settings/preferences/{ThemeModeSettings,LanguageSettings,MobileNavigationSettings}`.
  *
  * Do: keep each section in its own `Panel`. Don't: persist theme/language through the API — they are local.
  */

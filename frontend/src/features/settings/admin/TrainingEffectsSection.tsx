@@ -1,8 +1,8 @@
 import StarOutlineIcon from '@mui/icons-material/StarOutlineOutlined';
 import { Typography } from '@mui/material';
 
-import { adminMessages } from '@/components/admin/messages';
 import { ActionRow } from '@/components/settings/SettingsSection';
+import { adminMessages } from '@/features/settings/admin/messages';
 import { getApiErrorMessage } from '@/utils/errorHandling';
 
 export interface TrainingEffectsSectionProps {

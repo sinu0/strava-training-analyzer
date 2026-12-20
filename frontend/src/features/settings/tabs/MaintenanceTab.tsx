@@ -2,9 +2,9 @@ import MapIcon from '@mui/icons-material/MapOutlined';
 import TimelineIcon from '@mui/icons-material/TimelineOutlined';
 import { Typography } from '@mui/material';
 
-import { adminMessages } from '@/components/admin/messages';
-import TrainingEffectsSection from '@/components/admin/TrainingEffectsSection';
 import { ActionRow } from '@/components/settings/SettingsSection';
+import { adminMessages } from '@/features/settings/admin/messages';
+import TrainingEffectsSection from '@/features/settings/admin/TrainingEffectsSection';
 import { useRebuildFtpHistory, useRebuildHeatmap, useRecalculateAllTrainingEffects } from '@/features/settings/useSync';
 import { StatusList } from '@/ui';
 

@@ -5,8 +5,8 @@ import MenuBookIcon from '@mui/icons-material/MenuBookOutlined';
 import NotesIcon from '@mui/icons-material/NotesOutlined';
 import { Button, CircularProgress, Stack, Typography } from '@mui/material';
 
-import { adminMessages } from '@/components/admin/messages';
 import SettingsSection from '@/components/settings/SettingsSection';
+import { adminMessages } from '@/features/settings/admin/messages';
 import { EmptyValue, StatusList, StatusPill, StatusRow } from '@/ui';
 import { getApiErrorMessage } from '@/utils/errorHandling';
 

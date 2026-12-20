@@ -1,7 +1,7 @@
-import type { AiStatus, AiValidation } from '@/components/admin/AiStatusSection';
-import type { StravaConfig } from '@/components/admin/StravaConfigSection';
-import type { SyncStatus } from '@/components/admin/SyncStatusSection';
-import type { WeatherJobStatus, WeatherLocation } from '@/components/admin/WeatherJobSection';
+import type { AiStatus, AiValidation } from '@/features/settings/admin/AiStatusSection';
+import type { StravaConfig } from '@/features/settings/admin/StravaConfigSection';
+import type { SyncStatus } from '@/features/settings/admin/SyncStatusSection';
+import type { WeatherJobStatus, WeatherLocation } from '@/features/settings/admin/WeatherJobSection';
 import type { Equipment } from '@/hooks/useEquipment';
 
 /** Demo data for the Settings → admin sections (sync, AI, Strava, weather, equipment). */

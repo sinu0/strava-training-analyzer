@@ -18,7 +18,7 @@ const OPTIONS = [
  * Exclusive picker drawn as divided status rows (a vertical `ToggleButtonGroup`): icon, label, short
  * description and a check on the right. The chosen row gets an orange check — never a filled block.
  *
- * Used by `components/settings/LanguageSettings`, `ThemeModeSettings`, `AiLanguageSettings` and `AiCoachingStyleSettings`.
+ * Used by `features/settings/preferences/LanguageSettings`, `ThemeModeSettings`, `AiLanguageSettings` and `AiCoachingStyleSettings`.
  *
  * Key props: `value` (`null` = nothing selected yet), `options`, `ariaLabel`, `disabled`, `onChange`.
  *

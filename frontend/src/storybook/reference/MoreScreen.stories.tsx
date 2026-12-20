@@ -2,8 +2,8 @@ import { Typography } from '@mui/material';
 import { Route, Routes } from 'react-router-dom';
 
 import AppLayout from '@/components/layout/AppLayout';
-import MobileNavigationSettings from '@/components/settings/MobileNavigationSettings';
 import MoreView from '@/features/more/MoreView';
+import MobileNavigationSettings from '@/features/settings/preferences/MobileNavigationSettings';
 import { DEFAULT_UI_PREFERENCES } from '@/utils/uiPreferences';
 
 import type { Meta, StoryObj } from '@storybook/react-vite';

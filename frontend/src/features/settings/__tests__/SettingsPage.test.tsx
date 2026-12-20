@@ -197,7 +197,7 @@ vi.mock('@/hooks/useUiPreferences', () => ({
   useSaveUiPreferences: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
-vi.mock('@/components/admin/EquipmentSection', () => ({ default: () => <div>equipment-section</div> }));
+vi.mock('@/features/settings/admin/EquipmentSection', () => ({ default: () => <div>equipment-section</div> }));
 
 function renderSettings(tab?: string) {
   return renderWithProviders(<SettingsPage />, tab ? `/settings?tab=${tab}` : '/settings');

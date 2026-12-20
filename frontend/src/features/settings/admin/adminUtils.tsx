@@ -1,4 +1,4 @@
-import { adminMessages } from '@/components/admin/messages';
+import { adminMessages } from '@/features/settings/admin/messages';
 import { getLocale } from '@/i18n';
 import { StatusPill, type Tone } from '@/ui';
 

@@ -1,8 +1,8 @@
 import TranslateIcon from '@mui/icons-material/Translate';
 import { Typography } from '@mui/material';
 
-import { aiLanguageSettingsMessages } from '@/components/settings/messages';
 import SettingsSection from '@/components/settings/SettingsSection';
+import { aiLanguageSettingsMessages } from '@/features/settings/preferences/messages';
 import { useAiSettings, useUpdateAiSettings } from '@/hooks/useAi';
 import type { AiLanguage } from '@/types/ai';
 import { ChoiceCardGroup } from '@/ui';

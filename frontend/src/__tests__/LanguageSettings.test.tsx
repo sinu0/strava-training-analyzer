@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import LanguageSettings from '@/components/settings/LanguageSettings';
+import LanguageSettings from '@/features/settings/preferences/LanguageSettings';
 import { I18nProvider } from '@/i18n';
 
 function renderSettings() {

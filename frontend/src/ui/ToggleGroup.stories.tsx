@@ -10,7 +10,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  * Single- or multi-choice (`multiple`) switch: `pills` for chart series, `segmented` for views and the trainer control mode of the cockpit.
  * The pick is framed and tinted in the accent (the sheet's look; the `workout-player` mockup fills it instead).
  * An item that is not available now is `disabled`: faded and not clickable (ERG without a connected trainer).
- * A list as `value` makes the pills a multi-select (the bottom-bar shortcut picker in `components/settings/MobileNavigationSettings`);
+ * A list as `value` makes the pills a multi-select (the bottom-bar shortcut picker in `features/settings/preferences/MobileNavigationSettings`);
  * pills wrap onto the next line when they do not fit.
  */
 const meta = {
