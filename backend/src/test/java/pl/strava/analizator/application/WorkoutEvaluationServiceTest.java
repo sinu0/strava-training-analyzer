@@ -114,4 +114,19 @@ class WorkoutEvaluationServiceTest {
         assertThat(unknown).isEqualTo(neutral);
         assertThat(fresh).isLessThan(unknown);
     }
+
+    @Test
+    void oneHzRideZoneTimeGoldenValues() {
+        int[] power = new int[3600];
+        int[] hr = new int[3600];
+        for (int i = 0; i < 3600; i++) {
+            power[i] = 120 + (i % 300 < 60 ? 200 : 0) + (i % 11) * 9;
+            hr[i] = 110 + (i % 300 < 60 ? 45 : 0) + (i % 5);
+        }
+        Activity a = ride(power, hr);
+
+        assertThat(service.calculateAnaerobicTe(a, (short) 250)).isEqualByComparingTo("2.8");
+        assertThat(service.calculateAerobicTe(a, 170, true)).isEqualByComparingTo("1.3");
+        assertThat(service.calculateAerobicTe(a, 190, false)).isEqualByComparingTo("1.6");
+    }
 }
