@@ -3,10 +3,10 @@ import { formatDuration } from '@/utils/formatters';
 
 import { cockpitMessages } from './messages';
 
-export const formatClock = (milliseconds: number): string => formatDuration(milliseconds / 1000, 'countdown');
+export const formatClock = (milliseconds: number): string => formatDuration(Math.floor(milliseconds / 1000), 'clock');
 
 export function formatDurationShort(seconds: number | undefined): string {
-  return seconds == null ? 'LAP' : formatDuration(seconds, 'long');
+  return seconds == null ? 'LAP' : formatDuration(seconds, 'text');
 }
 
 export function stepLabel(step: WorkoutStep | undefined, index: number): string {

@@ -38,7 +38,7 @@ describe('buildLibraryModel', () => {
     expect(model.rows[0]?.profile).toHaveLength(2);
     expect(model.selected).toMatchObject({ id: 't1', category: 'Tempo', intensity: 'Średnia intensywność', description: 'Tempo 2×20 opis' });
     expect(model.selected?.figures.map((f) => [f.value, f.unit, f.label])).toEqual([['75', 'min', 'Czas trwania'], ['80', 'TSS', 'Obciążenie'], ['0,78', 'IF', 'Intensywność']]);
-    expect(model.selected?.ticks.map((tick) => tick.label)).toEqual(['0:00', '0:15', '0:30', '0:45', '1:00', '1:15']);
+    expect(model.selected?.ticks.map((tick) => tick.label)).toEqual(['0s', '15m', '30m', '45m', '1h00', '1h15']);
   });
 
   it('filters by type, search and bands, sorts, and keeps the picked session', () => {

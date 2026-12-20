@@ -83,11 +83,11 @@ describe('buildCompareModel', () => {
       ['1 min', '543 W', '582 W', '+39 W (+7%)', false],
       ['5 min', '388 W', '408 W', '+20 W (+5%)', false],
       ['20 min', '258 W', '273 W', '+15 W (+6%)', true],
-      ['60 min', '218 W', '229 W', '+11 W (+5%)', false],
+      ['1 h 00 min', '218 W', '229 W', '+11 W (+5%)', false],
     ]);
     expect(model.power?.callout).toEqual({ a: '258', b: '273', change: { label: '+15 W (+6%)', tone: 'success' } });
     expect(model.power?.legendA).toBe('Okres A (maj – sie)');
-    expect(model.power?.ticks.map((tick) => tick.label)).toEqual(['5 s', '15 s', '30 s', '1 min', '2 min', '5 min', '10 min', '20 min', '30 min', '1 h']);
+    expect(model.power?.ticks.map((tick) => tick.label)).toEqual(['5s', '15s', '30s', '1m', '2m', '5m', '10m', '20m', '30m', '1h00']);
   });
 
   it('draws plain-language takeaways from the data that exists', () => {

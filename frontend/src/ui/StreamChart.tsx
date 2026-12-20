@@ -48,8 +48,8 @@ export interface StreamChartProps {
   defaultHoverIndex?: number;
 }
 
-const clock = (seconds: number) => formatDuration(seconds, 'clockHm');
-const clockLong = (seconds: number) => formatDuration(seconds, 'clockHms');
+const clock = (seconds: number) => formatDuration(seconds, 'compact');
+const clockLong = (seconds: number) => formatDuration(seconds, 'clock');
 
 /** Ride streams over time (sheet 2 "Wykres strumieniowy"): one series as a glowing area, interval bands, a value card on hover. */
 export default function StreamChart({

@@ -44,7 +44,7 @@ export interface MatchedRidesModel {
   rows: MatchedRideRow[];
 }
 
-const clock = (seconds?: number | null) => formatDuration(seconds, 'clockHms');
+const clock = (seconds?: number | null) => formatDuration(seconds, 'clock');
 
 /** Route group → the screen: headline of the latest ride vs previous / average / record, best–average–slowest, chart, rows. */
 export function buildMatchedRidesModel(data: RouteGroupDetail, locale: string): MatchedRidesModel {

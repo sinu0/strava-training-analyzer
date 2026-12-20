@@ -33,7 +33,7 @@ describe('buildCockpitModel', () => {
 
     expect(model.step).toEqual({
       count: 'KROK 2 z 6', zone: 'Z4 · 95–100%', title: 'Próg 1', duration: '10 min', watts: '266–280',
-      countdown: '05:48', countdownLabel: 'do końca kroku', progress: 0.42, scale: ['04:12', '10:00'],
+      countdown: '5:48', countdownLabel: 'do końca kroku', progress: 0.42, scale: ['4:12', '10:00'],
       next: 'Następny: Przerwa · 5 min @ 140–154 W', summary: 'krok śr. 268 · maks 289 · NP 231',
       note: 'Równo, bez szarpania. Oddech pod kontrolą.',
     });
@@ -104,8 +104,8 @@ describe('buildCockpitModel', () => {
     const model = buildCockpitModel({ ...base, execution: { ...workoutExecution, currentStepIndex: 5, stepElapsedMs: 65_000 } });
 
     expect(model.step).toMatchObject({
-      count: 'KROK 6 z 6', zone: 'Dowolna', duration: 'LAP', watts: '—', countdown: '01:05', countdownLabel: 'czas kroku',
-      progress: 0, scale: ['01:05', 'LAP'], next: 'Następny: Koniec treningu', note: null,
+      count: 'KROK 6 z 6', zone: 'Dowolna', duration: 'LAP', watts: '—', countdown: '1:05', countdownLabel: 'czas kroku',
+      progress: 0, scale: ['1:05', 'LAP'], next: 'Następny: Koniec treningu', note: null,
     });
     expect(model.dock.lapStep).toBe(true);
   });

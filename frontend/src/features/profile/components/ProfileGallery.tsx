@@ -227,7 +227,7 @@ export default function ProfileGallery() {
               )}
               stats={[
                 { label: t('gallery.distance'), value: currentPhoto.activity.distanceM ? formatDistance(currentPhoto.activity.distanceM) : null },
-                { label: t('gallery.time'), value: currentPhoto.activity.movingTimeSec ? formatDuration(currentPhoto.activity.movingTimeSec) : null },
+                { label: t('gallery.time'), value: currentPhoto.activity.movingTimeSec ? formatDuration(currentPhoto.activity.movingTimeSec, 'text') : null },
                 { label: t('gallery.avgPower'), value: currentPhoto.activity.avgPowerW ? `${Math.round(currentPhoto.activity.avgPowerW)} W` : null },
                 { label: t('gallery.avgHr'), value: currentPhoto.activity.avgHeartrate ? `${Math.round(currentPhoto.activity.avgHeartrate)} bpm` : null },
               ].filter((stat): stat is { label: string; value: string } => stat.value != null)}

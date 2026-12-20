@@ -163,7 +163,7 @@ export default function LapCard({
 
         {/* Primary metrics */}
         <Box sx={{ display: 'flex', gap: 3, flexWrap: 'wrap', alignItems: 'baseline' }}>
-          <Metric variant="stat" label={t('lapCard.time')} value={formatDuration(lap.movingTimeSec)} />
+          <Metric variant="stat" label={t('lapCard.time')} value={formatDuration(lap.movingTimeSec, 'clock')} />
           <Metric variant="stat" label={t('lapCard.power')} value={lap.avgPowerW != null ? `${lap.avgPowerW} W` : '-'} />
           <Metric variant="stat" label="HR" value={lap.avgHeartrate != null ? `${lap.avgHeartrate}` : '-'} />
         </Box>

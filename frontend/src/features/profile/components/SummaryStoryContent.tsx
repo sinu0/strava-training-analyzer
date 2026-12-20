@@ -38,7 +38,7 @@ function Slide1({ week }: { week: WeeklySummary | undefined }) {
       caption={week ? formatWeekRange(week.weekStart) : undefined}
       value={week ? formatDistance(week.totalDistanceM) : '—'}
       stats={[
-        { label: t('story.time'), value: week ? formatDuration(week.totalTimeSec) : '—' },
+        { label: t('story.time'), value: week ? formatDuration(week.totalTimeSec, 'text') : '—' },
         { label: t('story.elevation'), value: week ? `${Math.round(week.totalElevationM)} m` : '—' },
         { label: t('story.activities'), value: week?.activityCount ?? '—' },
       ]}

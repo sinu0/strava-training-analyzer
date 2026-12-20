@@ -127,7 +127,7 @@ export default function FourWeekCyclingSummary() {
           {week.days.map((act, i) => {
             const r = act ? dotRadius(act.movingTimeSec, globalMinSec, globalMaxSec) : 4;
             const title = act
-              ? `${act.name} – ${formatDuration(act.movingTimeSec, 'tight')}`
+              ? `${act.name} – ${formatDuration(act.movingTimeSec, 'text')}`
               : DAY_LABELS[i] ?? '';
             return (
               <Box
@@ -150,7 +150,7 @@ export default function FourWeekCyclingSummary() {
             <Box sx={{ position: 'relative' }}>
               <ProgressTrack size="md" value={(week.totalTimeSec / maxWeekTime) * 100} ariaLabel={t('weekly.weekTime', { week: week.weekLabel })} />
               <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.3, whiteSpace: 'nowrap' }}>
-                {week.totalTimeSec > 0 ? formatDuration(week.totalTimeSec, 'tight') : '–'}
+                {week.totalTimeSec > 0 ? formatDuration(week.totalTimeSec, 'compact') : '–'}
               </Typography>
             </Box>
           </Box>

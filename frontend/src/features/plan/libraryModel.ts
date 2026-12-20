@@ -75,7 +75,7 @@ export function band(value: number, [low, mid]: readonly [number, number]): Excl
   return value <= low ? 'low' : value <= mid ? 'mid' : 'high';
 }
 
-const clock = (seconds: number) => formatDuration(seconds, 'clockHm');
+const clock = (seconds: number) => formatDuration(seconds, 'compact');
 
 export function buildLibraryModel({ templates, filters, selectedId, t, locale }: LibraryModelInput): LibraryViewModel {
   const ifFormat = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
