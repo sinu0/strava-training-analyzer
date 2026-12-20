@@ -1,11 +1,5 @@
-export interface ActivitySummary {
-  id: string;
-  externalId: string;
-  sportType: string;
-  name: string;
-  startedAt: string;
-  movingTimeSec: number;
-  distanceM: number;
+import type { ApiShape, Schemas } from '@/types/schema';
+export type ActivitySummary = ApiShape<Schemas['ActivitySummaryDto'], {
   elevationGainM: number | null;
   avgHeartrate: number | null;
   avgPowerW: number | null;
@@ -17,16 +11,13 @@ export interface ActivitySummary {
   trainingScore?: number | null;
   segmentCount?: number;
   newRecordCount?: number;
-}
+  deviceWatts?: Schemas['ActivitySummaryDto']['deviceWatts'];
+}>;
 
-export interface ActivityLap {
-  lapIndex: number;
+export type ActivityLap = ApiShape<Schemas['LapDto'], {
   name?: string;
   startIndex: number | null;
   endIndex: number | null;
-  distanceM: number;
-  elapsedTimeSec: number;
-  movingTimeSec: number;
   avgSpeedMs: number | null;
   maxSpeedMs: number | null;
   avgHeartrate: number | null;
@@ -39,7 +30,7 @@ export interface ActivityLap {
   variabilityIndex: number | null;
   powerDropPct: number | null;
   intensityClass: string | null;
-}
+}>;
 
 export interface GeoJsonGeometry {
   type: string;
@@ -53,41 +44,16 @@ export interface GeoJsonFeature {
   features?: GeoJsonFeature[];
 }
 
-export interface ActivityHeatmapBounds {
-  south: number;
-  west: number;
-  north: number;
-  east: number;
-}
+export type ActivityHeatmapBounds = ApiShape<Schemas['ActivityHeatmapBoundsDto']>;
 
-export interface HeatmapSegmentData {
-  lat1: number;
-  lon1: number;
-  lat2: number;
-  lon2: number;
-  count: number;
-}
+export type HeatmapSegmentData = ApiShape<Schemas['HeatmapSegmentDto']>;
 
-export interface ActivityHeatmapData {
+export type ActivityHeatmapData = ApiShape<Schemas['ActivityHeatmapDto'], {
   segments: HeatmapSegmentData[];
-  segmentCount: number;
-  routeCount: number;
   bounds: ActivityHeatmapBounds | null;
-  totalDistanceKm: number;
-  maxCount: number;
   status: 'ready' | 'rebuilding';
-  /** Distinct road length covered, each segment once. */
-  uniqueKm: number;
-  /** Changes with the aggregate; appended to tile URLs as `?v=`. */
-  version: number;
-  /** Activities still waiting for a (matched) track. */
-  pendingCount: number;
-}
+}>;
 
-export interface ActivitySummaryPage {
+export type ActivitySummaryPage = ApiShape<Schemas['ActivitySummaryPageDto'], {
   items: ActivitySummary[];
-  total: number;
-  page: number;
-  size: number;
-  totalPages: number;
-}
+}>;

@@ -1,28 +1,27 @@
-export interface HrvTrend {
+import type { ApiShape, Schemas } from '@/types/schema';
+export type HrvTrend = ApiShape<Schemas['HrvTrend'], {
   current: number | null;
   periodAvg: number | null;
   sevenDayAvg: number | null;
-  direction: string;
-}
+}>;
 
-export interface SleepTrend {
+export type SleepTrend = ApiShape<Schemas['SleepTrend'], {
   latestScore: number | null;
   avgScore: number | null;
   avgDurationSeconds: number | null;
-}
+}>;
 
-export interface StressTrend {
+export type StressTrend = ApiShape<Schemas['StressTrend'], {
   current: number | null;
   avg: number | null;
-}
+}>;
 
-export interface RestingHrTrend {
+export type RestingHrTrend = ApiShape<Schemas['RestingHrTrend'], {
   current: number | null;
   avg: number | null;
-  direction: string;
-}
+}>;
 
-export interface HealthOverview {
+export type HealthOverview = ApiShape<Schemas['HealthOverview'], {
   latest: {
     date: string;
     restingHrBpm: number | null;
@@ -42,10 +41,9 @@ export interface HealthOverview {
   sleepTrend: SleepTrend;
   stressTrend: StressTrend;
   restingHrTrend: RestingHrTrend;
-}
+}>;
 
-export interface HealthDay {
-  date: string;
+export type HealthDay = ApiShape<Schemas['HealthDay'], {
   restingHrBpm: number | null;
   hrvRmssd: number | null;
   sleepScore: number | null;
@@ -58,12 +56,9 @@ export interface HealthDay {
   stressAvg: number | null;
   steps: number | null;
   activeCalories: number | null;
-}
+}>;
 
-export interface RecoveryStatus {
+export type RecoveryStatus = ApiShape<Schemas['RecoveryStatus'], {
   score: number | null;
   availability: 'UNKNOWN' | 'PARTIAL' | 'AVAILABLE';
-  level: string;
-  description: string;
-  alerts: string[];
-}
+}>;
