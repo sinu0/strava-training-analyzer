@@ -36,4 +36,11 @@ describe('buildProfileModel', () => {
     expect(model.thresholds.find((row) => row.key === 'ftp')).toMatchObject({ value: '240 W', current: 240 });
     expect(model.thresholds.find((row) => row.key === 'lthr')?.value).toBeNull();
   });
+
+  it('offers the power-curve estimate as a suggestion next to the profile FTP, never as the FTP', () => {
+    const model = buildProfileModel({ profile: newAthleteProfile, ftpProgress: { ...ftpProgress, currentFtp: 230, estimatedFtp: 244 }, weekly: [], t, locale: 'pl-PL' });
+    const ftpRow = model.thresholds.find((row) => row.key === 'ftp');
+    expect(ftpRow?.description).toBe('Szacunek z krzywej mocy (90 dni): 244 W — wpisz w profilu, jeśli się zgadza');
+    expect(ftpRow?.value).not.toBe('244 W');
+  });
 });

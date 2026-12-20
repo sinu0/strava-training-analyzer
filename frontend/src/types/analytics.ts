@@ -71,7 +71,10 @@ export interface WeatherScoringProfile {
 }
 
 export type FtpProgress = ApiShape<Schemas['FtpProgressDto'], {
+  /** the profile FTP; null when the athlete has not set one */
   currentFtp: number | null;
+  /** power-curve estimate from the last 90 days — a suggestion, never the FTP */
+  estimatedFtp?: number | null;
   trend: 'up' | 'down' | 'stagnant';
   history: { date: string; value: number }[];
 }>;

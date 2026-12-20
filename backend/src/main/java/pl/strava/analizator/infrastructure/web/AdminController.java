@@ -14,7 +14,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import lombok.RequiredArgsConstructor;
-import pl.strava.analizator.application.DailyMetricsService;
 import pl.strava.analizator.application.StravaConfigPort;
 import pl.strava.analizator.application.dto.StravaConfigDto;
 import pl.strava.analizator.application.heatmap.HeatmapService;
@@ -30,7 +29,6 @@ public class AdminController {
     private final StravaConfigPort stravaConfigProvider;
     private final WeatherCacheService weatherCacheService;
     private final HeatmapService heatmapService;
-    private final DailyMetricsService dailyMetricsService;
 
     @GetMapping("/strava-config")
     public ResponseEntity<StravaConfigDto> getStravaConfig() {
@@ -59,16 +57,5 @@ public class AdminController {
     public ResponseEntity<Map<String, String>> rebuildHeatmap() {
         heatmapService.rebuildAll(); // async
         return ResponseEntity.ok(Map.of("status", "ok", "message", "Heatmap rebuild started"));
-    }
-
-    /**
-     * Kept for the Maintenance tab: FTP history is no longer rebuilt from power curves (DECISIONS
-     * "FTP over time"); this refreshes today's profile FTP and the estimate with the daily rollup.
-     */
-    @Deprecated
-    @PostMapping("/ftp-history/rebuild")
-    public ResponseEntity<Map<String, String>> rebuildFtpHistory() {
-        dailyMetricsService.recalculateAll();
-        return ResponseEntity.ok(Map.of("status", "ok", "message", "FTP refreshed from the profile"));
     }
 }

@@ -58,7 +58,7 @@ export function buildProfileModel({ profile, ftpProgress, weekly, readiness, t, 
       { key: 'streak', label: t('stats.streak'), value: weekly.length ? String(streak) : null },
     ],
     thresholds: [
-      { key: 'ftp', label: t('stats.ftp'), description: t('stats.ftpDescription'), value: ftp != null ? `${ftp} W` : null, current: ftp },
+      { key: 'ftp', label: t('stats.ftp'), description: ftpProgress?.estimatedFtp != null && ftpProgress.estimatedFtp !== ftp ? t('stats.ftpEstimate', { watts: ftpProgress.estimatedFtp }) : t('stats.ftpDescription'), value: ftp != null ? `${ftp} W` : null, current: ftp },
       { key: 'weight', label: t('stats.weight'), description: t('stats.weightDescription'), value: profile?.weightKg ? `${profile.weightKg} kg` : null, current: profile?.weightKg ?? null },
       { key: 'lthr', label: t('stats.lthr'), description: t('stats.lthrDescription'), value: profile?.lthrBpm != null ? `${profile.lthrBpm} bpm` : null, current: profile?.lthrBpm ?? null },
       { key: 'hrMax', label: t('stats.hrMax'), description: t('stats.hrMaxDescription'), value: profile?.maxHrBpm != null ? `${profile.maxHrBpm} bpm` : null, current: profile?.maxHrBpm ?? null },

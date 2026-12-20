@@ -144,7 +144,6 @@ vi.mock('@/features/settings/useSync', () => ({
   }),
   useResyncStreams: () => ({ mutate: vi.fn(), isPending: false, isError: false, error: null }),
   useRebuildHeatmap: () => rebuildHeatmapState,
-  useRebuildFtpHistory: () => ({ mutate: vi.fn(), isPending: false, isSuccess: false }),
   useAutoSyncConfig: () => ({ data: { intervalMinutes: 30 }, isLoading: false }),
   useUpdateAutoSyncConfig: () => ({ mutate: vi.fn(), isPending: false }),
 }));

@@ -1,9 +1,8 @@
 import MapIcon from '@mui/icons-material/MapOutlined';
-import TimelineIcon from '@mui/icons-material/TimelineOutlined';
 import { Typography } from '@mui/material';
 
 import { adminMessages } from '@/features/settings/admin/messages';
-import { useRebuildFtpHistory, useRebuildHeatmap } from '@/features/settings/useSync';
+import { useRebuildHeatmap } from '@/features/settings/useSync';
 import { ActionRow, StatusList } from '@/ui';
 
 const done = (text: string) => <Typography variant="body2" color="text.secondary">{text}</Typography>;
@@ -12,7 +11,6 @@ const done = (text: string) => <Typography variant="body2" color="text.secondary
 export default function MaintenanceTab() {
   const t = adminMessages.useT();
   const rebuildHeatmap = useRebuildHeatmap();
-  const rebuildFtpHistory = useRebuildFtpHistory();
 
   return (
     <StatusList ariaLabel={t('page.listLabel')}>
@@ -21,12 +19,6 @@ export default function MaintenanceTab() {
         actionLabel={rebuildHeatmap.isPending ? t('page.heatmap.pending') : t('page.heatmap.idle')} nameWithLabel={false}
         pending={rebuildHeatmap.isPending} value={rebuildHeatmap.isSuccess ? done(t('page.heatmap.success')) : null}
         onClick={() => rebuildHeatmap.mutate()}
-      />
-      <ActionRow
-        icon={<TimelineIcon />} label={t('page.ftpHistory.title')} description={t('page.ftpHistory.subtitle')}
-        actionLabel={rebuildFtpHistory.isPending ? t('page.ftpHistory.pending') : t('page.ftpHistory.idle')} nameWithLabel={false}
-        pending={rebuildFtpHistory.isPending} value={rebuildFtpHistory.isSuccess ? done(t('page.ftpHistory.success')) : null}
-        onClick={() => rebuildFtpHistory.mutate()}
       />
     </StatusList>
   );

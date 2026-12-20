@@ -95,17 +95,3 @@ export function useRebuildHeatmap() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['activityRouteHeatmap'] }),
   });
 }
-
-export function useRebuildFtpHistory() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async () => {
-      const { data } = await apiClient.post<{ status: string; message: string }>('/admin/ftp-history/rebuild');
-      return data;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['ftpProgress'] });
-      queryClient.invalidateQueries({ queryKey: ['trends'] });
-    },
-  });
-}

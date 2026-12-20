@@ -104,6 +104,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @deprecated */
         post: operations["rebuildFtpHistory"];
         delete?: never;
         options?: never;
@@ -2726,6 +2727,8 @@ export interface components {
             changePercent?: number;
             /** Format: int32 */
             currentFtp?: number;
+            /** Format: int32 */
+            estimatedFtp?: number;
             history?: components["schemas"]["FtpPoint"][];
             trend?: string;
         };

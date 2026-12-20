@@ -26,7 +26,6 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import pl.strava.analizator.application.DailyMetricsService;
 import pl.strava.analizator.application.StravaConfigPort;
 import pl.strava.analizator.application.heatmap.HeatmapService;
 import pl.strava.analizator.application.dto.StravaConfigDto;
@@ -49,8 +48,6 @@ class AdminControllerTest {
     @MockitoBean
     private HeatmapService heatmapService;
 
-    @MockitoBean
-    private DailyMetricsService dailyMetricsService;
 
     @TestConfiguration
     static class TestSecurityConfig {
@@ -70,15 +67,6 @@ class AdminControllerTest {
                 .andExpect(jsonPath("$.message").value("Heatmap rebuild started"));
 
         verify(heatmapService).rebuildAll();
-    }
-
-    @Test
-    void ftpHistoryRebuildOnlyRefreshesFromTheProfile() throws Exception {
-        mockMvc.perform(post("/api/admin/ftp-history/rebuild"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("ok"));
-
-        verify(dailyMetricsService).recalculateAll();
     }
 
     @Test
