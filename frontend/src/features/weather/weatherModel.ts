@@ -24,7 +24,7 @@ export interface WeatherViewModel {
   /** Today's ride hours (05–22); null while loading. */
   hours: Array<{ hour: string; code: number; temperature: string; wind: string; score: number; best: boolean; ariaLabel: string }> | null;
   /** The week; null while loading. */
-  week: Array<{ date: string; code: number; label: string; description: string; window: string | null; score: number; scoreLabel: string }> | null;
+  week: Array<{ date: string; code: number | undefined; label: string; description: string; window: string | null; score: number; scoreLabel: string }> | null;
   /** "Label · 50.0614, 19.9366 · comparison with the saved location". */
   pointLine: string;
 }
@@ -86,7 +86,9 @@ export function buildWeatherModel({ point, active, selected, today, t }: Weather
       date: d.date,
       code: d.weatherCode,
       label: d.date === today ? t('forecastViews.today') : formatDayName(d.date),
-      description: t('forecastViews.dayDetail', { min: Math.round(d.tempMin), max: Math.round(d.tempMax), wind: Math.round(d.windSpeedMax), rain: d.precipitationSum }),
+      description: d.tempMin != null && d.tempMax != null && d.windSpeedMax != null && d.precipitationSum != null
+        ? t('forecastViews.dayDetail', { min: Math.round(d.tempMin), max: Math.round(d.tempMax), wind: Math.round(d.windSpeedMax), rain: d.precipitationSum })
+        : d.weatherDescription ?? '',
       window: d.bestWindowStart ? `${d.bestWindowStart}–${d.bestWindowEnd ?? ''}` : null,
       score: d.dailyScore,
       scoreLabel: t('forecastViews.score', { score: d.dailyScore }),

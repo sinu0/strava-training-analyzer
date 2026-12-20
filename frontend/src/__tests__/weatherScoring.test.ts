@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { setRuntimeLanguage } from '@/i18n/runtime';
-import type { WeatherGradient } from '@/types/analytics';
+import { toWeatherData, type WeatherData, type WeatherGradient } from '@/types/analytics';
 import {
   adaptWeatherGradientForProfile,
   buildWeatherComparison,
@@ -9,17 +9,19 @@ import {
   defaultWeatherScoringProfile,
 } from '@/utils/weatherScoring';
 
+const rawCurrent: WeatherData = {
+  temperature: 18,
+  windSpeed: 12,
+  precipitation: 0,
+  weatherCode: 1,
+  weatherDescription: 'Słonecznie',
+  outdoorScore: 80,
+  warnings: [],
+};
+
 const rawGradient: WeatherGradient = {
   locationName: 'Kliknięty punkt',
-  current: {
-    temperature: 18,
-    windSpeed: 12,
-    precipitation: 0,
-    weatherCode: 1,
-    weatherDescription: 'Słonecznie',
-    outdoorScore: 80,
-    warnings: [],
-  },
+  current: rawCurrent,
   days: [
     {
       date: '2026-04-27',
@@ -61,7 +63,7 @@ describe('weatherScoring', () => {
       {
         ...rawGradient,
         current: {
-          ...rawGradient.current,
+          ...rawCurrent,
           windSpeed: 18,
           weatherCode: 45,
           weatherDescription: 'Mgła',
@@ -81,12 +83,26 @@ describe('weatherScoring', () => {
   });
 });
 
+describe('weather without current numbers', () => {
+  it('a failed fetch is no weather, not 0 °C', () => {
+    expect(toWeatherData({ weatherDescription: 'Brak danych pogodowych', warnings: ['Nie udało się pobrać danych pogodowych'] })).toBeNull();
+    expect(toWeatherData(rawCurrent)).toBe(rawCurrent);
+  });
+
+  it('decides from the forecast and skips the comparison when current weather is missing', () => {
+    const noCurrent = { ...rawGradient, current: null };
+    expect(adaptWeatherGradientForProfile(noCurrent, defaultWeatherScoringProfile).current).toBeNull();
+    expect(buildWeatherDecision(noCurrent).variant).not.toBe('ride-now');
+    expect(buildWeatherComparison(noCurrent, rawGradient)).toBeNull();
+  });
+});
+
 describe('buildWeatherComparison', () => {
   afterEach(() => setRuntimeLanguage('pl'));
 
   it('uses the singular for a one-point gap in English', () => {
     setRuntimeLanguage('en');
-    const at = (score: number, locationName: string) => ({ ...rawGradient, locationName, current: { ...rawGradient.current, outdoorScore: score } });
+    const at = (score: number, locationName: string) => ({ ...rawGradient, locationName, current: { ...rawCurrent, outdoorScore: score } });
     expect(buildWeatherComparison(at(79, 'Here'), at(80, 'Kraków'))).toBe('It is harder here than in Kraków by 1 pt.');
     expect(buildWeatherComparison(at(83, 'Here'), at(80, 'Kraków'))).toBe('It is better here than in Kraków by 3 pts.');
   });

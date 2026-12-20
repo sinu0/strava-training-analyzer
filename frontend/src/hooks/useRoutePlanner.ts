@@ -10,7 +10,7 @@ import apiClient from '@/api/client';
 import { lookupElevation } from '@/api/externalApis';
 import { STALE_SLOW } from '@/constants/queryConfig';
 import { defineMessages } from '@/i18n';
-import type { WeatherData } from '@/types/analytics';
+import { toWeatherData, type WeatherData } from '@/types/analytics';
 import type {
   PlannedRoute,
   CreateRouteRequest,
@@ -75,7 +75,7 @@ export function useExportGpx() {
 export function useRouteWeather(
   stops: RouteWeatherStop[],
   enabled: boolean,
-): UseQueryResult<WeatherData>[] {
+): UseQueryResult<WeatherData | null>[] {
   return useQueries({
     queries: stops.map((stop) => ({
       queryKey: ['routeWeather', stop.id, stop.position[0], stop.position[1]],
@@ -86,12 +86,12 @@ export function useRouteWeather(
             lon: stop.position[1],
           },
         });
-        return data;
+        return toWeatherData(data);
       },
       enabled,
       staleTime: STALE_SLOW,
     })),
-  }) as UseQueryResult<WeatherData>[];
+  }) as UseQueryResult<WeatherData | null>[];
 }
 
 export async function fetchElevation(points: [number, number][]): Promise<number[]> {

@@ -45,6 +45,11 @@ export interface WeatherData {
   warnings: string[];
 }
 
+/** The API answers a failed fetch with a description and warnings but no numbers: that is no weather, not 0 °C. */
+export function toWeatherData(raw: Partial<WeatherData> | null | undefined): WeatherData | null {
+  return raw?.temperature == null ? null : (raw as WeatherData);
+}
+
 export interface WeatherLocation {
   id: string;
   name: string;
@@ -71,18 +76,20 @@ export interface GradientDay {
   bestWindowStart: string;
   bestWindowEnd: string;
   bestWindowScore: number;
-  tempMin: number;
-  tempMax: number;
-  precipitationSum: number;
-  windSpeedMax: number;
-  weatherCode: number;
-  weatherDescription: string;
+  /** absent when the provider had no value for the day */
+  tempMin?: number;
+  tempMax?: number;
+  precipitationSum?: number;
+  windSpeedMax?: number;
+  weatherCode?: number;
+  weatherDescription?: string;
   hourlyScores: HourScore[];
 }
 
 export interface WeatherGradient {
   locationName: string;
-  current: WeatherData;
+  /** null when current weather could not be fetched (see `toWeatherData`) */
+  current: WeatherData | null;
   days: GradientDay[];
 }
 

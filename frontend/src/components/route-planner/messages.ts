@@ -127,6 +127,7 @@ export const routePlannerControlsMessages = defineMessages({
     },
     drawingMap: {
       weatherLoadingShort: 'Ładowanie',
+      weatherMissingShort: 'Brak danych',
       weatherLoading: 'Ładowanie warunków pogodowych…',
       weatherMissing: 'Brak danych pogodowych dla tego punktu.',
       temperature: 'Temperatura: {value}°C',
@@ -279,6 +280,7 @@ export const routePlannerControlsMessages = defineMessages({
     },
     drawingMap: {
       weatherLoadingShort: 'Loading',
+      weatherMissingShort: 'No data',
       weatherLoading: 'Loading weather conditions…',
       weatherMissing: 'No weather data for this point.',
       temperature: 'Temperature: {value}°C',

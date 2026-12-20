@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import apiClient from '@/api/client';
 import { POLL_FAST, STALE_STATIC } from '@/constants/queryConfig';
 import type { WeatherJobStatus } from '@/types/admin';
-import type { WeatherGradient, WeatherLocation } from '@/types/analytics';
+import { toWeatherData, type WeatherGradient, type WeatherLocation } from '@/types/analytics';
 
 export function useWeatherLocations() {
   return useQuery<WeatherLocation[]>({
@@ -22,7 +22,7 @@ export function useWeatherGradient(location: string | undefined) {
       const { data } = await apiClient.get<WeatherGradient>('/weather/gradient', {
         params: { location },
       });
-      return data;
+      return { ...data, current: toWeatherData(data.current) };
     },
     enabled: !!location,
     staleTime: STALE_STATIC,
@@ -40,7 +40,7 @@ export function useWeatherPointGradient(
       const { data } = await apiClient.get<WeatherGradient>('/weather/gradient/point', {
         params: { lat, lon, label },
       });
-      return data;
+      return { ...data, current: toWeatherData(data.current) };
     },
     enabled: lat != null && lon != null,
     staleTime: STALE_STATIC,

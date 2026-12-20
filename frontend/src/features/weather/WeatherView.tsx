@@ -133,7 +133,7 @@ export default function WeatherView({ model, map, algorithm, onManageLocations, 
             {model.week ? (
               <StatusList ariaLabel={t('forecastViews.week')}>
                 {model.week.map((d) => (
-                  <StatusRow key={d.date} icon={<WeatherConditionIcon code={d.code} size={22} alt="" />} label={d.label} description={d.description}>
+                  <StatusRow key={d.date} icon={d.code != null ? <WeatherConditionIcon code={d.code} size={22} alt="" /> : undefined} label={d.label} description={d.description}>
                     <Stack spacing={0.5} sx={{ alignItems: 'flex-end', minWidth: 96 }}>
                       {d.window ? <Typography variant="subtitle2" sx={{ fontVariantNumeric: 'tabular-nums' }}>{d.window}</Typography>
                         : <EmptyValue label={t('forecastViews.noWindow')} showLabel />}

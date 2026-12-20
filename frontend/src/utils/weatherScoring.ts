@@ -196,20 +196,17 @@ export function adaptWeatherGradientForProfile(
 
   return {
     ...gradient,
-    current: {
-      ...gradient.current,
-      outdoorScore: scoreCurrent(gradient.current, profile),
-    },
+    current: gradient.current ? { ...gradient.current, outdoorScore: scoreCurrent(gradient.current, profile) } : null,
     days,
   };
 }
 
 export function buildWeatherDecision(gradient: WeatherGradient) {
   const today = gradient.days[0];
-  const currentScore = gradient.current.outdoorScore;
-  const bestScore = today?.bestWindowScore ?? currentScore;
+  const currentScore = gradient.current?.outdoorScore;
+  const bestScore = today?.bestWindowScore ?? currentScore ?? 0;
 
-  if (currentScore >= 75) {
+  if (currentScore != null && currentScore >= 75) {
     return {
       variant: 'ride-now' as const,
       title: t('rideNow'),
@@ -236,7 +233,7 @@ export function buildWeatherComparison(
   selected: WeatherGradient | undefined,
   baseline: WeatherGradient | undefined,
 ) {
-  if (!selected || !baseline) {
+  if (!selected?.current || !baseline?.current) {
     return null;
   }
 

@@ -91,8 +91,10 @@ function createWeatherBubbleIcon(
   theme: Theme,
 ): L.DivIcon {
   const tokens = getAppThemeTokens(theme);
-  const temperature = weather ? `${Math.round(weather.temperature)}°` : '...';
-  const wind = weather ? `${Math.round(weather.windSpeed)} km/h` : routePlannerControlsMessages.t('drawingMap.weatherLoadingShort');
+  const temperature = weather ? `${Math.round(weather.temperature)}°` : isLoading ? '...' : '—';
+  const wind = weather
+    ? `${Math.round(weather.windSpeed)} km/h`
+    : routePlannerControlsMessages.t(isLoading ? 'drawingMap.weatherLoadingShort' : 'drawingMap.weatherMissingShort');
   const icon = isLoading
     ? '<span style="display:block;font-size:16px;line-height:1;">⋯</span>'
     : `<img src="${getWeatherIconPath(weather?.weatherCode)}" alt="" style="width:18px;height:18px;display:block;filter:${tokens.iconShadow};" />`;

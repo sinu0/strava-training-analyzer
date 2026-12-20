@@ -157,7 +157,9 @@ export function buildTodayModel(input: TodayModelInput): TodayViewModel {
     title: t('widgetTitles.weather'),
     windowLabel: t('weather.bestWindow'),
     window: `${clock(day.bestWindowStart)}–${clock(day.bestWindowEnd)}`,
-    summary: t('weather.summary', { min: Math.round(day.tempMin), max: Math.round(day.tempMax), wind: Math.round(day.windSpeedMax), rain: number(locale, day.precipitationSum) }),
+    summary: day.tempMin != null && day.tempMax != null && day.windSpeedMax != null && day.precipitationSum != null
+      ? t('weather.summary', { min: Math.round(day.tempMin), max: Math.round(day.tempMax), wind: Math.round(day.windSpeedMax), rain: number(locale, day.precipitationSum) })
+      : '',
     hours: tiles.map((hour, index) => {
       const Icon = WEATHER_ICON[getWeatherIconConfig(hour.weatherCode).kind];
       const temp = Math.round(hour.temperature);
