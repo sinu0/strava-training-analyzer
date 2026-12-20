@@ -4,12 +4,12 @@ Auto-loaded every Claude session — keep ≤ 25 lines. History is in `git log`.
 
 ## Now
 
-- **Close-out in progress** (from 2026-12-20): plan and checklist `docs/plans/close-out.md` (phases 0–8, decisions to review, findings). G6 worktree work is committed (`wip: G6 …` on `worktree-agent-*`).
-- UI redesign **v2** (`feat/ui-redesign-v2`, merged into `master` 2026-11-12 together with `feat/design-system-reference` and the heatmap; plan `docs/plans/ui-redesign-v2.md`). Done: Phase 0, G1–G5, history list. **G6 unfinished**: four agent worktrees (`git worktree list`, branches `worktree-agent-*`) hold uncommitted work (ride detail, analysis compare, plan, player cockpit) — review, commit and merge them, then `test:e2e:critical`. Open: hero illustration (`TODAY_BACKDROP`), text face (Manrope). Storybook: 599 stories, axe-clean (`docs/DESIGN_SYSTEM.md`). Audit plan: `docs/plans/audit-fixes.md`.
-- Route planner next: target elevation (m) in the loop generator; `easier` style overshoots km; BRouter fallback has no busy-road penalty.
-- DB is at Flyway v73 (`heatmap_tracks`): a backend built from a branch without V73 will not start — merge `master` into older branches first. Valhalla: compose profile `maps`, Poland, SRTM elevation; `MAP_MATCHING_ENABLED=true` in `.env`.
-- Done: stage 1 (#6, #4, #8, #9, #20, 8.0), stage 2 (#2, #3, #15), stage 3 code (#7, #16, #17), stage 4 (#10, #11; key rotated), stage 5 (#5, #12, #13, #14 + history recalculated), stage 6 skipped, stage 7 (a, b, c). Next: user's Suito test; stage 8 (AI) needs the GPU visible.
-- `docker compose up` fails on `ollama` (no NVIDIA CDI) — start the other services by name.
+- **Close-out in progress** (from 2026-12-20): checklist, decisions to review and findings in `docs/plans/close-out.md` (on `chore/close-out`). Nothing merged into master; branches below wait for review.
+- `feat/ui-redesign-v2`: all four G6 screens landed (ride detail, analysis compare, cockpit, plan); **G6 gate waits for the user** (overlay shots in `frontend/.shots/reference-screens-*-overlay.png`), then `test:e2e:critical` and worktree removal. Phase 2 starts after the gate.
+- Ready for review: `chore/close-out` (config cleanup, docs sync, tests, streak fix), `chore/close-out-frontend` (dead UI parts, 3.7 MB images, @dnd-kit; based on the redesign branch), `fix/route-planner` (easier overshoot, BRouter busy roads), `fix/pmc-chain` (**CTL/ATL/TSB were null everywhere**; needs a daily-metrics rebuild after merge), `feat/today-forecast`, `feat/ai-explain` (8.1 harness; qwen2.5:7b looks below the 80 % bar).
+- Blockers: disk 99 % full (no more models for 8.1); G6 gate; grading 8.1 (`ai-eval-out/` in the `ai-eval` worktree).
+- DB is at Flyway v73. Valhalla: compose profile `maps`, Poland, SRTM elevation; `MAP_MATCHING_ENABLED=true` in `.env`. Ollama + GPU work (CDI visible).
+- Done: audit stages 1–7; stage 8 = close-out phase 4.
 
 ## Recently finished (newest first)
 
@@ -20,7 +20,7 @@ Auto-loaded every Claude session — keep ≤ 25 lines. History is in `git log`.
 ## Open
 
 - Monitoring v2 data waits: meter-failure proposals (2023-08-27…09-16, 2025-04-23…06-01) to confirm; Strava metadata job resuming (API limit); block associations need ≥ 6 blocks; RPE states need ~30 ratings.
-- Day form next: 1b more comparison points from streams, Garmin HRV/sleep (no Garmin import exists yet), post-ride rating; show the forecast on Today (forecast and block effects exist only in Analysis → Fitness; blocks use HR-model power, not day form).
+- Day form next: 1b more comparison points from streams, Garmin HRV/sleep (no Garmin import exists yet), post-ride rating; blocks use HR-model power, not day form.
 - Trainer hardware test (Elite Suito + Garmin HRM), checklist in `docs/WORKOUT_EXECUTION_PWA.md`.
 - Prediction model validation: needs versioned expert labels + backtest methodology.
 - AI providers other than Ollama untested live (no keys).
