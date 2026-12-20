@@ -26,7 +26,7 @@ const meta = {
   args: {
     execution: workoutExecution, api: fakeSessionApi(), online: true, saving: false, wakeMode: 'ACTIVE',
     actualPower, recording: true, recordingLocked: false,
-    onRecordingChange: fn(), onAction: fn(), onAbort: fn(), onBack: fn(),
+    onRecordingChange: fn(), autoPause: true, onAutoPauseChange: fn(), onAction: fn(), onAbort: fn(), onBack: fn(),
   },
 } satisfies Meta<typeof TrainerCockpit>;
 

@@ -86,6 +86,8 @@ export interface SimulatedRig {
   connectHeartRate(): Promise<FitnessDevice>;
   /** Simulates a lost Bluetooth link that recovers after `forMs`. */
   drop(kind: DeviceKind, forMs: number): void;
+  /** The rider stops (power and cadence fall to 0 at once) or starts pedalling again. */
+  setPedalling(on: boolean): void;
   dispose(): void;
 }
 
@@ -103,15 +105,16 @@ export function createSimulatedRig({ seed = 1 }: { seed?: number } = {}): Simula
   const timers: Array<ReturnType<typeof setInterval>> = [];
   let trainerOn = false;
   let strapOn = false;
+  let pedalling = true;
 
   const startTrainer = () => {
     if (trainerOn) return;
     trainerOn = true;
     timers.push(setInterval(() => {
       const dt = TRAINER_INTERVAL_MS / 1000;
-      power += (trainer.desiredWatts() - power) * (1 - Math.exp(-dt / POWER_TIME_CONSTANT_S));
-      const watts = Math.max(0, Math.round(power + (rand() - 0.5) * 8));
-      const cadence = Math.round(86 + (rand() - 0.5) * 6 + (trainer.mode === 'erg' ? 2 : 0));
+      power = pedalling ? power + (trainer.desiredWatts() - power) * (1 - Math.exp(-dt / POWER_TIME_CONSTANT_S)) : 0;
+      const watts = pedalling ? Math.max(0, Math.round(power + (rand() - 0.5) * 8)) : 0;
+      const cadence = pedalling ? Math.round(86 + (rand() - 0.5) * 6 + (trainer.mode === 'erg' ? 2 : 0)) : 0;
       const speed = Math.round(Math.cbrt(Math.max(watts, 1) / 0.32) * 3.6 * 10) / 10;
       trainer.emit({ powerWatts: watts, cadenceRpm: cadence, speedKph: speed });
     }, TRAINER_INTERVAL_MS));
@@ -136,6 +139,7 @@ export function createSimulatedRig({ seed = 1 }: { seed?: number } = {}): Simula
       device.update({ state: 'RECONNECTING' });
       timers.push(setTimeout(() => device.update({ state: 'CONNECTED' }), forMs) as unknown as ReturnType<typeof setInterval>);
     },
+    setPedalling(on) { pedalling = on; },
     dispose() {
       timers.splice(0).forEach((timer) => clearInterval(timer));
       trainerOn = false;

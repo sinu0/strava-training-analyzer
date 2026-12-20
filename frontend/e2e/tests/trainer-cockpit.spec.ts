@@ -82,6 +82,24 @@ test.describe('Tryb trenażera', () => {
     await page.screenshot({ path: '../artifacts/trainer-cockpit/cockpit-desktop-dark.png' });
   });
 
+  test('zegar staje, gdy kolarz przestaje pedałować, i rusza, gdy wraca', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const calls = await mockWorkoutApi(page);
+    await page.goto('/workout/exec-e2e?devices=sim');
+    await expect(page.getByRole('heading', { level: 1, name: 'Rozgrzewka' })).toBeVisible();
+    await connectSimulatedDevices(page);
+    const events = () => calls.filter((call) => call.path.endsWith('/events')).map((call) => (call.body as { type?: string })?.type);
+    const pedal = (on: boolean) => page.evaluate((value) => (window as unknown as { __trainerSim: { setPedalling: (on: boolean) => void } }).__trainerSim.setPedalling(value), on);
+
+    await pedal(false);
+    await expect(page.getByRole('button', { name: 'Wznów' })).toBeVisible({ timeout: 15_000 });
+    expect(events()).toContain('PAUSE');
+
+    await pedal(true);
+    await expect(page.getByRole('button', { name: 'Pauza' })).toBeVisible({ timeout: 10_000 });
+    expect(events()).toContain('RESUME');
+  });
+
   test('nagrywa przejazd w aplikacji i po treningu udostępnia plik FIT', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     const calls = await mockWorkoutApi(page);

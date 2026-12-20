@@ -67,10 +67,12 @@ interface DeviceSheetProps {
   recording: boolean;
   onRecordingChange(value: boolean): void;
   recordingLocked: boolean;
+  autoPause: boolean;
+  onAutoPauseChange(value: boolean): void;
 }
 
-/** Pairing and device health, plus the in-app recording switch. */
-export default function DeviceSheet({ open, onClose, api, recording, onRecordingChange, recordingLocked }: DeviceSheetProps) {
+/** Pairing and device health, plus the ride settings (auto-pause, in-app recording). */
+export default function DeviceSheet({ open, onClose, api, recording, onRecordingChange, recordingLocked, autoPause, onAutoPauseChange }: DeviceSheetProps) {
   const t = cockpitMessages.useT();
   const theme = useTheme();
   const wide = useMediaQuery(theme.breakpoints.up('md'));
@@ -103,6 +105,15 @@ export default function DeviceSheet({ open, onClose, api, recording, onRecording
       <Alert severity="info" variant="outlined" sx={{ mt: 2 }}>
         {t('deviceSheet.garminNote')}
       </Alert>
+      <Panel variant="inset" sx={{ mt: 2 }}>
+        <FormControlLabel
+          control={<Switch checked={autoPause} onChange={(event) => onAutoPauseChange(event.target.checked)} />}
+          label={t('deviceSheet.autoPauseSwitch')}
+        />
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+          {t('deviceSheet.autoPauseHint')}
+        </Typography>
+      </Panel>
       <Panel variant="inset" sx={{ mt: 2 }}>
         <FormControlLabel
           control={<Switch checked={recording} disabled={recordingLocked} onChange={(event) => onRecordingChange(event.target.checked)} />}
