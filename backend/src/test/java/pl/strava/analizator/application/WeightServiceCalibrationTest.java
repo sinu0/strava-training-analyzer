@@ -6,9 +6,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import pl.strava.analizator.application.dto.WeightOverviewDto;
-import pl.strava.analizator.domain.model.Activity;
+import pl.strava.analizator.domain.model.ActivityCoreView;
 import pl.strava.analizator.domain.model.WeightRecord;
-import pl.strava.analizator.domain.port.ActivityRepository;
+import pl.strava.analizator.domain.port.ActivityReadRepository;
 import pl.strava.analizator.domain.port.AthleteProfileRepository;
 import pl.strava.analizator.domain.port.WeightRepository;
 
@@ -30,13 +30,13 @@ class WeightServiceCalibrationTest {
 
     @Mock private WeightRepository weightRepository;
     @Mock private AthleteProfileRepository profileRepository;
-    @Mock private ActivityRepository activityRepository;
+    @Mock private ActivityReadRepository activityReadRepository;
 
     private WeightService weightService;
 
     @BeforeEach
     void setUp() {
-        weightService = new WeightService(java.time.Clock.systemDefaultZone(), weightRepository, profileRepository, activityRepository);
+        weightService = new WeightService(java.time.Clock.systemDefaultZone(), weightRepository, profileRepository, activityReadRepository);
     }
 
     private WeightRecord makeRecord(LocalDate date, double kg) {
@@ -49,7 +49,7 @@ class WeightServiceCalibrationTest {
     }
 
     private void stubNoActivities() {
-        when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(List.of());
+        when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of());
     }
 
     @Test
@@ -78,9 +78,9 @@ class WeightServiceCalibrationTest {
         when(profileRepository.findFirst()).thenReturn(Optional.empty());
 
         // 2100 kcal from training in last 7 days → +300 kcal/day
-        Activity a1 = Activity.builder().id(UUID.randomUUID()).calories(1050).build();
-        Activity a2 = Activity.builder().id(UUID.randomUUID()).calories(1050).build();
-        when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(List.of(a1, a2));
+        ActivityCoreView a1 = ActivityCoreView.builder().id(UUID.randomUUID()).calories(1050).build();
+        ActivityCoreView a2 = ActivityCoreView.builder().id(UUID.randomUUID()).calories(1050).build();
+        when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of(a1, a2));
 
         WeightOverviewDto result = weightService.getOverview();
 

@@ -70,6 +70,14 @@ class ActivityReadRepositoryIntegrationTest {
         assertThat(rides.getFirst().getDistanceM()).isEqualByComparingTo("40000");
     }
 
+    @Test
+    void findAllCoresReturnsEveryRideNewestFirst() {
+        save("old", OffsetDateTime.of(1999, 5, 1, 0, 0, 0, 0, ZoneOffset.UTC));
+        save("new", OffsetDateTime.of(2031, 5, 1, 0, 0, 0, 0, ZoneOffset.UTC));
+
+        assertThat(readRepository.findAllCores()).extracting(ActivityCoreView::getName).containsExactly("new", "old");
+    }
+
     private void save(String name, OffsetDateTime startedAt) {
         jpaRepository.save(ActivityEntity.builder().name(name).source("STRAVA").sportType("Ride")
                 .externalId(name).startedAt(startedAt).distanceM(BigDecimal.valueOf(40_000)).movingTimeSec(3_600).build());

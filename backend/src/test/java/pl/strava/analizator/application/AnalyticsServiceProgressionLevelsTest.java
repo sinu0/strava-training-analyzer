@@ -17,34 +17,34 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import pl.strava.analizator.application.dto.ProgressionLevelDto;
-import pl.strava.analizator.domain.model.Activity;
+import pl.strava.analizator.domain.model.ActivityCoreView;
 import pl.strava.analizator.domain.port.ActivityMetricRepository;
-import pl.strava.analizator.domain.port.ActivityRepository;
+import pl.strava.analizator.domain.port.ActivityReadRepository;
 import pl.strava.analizator.domain.port.AthleteProfileRepository;
 import pl.strava.analizator.domain.port.DailyMetricRepository;
 import pl.strava.analizator.domain.port.DailySummaryRepository;
 
 class AnalyticsServiceProgressionLevelsTest {
 
-    private ActivityRepository activityRepository;
+    private ActivityReadRepository activityReadRepository;
     private ActivityMetricRepository activityMetricRepository;
     private AnalyticsService analyticsService;
 
     @BeforeEach
     void setUp() {
         DailyMetricRepository dailyMetricRepository = mock(DailyMetricRepository.class);
-        activityRepository = mock(ActivityRepository.class);
+        activityReadRepository = mock(ActivityReadRepository.class);
         activityMetricRepository = mock(ActivityMetricRepository.class);
         AthleteProfileRepository athleteProfileRepository = mock(AthleteProfileRepository.class);
         DailySummaryRepository dailySummaryRepository = mock(DailySummaryRepository.class);
         analyticsService = new AnalyticsService(java.time.Clock.systemDefaultZone(),
                 dailyMetricRepository,
-                activityRepository,
+                activityReadRepository,
                 activityMetricRepository,
                 athleteProfileRepository,
                 dailySummaryRepository);
 
-        when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(List.of());
+        when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of());
         when(activityMetricRepository.findNumericValues(any(), any())).thenReturn(Map.of());
     }
 
@@ -56,26 +56,26 @@ class AnalyticsServiceProgressionLevelsTest {
         UUID vo2CurrentId = UUID.randomUUID();
         UUID longEnduranceId = UUID.randomUUID();
 
-        when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(List.of(
-                Activity.builder()
+        when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of(
+                ActivityCoreView.builder()
                         .id(thresholdCurrentId)
                         .sportType("Ride")
                         .startedAt(today.minusDays(5).atTime(8, 0).atOffset(ZoneOffset.UTC))
                         .movingTimeSec(75 * 60)
                         .build(),
-                Activity.builder()
+                ActivityCoreView.builder()
                         .id(thresholdPreviousId)
                         .sportType("Ride")
                         .startedAt(today.minusDays(28).atTime(8, 0).atOffset(ZoneOffset.UTC))
                         .movingTimeSec(50 * 60)
                         .build(),
-                Activity.builder()
+                ActivityCoreView.builder()
                         .id(vo2CurrentId)
                         .sportType("Ride")
                         .startedAt(today.minusDays(3).atTime(8, 0).atOffset(ZoneOffset.UTC))
                         .movingTimeSec(60 * 60)
                         .build(),
-                Activity.builder()
+                ActivityCoreView.builder()
                         .id(longEnduranceId)
                         .sportType("Ride")
                         .startedAt(today.minusDays(2).atTime(8, 0).atOffset(ZoneOffset.UTC))

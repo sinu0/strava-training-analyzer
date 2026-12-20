@@ -18,11 +18,11 @@ import pl.strava.analizator.application.dto.SetWeightGoalRequest;
 import pl.strava.analizator.application.dto.WeightGoalDto;
 import pl.strava.analizator.application.dto.WeightOverviewDto;
 import pl.strava.analizator.application.dto.WeightRecordDto;
-import pl.strava.analizator.domain.model.Activity;
+import pl.strava.analizator.domain.model.ActivityCoreView;
 import pl.strava.analizator.domain.model.AthleteProfile;
 import pl.strava.analizator.domain.model.WeightGoal;
 import pl.strava.analizator.domain.model.WeightRecord;
-import pl.strava.analizator.domain.port.ActivityRepository;
+import pl.strava.analizator.domain.port.ActivityReadRepository;
 import pl.strava.analizator.domain.port.AthleteProfileRepository;
 import pl.strava.analizator.domain.port.WeightRepository;
 
@@ -37,7 +37,7 @@ public class WeightService {
 
     private final WeightRepository weightRepository;
     private final AthleteProfileRepository profileRepository;
-    private final ActivityRepository activityRepository;
+    private final ActivityReadRepository activityReadRepository;
 
     public WeightOverviewDto getOverview() {
         List<WeightRecord> history = weightRepository.findAllOrderByDate();
@@ -53,7 +53,7 @@ public class WeightService {
         // Training calories last 7 days
         OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
         OffsetDateTime sevenDaysAgo = now.minusDays(7);
-        List<Activity> recentActivities = activityRepository.findByStartedAtBetween(sevenDaysAgo, now);
+        List<ActivityCoreView> recentActivities = activityReadRepository.findCoresBetween(sevenDaysAgo, now);
         int weeklyTrainingCaloriesInt = recentActivities.stream()
                 .mapToInt(a -> a.getCalories() != null ? a.getCalories() : 0)
                 .sum();

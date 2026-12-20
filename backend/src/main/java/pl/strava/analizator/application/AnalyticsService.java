@@ -40,12 +40,12 @@ import pl.strava.analizator.application.dto.SaveReadinessCheckInRequest;
 import pl.strava.analizator.application.dto.WeeklyMmpDto;
 import pl.strava.analizator.application.dto.WeeklySummaryDto;
 import pl.strava.analizator.application.dto.ZoneDistributionDto;
-import pl.strava.analizator.domain.model.Activity;
+import pl.strava.analizator.domain.model.ActivityCoreView;
 import pl.strava.analizator.domain.model.AthleteProfile;
 import pl.strava.analizator.domain.model.DailySummary;
 import pl.strava.analizator.domain.model.MetricResult;
 import pl.strava.analizator.domain.port.ActivityMetricRepository;
-import pl.strava.analizator.domain.port.ActivityRepository;
+import pl.strava.analizator.domain.port.ActivityReadRepository;
 import pl.strava.analizator.domain.port.AthleteProfileRepository;
 import pl.strava.analizator.domain.port.DailyMetricRepository;
 import pl.strava.analizator.domain.port.DailySummaryRepository;
@@ -71,7 +71,7 @@ public class AnalyticsService {
 
 
     private final DailyMetricRepository dailyMetricRepository;
-    private final ActivityRepository activityRepository;
+    private final ActivityReadRepository activityReadRepository;
     private final ActivityMetricRepository activityMetricRepository;
     private final AthleteProfileRepository athleteProfileRepository;
     private final DailySummaryRepository dailySummaryRepository;
@@ -91,11 +91,11 @@ public class AnalyticsService {
     }
 
     public PowerCurveDto getPowerCurve(LocalDate from, LocalDate to, boolean includeUnverified) {
-        List<Activity> activities = findActivitiesBetween(from, to);
+        List<ActivityCoreView> activities = findActivitiesBetween(from, to);
 
         Map<Integer, Double> bestEfforts = new TreeMap<>();
 
-        for (Activity a : activities) {
+        for (ActivityCoreView a : activities) {
             if (!includeUnverified && !Boolean.TRUE.equals(a.getDeviceWatts())) continue;
             List<MetricResult> metrics = activityMetricRepository.findAllByActivityId(a.getId());
             for (MetricResult m : metrics) {
@@ -123,11 +123,11 @@ public class AnalyticsService {
      * Zone distribution: aggregate time in zones across activities within a date range.
      */
     public ZoneDistributionDto getZoneDistribution(String zoneType, LocalDate from, LocalDate to) {
-        List<Activity> activities = findActivitiesBetween(from, to);
+        List<ActivityCoreView> activities = findActivitiesBetween(from, to);
 
         Map<String, Integer> totalZoneSeconds = new LinkedHashMap<>();
 
-        for (Activity a : activities) {
+        for (ActivityCoreView a : activities) {
             List<MetricResult> metrics = activityMetricRepository.findAllByActivityId(a.getId());
             for (MetricResult m : metrics) {
                 if (TIME_IN_ZONES_METRIC.equals(m.getMetricName()) && m.getJsonValue() != null) {
@@ -162,13 +162,13 @@ public class AnalyticsService {
         LocalDate now = LocalDate.now(clock);
         LocalDate start = now.minusWeeks(weeks).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
 
-        List<Activity> activities = activityRepository.findByStartedAtBetween(
+        List<ActivityCoreView> activities = activityReadRepository.findCoresBetween(
                 startOfDay(start),
                 startOfNextDay(now));
 
         // Group by ISO week start (Monday)
-        Map<LocalDate, List<Activity>> weekGroups = new LinkedHashMap<>();
-        for (Activity a : activities) {
+        Map<LocalDate, List<ActivityCoreView>> weekGroups = new LinkedHashMap<>();
+        for (ActivityCoreView a : activities) {
             if (a.getStartedAt() != null) {
                 LocalDate weekStart = a.getStartedAt().toLocalDate()
                         .with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
@@ -178,14 +178,14 @@ public class AnalyticsService {
 
         List<WeeklySummaryDto> result = new ArrayList<>();
         for (LocalDate weekStart = start; !weekStart.isAfter(now); weekStart = weekStart.plusWeeks(1)) {
-            List<Activity> weekActivities = weekGroups.getOrDefault(weekStart, List.of());
+            List<ActivityCoreView> weekActivities = weekGroups.getOrDefault(weekStart, List.of());
 
             BigDecimal totalDist = BigDecimal.ZERO;
             int totalTime = 0;
             BigDecimal totalElev = BigDecimal.ZERO;
             BigDecimal totalTss = BigDecimal.ZERO;
 
-            for (Activity a : weekActivities) {
+            for (ActivityCoreView a : weekActivities) {
                 if (a.getDistanceM() != null) totalDist = totalDist.add(a.getDistanceM());
                 if (a.getMovingTimeSec() != null) totalTime += a.getMovingTimeSec();
                 if (a.getElevationGainM() != null) totalElev = totalElev.add(a.getElevationGainM());
@@ -230,7 +230,7 @@ public class AnalyticsService {
             default -> now.minusMonths(1);
         };
 
-        List<Activity> activities = activityRepository.findByStartedAtBetween(
+        List<ActivityCoreView> activities = activityReadRepository.findCoresBetween(
                 startOfDay(from),
                 startOfNextDay(now));
 
@@ -239,7 +239,7 @@ public class AnalyticsService {
         BigDecimal totalElev = BigDecimal.ZERO;
         int count = activities.size();
 
-        for (Activity a : activities) {
+        for (ActivityCoreView a : activities) {
             if (a.getDistanceM() != null) totalDist = totalDist.add(a.getDistanceM());
             if (a.getMovingTimeSec() != null) totalTime += a.getMovingTimeSec();
             if (a.getElevationGainM() != null) totalElev = totalElev.add(a.getElevationGainM());
@@ -270,11 +270,11 @@ public class AnalyticsService {
     }
 
     private PeriodSummaryDto getTypedSummaryForRange(LocalDate from, LocalDate to) {
-        List<Activity> activities = findActivitiesBetween(from, to);
+        List<ActivityCoreView> activities = findActivitiesBetween(from, to);
         BigDecimal totalDist = BigDecimal.ZERO;
         int totalTime = 0;
         BigDecimal totalElev = BigDecimal.ZERO;
-        for (Activity activity : activities) {
+        for (ActivityCoreView activity : activities) {
             if (activity.getDistanceM() != null) totalDist = totalDist.add(activity.getDistanceM());
             if (activity.getMovingTimeSec() != null) totalTime += activity.getMovingTimeSec();
             if (activity.getElevationGainM() != null) totalElev = totalElev.add(activity.getElevationGainM());
@@ -468,10 +468,10 @@ public class AnalyticsService {
     public DurabilityInsightDto getDurabilityInsights() {
         OffsetDateTime from = OffsetDateTime.now(ZoneOffset.UTC).minusDays(90);
         OffsetDateTime to = OffsetDateTime.now(ZoneOffset.UTC);
-        List<Activity> activities = activityRepository.findByStartedAtBetween(from, to).stream()
+        List<ActivityCoreView> activities = activityReadRepository.findCoresBetween(from, to).stream()
                 .filter(activity -> activity.getStartedAt() != null)
                 .filter(activity -> activity.getMovingTimeSec() != null && activity.getMovingTimeSec() >= 45 * 60)
-                .sorted(Comparator.comparing(Activity::getStartedAt).reversed())
+                .sorted(Comparator.comparing(ActivityCoreView::getStartedAt).reversed())
                 .limit(6)
                 .toList();
 
@@ -487,7 +487,7 @@ public class AnalyticsService {
                     .build();
         }
 
-        List<UUID> activityIds = activities.stream().map(Activity::getId).toList();
+        List<UUID> activityIds = activities.stream().map(ActivityCoreView::getId).toList();
         Map<UUID, BigDecimal> tssByActivity = activityMetricRepository.findNumericValues(activityIds, "tss");
         Map<UUID, BigDecimal> decouplingByActivity = activityMetricRepository.findNumericValues(activityIds, "aerobic_decoupling");
         Map<UUID, BigDecimal> powerFadeByActivity = activityMetricRepository.findNumericValues(activityIds, "power_fade");
@@ -604,7 +604,7 @@ public class AnalyticsService {
         LocalDate today = LocalDate.now(clock);
         OffsetDateTime from = today.minusDays(42).atStartOfDay().atOffset(ZoneOffset.UTC);
         OffsetDateTime to = today.plusDays(1).atStartOfDay().atOffset(ZoneOffset.UTC);
-        List<Activity> activities = activityRepository.findByStartedAtBetween(from, to).stream()
+        List<ActivityCoreView> activities = activityReadRepository.findCoresBetween(from, to).stream()
                 .filter(activity -> activity.getStartedAt() != null)
                 .filter(activity -> activity.getMovingTimeSec() != null && activity.getMovingTimeSec() >= 30 * 60)
                 .toList();
@@ -617,7 +617,7 @@ public class AnalyticsService {
             );
         }
 
-        List<UUID> activityIds = activities.stream().map(Activity::getId).toList();
+        List<UUID> activityIds = activities.stream().map(ActivityCoreView::getId).toList();
         Map<UUID, BigDecimal> intensityFactors = activityMetricRepository.findNumericValues(activityIds, "intensity_factor");
         Map<UUID, BigDecimal> decouplingValues = activityMetricRepository.findNumericValues(activityIds, "aerobic_decoupling");
         LocalDate currentBlockStart = today.minusDays(20);
@@ -768,7 +768,7 @@ public class AnalyticsService {
     }
 
     private DurabilityWorkoutDto toDurabilityWorkout(
-            Activity activity,
+            ActivityCoreView activity,
             Map<UUID, BigDecimal> tssByActivity,
             Map<UUID, BigDecimal> decouplingByActivity,
             Map<UUID, BigDecimal> powerFadeByActivity) {
@@ -835,7 +835,7 @@ public class AnalyticsService {
     }
 
     private BigDecimal sumSystemLoad(
-            List<Activity> activities,
+            List<ActivityCoreView> activities,
             Map<UUID, BigDecimal> intensityFactors,
             Map<UUID, BigDecimal> decouplingValues,
             LocalDate from,
@@ -851,7 +851,7 @@ public class AnalyticsService {
                 .setScale(1, RoundingMode.HALF_UP);
     }
 
-    private BigDecimal progressionLoadFor(Activity activity, BigDecimal intensityFactor, BigDecimal decoupling, String system) {
+    private BigDecimal progressionLoadFor(ActivityCoreView activity, BigDecimal intensityFactor, BigDecimal decoupling, String system) {
         if (activity.getMovingTimeSec() == null) {
             return BigDecimal.ZERO;
         }
@@ -1092,9 +1092,9 @@ public class AnalyticsService {
         };
     }
 
-    private Map<LocalDate, List<Activity>> groupActivitiesByWeekStart(List<Activity> activities) {
-        Map<LocalDate, List<Activity>> weekGroups = new LinkedHashMap<>();
-        for (Activity a : activities) {
+    private Map<LocalDate, List<ActivityCoreView>> groupActivitiesByWeekStart(List<ActivityCoreView> activities) {
+        Map<LocalDate, List<ActivityCoreView>> weekGroups = new LinkedHashMap<>();
+        for (ActivityCoreView a : activities) {
             if (a.getStartedAt() != null) {
                 LocalDate weekStart = a.getStartedAt().toLocalDate()
                         .with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
@@ -1113,11 +1113,11 @@ public class AnalyticsService {
      * standard duration across all activities that week.
      */
     public List<WeeklyMmpDto> getWeeklyMmp(LocalDate from, LocalDate to) {
-        List<Activity> activities = findActivitiesBetween(from, to);
+        List<ActivityCoreView> activities = findActivitiesBetween(from, to);
 
         Map<LocalDate, Map<Integer, Double>> weekBests = new TreeMap<>();
 
-        for (Activity a : activities) {
+        for (ActivityCoreView a : activities) {
             if (a.getStartedAt() == null) {
                 continue;
             }
@@ -1166,8 +1166,8 @@ public class AnalyticsService {
     // ── Race Readiness Projection ─────────────────────────────────────────
 
 
-    private List<Activity> findActivitiesBetween(LocalDate from, LocalDate to) {
-        return activityRepository.findByStartedAtBetween(startOfDay(from), startOfNextDay(to));
+    private List<ActivityCoreView> findActivitiesBetween(LocalDate from, LocalDate to) {
+        return activityReadRepository.findCoresBetween(startOfDay(from), startOfNextDay(to));
     }
 
     private OffsetDateTime startOfDay(LocalDate date) {
