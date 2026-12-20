@@ -8,7 +8,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 
 /**
  * Strava sync control panel: last sync status and counts, rate-limit countdown, auto-sync interval,
- * and actions (sync recent / full, photos, re-sync streams, recalculate metrics, clear synced data
+ * and actions (sync recent / full, photos, re-sync streams, recalculate everything as a job with progress, clear synced data
  * behind a `ConfirmDialog`).
  *
  * Used in Settings → Sync (`features/settings/tabs/SyncTab.tsx`), which owns the mutations.
@@ -32,16 +32,14 @@ const meta = {
     syncErrorMessage: null,
     syncPhotosPending: false,
     resyncStreamsPending: false,
-    recalculateMetricsPending: false,
-    recalculateActivityMetricsPending: false,
+    recalculatePending: false,
     autoSyncIntervalMinutes: 30,
     updateAutoSyncPending: false,
     onSyncRecent: fn(),
     onSyncFull: fn(),
     onSyncPhotos: fn(),
     onResyncStreams: fn(),
-    onRecalculateMetrics: fn(),
-    onRecalculateActivityMetrics: fn(),
+    onRecalculate: fn(),
     onUpdateAutoSyncInterval: fn(),
   },
 } satisfies Meta<typeof SyncStatusSection>;
@@ -50,6 +48,14 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+
+/** A recalculation job started from this screen: stage, status pill and progress bar. */
+export const RecalculationRunning: Story = {
+  args: {
+    isSyncing: true, syncDisabled: true,
+    job: { id: 'job-1', jobType: 'RECALCULATION', mode: 'ALL', stage: 'CALCULATE_METRICS', status: 'RUNNING', attempt: 1, createdAt: '2026-12-20T10:00:00Z', updatedAt: '2026-12-20T10:00:05Z' },
+  },
+};
 
 export const Loading: Story = { args: { syncLoading: true, syncStatus: undefined } };
 
