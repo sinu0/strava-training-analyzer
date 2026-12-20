@@ -4,7 +4,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 
-import WeatherPage from '@/pages/WeatherPage';
+import WeatherPage from '@/features/weather/WeatherPage';
 import theme from '@/theme/theme';
 
 vi.mock('@/components/weather/WeatherStudioMap', () => ({

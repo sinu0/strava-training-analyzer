@@ -13,7 +13,7 @@ const KEY = ['season-wrapped', YEAR];
  * Full-screen "season wrapped" story: slides with yearly distance, elevation, best month, favourite
  * time of day, streaks and longest rides. "Next" steps through slides, the last one closes.
  * Data from `useSeasonWrapped(year)`; renders nothing while loading or without data.
- * Used by `pages/ProfilePage.tsx`.
+ * Used by `features/profile/ProfilePage.tsx`.
  *
  * Props: `year`, `onClose`. Do: add a slide to `SLIDES` with i18n keys under `wrapped.slides.<id>`.
  * Don't: show a slide with a missing optional value as 0 — skip or show "no data".

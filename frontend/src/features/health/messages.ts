@@ -14,6 +14,8 @@ export const healthMessages = defineMessages({
       energy: 'Energia',
     },
     metrics: {
+      hrv: 'HRV (RMSSD)',
+      bodyBattery: 'Body Battery',
       hrvSecondary: 'Dzienna gotowość układu nerwowego',
       restingHr: 'Tętno spoczynkowe',
       restingHrSecondary: 'Najbardziej czytelny wskaźnik zmęczenia ogólnego',
@@ -78,6 +80,8 @@ export const healthMessages = defineMessages({
       energy: 'Energy',
     },
     metrics: {
+      hrv: 'HRV (RMSSD)',
+      bodyBattery: 'Body Battery',
       hrvSecondary: 'Daily nervous system readiness',
       restingHr: 'Resting heart rate',
       restingHrSecondary: 'The clearest indicator of overall fatigue',

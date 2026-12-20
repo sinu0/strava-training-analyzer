@@ -5,7 +5,7 @@ import { AxiosError } from 'axios';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import WeightPage from '@/pages/WeightPage';
+import WeightPage from '@/features/weight/WeightPage';
 import theme from '@/theme/theme';
 import type { WeightOverview } from '@/types/weight';
 
@@ -139,6 +139,17 @@ describe('WeightPage', () => {
 
     expect((screen.getByLabelText('Docelowa waga (kg)') as HTMLInputElement).value).toBe('70.5');
     expect((screen.getByLabelText('Data docelowa') as HTMLInputElement).value).toBe('2026-08-01');
+  });
+
+  it('deletes the goal only after the user confirms', () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+    renderWithProviders(<WeightPage />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Usuń cel' }));
+    expect(mutateDeleteGoal).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Usuń cel' }));
+    expect(mutateDeleteGoal).toHaveBeenCalledTimes(1);
+    confirm.mockRestore();
   });
 
   it('shows the backend error message when overview loading fails', () => {

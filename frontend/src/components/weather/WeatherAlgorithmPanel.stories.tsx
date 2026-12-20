@@ -10,7 +10,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 /**
  * "Weather studio" tuning panel for the outdoor score: ride window hours, ideal/acceptable
  * temperature, wind and rain thresholds, and the weights of each factor. Fully controlled.
- * Used in `pages/WeatherPage.tsx` (studio mode, profile kept in local storage).
+ * Used in `features/weather/WeatherPage.tsx` (studio mode, profile kept in local storage).
  *
  * Props: `profile` (a `WeatherScoringProfile`), `onChange(key, value)`.
  *

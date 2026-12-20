@@ -10,15 +10,15 @@ beforeAll(() => {
   } as any;
 });
 
-vi.mock('../hooks/useHealth', () => ({
+vi.mock('@/hooks/useHealth', () => ({
   useHealthOverview: vi.fn(),
   useHealthTimeline: vi.fn(),
   useRecoveryStatus: vi.fn(),
 }));
 
 // Must import after mock
-import * as useHealthModule from '../hooks/useHealth';
-import HealthPage from '../pages/HealthPage';
+import HealthPage from '@/features/health/HealthPage';
+import * as useHealthModule from '@/hooks/useHealth';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 

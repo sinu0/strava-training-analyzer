@@ -3,7 +3,7 @@ import SkeletonCard from './SkeletonCard';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 /**
- * Placeholder surface that keeps the layout while a card's data loads (e.g. `pages/WeightPage`,
+ * Placeholder surface that keeps the layout while a card's data loads (e.g. `features/weight/WeightPage`,
  * `features/settings/tabs/AthleteTab`).
  *
  * - Do: match `height` to the real card so nothing jumps when data arrives.

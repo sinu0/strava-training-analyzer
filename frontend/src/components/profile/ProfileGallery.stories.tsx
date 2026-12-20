@@ -9,7 +9,7 @@ const KEY = ['recentActivities', 200];
 /**
  * Photo grid from the recent activities (`photoUrls`), twelve per page, with a lightbox showing the
  * ride's stats and a link to the activity. Shows an empty state when no ride has photos.
- * Used by `pages/ProfilePage.tsx` (`<ProfileGallery />`).
+ * Used by `features/profile/ProfilePage.tsx` (`<ProfileGallery />`).
  *
  * Data: `useRecentActivities(200)` → `['recentActivities', 200]`.
  * Do: keep media colours in `tokens.media.*` (the lightbox is always dark).

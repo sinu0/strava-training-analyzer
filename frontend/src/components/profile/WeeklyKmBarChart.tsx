@@ -13,7 +13,7 @@ import {
   Cell,
 } from 'recharts';
 
-import { profileMessages } from '@/components/profile/messages';
+import { profileMessages } from '@/features/profile/messages';
 import { getLocale } from '@/i18n';
 import { getAppThemeTokens } from '@/theme/theme';
 import { SegmentedTabs, useChartVisuals, useTokens } from '@/ui';

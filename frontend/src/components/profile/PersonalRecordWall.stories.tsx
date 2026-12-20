@@ -9,7 +9,7 @@ const KEY = ['personal-records'];
 /**
  * Personal records grouped by kind (power, distance, elevation, speed, TSS); each tile lists up to three
  * records with an improvement pill and opens the record's activity on click. Renders nothing while
- * loading or when there are no records. Used by `pages/ProfilePage.tsx` in the "Records" widget.
+ * loading or when there are no records. Used by `features/profile/ProfilePage.tsx` in the "Records" widget.
  *
  * Data: `usePersonalRecords` → `['personal-records']`. Grouping is by the `recordType` prefix
  * (`BEST_`, `LONGEST_`, `MOST_`, `FASTEST_`, anything else → TSS).

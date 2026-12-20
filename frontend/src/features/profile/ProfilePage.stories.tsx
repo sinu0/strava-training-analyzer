@@ -19,7 +19,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  * → `/streak/*` (`['streak-calendar',year]`, `['streak-stats']`); `useAchievements` → `/gamification/achievements`
  * (`['achievements']`); `usePersonalRecords` → `/personal-records` (`['personal-records']`); `useWeeklyMmp` →
  * `/analytics/weekly-mmp` (`['weeklyMmp',from,to]`, last 12 weeks); `useUpdateProfile` → `PUT /profile`.
- * Built from `@/ui` `Page`, `PageHeader`, `StatusList`, `EmptyValue`, `StatusPill`, `Metric`, `SectionHeader`, `WidgetGrid` and `components/profile/*`, `components/analytics/MmpTrendChart`, `SeasonWrappedModal`.
+ * Adapter `ProfilePage` → `buildProfileModel` → `ProfileView` (scenic header, identity + key numbers, thresholds list, sections in `Panel`s);
+ * the sections are `components/profile/*`, `components/analytics/MmpTrendChart`; modals `SummaryStoryModal`, `SeasonWrappedModal`.
  *
  * Do: edit thresholds through the dialogs (limits from `PROFILE_LIMITS`). Don't: bring back the gradient hero or
  * hide a threshold row when it is missing — show it with `EmptyValue`.

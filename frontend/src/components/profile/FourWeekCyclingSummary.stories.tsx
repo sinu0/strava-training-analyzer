@@ -11,7 +11,7 @@ const KEY = ['recentActivities', 200];
 /**
  * The last four ISO weeks as a Monday–Sunday dot grid: one dot per riding day sized by moving time (the
  * longest ride of the day counts), and a bar with the weekly total. Only cycling sport types count.
- * Used by `pages/ProfilePage.tsx` (`<FourWeekCyclingSummary />`).
+ * Used by `features/profile/ProfilePage.tsx` (`<FourWeekCyclingSummary />`).
  *
  * Data: `useRecentActivities(200)` → `['recentActivities', 200]`; dates are relative to today.
  * Do: keep it a summary of real rides — an empty week shows "–", not 0 h.

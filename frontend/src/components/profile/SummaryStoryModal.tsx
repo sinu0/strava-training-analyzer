@@ -4,7 +4,7 @@ import CloseIcon from '@mui/icons-material/Close';
 import { Box, Dialog, Fade, IconButton } from '@mui/material';
 import { useCallback, useEffect, useState } from 'react';
 
-import { profileMessages } from '@/components/profile/messages';
+import { profileMessages } from '@/features/profile/messages';
 import { getAppThemeTokens } from '@/theme/theme';
 
 import StoryProgressBar from './StoryProgressBar';

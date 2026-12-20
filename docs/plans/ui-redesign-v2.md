@@ -173,8 +173,8 @@ Constraints:
 - [ ] Then the screens without a mockup, on the nearest pattern:
   - segments / matched rides → history list;
   - segment detail / routes → ride detail;
-  - weather / profile → Today hero + list;
-  - health / weight → analysis chart panel;
+  - weather / profile → Today hero + list (done in `feat/redesign-batch-c`: `WeatherView`, `ProfileView` + `Reference/Screens/{Weather,Profile}`);
+  - health / weight → analysis chart panel (done in `feat/redesign-batch-c`: `HealthView`, `WeightView` on the new `TrendChart` + `Reference/Screens/{Health,Weight}`);
   - settings / more / data → divided list (2026-12-20, `feat/redesign-batch-d`: `SettingsView`, `MoreView`, `DataJobsView` + `dataJobsModel`, 404, Plan context/review views; `Reference/Screens/{Settings,More,DataJobs,NotFound}`, `Reference/Screens/Plan` Context/Review).
 
 **Agent acceptance:**

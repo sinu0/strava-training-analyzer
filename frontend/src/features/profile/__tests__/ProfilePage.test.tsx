@@ -4,10 +4,10 @@ import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect, vi } from 'vitest';
 
-import ProfilePage from '../pages/ProfilePage';
-import theme from '../theme/theme';
+import ProfilePage from '@/features/profile/ProfilePage';
+import theme from '@/theme/theme';
 
-vi.mock('../hooks/useAnalytics', () => ({
+vi.mock('@/hooks/useAnalytics', () => ({
   useProfile: () => ({ data: { id: 'ath1', name: 'Test User', ftpWatts: 260, weightKg: 70, createdAt: '2020-01-01', stravaConnected: true } }),
   useRecentActivities: () => ({ data: [{ id: 'a1', name: 'Morning Ride', startedAt: '2025-06-01', photoUrls: ['http://example.com/p1.jpg'] }] }),
   useFtpProgress: () => ({ data: { currentFtp: 260, trend: 'up', changePercent: 5.0, history: [] } }),
@@ -46,7 +46,7 @@ describe('ProfilePage', () => {
 
     expect(within(identity).getByText('Test User')).toBeDefined();
     expect(within(identity).getByText('Strava połączona')).toBeDefined();
-    expect(within(actions).getByRole('button', { name: 'Pełna analiza' })).toBeDefined();
+    expect(within(actions).getByRole('link', { name: 'Pełna analiza' })).toBeDefined();
     expect(identity.contains(actions)).toBe(false);
   });
 });

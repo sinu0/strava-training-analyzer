@@ -5,7 +5,7 @@ import Grid from '@mui/material/Grid';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 
-import { profileMessages } from '@/components/profile/messages';
+import { profileMessages } from '@/features/profile/messages';
 
 import { useAchievements, useEvaluateAchievements } from '../../hooks/useGamification';
 
@@ -69,8 +69,6 @@ function AchievementBadge({ achievement }: { achievement: Achievement }) {
           alignItems: 'center',
           gap: 0.5,
           p: 1.5,
-          filter: unlocked ? 'none' : 'grayscale(100%)',
-          opacity: unlocked ? 1 : 0.45,
           transition: 'all 0.2s',
           cursor: 'default',
           textAlign: 'center',
@@ -84,7 +82,8 @@ function AchievementBadge({ achievement }: { achievement: Achievement }) {
             component="img"
             src={badgeSrc}
             alt={achievement.name}
-            sx={{ width: 48, height: 48, objectFit: 'contain' }}
+            // locked: only the picture fades, the text keeps its contrast
+            sx={{ width: 48, height: 48, objectFit: 'contain', filter: unlocked ? 'none' : 'grayscale(100%)', opacity: unlocked ? 1 : 0.45 }}
             onError={(e: React.SyntheticEvent<HTMLImageElement>) => {
               e.currentTarget.style.display = 'none';
               e.currentTarget.nextElementSibling?.removeAttribute('style');
@@ -94,7 +93,9 @@ function AchievementBadge({ achievement }: { achievement: Achievement }) {
         <Typography
           sx={{
             fontSize: 28,
-            display: badgeSrc ? 'none' : 'block'
+            display: badgeSrc ? 'none' : 'block',
+            filter: unlocked ? 'none' : 'grayscale(100%)',
+            opacity: unlocked ? 1 : 0.45,
           }}>
           {achievement.icon}
         </Typography>

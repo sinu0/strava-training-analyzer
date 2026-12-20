@@ -24,6 +24,10 @@ export const profileMessages = defineMessages({
       loadingChart: 'Ładowanie wykresu…',
     },
     stats: {
+      ftp: 'FTP',
+      ctl: 'CTL',
+      lthr: 'LTHR',
+      hrMax: 'HRmax',
       listLabel: 'Progi i forma',
       noData: 'Brak danych',
       ftpDescription: 'Moc progowa — podstawa stref mocy',
@@ -52,6 +56,9 @@ export const profileMessages = defineMessages({
       recordsSubtitle: 'Twoje najlepsze wyniki',
     },
     dialogs: {
+      ftpLabel: 'FTP (W)',
+      lthrLabel: 'LTHR (bpm)',
+      hrMaxLabel: 'HRmax (bpm)',
       editFtp: 'Edytuj FTP',
       editLthr: 'Edytuj LTHR',
       editHrMax: 'Edytuj HRmax',
@@ -170,6 +177,10 @@ export const profileMessages = defineMessages({
       loadingChart: 'Loading chart…',
     },
     stats: {
+      ftp: 'FTP',
+      ctl: 'CTL',
+      lthr: 'LTHR',
+      hrMax: 'HRmax',
       listLabel: 'Thresholds and fitness',
       noData: 'No data',
       ftpDescription: 'Threshold power — the base of the power zones',
@@ -198,6 +209,9 @@ export const profileMessages = defineMessages({
       recordsSubtitle: 'Your best results',
     },
     dialogs: {
+      ftpLabel: 'FTP (W)',
+      lthrLabel: 'LTHR (bpm)',
+      hrMaxLabel: 'HRmax (bpm)',
       editFtp: 'Edit FTP',
       editLthr: 'Edit LTHR',
       editHrMax: 'Edit HRmax',

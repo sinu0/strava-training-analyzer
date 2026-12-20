@@ -7,7 +7,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 /**
  * Badge grid of gamification achievements: unlocked badges in colour with their unlock date, locked ones
  * greyed out; a tooltip carries the description. The "evaluate" button re-checks achievements on the
- * server. Used by `pages/ProfilePage.tsx` inside the "Achievements" widget.
+ * server. Used by `features/profile/ProfilePage.tsx` inside the "Achievements" widget.
  *
  * Data: `useAchievements` → `['achievements']`. Badge images come from `/illustrations/badge-*.png`
  * (mapped by id, then by type; emoji fallback when the image fails).

@@ -21,7 +21,7 @@ import {
 import { useCallback, useEffect, useState } from 'react';
 
 import { searchGeocodingLocations, type GeocodingResult } from '@/api/externalApis';
-import { weatherMessages } from '@/components/weather/messages';
+import { weatherMessages } from '@/features/weather/messages';
 import { useDebounce } from '@/hooks/useDebounce';
 import type { WeatherLocation } from '@/types/analytics';
 
