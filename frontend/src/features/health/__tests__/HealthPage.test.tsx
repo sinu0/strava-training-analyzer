@@ -14,6 +14,7 @@ vi.mock('@/hooks/useHealth', () => ({
   useHealthOverview: vi.fn(),
   useHealthTimeline: vi.fn(),
   useRecoveryStatus: vi.fn(),
+  useSaveHealthMetrics: () => ({ mutate: vi.fn(), isPending: false, error: null }),
 }));
 
 // Must import after mock

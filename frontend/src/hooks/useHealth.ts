@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import apiClient from '@/api/client';
 import { STALE_STANDARD } from '@/constants/queryConfig';
@@ -39,5 +39,22 @@ export function useRecoveryStatus() {
       return data;
     },
     staleTime: STALE_STANDARD,
+  });
+}
+
+export type HealthMetricsInput = Partial<Record<'hrvRmssd' | 'restingHrBpm' | 'sleepScore' | 'bodyBattery' | 'stressAvg', number>>;
+
+/** Saves today's manual health entry; overview, timeline and recovery all derive from it. */
+export function useSaveHealthMetrics() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: HealthMetricsInput) => {
+      await apiClient.put('/health/metrics', body);
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['healthOverview'] });
+      void queryClient.invalidateQueries({ queryKey: ['healthTimeline'] });
+      void queryClient.invalidateQueries({ queryKey: ['recoveryStatus'] });
+    },
   });
 }

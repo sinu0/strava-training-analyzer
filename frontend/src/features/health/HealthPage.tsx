@@ -2,9 +2,8 @@ import { Box, CircularProgress, Stack } from '@mui/material';
 import { useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 
-import apiClient from '@/api/client';
 import PullToRefreshPanel from '@/components/common/PullToRefreshPanel';
-import { useHealthOverview, useHealthTimeline, useRecoveryStatus } from '@/hooks/useHealth';
+import { useHealthOverview, useHealthTimeline, useRecoveryStatus, useSaveHealthMetrics, type HealthMetricsInput } from '@/hooks/useHealth';
 import { getLocale } from '@/i18n';
 import { Page, SkeletonCard } from '@/ui';
 import { localDate } from '@/utils/localDate';
@@ -35,28 +34,17 @@ export default function HealthPage() {
   const [sleepVal, setSleepVal] = useState('');
   const [bodyBatteryVal, setBodyBatteryVal] = useState('');
   const [stressVal, setStressVal] = useState('');
-  const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState<string | null>(null);
+  const saveMetrics = useSaveHealthMetrics();
+  const saveError = saveMetrics.error ? (saveMetrics.error instanceof Error ? saveMetrics.error.message : t('saveError')) : null;
 
-  const handleSaveMetrics = async () => {
-    setSaving(true);
-    setSaveError(null);
-    const body: Record<string, number> = {};
+  const handleSaveMetrics = () => {
+    const body: HealthMetricsInput = {};
     const h = parseFloat(hrvVal); if (!isNaN(h)) body.hrvRmssd = h;
     const r = parseInt(rhrVal); if (!isNaN(r)) body.restingHrBpm = r;
     const s = parseInt(sleepVal); if (!isNaN(s)) body.sleepScore = s;
     const b = parseInt(bodyBatteryVal); if (!isNaN(b)) body.bodyBattery = b;
     const st = parseInt(stressVal); if (!isNaN(st)) body.stressAvg = st;
-    if (Object.keys(body).length > 0) {
-      try {
-        await apiClient.put('/health/metrics', body);
-      } catch (error) {
-        setSaveError(error instanceof Error ? error.message : t('saveError'));
-      }
-    }
-    setSaving(false);
-    queryClient.invalidateQueries({ queryKey: ['healthOverview'] });
-    queryClient.invalidateQueries({ queryKey: ['healthTimeline'] });
+    if (Object.keys(body).length > 0) saveMetrics.mutate(body);
   };
 
   if (loadingOverview || loadingTimeline || loadingRecovery) {
@@ -88,7 +76,7 @@ export default function HealthPage() {
           await queryClient.refetchQueries();
         }}
       >
-        <HealthView model={model} entry={{ fields, saving, error: saveError, onSave: () => void handleSaveMetrics() }} />
+        <HealthView model={model} entry={{ fields, saving: saveMetrics.isPending, error: saveError, onSave: handleSaveMetrics }} />
       </PullToRefreshPanel>
     </Page>
   );
