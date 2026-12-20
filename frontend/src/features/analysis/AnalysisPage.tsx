@@ -23,13 +23,12 @@ import {
 import { localDate } from '@/utils/localDate';
 
 import AnalysisCompareView from './AnalysisCompareView';
-import { baseUpdate, buildCompareModel, powerRows, rangeLabel, rangeUpdate, readPeriods, swapUpdate, type BasePreset, type RangePreset } from './analysisModel';
+import { baseUpdate, buildCompareModel, partialCoverageValues, powerPeaks, powerSourceValues, rangeLabel, rangeUpdate, readPeriods, swapUpdate, type BasePreset, type RangePreset } from './analysisModel';
 import AnalysisView from './AnalysisView';
 import { analysisPageMessages } from './messages';
 import { useLoadAnalytics, usePeriodComparison, usePowerAnalytics } from './useAnalyticsQueries';
 
 type AnalysisTab = 'compare' | 'load' | 'power' | 'form' | 'fitness';
-const POWER_PEAKS = [5, 60, 300, 1200];
 
 /** Adapter of the analysis screen: URL params and `/v2/analytics/*` in, `AnalysisView` + `AnalysisCompareView` props out (`buildCompareModel`). */
 export default function AnalysisPage() {
@@ -118,11 +117,9 @@ export default function AnalysisPage() {
           empty={load.data.availability === 'UNKNOWN'} emptyTitle={t('noLoadTitle')} emptyDescription={t('noLoadDescription')}>
           {load.data.availability === 'PARTIAL' ? (
             <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-              {t('partialDataAlert', {
-                coverage: load.data.coverage == null ? t('coverageUnknown') : `${Math.round(load.data.coverage * 100)}%`,
-                temporalDays: load.data.temporalCoverage == null ? t('temporalUnknown') : `${Math.round(load.data.temporalCoverage * 100)}%`,
-                asOf: load.data.asOf ?? t('asOfNone'),
-              })}
+              {t('partialDataAlert', partialCoverageValues(load.data, {
+                coverageUnknown: t('coverageUnknown'), temporalUnknown: t('temporalUnknown'), asOfNone: t('asOfNone'),
+              }))}
             </Typography>
           ) : null}
           <PMChart data={load.data.points} />
@@ -131,12 +128,8 @@ export default function AnalysisPage() {
     }
 
     if (tab === 'power' && power.data) {
-      const sources = t('powerActivitiesSummary', {
-        measured: power.data.curve.measuredActivities ?? t('noInfo'),
-        estimated: power.data.curve.estimatedActivities ?? t('noInfo'),
-        unknown: power.data.curve.unknownSourceActivities ?? t('noInfo'),
-      });
-      const peaks = powerRows(undefined, power.data.curve).filter((row) => POWER_PEAKS.includes(row.seconds));
+      const sources = t('powerActivitiesSummary', powerSourceValues(power.data.curve, t('noInfo')));
+      const peaks = powerPeaks(power.data.curve);
       return (
         <ChartFrame title={t('powerChartTitle')} subtitle={t('powerChartSubtitle')} icon={<ShowChartOutlinedIcon />}
           action={<FormControlLabel control={<Checkbox checked={includeUnverified} onChange={(_, checked) => update({ powerSources: checked ? 'all' : 'measured' })} />} label={t('showUnverifiedSources')} />}>

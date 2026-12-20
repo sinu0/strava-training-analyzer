@@ -218,3 +218,26 @@ function conclusions(ctlB: Array<number | null>, timeA: number, timeB: number, p
   }
   return out;
 }
+
+// ---- summaries of the load / power tabs
+
+/** Durations (s) of the headline peaks above the power curve. */
+export const POWER_PEAKS = [5, 60, 300, 1200];
+
+export function powerPeaks(curve: PowerCurve): PowerRow[] {
+  return powerRows(undefined, curve).filter((row) => POWER_PEAKS.includes(row.seconds));
+}
+
+/** Activity counts per power source for the curve's footnote; missing counts show `noInfo`. */
+export function powerSourceValues(curve: PowerCurve, noInfo: string) {
+  return { measured: curve.measuredActivities ?? noInfo, estimated: curve.estimatedActivities ?? noInfo, unknown: curve.unknownSourceActivities ?? noInfo };
+}
+
+/** Coverage figures of a partial load analysis as percent text; missing values show the given labels. */
+export function partialCoverageValues(
+  load: { coverage?: number | null; temporalCoverage?: number | null; asOf?: string | null },
+  labels: { coverageUnknown: string; temporalUnknown: string; asOfNone: string },
+) {
+  const percent = (value: number | null | undefined, fallback: string) => (value == null ? fallback : `${Math.round(value * 100)}%`);
+  return { coverage: percent(load.coverage, labels.coverageUnknown), temporalDays: percent(load.temporalCoverage, labels.temporalUnknown), asOf: load.asOf ?? labels.asOfNone };
+}
