@@ -77,7 +77,6 @@
   "src/features/settings/tabs/AthleteTab.tsx",
   "src/features/settings/tabs/GeneralTab.tsx",
   "src/features/settings/tabs/MaintenanceTab.tsx",
-  "src/features/workout/ScheduledWorkoutPage.tsx",
   "src/features/workout/WorkoutSummary.tsx",
   "src/pages/HealthPage.tsx",
   "src/pages/NotFoundPage.tsx",

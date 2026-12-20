@@ -57,6 +57,9 @@ export const workoutMessages = defineMessages({
       filesHint: 'Do licznika Garmin/Wahoo (FIT) lub Zwift (ZWO).',
       garminAvailable: 'Dostępne',
       garminUnavailable: 'Niedostępne',
+      keyNumbers: 'Kluczowe liczby treningu',
+      profileTitle: 'Profil mocy',
+      ftpSnapshot: 'FTP {hint}',
     },
   },
   en: {
@@ -114,6 +117,9 @@ export const workoutMessages = defineMessages({
       filesHint: 'For a Garmin/Wahoo head unit (FIT) or Zwift (ZWO).',
       garminAvailable: 'Available',
       garminUnavailable: 'Unavailable',
+      keyNumbers: 'Workout key numbers',
+      profileTitle: 'Power profile',
+      ftpSnapshot: 'FTP {hint}',
     },
   },
 });
