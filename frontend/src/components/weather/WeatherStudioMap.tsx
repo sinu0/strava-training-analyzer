@@ -1,9 +1,8 @@
 import { CircleMarker, MapContainer, TileLayer, useMapEvents } from 'react-leaflet';
 
 import LeafletTeardownGuard from '@/components/common/LeafletTeardownGuard';
-import { tokens } from '@/theme/theme';
 import type { WeatherLocation } from '@/types/analytics';
-import { MapFrame } from '@/ui';
+import { MapFrame, useTokens } from '@/ui';
 
 import 'leaflet/dist/leaflet.css';
 
@@ -38,6 +37,7 @@ export default function WeatherStudioMap({
   locations,
   onSelectPoint,
 }: WeatherStudioMapProps) {
+  const tokens = useTokens();
   return (
     <MapFrame framed sx={{ height: 420 }}>
       <MapContainer

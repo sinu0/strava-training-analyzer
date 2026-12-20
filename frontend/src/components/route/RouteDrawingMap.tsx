@@ -16,12 +16,11 @@ import {
 import 'leaflet/dist/leaflet.css';
 import LeafletTeardownGuard from '@/components/common/LeafletTeardownGuard';
 import { routePlannerControlsMessages } from '@/components/route-planner/messages';
-import { tokens } from '@/theme/theme';
 import { MapOverlay } from '@/ui';
 
 import { CYCLE_PATHS_OVERLAY, CYCLE_ROUTES_OVERLAY, MAP_TILE_CONFIG, type MapTileVariant } from '../../constants/mapTiles';
 import { getWeatherIconConfig } from '../../constants/weatherIcons';
-import { getAppThemeTokens } from '../../theme/theme';
+import { getAppThemeTokens, type AppThemeTokens } from '../../theme/theme';
 import { getWeatherUiIconPath } from '../../utils/illustrationAssets';
 import { findRouteInsertionIndex } from '../../utils/routePlannerMap';
 
@@ -54,7 +53,7 @@ function getWeatherIconPath(weatherCode?: number): string {
   return getWeatherUiIconPath(getWeatherIconConfig(weatherCode ?? 2).kind);
 }
 
-function createWaypointIcon(index: number, total: number): L.DivIcon {
+function createWaypointIcon(index: number, total: number, tokens: AppThemeTokens): L.DivIcon {
   const isStart = index === 0;
   const isEnd = index === total - 1;
   const background = isStart
@@ -88,10 +87,11 @@ function createWaypointIcon(index: number, total: number): L.DivIcon {
 
 function createWeatherBubbleIcon(
   label: string,
-  weather?: WeatherData | null,
-  isLoading?: boolean,
-  theme?: Theme,
+  weather: WeatherData | null | undefined,
+  isLoading: boolean | undefined,
+  theme: Theme,
 ): L.DivIcon {
+  const tokens = getAppThemeTokens(theme);
   const temperature = weather ? `${Math.round(weather.temperature)}°` : '...';
   const wind = weather ? `${Math.round(weather.windSpeed)} km/h` : routePlannerControlsMessages.t('drawingMap.weatherLoadingShort');
   const icon = isLoading
@@ -104,10 +104,10 @@ function createWeatherBubbleIcon(
       min-width: 88px;
       padding: 8px 10px;
       border-radius: 16px;
-      background: ${alpha(theme?.palette.background.paper ?? tokens.surfaceElevated, 0.94)};
+      background: ${alpha(theme.palette.background.paper, 0.94)};
       border: 1px solid ${alpha(tokens.map.endpoint, 0.12)};
       box-shadow: 0 14px 32px ${alpha(tokens.map.pathShadow, 0.24)};
-      color: ${theme?.palette.text.primary ?? tokens.chart.tooltipText};
+      color: ${theme.palette.text.primary};
       transform: translateY(-36px);
       backdrop-filter: blur(10px);
       font-family: "Manrope Variable", Manrope, system-ui, sans-serif;
@@ -185,6 +185,7 @@ function HighlightMarker({
   polyline: [number, number][];
   index: number | null | undefined;
 }) {
+  const tokens = getAppThemeTokens(useTheme());
   if (index == null || index < 0 || index >= polyline.length) {
     return null;
   }
@@ -296,6 +297,7 @@ export default function RouteDrawingMap({
   highlightIndex,
 }: RouteDrawingMapProps) {
   const theme = useTheme();
+  const tokens = getAppThemeTokens(theme);
   const t = routePlannerControlsMessages.useT();
   const displayedPositions = polyline.length > 1 ? polyline : waypoints;
   const skipNextMapClickRef = useRef(false);
@@ -396,7 +398,7 @@ export default function RouteDrawingMap({
           <Marker
             key={`wp-${waypoint[0].toFixed(5)}-${waypoint[1].toFixed(5)}`}
             position={waypoint}
-            icon={createWaypointIcon(index, waypoints.length)}
+            icon={createWaypointIcon(index, waypoints.length, tokens)}
             draggable
             bubblingMouseEvents={false}
             eventHandlers={{
