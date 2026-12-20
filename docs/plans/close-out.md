@@ -168,6 +168,8 @@ Backend dry run 2 (2026-12-20, throw-away `integration/backend-cleanup` from mas
 
 ## Decisions to review
 
+- **Backend package layout** (proposal, user decides; only after both integration branches are in master): keep the hexagonal rules (pure domain, ports, ArchUnit) but package by feature instead of by layer — `<feature>/{domain,application,adapters}` with a shared core (`metrics`, `geo`, activity model) and an ArchUnit rule against reaching into another feature's internals. Not full vertical slice: the shared training maths (PMC, TE, zones, NP) must stay in one place. Frontend is already feature-sliced. Move one feature at a time (weather is nearly there).
+
 - **UI looks changed by clean-up** (easy to revert per commit on phase 2): Season Wrapped slides now use the shared `StorySlide` (gradient + icon, like the weekly story); weather map uses the standard OSM tiles/attribution; segment map refits on resize; Settings: three recalculation buttons → one "Przelicz wszystko" job. **PMC chart**: Analysis (lines + legend stats) and Plan (`ui/PmcChart`, areas) draw CTL/ATL/TSB differently — pick one.
 
 - **Recalculate after the backend merge** (user): zone time, lap NP, anaerobic TE and peak efforts now count seconds, not samples (smart recording 2–3 s gave too-low values, e.g. anaerobic TE 2.3 vs 2.8). Stored values change only after Settings → "Przelicz wszystko" (now one persistent job: metrics + training effect + CTL/ATL/TSB). The job needs an athlete profile (the old training-effect endpoint did not).
