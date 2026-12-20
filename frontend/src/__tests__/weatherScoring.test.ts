@@ -89,6 +89,12 @@ describe('weather without current numbers', () => {
     expect(toWeatherData(rawCurrent)).toBe(rawCurrent);
   });
 
+  it('makes no "score 0" claim when neither a window nor current weather is known', () => {
+    const decision = buildWeatherDecision({ ...rawGradient, current: null, days: [] });
+    expect(decision.variant).toBe('indoor');
+    expect(decision.detail).not.toMatch(/0\/100/);
+  });
+
   it('decides from the forecast and skips the comparison when current weather is missing', () => {
     const noCurrent = { ...rawGradient, current: null };
     expect(adaptWeatherGradientForProfile(noCurrent, defaultWeatherScoringProfile).current).toBeNull();

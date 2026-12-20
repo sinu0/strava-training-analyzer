@@ -15,6 +15,7 @@ const { t } = defineMessages({
     waitDetail: 'Najlepsze okno daje dziś {score}/100.',
     indoor: 'Rozważ trenażer lub lżejszy dzień',
     indoorDetail: 'Najlepsze okno nie przebija dziś sensownego progu ({score}/100).',
+    indoorNoScoreDetail: 'Brak danych pogodowych, żeby ocenić okno na dziś.',
     same: 'Tu i w {location} warunki są praktycznie takie same.',
     better: { other: 'Tu jest lepiej niż w {location} o {diff} pkt.' },
     worse: { other: 'Tu jest trudniej niż w {location} o {diff} pkt.' },
@@ -26,6 +27,7 @@ const { t } = defineMessages({
     waitDetail: 'The best window today scores {score}/100.',
     indoor: 'Consider indoor or an easier day',
     indoorDetail: 'The best window today does not clear a sensible threshold ({score}/100).',
+    indoorNoScoreDetail: 'No weather data to judge a window for today.',
     same: 'Conditions here and in {location} are practically the same.',
     better: { one: 'It is better here than in {location} by {diff} pt.', other: 'It is better here than in {location} by {diff} pts.' },
     worse: { one: 'It is harder here than in {location} by {diff} pt.', other: 'It is harder here than in {location} by {diff} pts.' },
@@ -204,7 +206,7 @@ export function adaptWeatherGradientForProfile(
 export function buildWeatherDecision(gradient: WeatherGradient) {
   const today = gradient.days[0];
   const currentScore = gradient.current?.outdoorScore;
-  const bestScore = today?.bestWindowScore ?? currentScore ?? 0;
+  const bestScore = today?.bestWindowScore ?? currentScore;
 
   if (currentScore != null && currentScore >= 75) {
     return {
@@ -214,7 +216,7 @@ export function buildWeatherDecision(gradient: WeatherGradient) {
     };
   }
 
-  if (bestScore >= 70 && today?.bestWindowStart) {
+  if (bestScore != null && bestScore >= 70 && today?.bestWindowStart) {
     return {
       variant: 'wait' as const,
       title: t('waitUntil', { time: today.bestWindowStart }),
@@ -225,7 +227,7 @@ export function buildWeatherDecision(gradient: WeatherGradient) {
   return {
     variant: 'indoor' as const,
     title: t('indoor'),
-    detail: t('indoorDetail', { score: bestScore }),
+    detail: bestScore == null ? t('indoorNoScoreDetail') : t('indoorDetail', { score: bestScore }),
   };
 }
 
