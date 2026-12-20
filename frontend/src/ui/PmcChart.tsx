@@ -5,12 +5,15 @@ import { Area, CartesianGrid, ComposedChart, ReferenceDot, ReferenceLine, Respon
 import { useChartVisuals } from './ChartFrame';
 import { useTokens } from './tokens';
 
+type Key = 'ctl' | 'atl' | 'form';
+
 export interface PmcPoint {
   /** X-axis caption of the day ("11 lis"); unique per point. */
   label: string;
-  ctl: number;
-  atl: number;
-  form: number;
+  /** `null` = not computed yet (a gap, not a zero). */
+  ctl: number | null;
+  atl: number | null;
+  form: number | null;
 }
 
 export interface PmcChartProps {
@@ -19,17 +22,20 @@ export interface PmcChartProps {
   legend: { ctl: string; atl: string; form: string };
   /** A dashed accent line at a day (`at` = its label) with a flag ("Start 20.12") and the values on it. */
   marker?: { at: string; label: string } | null;
+  /** Latest figure shown next to each legend caption (Analysis: current CTL / ATL / TSB). */
+  legendValues?: Partial<Record<Key, ReactNode>>;
+  /** X-axis tick text from a point label (default: the label itself); tooltips keep the raw label. */
+  formatLabel?: (label: string) => string;
   ariaLabel: string;
   height?: number;
   /** Right end of the legend row. */
   action?: ReactNode;
 }
 
-type Key = 'ctl' | 'atl' | 'form';
 const KEYS: Key[] = ['ctl', 'atl', 'form'];
 
 /** Fitness (CTL), fatigue (ATL) and form (TSB) over days as soft areas (plan mockup "Scenariusz obciążenia"). */
-export default function PmcChart({ points, legend, marker, ariaLabel, height = 250, action }: PmcChartProps) {
+export default function PmcChart({ points, legend, marker, ariaLabel, height = 250, action, legendValues, formatLabel }: PmcChartProps) {
   const tokens = useTokens();
   const visuals = useChartVisuals();
   const id = useId();
@@ -49,9 +55,9 @@ export default function PmcChart({ points, legend, marker, ariaLabel, height = 2
               ))}
             </defs>
             <CartesianGrid {...visuals.grid} vertical />
-            <XAxis dataKey="label" interval={Math.max(0, Math.round(points.length / 7) - 1)} {...visuals.axis} />
+            <XAxis dataKey="label" interval={Math.max(0, Math.round(points.length / 7) - 1)} tickFormatter={formatLabel} {...visuals.axis} />
             <YAxis width={40} {...visuals.axis} />
-            <Tooltip {...visuals.tooltip} />
+            <Tooltip {...visuals.tooltip} labelFormatter={formatLabel ? (label) => formatLabel(String(label)) : undefined} />
             <ReferenceLine y={0} stroke={tokens.surfaceStrongBorder} />
             {KEYS.map((key) => (
               <Area key={key} dataKey={key} name={legend[key]} type="monotone" baseValue={0} stroke={color[key]} strokeWidth={2.5}
@@ -71,7 +77,7 @@ export default function PmcChart({ points, legend, marker, ariaLabel, height = 2
                 }} />
             ) : null}
             {markedPoint ? KEYS.map((key) => (
-              <ReferenceDot key={key} x={markedPoint.label} y={markedPoint[key]} r={4.5} fill={tokens.media.ink} stroke={color[key]} strokeWidth={2.5} />
+              <ReferenceDot key={key} x={markedPoint.label} y={markedPoint[key] ?? 0} r={4.5} fill={tokens.media.ink} stroke={color[key]} strokeWidth={2.5} />
             )) : null}
           </ComposedChart>
         </ResponsiveContainer>
@@ -81,6 +87,7 @@ export default function PmcChart({ points, legend, marker, ariaLabel, height = 2
           <Stack key={key} direction="row" spacing={1} sx={{ alignItems: 'center', mr: 3 }}>
             <Box aria-hidden sx={{ width: 12, height: 12, borderRadius: '50%', bgcolor: color[key] }} />
             <Typography variant="body2">{legend[key]}</Typography>
+            {legendValues?.[key] != null ? <Typography variant="body2" sx={{ fontWeight: 800 }}>{legendValues[key]}</Typography> : null}
           </Stack>
         ))}
         {action ? <Box sx={{ ml: 'auto' }}>{action}</Box> : null}

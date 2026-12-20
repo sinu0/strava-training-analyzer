@@ -32,6 +32,14 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Playground: Story = {};
+/** Analysis: latest figures beside the legend, ISO labels shown as short dates, gaps for days not computed. */
+export const LatestValuesAndGaps: Story = {
+  args: {
+    points: points.map((p, i) => ({ ...p, label: `2026-11-${String(i % 28 + 1).padStart(2, '0')}-${i}`, ctl: i < 4 ? null : p.ctl, atl: i < 4 ? null : p.atl, form: i < 4 ? null : p.form })),
+    legendValues: { ctl: '66', atl: '71', form: '-5' },
+    formatLabel: (label) => label.slice(5, 10),
+  },
+};
 export const WithTarget: Story = { args: { marker: { at: '40', label: 'Start 20.12' } } };
 
 /** `Panel highlight`: the accent frame of the item the screen is about (the target week tile beside the chart). */
