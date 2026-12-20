@@ -61,6 +61,8 @@ export { default as ProgressTrack } from './ProgressTrack';
 export type { ProgressSegment, ProgressTrackProps } from './ProgressTrack';
 export { default as ReadinessGauge } from './ReadinessGauge';
 export type { ReadinessGaugeProps } from './ReadinessGauge';
+export { default as RankTrophy } from './RankTrophy';
+export type { RankTrophyProps } from './RankTrophy';
 export { default as RoundAction } from './RoundAction';
 export type { RoundActionProps } from './RoundAction';
 export { default as RouteTrace } from './RouteTrace';

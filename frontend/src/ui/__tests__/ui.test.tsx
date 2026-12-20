@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createAppTheme, getThemeTokens, type AppColorMode } from '@/theme/theme';
 import {
   CalendarDay, ChartFrame, CheckInScale, CompareChart, DataTable, Delta, DotMatrixChart, DotMatrixRow, EmptyValue, FilterSelect, HeroCard, KeyNumbersBand, IconRail, LegendStat, Metric, PageHeader, Panel,
-  PlayerReadout, PlayerStep, PowerProfileThumb, ProfileBand, ProgressTrack, ReadinessGauge, RoundAction, SearchField, SegmentedTabs, StepList, StepProgress, ToggleGroup,
+  PlayerReadout, PlayerStep, PowerProfileThumb, ProfileBand, ProgressTrack, RankTrophy, ReadinessGauge, RoundAction, SearchField, SegmentedTabs, StepList, StepProgress, ToggleGroup,
   WorkoutTile, ZoneBars, Sparkline, StatRow, StatusList,
   StatusPill, StatusRow, Surface, Widget, WidgetGrid, WidgetCell,
 } from '@/ui';
@@ -383,6 +383,13 @@ describe.each<AppColorMode>(['light', 'dark'])('@/ui in %s mode', (mode) => {
     const { container } = renderIn(mode, <EmptyValue label="Brak oceny" />);
     expect(screen.getByText('Brak oceny')).toBeInTheDocument();
     expect(container.querySelector('[aria-hidden="true"]')?.textContent).toBe('–');
+  });
+
+  it('RankTrophy names the podium place and stays silent past third', () => {
+    const { container } = renderIn(mode, <><RankTrophy rank={1} label="Złoty puchar" /><RankTrophy rank={4} label="Czwarty" /></>);
+    expect(screen.getByRole('img', { name: 'Złoty puchar' })).toBeInTheDocument();
+    expect(screen.queryByLabelText('Czwarty')).toBeNull();
+    expect(container.querySelectorAll('[role="img"]')).toHaveLength(1);
   });
 
   it('IconRail marks only the current section', () => {
