@@ -70,6 +70,7 @@ public class StravaSyncService {
 
         int totalImported = 0;
         int totalSkipped = 0;
+        int totalFailed = 0;
         int page = 1;
 
         try {
@@ -92,7 +93,7 @@ public class StravaSyncService {
                         throw e;
                     } catch (Exception e) {
                         log.error("Error importing activity {}: {}", activity.getExternalId(), e.getMessage());
-                        totalSkipped++;
+                        totalFailed++;
                     }
                 }
 
@@ -103,19 +104,19 @@ public class StravaSyncService {
             }
         } catch (RateLimitException e) {
             log.warn("Full sync paused due to rate limit at page {} ({} imported, {} skipped). Resets at {}",
-                    page, totalImported, totalSkipped, e.getResetsAt());
+                    page, totalImported, totalSkipped, e.getResetsAt(), totalFailed);
             recalculateDailyMetricsIfChanged(totalImported, totalSkipped);
-            return statusTracker.update(new SyncStatus("rate_limited", Instant.now(), totalImported, totalSkipped, e.getResetsAt()));
+            return statusTracker.update(new SyncStatus("rate_limited", Instant.now(), totalImported, totalSkipped, e.getResetsAt(), totalFailed));
         } catch (Exception e) {
             log.error("Sync failed at page {}: {}", page, e.getMessage());
-            statusTracker.update(new SyncStatus("failed", Instant.now(), totalImported, totalSkipped, null));
+            statusTracker.update(new SyncStatus("failed", Instant.now(), totalImported, totalSkipped, null, totalFailed));
             throw e;
         }
 
         updateDerivedDataIfChanged(totalImported, totalSkipped, progress);
         progress.onStage(SyncStage.COMPLETE);
-        SyncStatus completed = statusTracker.update(new SyncStatus("completed", Instant.now(), totalImported, totalSkipped, null));
-        log.info("Full sync completed: {} imported, {} skipped", totalImported, totalSkipped);
+        SyncStatus completed = statusTracker.update(new SyncStatus("completed", Instant.now(), totalImported, totalSkipped, null, totalFailed));
+        log.info("Full sync completed: {} imported, {} skipped, {} failed", totalImported, totalSkipped, totalFailed);
         return completed;
     }
 
@@ -144,6 +145,7 @@ public class StravaSyncService {
 
         int totalImported = 0;
         int totalSkipped = 0;
+        int totalFailed = 0;
 
         try {
             progress.onStage(SyncStage.FETCH_SUMMARY);
@@ -160,24 +162,24 @@ public class StravaSyncService {
                     throw e;
                 } catch (Exception e) {
                     log.error("Error importing recent activity {}: {}", activity.getExternalId(), e.getMessage());
-                    totalSkipped++;
+                    totalFailed++;
                 }
             }
         } catch (RateLimitException e) {
             log.warn("Recent sync paused due to rate limit ({} imported, {} skipped). Resets at {}",
-                    totalImported, totalSkipped, e.getResetsAt());
+                    totalImported, totalSkipped, e.getResetsAt(), totalFailed);
             recalculateDailyMetricsIfChanged(totalImported, totalSkipped);
-            return statusTracker.update(new SyncStatus("rate_limited", Instant.now(), totalImported, totalSkipped, e.getResetsAt()));
+            return statusTracker.update(new SyncStatus("rate_limited", Instant.now(), totalImported, totalSkipped, e.getResetsAt(), totalFailed));
         } catch (Exception e) {
             log.error("Recent sync failed: {}", e.getMessage());
-            statusTracker.update(new SyncStatus("failed", Instant.now(), totalImported, totalSkipped, null));
+            statusTracker.update(new SyncStatus("failed", Instant.now(), totalImported, totalSkipped, null, totalFailed));
             throw e;
         }
 
         updateDerivedDataIfChanged(totalImported, totalSkipped, progress);
         progress.onStage(SyncStage.COMPLETE);
-        SyncStatus completed = statusTracker.update(new SyncStatus("completed", Instant.now(), totalImported, totalSkipped, null));
-        log.info("Recent sync completed: {} imported, {} skipped", totalImported, totalSkipped);
+        SyncStatus completed = statusTracker.update(new SyncStatus("completed", Instant.now(), totalImported, totalSkipped, null, totalFailed));
+        log.info("Recent sync completed: {} imported, {} skipped, {} failed", totalImported, totalSkipped, totalFailed);
         return completed;
     }
 
@@ -216,12 +218,21 @@ public class StravaSyncService {
                     .updatedAt(now)
                     .build());
 
-            pipeline.run(saved, fullActivity, profile, ActivityImportPipeline.AFTER_FETCH, progress);
+            requirePipelineSuccess(pipeline.run(saved, fullActivity, profile, ActivityImportPipeline.AFTER_FETCH, progress),
+                    summaryActivity);
             return true;
         }
 
-        pipeline.run(existing, null, profile, ActivityImportPipeline.DERIVED_ONLY, progress);
+        requirePipelineSuccess(pipeline.run(existing, null, profile, ActivityImportPipeline.DERIVED_ONLY, progress),
+                summaryActivity);
         return true;
+    }
+
+    /** A failed pipeline must not count as imported; the caller counts the exception as failed. */
+    private void requirePipelineSuccess(boolean ok, Activity activity) {
+        if (!ok) {
+            throw new IllegalStateException("Pipeline failed for activity " + activity.getExternalId());
+        }
     }
 
     private boolean hasDerivedData(Activity activity) {
