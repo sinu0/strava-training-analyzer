@@ -3,9 +3,14 @@ import { Route, Routes } from 'react-router-dom';
 
 import AppLayout from '@/components/layout/AppLayout';
 import { buildCalendarModel, loadWindow, monthRange } from '@/features/plan/calendarModel';
+import { buildLibraryModel, NO_FILTERS } from '@/features/plan/libraryModel';
 import { planMessages } from '@/features/plan/messages';
 import PlanCalendarView from '@/features/plan/PlanCalendarView';
-import { calendarDays } from '@/storybook/fixtures/plan';
+import PlanLibraryView from '@/features/plan/PlanLibraryView';
+import PlanScenarioView from '@/features/plan/PlanScenarioView';
+import { buildScenarioModel, type RangePreset } from '@/features/plan/scenarioModel';
+import { calendarDays, loadScenario } from '@/storybook/fixtures/plan';
+import { variedTemplates } from '@/storybook/fixtures/planRedesign';
 
 import type { MockupCrop } from './crops';
 import type { Meta, StoryObj } from '@storybook/react-vite';
@@ -50,3 +55,34 @@ function CalendarScreen() {
 }
 
 export const Calendar: Story = { parameters: { mockup: mockup('calendar', 1585) }, render: () => <CalendarScreen /> };
+
+function LibraryScreen() {
+  const t = planMessages.useT();
+  const [filters, setFilters] = useState(NO_FILTERS);
+  const [selectedId, setSelectedId] = useState<string | null>('template-3');
+  const model = buildLibraryModel({ templates: variedTemplates, filters, selectedId, t, locale: 'pl-PL' });
+  return (
+    <Shell>
+      <PlanLibraryView model={model} filters={filters} onFilters={setFilters} onSelect={setSelectedId}
+        onSchedule={() => undefined} onStart={() => undefined} onDetails={() => undefined} />
+    </Shell>
+  );
+}
+
+export const Library: Story = { parameters: { mockup: mockup('library', 1586) }, render: () => <LibraryScreen /> };
+
+function ScenarioScreen() {
+  const t = planMessages.useT();
+  const [preset, setPreset] = useState<RangePreset>('6w');
+  const [target, setTarget] = useState('2026-12-20');
+  const model = buildScenarioModel({ scenario: loadScenario, target: target === 'none' ? null : target, t, locale: 'pl-PL' });
+  return (
+    <Shell>
+      <PlanScenarioView model={model} status="ready" onRetry={() => undefined} range={{ preset, label: '11.11.2026 – 22.12.2026' }} onPreset={setPreset}
+        target={{ value: target, options: [{ value: 'none', label: t('noTarget') }, { value: '2026-12-20', label: t('targetOption', { goal: 'Wyścig', date: '20.12.2026' }) }] }}
+        onTarget={setTarget} noStart={null} />
+    </Shell>
+  );
+}
+
+export const Scenario: Story = { parameters: { mockup: mockup('scenario', 1586) }, render: () => <ScenarioScreen /> };
