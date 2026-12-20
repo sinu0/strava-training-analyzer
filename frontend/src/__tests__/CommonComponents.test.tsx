@@ -5,7 +5,6 @@ import { describe, it, expect, beforeAll } from 'vitest';
 
 import { EmptyState, Page } from '@/ui';
 
-import TabsNav from '../components/common/TabsNav';
 import theme from '../theme/theme';
 
 beforeAll(() => {
@@ -100,32 +99,5 @@ describe('EmptyState', () => {
       <EmptyState title="Brak" illustration="/illustrations/empty-ai.png" />,
     );
     expect(container.querySelector('svg')).toBeNull();
-  });
-});
-
-describe('TabsNav', () => {
-  it('renders all tabs', () => {
-    const tabs = [
-      { label: 'Tab A', value: 0 },
-      { label: 'Tab B', value: 1 },
-      { label: 'Tab C', value: 2 },
-    ];
-    renderWithTheme(<TabsNav tabs={tabs} value={0} onChange={() => {}} />);
-    expect(screen.getByText('Tab A')).toBeDefined();
-    expect(screen.getByText('Tab B')).toBeDefined();
-    expect(screen.getByText('Tab C')).toBeDefined();
-  });
-
-  it('calls onChange when tab is clicked', () => {
-    let selectedValue = 0;
-    const tabs = [
-      { label: 'First', value: 0 },
-      { label: 'Second', value: 1 },
-    ];
-    renderWithTheme(
-      <TabsNav tabs={tabs} value={selectedValue} onChange={(v) => { selectedValue = v; }} />,
-    );
-    fireEvent.click(screen.getByText('Second'));
-    expect(selectedValue).toBe(1);
   });
 });

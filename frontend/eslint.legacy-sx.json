@@ -20,7 +20,6 @@
   "src/components/common/PullToRefreshPanel.stories.tsx",
   "src/components/common/PullToRefreshPanel.tsx",
   "src/components/common/SwipeableContent.stories.tsx",
-  "src/components/common/TabsNav.tsx",
   "src/components/layout/AppLayout.stories.tsx",
   "src/components/layout/MobileBottomNav.tsx",
   "src/components/layout/Sidebar.tsx",
@@ -86,7 +85,6 @@
   "src/pages/ProfilePage.tsx",
   "src/pages/WeatherPage.tsx",
   "src/storybook/Foundations.stories.tsx",
-  "src/storybook/RedesignProposals.stories.tsx",
   "src/storybook/Showcase.stories.tsx",
   "src/storybook/fixtures/MediaBackdrop.tsx"
 ]
