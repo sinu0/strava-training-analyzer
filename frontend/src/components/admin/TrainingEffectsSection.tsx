@@ -1,5 +1,5 @@
 import StarOutlineIcon from '@mui/icons-material/StarOutlineOutlined';
-import { Box, Typography } from '@mui/material';
+import { Typography } from '@mui/material';
 
 import { adminMessages } from '@/components/admin/messages';
 import { ActionRow } from '@/components/settings/SettingsSection';
@@ -18,9 +18,9 @@ export default function TrainingEffectsSection({ pending, data, error, onRecalcu
   const teErrorMessage = error ? getApiErrorMessage(error, error.message) : null;
 
   const result = data ? (
-    <Typography variant="body2" sx={{ color: 'text.secondary', display: { xs: 'none', sm: 'block' } }}>
+    <Typography variant="body2" color="text.secondary" sx={{ display: { xs: 'none', sm: 'block' } }}>
       {t('dashboard.te.done')} · {t('dashboard.result.success', { count: data.success })} · {t('dashboard.te.total', { total: data.total })}
-      {data.failed > 0 ? <Box component="span" sx={{ color: 'error.main' }}> · {t('dashboard.te.failedCount', { count: data.failed })}</Box> : null}
+      {data.failed > 0 ? <Typography component="span" variant="inherit" color="error.main"> · {t('dashboard.te.failedCount', { count: data.failed })}</Typography> : null}
     </Typography>
   ) : null;
 
@@ -29,7 +29,7 @@ export default function TrainingEffectsSection({ pending, data, error, onRecalcu
       icon={<StarOutlineIcon />}
       label={t('dashboard.teTitle')}
       description={teErrorMessage
-        ? <Box component="span" role="alert" sx={{ color: 'error.main' }}>{t('dashboard.te.error', { message: teErrorMessage })}</Box>
+        ? <Typography component="span" variant="inherit" role="alert" color="error.main">{t('dashboard.te.error', { message: teErrorMessage })}</Typography>
         : t('dashboard.te.description')}
       actionLabel={pending ? t('dashboard.te.pending') : t('dashboard.te.action')}
       nameWithLabel={false}

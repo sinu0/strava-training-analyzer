@@ -1,11 +1,11 @@
 import TranslateIcon from '@mui/icons-material/Translate';
 import { Typography } from '@mui/material';
 
-import ChoiceCardGroup from '@/components/settings/ChoiceCardGroup';
 import { aiLanguageSettingsMessages } from '@/components/settings/messages';
 import SettingsSection from '@/components/settings/SettingsSection';
 import { useAiSettings, useUpdateAiSettings } from '@/hooks/useAi';
 import type { AiLanguage } from '@/types/ai';
+import { ChoiceCardGroup } from '@/ui';
 
 const OPTIONS: AiLanguage[] = ['pl', 'en'];
 
@@ -38,11 +38,11 @@ export default function AiLanguageSettings() {
           if (language !== saved) update.mutate({ language });
         }}
       />
-      <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary', mt: 1 }}>
+      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
         {t('hint')}
       </Typography>
-      {!!settings.isError && <Typography role="alert" variant="body2" sx={{ color: 'error.main', mt: 1 }}>{t('loadError')}</Typography>}
-      {!!update.isError && <Typography role="alert" variant="body2" sx={{ color: 'error.main', mt: 1 }}>{t('saveError')}</Typography>}
+      {!!settings.isError && <Typography role="alert" variant="body2" color="error.main" sx={{ mt: 1 }}>{t('loadError')}</Typography>}
+      {!!update.isError && <Typography role="alert" variant="body2" color="error.main" sx={{ mt: 1 }}>{t('saveError')}</Typography>}
     </SettingsSection>
   );
 }

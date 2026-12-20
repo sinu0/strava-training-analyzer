@@ -1,10 +1,10 @@
 import TranslateIcon from '@mui/icons-material/Translate';
 
-import ChoiceCardGroup from '@/components/settings/ChoiceCardGroup';
 import { languageSettingsMessages } from '@/components/settings/messages';
 import SettingsSection from '@/components/settings/SettingsSection';
 import type { Language } from '@/i18n';
 import { useI18n } from '@/i18n';
+import { ChoiceCardGroup } from '@/ui';
 
 const OPTIONS: Language[] = ['pl', 'en'];
 

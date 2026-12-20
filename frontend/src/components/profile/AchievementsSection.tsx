@@ -91,8 +91,9 @@ function AchievementBadge({ achievement }: { achievement: Achievement }) {
           />
         ) : null}
         <Typography
+          variant="h3"
+          component="span"
           sx={{
-            fontSize: 28,
             display: badgeSrc ? 'none' : 'block',
             filter: unlocked ? 'none' : 'grayscale(100%)',
             opacity: unlocked ? 1 : 0.45,
@@ -102,22 +103,14 @@ function AchievementBadge({ achievement }: { achievement: Achievement }) {
         <Typography
           variant="caption"
           noWrap
-          sx={{
-            fontWeight: 600,
-            maxWidth: 90
-          }}>
+          sx={{ maxWidth: 90 }}>
           {achievement.name}
         </Typography>
-        <Typography
-          variant="caption"
-          sx={{
-            color: "text.secondary",
-            fontSize: 10
-          }}>
+        <Typography variant="caption" color="text.secondary">
           {typeLabels[achievement.type] ?? achievement.type}
         </Typography>
         {!!unlocked && !!achievement.unlockedAt && (
-          <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 10 }}>
+          <Typography variant="caption" color="text.secondary">
             {achievement.unlockedAt.slice(0, 10)}
           </Typography>
         )}

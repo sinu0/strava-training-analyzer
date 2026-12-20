@@ -17,6 +17,7 @@ import 'leaflet/dist/leaflet.css';
 import LeafletTeardownGuard from '@/components/common/LeafletTeardownGuard';
 import { routePlannerControlsMessages } from '@/components/route-planner/messages';
 import { tokens } from '@/theme/theme';
+import { MapOverlay } from '@/ui';
 
 import { CYCLE_PATHS_OVERLAY, CYCLE_ROUTES_OVERLAY, MAP_TILE_CONFIG, type MapTileVariant } from '../../constants/mapTiles';
 import { getWeatherIconConfig } from '../../constants/weatherIcons';
@@ -220,14 +221,10 @@ function WeatherPopup({
   if (isLoading) {
     return (
       <Box sx={{ minWidth: 180 }}>
-        <Typography variant="subtitle2" sx={{
-          fontWeight: 700
-        }}>
+        <Typography variant="subtitle2">
           {label}
         </Typography>
-        <Typography variant="body2" sx={{
-          color: "text.secondary"
-        }}>
+        <Typography variant="body2" color="text.secondary">
           {t('drawingMap.weatherLoading')}
         </Typography>
       </Box>
@@ -237,14 +234,10 @@ function WeatherPopup({
   if (!weather) {
     return (
       <Box sx={{ minWidth: 180 }}>
-        <Typography variant="subtitle2" sx={{
-          fontWeight: 700
-        }}>
+        <Typography variant="subtitle2">
           {label}
         </Typography>
-        <Typography variant="body2" sx={{
-          color: "text.secondary"
-        }}>
+        <Typography variant="body2" color="text.secondary">
           {t('drawingMap.weatherMissing')}
         </Typography>
       </Box>
@@ -253,12 +246,7 @@ function WeatherPopup({
 
   return (
     <Box sx={{ minWidth: 190 }}>
-      <Typography
-        variant="subtitle2"
-        sx={{
-          fontWeight: 700,
-          mb: 0.5
-        }}>
+      <Typography variant="subtitle2" sx={{ mb: 0.5 }}>
         {label}
       </Typography>
       <Stack spacing={0.35}>
@@ -286,9 +274,7 @@ function WeatherPopup({
           {t('drawingMap.outdoorScore', { value: Math.round(weather.outdoorScore) })}
         </Typography>
         {weather.warnings.length > 0 && (
-          <Typography variant="caption" sx={{
-            color: "warning.main"
-          }}>
+          <Typography variant="caption" color="warning.main">
             {weather.warnings.join(' · ')}
           </Typography>
         )}
@@ -349,7 +335,7 @@ export default function RouteDrawingMap({
       <MapContainer
         center={waypoints[0] ?? DEFAULT_CENTER}
         zoom={13}
-        style={{ height: '100%', width: '100%', borderRadius: 8 }}
+        style={{ height: '100%', width: '100%' }}
         scrollWheelZoom
       >
         <TileLayer
@@ -420,22 +406,13 @@ export default function RouteDrawingMap({
           >
             <Popup closeButton={false}>
               <Box sx={{ minWidth: 180 }}>
-                <Typography
-                  variant="subtitle2"
-                  sx={{
-                    fontWeight: 700,
-                    mb: 0.5
-                  }}>
+                <Typography variant="subtitle2" sx={{ mb: 0.5 }}>
                   {t('drawingMap.waypointTitle', { index: index + 1 })}
                 </Typography>
-                <Typography variant="body2" sx={{
-                  color: "text.secondary"
-                }}>
+                <Typography variant="body2" color="text.secondary">
                   {t('drawingMap.waypointDragHint')}
                 </Typography>
-                <Typography variant="body2" sx={{
-                  color: "text.secondary"
-                }}>
+                <Typography variant="body2" color="text.secondary">
                   {t('drawingMap.waypointRemoveHint')}
                 </Typography>
               </Box>
@@ -447,24 +424,12 @@ export default function RouteDrawingMap({
         <LeafletTeardownGuard />
       </MapContainer>
 
-      <Box
-        sx={{
-          position: 'absolute',
-          top: 12,
-          left: 12,
-          zIndex: 1000,
-          px: 1.25,
-          py: 0.75,
-          borderRadius: 999,
-          bgcolor: (currentTheme) => alpha(currentTheme.palette.background.paper, 0.88),
-          border: `1px solid ${alpha(tokens.map.endpoint, 0.12)}`,
-          backdropFilter: 'blur(10px)',
-        }}
-      >
-        <Typography variant="caption" sx={{ color: 'text.primary', fontWeight: (currentTheme) => getAppThemeTokens(currentTheme).type.weight.label }}>
+      {/* top-right: Leaflet's zoom control holds the top-left corner */}
+      <MapOverlay shape="pill" sx={{ position: 'absolute', top: 12, right: 12 }}>
+        <Typography variant="caption" color="text.primary">
           {t('drawingMap.cyclingProfile', { layer: MAP_TILE_CONFIG[mapVariant].label })}
         </Typography>
-      </Box>
+      </MapOverlay>
     </div>
   );
 }

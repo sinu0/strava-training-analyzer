@@ -15,14 +15,15 @@ export interface ToggleGroupItem {
 
 export interface ToggleGroupProps {
   items: ToggleGroupItem[];
-  value: string;
+  /** A list makes it a multi-select (each pick pressed on its own); `onChange` still reports the clicked item. */
+  value: string | readonly string[];
   onChange: (value: string) => void;
   ariaLabel: string;
   /** pills — separate outlined pills (chart series, sheet 2); segmented — one framed track, the pick framed in accent (history views). */
   variant?: 'pills' | 'segmented';
 }
 
-/** Single-choice switch (series, view): the current option framed and tinted in the accent. */
+/** Single-choice switch (series, view) or multi-select pills: the current option framed and tinted in the accent. */
 export default function ToggleGroup({ items, value, onChange, ariaLabel, variant = 'pills' }: ToggleGroupProps) {
   const tokens = useTokens();
   const accent = tokens.action.primary;
@@ -30,11 +31,11 @@ export default function ToggleGroup({ items, value, onChange, ariaLabel, variant
   // light mode keeps the tint faint so the accent ink stays at AA
   const tint = tokens.mode === 'light' ? 0.07 : 0.14;
   return (
-    <Stack direction="row" spacing={1} role="group" aria-label={ariaLabel} sx={segmented ? {
+    <Stack direction="row" spacing={1} useFlexGap role="group" aria-label={ariaLabel} sx={segmented ? {
       p: 0.5, border: `1px solid ${tokens.panel.insetBorder}`, borderRadius: `${tokens.radius.pill}px`, background: tokens.panel.inset,
-    } : undefined}>
+    } : { flexWrap: 'wrap' }}>
       {items.map((item) => {
-        const on = item.value === value;
+        const on = typeof value === 'string' ? item.value === value : value.includes(item.value);
         return (
           <ButtonBase key={item.value} aria-pressed={on} disabled={item.disabled} onClick={() => onChange(item.value)} sx={{
             gap: segmented ? 1.25 : 0.75, height: segmented ? 42 : 32, px: segmented ? 2.25 : 1.5, borderRadius: `${tokens.radius.pill}px`,

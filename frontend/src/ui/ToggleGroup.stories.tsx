@@ -10,6 +10,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  * Single-choice switch: `pills` for chart series, `segmented` for views and the trainer control mode of the cockpit.
  * The pick is framed and tinted in the accent (the sheet's look; the `workout-player` mockup fills it instead).
  * An item that is not available now is `disabled`: faded and not clickable (ERG without a connected trainer).
+ * A list as `value` makes the pills a multi-select (the bottom-bar shortcut picker in `components/settings/MobileNavigationSettings`);
+ * pills wrap onto the next line when they do not fit.
  */
 const meta = {
   title: 'UI/ToggleGroup',
@@ -37,4 +39,12 @@ export const WithDisabled: Story = {
 export const Pills: Story = {
   parameters: { mockup: undefined },
   args: { variant: 'pills', ariaLabel: 'Serie', value: 'power', items: [{ value: 'power', label: 'Moc' }, { value: 'hr', label: 'Tętno' }, { value: 'elevation', label: 'Wysokość' }] },
+};
+
+/** Multi-select pills: every picked item is pressed on its own; the consumer toggles the clicked value. */
+export const MultiSelect: Story = {
+  args: {
+    variant: 'pills', ariaLabel: 'Skróty dolnego paska', value: ['today', 'plan'],
+    items: [{ value: 'today', label: 'Dziś' }, { value: 'plan', label: 'Plan' }, { value: 'history', label: 'Historia' }, { value: 'routes', label: 'Trasy' }, { value: 'weather', label: 'Pogoda' }],
+  },
 };

@@ -68,7 +68,7 @@ export default function MobileShortcutPinButton({
           </MenuItem>
         ))}
       </Menu>
-      {saveError ? <Typography role="alert" variant="body2" sx={{ color: 'error.main' }}>{t('shortcutPin.saveError')}</Typography> : null}
+      {saveError ? <Typography role="alert" variant="body2" color="error.main">{t('shortcutPin.saveError')}</Typography> : null}
     </Stack>
   );
 }

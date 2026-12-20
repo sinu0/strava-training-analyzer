@@ -45,7 +45,7 @@ export default function WeatherJobSection({
     <SettingsStack>
       <Box>
         <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', mb: 2, flexWrap: 'wrap', rowGap: 1 }}>
-          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+          <Typography variant="body2" color="text.secondary">
             {`${t('weatherJob.schedule')} · ${t('weatherJob.executionTime')} ${formatTimestamp(weatherJobStatus?.lastRunAt ?? null)}`}
           </Typography>
           <StatusChip status={weatherJobStatus?.status ?? 'idle'} />
@@ -55,7 +55,7 @@ export default function WeatherJobSection({
           {failed > 0 ? <Metric variant="hero" size="xl" tone="error" label={t('weatherJob.errors')} value={failed} /> : null}
         </Stack>
         {!!weatherJobStatus?.errorMessage && (
-          <Typography variant="body2" sx={{ color: 'error.main', mt: 1.5 }}>{weatherJobStatus.errorMessage}</Typography>
+          <Typography variant="body2" color="error.main" sx={{ mt: 1.5 }}>{weatherJobStatus.errorMessage}</Typography>
         )}
         <Button
           variant="contained"
@@ -88,7 +88,7 @@ export default function WeatherJobSection({
             ))}
           </StatusList>
         ) : (
-          <Typography variant="body2" sx={{ color: 'text.secondary' }}>{t('weatherJob.noLocations')}</Typography>
+          <Typography variant="body2" color="text.secondary">{t('weatherJob.noLocations')}</Typography>
         )}
       </SettingsSection>
     </SettingsStack>

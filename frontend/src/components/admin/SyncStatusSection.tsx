@@ -87,7 +87,7 @@ export default function SyncStatusSection({
       <SettingsStack>
         <Box>
           <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', mb: 2, flexWrap: 'wrap', rowGap: 1 }}>
-            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+            <Typography variant="body2" color="text.secondary">
               {`${t('syncStatus.lastSync')} · ${formatTimestamp(syncStatus?.lastSyncAt ?? syncStatus?.timestamp ?? null)}`}
             </Typography>
             {syncLoading ? <CircularProgress size={16} /> : <StatusChip status={syncStatus?.status ?? 'idle'} />}
@@ -121,7 +121,7 @@ export default function SyncStatusSection({
               {t('syncStatus.syncRecent')}
             </Button>
             {!!syncErrorMessage && (
-              <Typography role="alert" variant="body2" sx={{ color: 'error.main' }}>{syncErrorMessage}</Typography>
+              <Typography role="alert" variant="body2" color="error.main">{syncErrorMessage}</Typography>
             )}
           </Stack>
         </Box>
@@ -164,7 +164,7 @@ export default function SyncStatusSection({
                 htmlInput: { min: 1, max: 1440, 'aria-label': t('syncStatus.autoSync.intervalLabel'), style: { textAlign: 'center', width: 64 } },
               }}
             />
-            <Typography variant="body2" sx={{ color: 'text.secondary' }}>{t('syncStatus.autoSync.unit')}</Typography>
+            <Typography variant="body2" color="text.secondary">{t('syncStatus.autoSync.unit')}</Typography>
             <Button
               variant="outlined"
               size="small"

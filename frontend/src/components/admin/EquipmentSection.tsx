@@ -71,7 +71,7 @@ export default function EquipmentList() {
             ))}
           </StatusList>
         ) : (
-          <Typography variant="body2" sx={{ color: 'text.secondary' }}>{t('equipment.empty')}</Typography>
+          <Typography variant="body2" color="text.secondary">{t('equipment.empty')}</Typography>
         )}
       </SettingsSection>
 
@@ -120,7 +120,7 @@ function EquipmentRow({ item, onDelete }: { item: Equipment; onDelete: () => voi
               ariaLabel={t('equipment.usageAria', { name: item.name, percent: pct.toFixed(0) })} />
           </Box>
         ) : null}
-        <IconButton size="small" onClick={onDelete} aria-label={t('equipment.deleteItem', { name: item.name })} sx={{ color: 'text.secondary' }}>
+        <IconButton size="small" onClick={onDelete} aria-label={t('equipment.deleteItem', { name: item.name })}>
           <DeleteIcon fontSize="small" />
         </IconButton>
       </Stack>

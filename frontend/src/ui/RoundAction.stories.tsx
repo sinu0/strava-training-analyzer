@@ -1,3 +1,6 @@
+import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
+import ChevronRightIcon from '@mui/icons-material/ChevronRight';
+import CloseIcon from '@mui/icons-material/Close';
 import MoreHorizIcon from '@mui/icons-material/MoreHoriz';
 import PauseIcon from '@mui/icons-material/Pause';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
@@ -17,7 +20,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  *
  * - `media`: white disc over photography (hero cards). `accent`: the one primary action of a screen
  *   (start workout). `bubble`: quiet secondary action (more, skip). `outline`: icon action in a row of
- *   buttons (favourite, more) — `size="md"` matches the button height.
+ *   buttons (favourite, more) — `size="md"` matches the button height. `overlay` (`size="sm"`): close / previous /
+ *   next over a photo lightbox or a story slide.
  * - Do: use `xxl` (or `xl` on a phone) only for the pause/play of the trainer cockpit.
  * - Don't: put two `accent` discs next to each other — demote the second to `bubble`.
  * - Don't: use it for text actions; use a `Button`.
@@ -27,8 +31,8 @@ const meta = {
   component: RoundAction,
   args: { 'aria-label': 'Open the plan', variant: 'accent', size: 'lg', disabled: false },
   argTypes: {
-    variant: { control: 'inline-radio', options: ['media', 'accent', 'bubble', 'outline'] },
-    size: { control: 'inline-radio', options: ['md', 'lg', 'xl', 'xxl'] },
+    variant: { control: 'inline-radio', options: ['media', 'accent', 'bubble', 'outline', 'accentOutline', 'overlay'] },
+    size: { control: 'inline-radio', options: ['sm', 'md', 'lg', 'xl', 'xxl'] },
     icon: { control: false },
     onClick: { action: 'click' },
   },
@@ -79,4 +83,15 @@ export const CockpitPause: Story = {
   parameters: { mockup: { src: 'redesign/workout-player.webp', rect: [724, 874, 98, 98] } satisfies MockupCrop },
   args: { 'aria-label': 'Pauza', variant: 'accent', size: 'xxl', icon: <PauseIcon /> },
   render: (args) => <Box sx={{ width: 98, height: 98, display: 'grid', placeItems: 'center' }}><RoundAction {...args} /></Box>,
+};
+
+/** Over a photo or a story slide: close, previous and next (a disabled one dims). */
+export const Overlay: Story = {
+  render: () => (
+    <MediaBackdrop>
+      <RoundAction aria-label="Close" variant="overlay" size="sm" icon={<CloseIcon />} />
+      <RoundAction aria-label="Previous photo" variant="overlay" size="sm" icon={<ChevronLeftIcon />} disabled />
+      <RoundAction aria-label="Next photo" variant="overlay" icon={<ChevronRightIcon />} />
+    </MediaBackdrop>
+  ),
 };

@@ -48,12 +48,7 @@ export default class ErrorBoundary extends React.Component<Props, State> {
             sx={{ width: 160, height: 160, objectFit: 'contain', opacity: 0.9 }}
           />
           <Typography variant="h6">{t('common.unexpectedError')}</Typography>
-          <Typography
-            variant="body2"
-            sx={{
-              color: "text.secondary",
-              maxWidth: 400
-            }}>
+          <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 400 }}>
             {this.state.error?.message ?? t('common.somethingWentWrong')}
           </Typography>
           <Button variant="outlined" size="small" onClick={this.handleReload} sx={{ mt: 1 }}>

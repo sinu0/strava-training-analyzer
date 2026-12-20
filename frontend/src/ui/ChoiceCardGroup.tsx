@@ -2,7 +2,8 @@ import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import RadioButtonUncheckedIcon from '@mui/icons-material/RadioButtonUnchecked';
 import { Box, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
 
-import { IconBubble, useTokens } from '@/ui';
+import IconBubble from './IconBubble';
+import { useTokens } from './tokens';
 
 import type { ReactNode } from 'react';
 
@@ -66,7 +67,7 @@ export default function ChoiceCardGroup<Value extends string>({
             {option.icon ? <IconBubble size="sm" tone={selected ? 'primary' : 'neutral'}>{option.icon}</IconBubble> : null}
             <Box sx={{ flex: 1, minWidth: 0 }}>
               <Typography variant="body1" sx={{ fontWeight: tokens.type.weight.label }}>{option.label}</Typography>
-              <Typography variant="body2" sx={{ color: 'text.secondary' }}>{option.description}</Typography>
+              <Typography variant="body2" color="text.secondary">{option.description}</Typography>
             </Box>
             {selected
               ? <CheckCircleIcon aria-hidden sx={{ color: tokens.action.primaryInk }} />

@@ -2,15 +2,7 @@ import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import CloseIcon from '@mui/icons-material/Close';
 import PhotoLibraryIcon from '@mui/icons-material/PhotoLibraryOutlined';
-import {
-  Box,
-  Button,
-  Dialog,
-  IconButton,
-  Stack,
-  Typography,
-} from '@mui/material';
-import { alpha } from '@mui/material/styles';
+import { Box, Button, Dialog, Stack, Typography } from '@mui/material';
 import { forwardRef, useCallback, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
@@ -19,7 +11,7 @@ import { useRecentActivities } from '@/hooks/useAnalytics';
 import { getLocale } from '@/i18n';
 import { getAppThemeTokens } from '@/theme/theme';
 import type { ActivitySummary } from '@/types/activity';
-import { StatusList, StatusRow } from '@/ui';
+import { MediaCaption, PageDots, PhotoTile, RoundAction, StatusList, StatusRow } from '@/ui';
 import { formatDistance, formatDuration } from '@/utils/formatters';
 
 import type { TransitionProps } from '@mui/material/transitions';
@@ -61,31 +53,6 @@ function formatStartedAt(value?: string) {
   }
 
   return new Date(value).toLocaleString(getLocale());
-}
-
-function Stat({ label, value }: { label: string; value: string | null }) {
-  if (!value) {
-    return null;
-  }
-
-  return (
-    <Box
-      sx={{
-        border: (t) => `1px solid ${getAppThemeTokens(t).media.hairline}`,
-        borderRadius: 999,
-        px: 1.25,
-        py: 0.5,
-        bgcolor: (t) => getAppThemeTokens(t).media.surface,
-      }}
-    >
-      <Typography sx={{ color: (t) => getAppThemeTokens(t).media.inkMuted, fontSize: '0.72rem' }}>
-        {label}
-      </Typography>
-      <Typography sx={{ color: 'white', fontSize: '0.82rem', fontWeight: 600 }}>
-        {value}
-      </Typography>
-    </Box>
-  );
 }
 
 export default function ProfileGallery() {
@@ -144,22 +111,15 @@ export default function ProfileGallery() {
   return (
     <Box>
       <Box sx={{ position: 'relative', mb: 2 }}>
-        <IconButton
+        <RoundAction
           aria-label={t('gallery.previousPage')}
           disabled={currentPage === 0}
           onClick={() => setPage((value) => Math.max(0, value - 1))}
-          sx={{
-            position: 'absolute',
-            left: -8,
-            top: '40%',
-            zIndex: 5,
-            bgcolor: (t) => getAppThemeTokens(t).media.control,
-            color: 'white',
-            '&.Mui-disabled': { color: (t) => getAppThemeTokens(t).media.inkDisabled, bgcolor: (t) => getAppThemeTokens(t).media.controlDisabled },
-          }}
-        >
-          <ChevronLeftIcon />
-        </IconButton>
+          variant="overlay"
+          size="md"
+          icon={<ChevronLeftIcon />}
+          sx={{ position: 'absolute', left: -8, top: '40%', zIndex: 5 }}
+        />
 
         <Box
           sx={{
@@ -173,110 +133,31 @@ export default function ProfileGallery() {
             const globalIndex = index + currentPage * PAGE_SIZE;
 
             return (
-              <Box
+              <PhotoTile
                 key={`${photo.activityId}-${globalIndex}`}
-                component="button"
-                type="button"
                 data-testid={`profile-photo-${globalIndex}`}
                 aria-label={t('gallery.openPhoto', { title: photo.title })}
                 onClick={() => openLightbox(globalIndex)}
-                sx={{
-                  position: 'relative',
-                  width: '100%',
-                  aspectRatio: '1 / 1',
-                  p: 0,
-                  border: (t) => `1px solid ${getAppThemeTokens(t).media.hairline}`,
-                  borderRadius: 3,
-                  overflow: 'hidden',
-                  cursor: 'pointer',
-                  bgcolor: (t) => getAppThemeTokens(t).media.thumbnailBg,
-                  appearance: 'none',
-                  transition: 'transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease',
-                  '&:hover': {
-                    transform: 'translateY(-2px)',
-                    borderColor: (t) => alpha(t.palette.primary.main, 0.55),
-                    boxShadow: (t) => getAppThemeTokens(t).cardShadowHover,
-                  },
-                  '&:focus-visible': {
-                    outline: (t) => `2px solid ${t.palette.primary.main}`,
-                    outlineOffset: 2,
-                  },
-                }}
-              >
-                <Box
-                  component="img"
-                  src={photo.url}
-                  alt="" // the tile caption below already names the photo
-                  loading="lazy"
-                  sx={{
-                    width: '100%',
-                    height: '100%',
-                    objectFit: 'cover',
-                    display: 'block',
-                    pointerEvents: 'none',
-                  }}
-                />
-
-                <Box
-                  sx={{
-                    position: 'absolute',
-                    inset: 'auto 0 0 0',
-                    px: 1,
-                    py: 0.75,
-                    background: (t) => getAppThemeTokens(t).media.fadeBottom,
-                    textAlign: 'left',
-                  }}
-                >
-                  <Typography
-                    sx={{
-                      color: 'white',
-                      fontSize: '0.8rem',
-                      fontWeight: 700,
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    {photo.title}
-                  </Typography>
-                </Box>
-              </Box>
+                src={photo.url}
+                caption={photo.title}
+              />
             );
           })}
         </Box>
 
-        <IconButton
+        <RoundAction
           aria-label={t('gallery.nextPage')}
           disabled={currentPage >= totalPages - 1}
           onClick={() => setPage((value) => Math.min(totalPages - 1, value + 1))}
-          sx={{
-            position: 'absolute',
-            right: -8,
-            top: '40%',
-            zIndex: 5,
-            bgcolor: (t) => getAppThemeTokens(t).media.control,
-            color: 'white',
-            '&.Mui-disabled': { color: (t) => getAppThemeTokens(t).media.inkDisabled, bgcolor: (t) => getAppThemeTokens(t).media.controlDisabled },
-          }}
-        >
-          <ChevronRightIcon />
-        </IconButton>
+          variant="overlay"
+          size="md"
+          icon={<ChevronRightIcon />}
+          sx={{ position: 'absolute', right: -8, top: '40%', zIndex: 5 }}
+        />
 
         {photos.length > PAGE_SIZE && (
-          <Box sx={{ display: 'flex', justifyContent: 'center', mt: 1 }}>
-            {Array.from({ length: totalPages }, (_, index) => index + 1).map((pageNumber) => (
-              <Box
-                key={`page-${pageNumber}`}
-                sx={{
-                  width: pageNumber - 1 === currentPage ? 22 : 8,
-                  height: 8,
-                  borderRadius: 999,
-                  bgcolor: pageNumber - 1 === currentPage ? 'primary.main' : (t) => getAppThemeTokens(t).media.pageDot,
-                  mx: 0.4,
-                  transition: 'all 0.18s ease',
-                }}
-              />
-            ))}
+          <Box sx={{ mt: 1 }}>
+            <PageDots count={totalPages} current={currentPage} />
           </Box>
         )}
       </Box>
@@ -289,7 +170,7 @@ export default function ProfileGallery() {
             <Button disabled={currentPage === 0} onClick={() => setPage((value) => Math.max(0, value - 1))} size="small">
               {t('gallery.previous')}
             </Button>
-            <Typography sx={{ color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }}>
+            <Typography color="text.secondary">
               {currentPage + 1} / {totalPages}
             </Typography>
             <Button disabled={currentPage >= totalPages - 1} onClick={() => setPage((value) => Math.min(totalPages - 1, value + 1))} size="small">
@@ -318,45 +199,9 @@ export default function ProfileGallery() {
       >
         {!!currentPhoto && (
           <Box sx={{ position: 'relative', height: '100vh', overflow: 'hidden' }}>
-            <IconButton
-              aria-label={t('gallery.close')}
-              onClick={closeLightbox}
-              sx={{ position: 'absolute', top: 12, right: 12, color: 'white', zIndex: 10 }}
-            >
-              <CloseIcon />
-            </IconButton>
-
-            <IconButton
-              aria-label={t('gallery.previousPhoto')}
-              onClick={showPrevPhoto}
-              sx={{
-                position: 'absolute',
-                left: 12,
-                top: '50%',
-                transform: 'translateY(-50%)',
-                color: 'white',
-                zIndex: 10,
-                bgcolor: (t) => getAppThemeTokens(t).media.control,
-              }}
-            >
-              <ChevronLeftIcon />
-            </IconButton>
-
-            <IconButton
-              aria-label={t('gallery.nextPhoto')}
-              onClick={showNextPhoto}
-              sx={{
-                position: 'absolute',
-                right: 12,
-                top: '50%',
-                transform: 'translateY(-50%)',
-                color: 'white',
-                zIndex: 10,
-                bgcolor: (t) => getAppThemeTokens(t).media.control,
-              }}
-            >
-              <ChevronRightIcon />
-            </IconButton>
+            <RoundAction aria-label={t('gallery.close')} onClick={closeLightbox} variant="overlay" size="md" icon={<CloseIcon />} sx={{ position: 'absolute', top: 12, right: 12, zIndex: 10 }} />
+            <RoundAction aria-label={t('gallery.previousPhoto')} onClick={showPrevPhoto} variant="overlay" size="md" icon={<ChevronLeftIcon />} sx={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', zIndex: 10 }} />
+            <RoundAction aria-label={t('gallery.nextPhoto')} onClick={showNextPhoto} variant="overlay" size="md" icon={<ChevronRightIcon />} sx={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', zIndex: 10 }} />
 
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', px: { xs: 2, md: 10 }, pb: { xs: 18, md: 16 } }}>
               <Box
@@ -372,55 +217,21 @@ export default function ProfileGallery() {
               />
             </Box>
 
-            <Box
-              sx={{
-                position: 'absolute',
-                inset: 'auto 0 0 0',
-                px: { xs: 2, md: 3 },
-                py: 2,
-                background: (t) => getAppThemeTokens(t).media.fadeBottomStrong,
-              }}
-            >
-              <Stack
-                direction={{ xs: 'column', md: 'row' }}
-                spacing={2}
-                sx={{
-                  justifyContent: "space-between",
-                  alignItems: { xs: 'flex-start', md: 'flex-end' }
-                }}>
-                <Box>
-                  <Typography variant="h6" sx={{ color: 'white', fontWeight: 700 }}>
-                    {currentPhoto.title}
-                  </Typography>
-                  {!!currentPhoto.startedAt && (
-                    <Typography sx={{ color: (t) => getAppThemeTokens(t).media.inkMuted, fontSize: '0.85rem', mt: 0.5 }}>
-                      {formatStartedAt(currentPhoto.startedAt)}
-                    </Typography>
-                  )}
-
-                  <Stack
-                    direction="row"
-                    spacing={1}
-                    sx={{
-                      flexWrap: "wrap",
-                      mt: 1.5
-                    }}>
-                    <Stat label={t('gallery.distance')} value={currentPhoto.activity.distanceM ? formatDistance(currentPhoto.activity.distanceM) : null} />
-                    <Stat label={t('gallery.time')} value={currentPhoto.activity.movingTimeSec ? formatDuration(currentPhoto.activity.movingTimeSec) : null} />
-                    <Stat label={t('gallery.avgPower')} value={currentPhoto.activity.avgPowerW ? `${Math.round(currentPhoto.activity.avgPowerW)} W` : null} />
-                    <Stat label={t('gallery.avgHr')} value={currentPhoto.activity.avgHeartrate ? `${Math.round(currentPhoto.activity.avgHeartrate)} bpm` : null} />
-                  </Stack>
-                </Box>
-
-                <Button
-                  variant="contained"
-                  size="small"
-                  onClick={() => goToActivity(currentPhoto.activityId)}
-                >
+            <MediaCaption
+              title={currentPhoto.title}
+              subtitle={currentPhoto.startedAt ? formatStartedAt(currentPhoto.startedAt) : undefined}
+              action={(
+                <Button variant="contained" size="small" onClick={() => goToActivity(currentPhoto.activityId)}>
                   {t('gallery.openActivity')}
                 </Button>
-              </Stack>
-            </Box>
+              )}
+              stats={[
+                { label: t('gallery.distance'), value: currentPhoto.activity.distanceM ? formatDistance(currentPhoto.activity.distanceM) : null },
+                { label: t('gallery.time'), value: currentPhoto.activity.movingTimeSec ? formatDuration(currentPhoto.activity.movingTimeSec) : null },
+                { label: t('gallery.avgPower'), value: currentPhoto.activity.avgPowerW ? `${Math.round(currentPhoto.activity.avgPowerW)} W` : null },
+                { label: t('gallery.avgHr'), value: currentPhoto.activity.avgHeartrate ? `${Math.round(currentPhoto.activity.avgHeartrate)} bpm` : null },
+              ].filter((stat): stat is { label: string; value: string } => stat.value != null)}
+            />
           </Box>
         )}
       </Dialog>

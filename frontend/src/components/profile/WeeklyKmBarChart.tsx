@@ -1,5 +1,4 @@
 import { Box, Typography } from '@mui/material';
-import { useTheme } from '@mui/material/styles';
 import { memo, useMemo } from 'react';
 import { useState } from 'react';
 import {
@@ -15,7 +14,6 @@ import {
 
 import { profileMessages } from '@/features/profile/messages';
 import { getLocale } from '@/i18n';
-import { getAppThemeTokens } from '@/theme/theme';
 import { SegmentedTabs, useChartVisuals, useTokens } from '@/ui';
 
 import { useWeeklySummaries } from '../../hooks/useAnalytics';
@@ -54,48 +52,6 @@ const METRICS: MetricOption[] = [
   },
 ];
 
-function CustomTooltip({
-  active,
-  payload,
-  label,
-  metric,
-}: {
-  active?: boolean;
-  payload?: Array<{ value: number }>;
-  label?: string;
-  metric: MetricOption;
-}) {
-  const theme = useTheme();
-  if (!active || !payload?.length) return null;
-  return (
-    <Box
-      sx={{
-        bgcolor: 'background.paper',
-        border: '1px solid',
-        borderColor: 'divider',
-        borderRadius: 2,
-        px: 1.5,
-        py: 1,
-        boxShadow: getAppThemeTokens(theme).cardShadow,
-      }}
-    >
-      <Typography
-        sx={{
-          color: "text.secondary",
-          fontSize: '0.75rem'
-        }}>{label}</Typography>
-      <Typography
-        sx={{
-          color: "text.primary",
-          fontSize: '0.85rem',
-          fontWeight: 700
-        }}>
-        {metric.format(payload[0]?.value ?? 0)}
-      </Typography>
-    </Box>
-  );
-}
-
 const WeeklyKmBarChart = memo(function WeeklyKmBarChart() {
   const chart = useChartVisuals();
   const tokens = useTokens();
@@ -130,7 +86,7 @@ const WeeklyKmBarChart = memo(function WeeklyKmBarChart() {
   return (
     <Box>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1.5, mb: 2 }}>
-        <Typography variant="body2" sx={{ color: 'text.secondary' }}>{t('weekly.last12Weeks')}</Typography>
+        <Typography variant="body2" color="text.secondary">{t('weekly.last12Weeks')}</Typography>
         <SegmentedTabs
           ariaLabel={t('weekly.metricLabel')}
           value={metric}
@@ -153,7 +109,7 @@ const WeeklyKmBarChart = memo(function WeeklyKmBarChart() {
             width={38}
             tickFormatter={(v) => `${v}`}
           />
-          <Tooltip content={<CustomTooltip metric={activeMetric} />} cursor={chart.tooltip.cursor} />
+          <Tooltip {...chart.tooltip} formatter={(value) => [activeMetric.format(Number(value)), t(activeMetric.labelKey)]} />
           <Bar dataKey="value" isAnimationActive={false} radius={chart.barRadius}>
             {chartData.map((entry) => (
               <Cell

@@ -3,11 +3,11 @@ import BiotechIcon from '@mui/icons-material/BiotechOutlined';
 import BoltIcon from '@mui/icons-material/BoltOutlined';
 import { Typography } from '@mui/material';
 
-import ChoiceCardGroup from '@/components/settings/ChoiceCardGroup';
 import { aiCoachingStyleMessages } from '@/components/settings/messages';
 import SettingsSection from '@/components/settings/SettingsSection';
 import { useAiSettings, useUpdateAiSettings } from '@/hooks/useAi';
 import type { AiCoachingStyle } from '@/types/ai';
+import { ChoiceCardGroup } from '@/ui';
 
 import type { ReactNode } from 'react';
 
@@ -46,7 +46,7 @@ export default function AiCoachingStyleSettings() {
           if (coachingStyle !== saved) update.mutate({ coachingStyle });
         }}
       />
-      {!!update.isError && <Typography role="alert" variant="body2" sx={{ color: 'error.main', mt: 1 }}>{t('saveError')}</Typography>}
+      {!!update.isError && <Typography role="alert" variant="body2" color="error.main" sx={{ mt: 1 }}>{t('saveError')}</Typography>}
     </SettingsSection>
   );
 }

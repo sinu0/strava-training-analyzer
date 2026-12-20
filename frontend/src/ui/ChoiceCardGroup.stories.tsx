@@ -18,7 +18,7 @@ const OPTIONS = [
  * Exclusive picker drawn as divided status rows (a vertical `ToggleButtonGroup`): icon, label, short
  * description and a check on the right. The chosen row gets an orange check — never a filled block.
  *
- * Used by `LanguageSettings`, `AiLanguageSettings` and `AiCoachingStyleSettings`.
+ * Used by `components/settings/LanguageSettings`, `ThemeModeSettings`, `AiLanguageSettings` and `AiCoachingStyleSettings`.
  *
  * Key props: `value` (`null` = nothing selected yet), `options`, `ariaLabel`, `disabled`, `onChange`.
  *
@@ -26,7 +26,7 @@ const OPTIONS = [
  * (use a select) or for on/off (use a switch).
  */
 const meta = {
-  title: 'Components/settings/ChoiceCardGroup',
+  title: 'UI/ChoiceCardGroup',
   component: ChoiceCardGroup<string>,
   args: { value: 'BALANCED_ADVISOR', options: OPTIONS, ariaLabel: 'Styl coachingu', disabled: false, onChange: fn() },
   render: function Render(args) {

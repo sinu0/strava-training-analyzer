@@ -1,9 +1,10 @@
 import { Box, Typography } from '@mui/material';
 import { useMemo } from 'react';
 
+import { profileMessages } from '@/features/profile/messages';
 import { getLocale, localized } from '@/i18n';
 import type { ActivitySummary } from '@/types/activity';
-import { useTokens } from '@/ui';
+import { DayDot, ProgressTrack } from '@/ui';
 
 import { useRecentActivities } from '../../hooks/useAnalytics';
 
@@ -78,7 +79,7 @@ function formatHm(sec: number): string {
 }
 
 export default function FourWeekCyclingSummary() {
-  const tokens = useTokens();
+  const t = profileMessages.useT();
   const { data: activities = [] } = useRecentActivities(200);
   const weeks = useMemo(() => buildWeeks(activities), [activities]);
 
@@ -105,17 +106,7 @@ export default function FourWeekCyclingSummary() {
       >
         <Box sx={{ width: 48 }} />
         {DAY_LABELS.map((d) => (
-          <Typography
-            key={d}
-            sx={{
-              textAlign: 'center',
-              fontSize: '0.72rem',
-              color: 'text.secondary',
-              fontWeight: 600,
-              textTransform: 'uppercase',
-              letterSpacing: '0.04em',
-            }}
-          >
+          <Typography key={d} variant="overline" color="text.secondary" sx={{ textAlign: 'center' }}>
             {d}
           </Typography>
         ))}
@@ -135,14 +126,7 @@ export default function FourWeekCyclingSummary() {
           }}
         >
           {/* Week label */}
-          <Typography
-            sx={{
-              width: 48,
-              fontSize: '0.68rem',
-              color: 'text.secondary',
-              whiteSpace: 'nowrap',
-            }}
-          >
+          <Typography variant="caption" color="text.secondary" sx={{ width: 48, whiteSpace: 'nowrap' }}>
             {week.weekLabel}
           </Typography>
 
@@ -163,17 +147,7 @@ export default function FourWeekCyclingSummary() {
                   height: 36,
                 }}
               >
-                <Box
-                  sx={{
-                     width: r * 2,
-                     height: r * 2,
-                     borderRadius: '50%',
-                     bgcolor: act ? tokens.chart.primary : 'transparent',
-                     border: act ? 'none' : `1.5px solid ${tokens.surfaceStrongBorder}`,
-                     opacity: act ? 1 : 0.8,
-                     transition: 'all 0.15s ease',
-                   }}
-                />
+                <DayDot radius={r} filled={act != null} />
               </Box>
             );
           })}
@@ -181,34 +155,8 @@ export default function FourWeekCyclingSummary() {
           {/* Weekly time bar */}
           <Box sx={{ width: 110, ml: 1.5 }}>
             <Box sx={{ position: 'relative' }}>
-              <Box
-                sx={{
-                  height: 10,
-                  borderRadius: 5,
-                  bgcolor: tokens.chart.grid,
-                  overflow: 'hidden',
-                }}
-              >
-                {week.totalTimeSec > 0 && (
-                  <Box
-                    sx={{
-                      height: '100%',
-                      width: `${(week.totalTimeSec / maxWeekTime) * 100}%`,
-                      bgcolor: tokens.chart.primary,
-                      borderRadius: 5,
-                      transition: 'width 0.4s ease',
-                    }}
-                  />
-                )}
-              </Box>
-              <Typography
-                sx={{
-                  fontSize: '0.68rem',
-                  color: 'text.secondary',
-                  mt: 0.3,
-                  whiteSpace: 'nowrap',
-                }}
-              >
+              <ProgressTrack size="md" value={(week.totalTimeSec / maxWeekTime) * 100} ariaLabel={t('weekly.weekTime', { week: week.weekLabel })} />
+              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.3, whiteSpace: 'nowrap' }}>
                 {week.totalTimeSec > 0 ? formatHm(week.totalTimeSec) : '–'}
               </Typography>
             </Box>

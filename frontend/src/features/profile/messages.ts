@@ -116,6 +116,7 @@ export const profileMessages = defineMessages({
       distance: 'Dystans',
       time: 'Czas',
       elevation: 'Przewyższenie',
+      weekTime: 'Czas jazdy w tygodniu od {week}',
     },
     story: {
       close: 'Zamknij',
@@ -269,6 +270,7 @@ export const profileMessages = defineMessages({
       distance: 'Distance',
       time: 'Time',
       elevation: 'Elevation',
+      weekTime: 'Riding time in the week of {week}',
     },
     story: {
       close: 'Close',

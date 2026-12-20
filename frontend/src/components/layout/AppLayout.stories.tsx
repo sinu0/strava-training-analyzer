@@ -15,7 +15,7 @@ function PlaceholderPage() {
       {['Decyzja na dziś', 'Obciążenie', 'Ostatnia jazda'].map((title) => (
         <Surface key={title}>
           <Typography variant="h6" component="h2">{title}</Typography>
-          <Typography variant="body2" sx={{ color: 'text.secondary' }}>Treść strony renderowana w &lt;Outlet /&gt;.</Typography>
+          <Typography variant="body2" color="text.secondary">Treść strony renderowana w &lt;Outlet /&gt;.</Typography>
         </Surface>
       ))}
     </Stack>
