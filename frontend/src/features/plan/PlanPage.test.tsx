@@ -60,6 +60,12 @@ describe('PlanPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Uruchom na trenażerze' }));
     expect(createEntry).toHaveBeenCalledWith(expect.objectContaining({ workoutTemplateId: 'template-5', date: localDate(), durationMin: 70 }), expect.anything());
 
+    fireEvent.click(screen.getByRole('button', { name: 'Jazda swobodna' }));
+    expect(createEntry).toHaveBeenLastCalledWith({
+      date: localDate(), name: 'Jazda swobodna',
+      scaledSteps: [{ type: 'freeRide', name: 'Jazda swobodna', durationType: 'OPEN' }],
+    }, expect.anything());
+
     fireEvent.change(screen.getByLabelText('Szukaj sesji…'), { target: { value: 'zzz' } });
     expect(screen.getByText('Żadna sesja nie pasuje do filtra.')).toBeDefined();
   });

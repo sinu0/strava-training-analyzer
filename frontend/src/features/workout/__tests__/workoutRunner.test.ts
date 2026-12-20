@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { WorkoutExecution } from '@/types/training';
 
-import { createMonotonicClock, reconcileWorkout, workoutReducer } from '../workoutRunner';
+import { createMonotonicClock, finishCompletes, reconcileWorkout, workoutReducer } from '../workoutRunner';
 
 
 const started = Date.parse('2026-09-03T18:00:00.000Z');
@@ -61,5 +61,13 @@ describe('workoutReducer', () => {
     const clock = createMonotonicClock(() => 1_000, () => mono);
     mono = 2_510;
     expect(clock()).toBe(3_500);
+  });
+});
+
+describe('finishCompletes', () => {
+  it('completes on an open-ended step or from 90 % of the planned time, otherwise it is an abort', () => {
+    expect(finishCompletes({ ...state(), currentStepIndex: 1, workoutElapsedMs: 100_000 })).toBe(false);
+    expect(finishCompletes({ ...state(), currentStepIndex: 1, workoutElapsedMs: 162_000 })).toBe(true);
+    expect(finishCompletes({ ...state(), currentStepIndex: 2, workoutElapsedMs: 1_000 })).toBe(true);
   });
 });

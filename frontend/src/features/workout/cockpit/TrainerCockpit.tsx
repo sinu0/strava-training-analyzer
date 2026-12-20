@@ -24,6 +24,11 @@ interface TrainerCockpitProps {
   recordingLocked: boolean;
   recordingDegraded?: boolean;
   onRecordingChange(value: boolean): void;
+  autoPause: boolean;
+  onAutoPauseChange(value: boolean): void;
+  /** Step cue volume 0–1. */
+  cueVolume: number;
+  onCueVolumeChange(value: number): void;
   onAction(type: WorkoutAction, delta?: number): void;
   onAbort(): void;
   onBack(): void;
@@ -38,7 +43,7 @@ function isTyping(target: EventTarget | null) {
  * (`buildCockpitModel`). Owns the device sheet, the sustained cue and the keyboard shortcuts.
  */
 export default function TrainerCockpit({
-  execution, api, online, saving, wakeMode, actualPower, recording, recordingLocked, recordingDegraded = false, onRecordingChange, onAction, onAbort, onBack,
+  execution, api, online, saving, wakeMode, actualPower, recording, recordingLocked, recordingDegraded = false, onRecordingChange, autoPause, onAutoPauseChange, cueVolume, onCueVolumeChange, onAction, onAbort, onBack,
 }: TrainerCockpitProps) {
   const t = cockpitMessages.useT();
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -74,7 +79,8 @@ export default function TrainerCockpit({
       model={model}
       sheet={(
         <DeviceSheet open={sheetOpen} onClose={() => setSheetOpen(false)} api={api}
-          recording={recording} recordingLocked={recordingLocked} onRecordingChange={onRecordingChange} />
+          recording={recording} recordingLocked={recordingLocked} onRecordingChange={onRecordingChange}
+          autoPause={autoPause} onAutoPauseChange={onAutoPauseChange} cueVolume={cueVolume} onCueVolumeChange={onCueVolumeChange} />
       )}
       onBack={onBack}
       onOpenDevices={() => setSheetOpen(true)}

@@ -1,5 +1,5 @@
-import { renderHook, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { WorkoutExecution } from '@/types/training';
 
@@ -45,5 +45,40 @@ describe('useTrainerSession', () => {
     finish(trainer);
 
     await waitFor(() => expect(trainer.disconnect).toHaveBeenCalled());
+  });
+
+  describe('with frozen timers (a hidden tab)', () => {
+    afterEach(() => vi.useRealTimers());
+
+    it('lets trainer notifications drive the 1 Hz tick and the runner reconcile', async () => {
+      // intervals never fire, as in a throttled background tab; promises stay real
+      vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+      vi.setSystemTime(10_000);
+      const trainer = stubDevice('trainer', { power: true });
+      source.reconnectKnown.mockImplementation(async (kind: string) => (kind === 'trainer' ? trainer : null));
+      const onSample = vi.fn();
+      const onHeartbeat = vi.fn();
+      const running = { ...execution, status: 'RUNNING' } as WorkoutExecution;
+
+      const { result } = renderHook(() => useTrainerSession(running, { search: '', onSample, onHeartbeat }));
+      await act(async () => { await Promise.resolve(); }); // reconnectKnown resolves and attaches the trainer
+      expect(result.current.snapshot.devices.trainer).toBeDefined();
+
+      vi.setSystemTime(10_600);
+      trainer.push({ powerWatts: 200 }, Date.now());
+      expect(onSample).not.toHaveBeenCalled();
+
+      vi.setSystemTime(11_000);
+      trainer.push({ powerWatts: 205 }, Date.now());
+      expect(onSample).toHaveBeenCalledTimes(1);
+      expect(onSample).toHaveBeenLastCalledWith(expect.objectContaining({ atMs: 11_000, powerWatts: 203 }));
+      expect(onHeartbeat).toHaveBeenCalledTimes(1);
+
+      vi.setSystemTime(11_250);
+      trainer.push({ powerWatts: 210 }, Date.now());
+      vi.setSystemTime(12_100);
+      trainer.push({ powerWatts: 210 }, Date.now());
+      expect(onSample).toHaveBeenCalledTimes(2);
+    });
   });
 });

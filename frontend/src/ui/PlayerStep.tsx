@@ -33,6 +33,8 @@ export interface PlayerStepProps {
   aside?: ReactNode;
   /** Coaching note of the step, with an info icon. */
   note?: ReactNode;
+  /** The step is about to end (3-2-1 countdown): a blinking warning ring, steady when motion is reduced. */
+  flash?: boolean;
 }
 
 /**
@@ -41,7 +43,7 @@ export interface PlayerStepProps {
  * Sized on the shorter screen side so it stays readable on a tablet 1–2 m away and on a phone.
  */
 export default function PlayerStep({
-  chips, title, duration, target, unit, countdown, countdownLabel, progress, progressLabel, scale, next, aside, note,
+  chips, title, duration, target, unit, countdown, countdownLabel, progress, progressLabel, scale, next, aside, note, flash = false,
 }: PlayerStepProps) {
   const tokens = useTokens();
   const accent = tokens.action.primary;
@@ -51,6 +53,12 @@ export default function PlayerStep({
       background: `linear-gradient(100deg, ${alpha(accent, 0.13)} 0%, ${alpha(accent, 0.04)} 28%, transparent 55%), ${tokens.panel.bg}`,
       border: `1px solid ${tokens.panel.border}`, borderLeft: `6px solid ${accent}`, borderRadius: `${tokens.radius.hero - 8}px`,
       boxShadow: `-6px 0 28px -8px ${alpha(accent, 0.75)}, ${tokens.panel.shadow}`,
+      ...(flash ? {
+        outline: `4px solid ${tokens.tone.warning.fill}`, outlineOffset: 4,
+        '@keyframes playerStepFlash': { '50%': { outlineColor: 'transparent' } },
+        animation: 'playerStepFlash 1s steps(1) infinite',
+        '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
+      } : {}),
     }}>
       {chips || note ? (
         <Stack direction="row" spacing={1.5} useFlexGap sx={{ flexWrap: 'wrap', alignItems: 'center' }}>

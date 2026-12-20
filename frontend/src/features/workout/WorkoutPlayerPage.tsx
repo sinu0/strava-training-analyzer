@@ -3,14 +3,18 @@ import { useCallback, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 
 import type { ActualPowerPoint } from '@/features/workout/chart/WorkoutPowerChart';
+import { useLocalStorage } from '@/hooks/useLocalStorage';
 
 import TrainerCockpit from './cockpit/TrainerCockpit';
 import { useTrainerSession } from './devices/useTrainerSession';
 import { workoutMessages } from './messages';
 import { clearActiveExecution } from './offlineStore';
+import { usePedalClock } from './pedalClock';
 import { useRideRecording } from './recording/useRideRecording';
+import { useStepCues } from './stepCues';
 import { useWorkoutExecution } from './useWorkoutExecution';
 import { sendExecutionMutation } from './workoutApi';
+import { finishCompletes } from './workoutRunner';
 import WorkoutSummary from './WorkoutSummary';
 
 import type { RideSample } from './devices/trainerSession';
@@ -34,7 +38,16 @@ export default function WorkoutPlayerPage() {
     }
   }, [ftpWatts, recordSample]);
 
-  const trainer = useTrainerSession(execution, { onSample });
+  const trainer = useTrainerSession(execution, { onSample, onHeartbeat: player.reconcile });
+  const [autoPause, setAutoPause] = useLocalStorage('workout-auto-pause', true);
+  const [cueVolume, setCueVolume] = useLocalStorage('workout-cue-volume', 0.6);
+  useStepCues(execution, cueVolume);
+  const onAction = usePedalClock(execution, {
+    powerWatts: trainer.snapshot.live.powerWatts,
+    trainerAttached: trainer.snapshot.devices.trainer != null,
+    enabled: autoPause,
+    sendAction: player.sendAction,
+  });
 
   if (player.loading) {
     return <Box sx={{ minHeight: '100dvh', display: 'grid', placeItems: 'center' }}><CircularProgress aria-label={t('player.loading')} /></Box>;
@@ -82,9 +95,14 @@ export default function WorkoutPlayerPage() {
       recordingLocked={recording.locked}
       recordingDegraded={recording.storageDegraded}
       onRecordingChange={recording.setEnabled}
-      onAction={player.sendAction}
+      autoPause={autoPause}
+      onAutoPauseChange={setAutoPause}
+      cueVolume={cueVolume}
+      onCueVolumeChange={setCueVolume}
+      onAction={onAction}
       onAbort={() => {
-        if (window.confirm(t('player.confirmAbort'))) player.abort();
+        if (finishCompletes(execution)) player.complete();
+        else if (window.confirm(t('player.confirmAbort'))) player.abort();
       }}
       onBack={() => navigate(`/training/workouts/${execution.scheduledWorkoutId}`)}
     />

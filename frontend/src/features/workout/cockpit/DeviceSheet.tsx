@@ -2,7 +2,7 @@ import BluetoothDisabledIcon from '@mui/icons-material/BluetoothDisabled';
 import CloseIcon from '@mui/icons-material/Close';
 import DirectionsBikeIcon from '@mui/icons-material/DirectionsBike';
 import FavoriteIcon from '@mui/icons-material/Favorite';
-import { Alert, Box, Button, CircularProgress, Drawer, FormControlLabel, IconButton, Stack, Switch, Typography } from '@mui/material';
+import { Alert, Box, Button, CircularProgress, Drawer, FormControlLabel, IconButton, Slider, Stack, Switch, Typography } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { useId } from 'react';
@@ -11,6 +11,7 @@ import { IconBubble, Panel, StatusPill } from '@/ui';
 
 import { DEVICE_TITLE, deviceStateText, deviceTone } from './deviceLabels';
 import { cockpitMessages } from './messages';
+import { playTone } from '../stepCues';
 
 import type { DeviceKind, DeviceStatus } from '../devices/types';
 import type { TrainerSessionApi } from '../devices/useTrainerSession';
@@ -67,14 +68,19 @@ interface DeviceSheetProps {
   recording: boolean;
   onRecordingChange(value: boolean): void;
   recordingLocked: boolean;
+  autoPause: boolean;
+  onAutoPauseChange(value: boolean): void;
+  cueVolume: number;
+  onCueVolumeChange(value: number): void;
 }
 
-/** Pairing and device health, plus the in-app recording switch. */
-export default function DeviceSheet({ open, onClose, api, recording, onRecordingChange, recordingLocked }: DeviceSheetProps) {
+/** Pairing and device health, plus the ride settings (auto-pause, cue volume, in-app recording). */
+export default function DeviceSheet({ open, onClose, api, recording, onRecordingChange, recordingLocked, autoPause, onAutoPauseChange, cueVolume, onCueVolumeChange }: DeviceSheetProps) {
   const t = cockpitMessages.useT();
   const theme = useTheme();
   const wide = useMediaQuery(theme.breakpoints.up('md'));
   const titleId = useId();
+  const volumeId = useId();
   const unsupported = api.sourceKind === 'bluetooth' && api.bluetoothAvailable === false;
 
   return (
@@ -103,6 +109,22 @@ export default function DeviceSheet({ open, onClose, api, recording, onRecording
       <Alert severity="info" variant="outlined" sx={{ mt: 2 }}>
         {t('deviceSheet.garminNote')}
       </Alert>
+      <Panel variant="inset" sx={{ mt: 2 }}>
+        <FormControlLabel
+          control={<Switch checked={autoPause} onChange={(event) => onAutoPauseChange(event.target.checked)} />}
+          label={t('deviceSheet.autoPauseSwitch')}
+        />
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+          {t('deviceSheet.autoPauseHint')}
+        </Typography>
+        <Stack direction="row" spacing={2} sx={{ alignItems: 'center', mt: 2 }}>
+          <Typography id={volumeId} variant="body2" sx={{ flexShrink: 0 }}>{t('deviceSheet.cueVolume')}</Typography>
+          <Slider aria-labelledby={volumeId} min={0} max={1} step={0.1} value={cueVolume}
+            valueLabelDisplay="auto" valueLabelFormat={(value) => `${Math.round(value * 100)}%`}
+            onChange={(_, value) => onCueVolumeChange(value as number)}
+            onChangeCommitted={(_, value) => playTone(value as number)} />
+        </Stack>
+      </Panel>
       <Panel variant="inset" sx={{ mt: 2 }}>
         <FormControlLabel
           control={<Switch checked={recording} disabled={recordingLocked} onChange={(event) => onRecordingChange(event.target.checked)} />}

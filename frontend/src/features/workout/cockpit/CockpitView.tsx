@@ -166,6 +166,7 @@ export default function CockpitView({
               next={step.next}
               aside={step.summary}
               note={step.note}
+              flash={step.flash}
             />
           </Box>
 

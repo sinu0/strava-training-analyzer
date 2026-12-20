@@ -68,7 +68,7 @@ function LibraryScreen() {
   return (
     <Shell>
       <PlanLibraryView model={model} filters={filters} onFilters={setFilters} onSelect={setSelectedId}
-        onSchedule={() => undefined} onStart={() => undefined} onDetails={() => undefined} />
+        onSchedule={() => undefined} onStart={() => undefined} onFreeRide={() => undefined} onDetails={() => undefined} />
     </Shell>
   );
 }

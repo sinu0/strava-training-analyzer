@@ -26,7 +26,7 @@ const meta = {
   args: {
     execution: workoutExecution, api: fakeSessionApi(), online: true, saving: false, wakeMode: 'ACTIVE',
     actualPower, recording: true, recordingLocked: false,
-    onRecordingChange: fn(), onAction: fn(), onAbort: fn(), onBack: fn(),
+    onRecordingChange: fn(), autoPause: true, onAutoPauseChange: fn(), cueVolume: 0.6, onCueVolumeChange: fn(), onAction: fn(), onAbort: fn(), onBack: fn(),
   },
 } satisfies Meta<typeof TrainerCockpit>;
 
@@ -48,3 +48,6 @@ export const NoDevices: Story = {
 export const ControlError: Story = {
   args: { api: fakeSessionApi({ ...belowTargetSnapshot, mode: 'erg', controlError: 'Trenażer odrzucił polecenie ERG.' }) },
 };
+
+/** The last 3 s of a step: the step block blinks with the 3-2-1 beeps (steady ring when motion is reduced). */
+export const StepCountdown: Story = { args: { execution: { ...workoutExecution, stepElapsedMs: 598_000 } } };
