@@ -52,7 +52,7 @@ Merge order into `feat/ui-redesign-v2`; each: rebase on master → `tsc`, `lint`
 
 Each screen: `*View.tsx` (props only) + `*Model.ts` with a test + story in `storybook/reference/`, its legacy-list entries removed, replaced components deleted. Four batches, each with a gate:
 
-- [ ] Batch A (list like History): segments, matched rides — in progress on `feat/redesign-batch-a`
+- [x] Batch A (list like History): segments, matched rides — `feat/redesign-batch-a` (4 commits; 544 tests, 724 story tests, budget ok; shots `reference-screens-segments--*`, `matched-rides--*`); also fixes `DataTable` widening phone pages (History was 1231 px wide at 390 px). Merges after the gate
 - [ ] Batch B (like ride detail): segment detail, routes (`pages/RoutePlannerPage`), `ScheduledWorkoutPage`
 - [ ] Batch C (hero + list / chart panel): weather, profile, health, weight
 - [ ] Batch D (split list, in progress on `feat/redesign-batch-d`): settings, more, data, `NotFoundPage`, Plan tabs `context`/`review`
@@ -184,6 +184,8 @@ Independent review (Opus agent, 2026-12-20) of the fix branches, all findings fi
 - [ ] Prune old Playwright browsers in `~/.cache/ms-playwright` (2.1 GB, three Chromium versions; the repo needs 1243 for `shot.mjs`)
 - [x] Fix the chunk budget on `feat/ui-redesign-v2`: G6 chart parts pulled recharts into the shared `ui` chunk (139 kB > 110) — `94a9b2b`, lazy `charts` chunk; now 109 kB, close to the limit
 - [ ] Watch the initial-JS budget: 206.85 / 210 kB gzip at baseline (2026-12-20), almost no headroom for the redesign
+- [ ] Segments: the backfill row shows raw `capability: AVAILABLE` — translate or hide it
+- [ ] Visual baselines for the 5 new batch-A reference stories (and History after the `DataTable` fix)
 - [ ] Route elevation target: with a target set, the harder/easier/longer alternatives chase the same climb and may collapse into fewer distinct suggestions — check on real routes when the UI lands
 
 Baseline 2026-12-20 on master `e7f1d6d`: `check-agent-docs` ok, `./gradlew test` green, `npm run quality` green; backup `backups/strava-20261220T021821Z-1260323.tar` verified (1143 activities, 73 migrations).
