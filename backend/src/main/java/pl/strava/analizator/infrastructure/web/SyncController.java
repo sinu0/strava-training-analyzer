@@ -13,8 +13,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.application.dto.SyncStatus;
-import pl.strava.analizator.application.ActivityRecalculationService;
-import pl.strava.analizator.application.DailyMetricsService;
 import pl.strava.analizator.application.StravaRepairService;
 import pl.strava.analizator.application.StravaSyncService;
 
@@ -25,20 +23,6 @@ public class SyncController {
 
     private final StravaSyncService syncService;
     private final StravaRepairService repairService;
-    private final DailyMetricsService dailyMetricsService;
-    private final ActivityRecalculationService recalculationService;
-
-    @PostMapping("/strava/full")
-    public ResponseEntity<SyncStatus> fullSync() {
-        SyncStatus status = syncService.syncFull();
-        return ResponseEntity.status(HttpStatus.ACCEPTED).body(status);
-    }
-
-    @PostMapping("/strava/recent")
-    public ResponseEntity<SyncStatus> recentSync() {
-        SyncStatus status = syncService.syncRecent();
-        return ResponseEntity.status(HttpStatus.ACCEPTED).body(status);
-    }
 
     @GetMapping("/strava/check")
     public ResponseEntity<StravaSyncService.NewActivitiesCheck> checkNewActivities() {
@@ -74,17 +58,5 @@ public class SyncController {
             return ResponseEntity.badRequest().build();
         }
         return ResponseEntity.ok(syncService.updateAutoSyncConfig(minutes));
-    }
-
-    @PostMapping("/recalculate-metrics")
-    public ResponseEntity<Void> recalculateMetrics() {
-        dailyMetricsService.recalculateAll();
-        return ResponseEntity.noContent().build();
-    }
-
-    @PostMapping("/recalculate-activity-metrics")
-    public ResponseEntity<Void> recalculateActivityMetrics() {
-        recalculationService.recalculateAllActivityMetrics();
-        return ResponseEntity.noContent().build();
     }
 }

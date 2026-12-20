@@ -21,8 +21,6 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import pl.strava.analizator.application.dto.SyncStatus;
-import pl.strava.analizator.application.ActivityRecalculationService;
-import pl.strava.analizator.application.DailyMetricsService;
 import pl.strava.analizator.application.StravaRepairService;
 import pl.strava.analizator.application.StravaSyncService;
 
@@ -39,12 +37,6 @@ class SyncControllerTest {
     @MockitoBean
     private StravaRepairService repairService;
 
-    @MockitoBean
-    private DailyMetricsService dailyMetricsService;
-
-    @MockitoBean
-    private ActivityRecalculationService recalculationService;
-
     @TestConfiguration
     static class TestSecurityConfig {
         @Bean
@@ -53,29 +45,6 @@ class SyncControllerTest {
                     .authorizeHttpRequests(auth -> auth.anyRequest().permitAll());
             return http.build();
         }
-    }
-
-    @Test
-    void fullSyncReturns202() throws Exception {
-        SyncStatus status = new SyncStatus(
-                "completed", Instant.now(), 50, 2, null);
-        when(syncService.syncFull()).thenReturn(status);
-
-        mockMvc.perform(post("/api/sync/strava/full"))
-                .andExpect(status().isAccepted())
-                .andExpect(jsonPath("$.status").value("completed"))
-                .andExpect(jsonPath("$.imported").value(50));
-    }
-
-    @Test
-    void recentSyncReturns202() throws Exception {
-        SyncStatus status = new SyncStatus(
-                "completed", Instant.now(), 5, 0, null);
-        when(syncService.syncRecent()).thenReturn(status);
-
-        mockMvc.perform(post("/api/sync/strava/recent"))
-                .andExpect(status().isAccepted())
-                .andExpect(jsonPath("$.status").value("completed"));
     }
 
     @Test

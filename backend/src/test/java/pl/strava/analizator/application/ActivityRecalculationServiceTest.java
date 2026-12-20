@@ -44,24 +44,6 @@ class ActivityRecalculationServiceTest {
             new ActivityRecalculationService(profiles, activities, pipeline);
 
     @Test
-    void oneFailingActivityDoesNotStopTheRest() {
-        Activity good = Activity.builder().id(UUID.randomUUID())
-                .startedAt(OffsetDateTime.of(2026, 5, 1, 8, 0, 0, 0, ZoneOffset.UTC)).build();
-        Activity bad = Activity.builder().id(UUID.randomUUID()).build();
-        ActivityTrainingEffect effect = ActivityTrainingEffect.builder().build();
-        when(profiles.findFirst()).thenReturn(Optional.empty());
-        when(activities.findAll()).thenReturn(List.of(bad, good));
-        when(summaries.findByDate(any())).thenReturn(Optional.empty());
-        when(evaluation.calculateTrainingEffect(eq(bad), isNull(), isNull())).thenThrow(new IllegalStateException("no data"));
-        when(evaluation.calculateTrainingEffect(eq(good), isNull(), isNull())).thenReturn(effect);
-
-        var result = service.recalculateAllTrainingEffects();
-
-        assertThat(result).containsEntry("total", 2).containsEntry("success", 1).containsEntry("failed", 1);
-        verify(effects, times(1)).save(effect);
-    }
-
-    @Test
     void recalculatesMetricsAndTrainingEffectOfEveryActivity() {
         AthleteProfile profile = AthleteProfile.builder().id(UUID.randomUUID()).build();
         Activity first = Activity.builder().id(UUID.randomUUID()).externalId("501")
