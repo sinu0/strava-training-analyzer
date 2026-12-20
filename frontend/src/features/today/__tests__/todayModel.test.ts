@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { fitnessMessages } from '@/features/fitness/messages';
-import { trainingState } from '@/storybook/fixtures/fitness';
+import { forecast, trainingState, untrustedForecast } from '@/storybook/fixtures/fitness';
 import { emptyToday, today } from '@/storybook/fixtures/today';
 import { weatherGradient } from '@/storybook/fixtures/weather';
 
@@ -54,6 +54,20 @@ describe('buildTodayModel', () => {
     expect(model.list.map((row) => row.key)).toEqual(['recovery', 'load', 'next', 'weather', 'decision']);
     expect(model.list.map((row) => row.icon)).toEqual(['recovery', 'load', 'next', 'weather', 'decision']);
     expect(model.list[0]?.value).toBeNull();
+  });
+
+  it('lists the day-form forecast only when a model clearly wins', () => {
+    const trusted = buildTodayModel({ ...base, data: today, forecast });
+    const row = trusted.list.find((item) => item.key === 'forecast');
+    expect(row?.label).toBe('Prognoza na 12.11.2026');
+    expect(row?.value).toBe('-1,8 bpm');
+    expect(row?.to).toBe('/analysis?tab=fitness');
+    expect(row?.icon).toBe('forecast');
+
+    expect(buildTodayModel({ ...base, data: today, forecast: untrustedForecast }).list.map((item) => item.key)).not.toContain('forecast');
+    expect(buildTodayModel({ ...base, data: today }).list.map((item) => item.key)).not.toContain('forecast');
+    // a forecast from an old model run is not shown as today's
+    expect(buildTodayModel({ ...base, data: { ...today, asOf: '2026-12-20' }, forecast }).list.map((item) => item.key)).not.toContain('forecast');
   });
 
   it('speaks of a break after two weeks without a ride', () => {

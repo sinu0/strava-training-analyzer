@@ -11,6 +11,7 @@ import InsightsOutlinedIcon from '@mui/icons-material/InsightsOutlined';
 import LayersOutlinedIcon from '@mui/icons-material/LayersOutlined';
 import ShowChartRoundedIcon from '@mui/icons-material/ShowChartRounded';
 import ThunderstormOutlinedIcon from '@mui/icons-material/ThunderstormOutlined';
+import TimelineOutlinedIcon from '@mui/icons-material/TimelineOutlined';
 import WbSunnyOutlinedIcon from '@mui/icons-material/WbSunnyOutlined';
 import { Box, Button, Divider, Stack, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
@@ -35,7 +36,7 @@ export interface TodayViewProps {
 }
 
 const LIST_ICON: Record<TodayListIcon, ReactNode> = {
-  recovery: <HotelOutlinedIcon />, load: <LayersOutlinedIcon />, next: <EventOutlinedIcon />, weather: <CloudOutlinedIcon />, decision: <InsightsOutlinedIcon />,
+  recovery: <HotelOutlinedIcon />, load: <LayersOutlinedIcon />, next: <EventOutlinedIcon />, weather: <CloudOutlinedIcon />, forecast: <TimelineOutlinedIcon />, decision: <InsightsOutlinedIcon />,
 };
 const WEATHER_ICON: Record<WeatherIconKind, ReactNode> = {
   sunny: <WbSunnyOutlinedIcon />, cloud: <CloudOutlinedIcon />, rain: <GrainRoundedIcon />, snow: <AcUnitRoundedIcon />, storm: <ThunderstormOutlinedIcon />,

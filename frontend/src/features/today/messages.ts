@@ -42,6 +42,7 @@ export const todayMessages = defineMessages({
       MEDIUM: 'Podstawa danych: częściowa',
       HIGH: 'Podstawa danych: pełna',
     },
+    forecast: { label: 'Prognoza na {date}' },
     widgetTitles: {
       decision: 'Dlaczego ta rekomendacja',
       recovery: 'Regeneracja',
@@ -147,6 +148,7 @@ export const todayMessages = defineMessages({
       MEDIUM: 'Data basis: partial',
       HIGH: 'Data basis: full',
     },
+    forecast: { label: 'Forecast for {date}' },
     widgetTitles: {
       decision: 'Why this recommendation',
       recovery: 'Recovery',

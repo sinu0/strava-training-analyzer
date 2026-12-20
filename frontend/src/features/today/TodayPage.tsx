@@ -5,7 +5,7 @@ import PwaCapabilityBanner from '@/components/PwaCapabilityBanner';
 import MorningCheckInCard from '@/features/checkin/MorningCheckInCard';
 import { useReadiness } from '@/features/checkin/useReadiness';
 import { fitnessMessages } from '@/features/fitness/messages';
-import { useLatestTrainingState } from '@/features/fitness/useFitness';
+import { useForecast, useLatestTrainingState } from '@/features/fitness/useFitness';
 import { useWeatherGradient, useWeatherLocations } from '@/features/weather/useWeather';
 import { useWeeklySummaries } from '@/hooks/useSummaries';
 import { getLocale, useI18n } from '@/i18n';
@@ -26,6 +26,7 @@ export default function TodayPage() {
   const readiness = useReadiness();
   const nextProfile = useNextWorkoutProfile(today.data?.nextTraining?.id);
   const trainingState = useLatestTrainingState();
+  const forecast = useForecast();
   const weekly = useWeeklySummaries(WEEKS);
   const locations = useWeatherLocations();
   const activeLocation = locations.data?.find((location) => location.active) ?? locations.data?.[0];
@@ -47,7 +48,8 @@ export default function TodayPage() {
     trainingState: trainingState.data,
     weeklyLoad: [...(weekly.data ?? [])].sort((a, b) => a.weekStart.localeCompare(b.weekStart)).map((week) => Math.round(week.totalTss)),
     weather: weather.data,
-  }) : null), [data, t, f, common, readiness.data?.score, nextProfile, trainingState.data, weekly.data, weather.data]);
+    forecast: forecast.data,
+  }) : null), [data, t, f, common, readiness.data?.score, nextProfile, trainingState.data, weekly.data, weather.data, forecast.data]);
 
   if (today.isLoading) return <LoadingState message={t('buildingCockpit')} />;
   if (today.isError || !model || !data) {

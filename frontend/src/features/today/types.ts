@@ -4,7 +4,7 @@ import type { PowerProfileSegment, Tone } from '@/ui';
 
 
 /** Row icons of the Today list; the view maps a key to a component. */
-export type TodayListIcon = 'recovery' | 'load' | 'next' | 'weather' | 'decision';
+export type TodayListIcon = 'recovery' | 'load' | 'next' | 'weather' | 'forecast' | 'decision';
 
 export type DataAvailability = 'UNKNOWN' | 'PARTIAL' | 'AVAILABLE';
 export type ConfidenceLevel = 'LOW' | 'MEDIUM' | 'HIGH';

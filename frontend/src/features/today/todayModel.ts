@@ -1,6 +1,6 @@
 import { getWeatherIconConfig } from '@/constants/weatherIcons';
 import type { fitnessMessages } from '@/features/fitness/messages';
-import type { TrainingState } from '@/features/fitness/types';
+import type { Forecast, TrainingState } from '@/features/fitness/types';
 import type { WeatherGradient } from '@/types/analytics';
 import type { PowerProfileSegment, Tone } from '@/ui';
 import { formatDuration } from '@/utils/formatters';
@@ -29,6 +29,8 @@ export interface TodayModelInput {
   /** Weekly TSS, oldest first. */
   weeklyLoad: number[];
   weather?: WeatherGradient | null;
+  /** Day-form (cardiac cost) forecast; listed only when `trusted`. */
+  forecast?: Forecast | null;
 }
 
 const BAND_TONE: Record<ReadinessBand, Tone> = { good: 'success', moderate: 'warning', low: 'error' };
@@ -55,7 +57,7 @@ const clock = (hour: string) => (hour.length > 5 ? hour.slice(11, 16) : hour);
 
 /** Maps the Today data sources onto the display-ready `TodayViewModel` (pure; `TodayPage` feeds it from the hooks). */
 export function buildTodayModel(input: TodayModelInput): TodayViewModel {
-  const { data, locale, readinessScore, nextProfile, trainingState, weeklyLoad, weather, t, f } = input;
+  const { data, locale, readinessScore, nextProfile, trainingState, weeklyLoad, weather, forecast, t, f } = input;
   const weeksOff = breakWeeks(data.asOf, data.lastActivity?.startedAt);
   const band = readinessBand(readinessScore);
   const rec = data.recommendation;
@@ -169,6 +171,13 @@ export function buildTodayModel(input: TodayModelInput): TodayViewModel {
     ...(load ? [] : [{ key: 'load', icon: 'load' as const, label: t('widgetTitles.load'), description: t('load.noHistory'), value: null }]),
     ...(nextWorkout ? [] : [{ key: 'next', icon: 'next' as const, label: t('widgetTitles.nextWorkout'), description: t('nextWorkout.noSession') }]),
     ...(weatherModel ? [] : [{ key: 'weather', icon: 'weather' as const, label: t('widgetTitles.weather'), description: t('weather.description'), to: '/weather' }]),
+    ...(forecast?.trusted && forecast.nextValue != null && forecast.nextDate && forecast.nextDate >= data.asOf ? [{
+      key: 'forecast', icon: 'forecast' as const,
+      label: t('forecast.label', { date: new Date(`${forecast.nextDate}T12:00:00Z`).toLocaleDateString(locale) }),
+      description: f('forecast.title'),
+      value: `${signed(locale, forecast.nextValue)} bpm`,
+      to: '/analysis?tab=fitness',
+    }] : []),
     { key: 'decision', icon: 'decision' as const, label: t('widgetTitles.decision'), description: (reasons.length > 1 ? reasons : [...reasons, t('evidence.empty')]).join(' · ') },
   ];
 
