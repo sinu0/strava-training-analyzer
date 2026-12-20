@@ -33,9 +33,9 @@ User decisions (2026-12-20, do not ask again): AI → evaluate first (8.1), then
 
 - [x] Commit WIP in each of the 4 worktrees on its branch (`wip: G6 <screen>`)
 - [x] Copy this plan to `docs/plans/close-out.md`, link it in STATUS `## Now`
-- [ ] Commit pending master changes (`AGENTS.md`, `image-gen/generate.py`); delete empty `.zshrc`
-- [ ] Start the stack, fresh DB backup (`scripts/backup.sh`, then `scripts/verify-backup.sh`)
-- [ ] Record baseline: `npm run quality`, `./gradlew test`, `node scripts/check-agent-docs.mjs`
+- [x] Commit pending master changes (`AGENTS.md`, `image-gen/generate.py`); delete empty `.zshrc`
+- [x] Start the stack, fresh DB backup (`scripts/backup.sh`, then `scripts/verify-backup.sh`)
+- [x] Record baseline: `npm run quality`, `./gradlew test`, `node scripts/check-agent-docs.mjs`
 
 ## Phase 1 — land G6 (4 worktree screens)
 
@@ -133,4 +133,9 @@ Redesign gates (5 approvals), grading the 20 AI cases, Suito hardware test, conf
 (plain list, newest last: what and where, alternatives, why, how to revert)
 
 ## Found during work
+
+- [ ] Make `scripts/*.sh` executable in git (`git update-index --chmod=+x`); docs call `scripts/backup.sh` directly and it fails with permission denied
+- [ ] Watch the initial-JS budget: 206.85 / 210 kB gzip at baseline (2026-12-20), almost no headroom for the redesign
+
+Baseline 2026-12-20 on master `e7f1d6d`: `check-agent-docs` ok, `./gradlew test` green, `npm run quality` green; backup `backups/strava-20261220T021821Z-1260323.tar` verified (1143 activities, 73 migrations).
 
