@@ -97,8 +97,6 @@ export { default as Sparkline } from './Sparkline';
 export type { SparklineProps } from './Sparkline';
 export { default as StorySlide, StoryProgress } from './StorySlide';
 export type { StoryProgressProps, StorySlideProps, StorySlideStat } from './StorySlide';
-export { default as StepProgress } from './StepProgress';
-export type { StepProgressProps } from './StepProgress';
 export { default as StreamChart } from './StreamChart';
 export type { StreamChartProps, StreamInterval, StreamSeries } from './StreamChart';
 export { default as StatusDot } from './StatusDot';

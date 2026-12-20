@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { createAppTheme, getThemeTokens, type AppColorMode } from '@/theme/theme';
 import {
-  CalendarDay, ChartFrame, ChartTooltipCard, CheckInScale, ColorRamp, CompareChart, DataTable, DayDot, Delta, EmptyValue, FilterSelect, HourTile, IconRail, KeyNumbersBand, LegendDot, LegendStat, MapFrame, MapOverlay, MediaCaption, Metric, PageDots, PageHeader, Panel, PhotoTile, PlayerReadout, PlayerStep, PowerProfileThumb, ProfileBand, ProgressTrack, RankTrophy, ReadinessGauge, RoundAction, SearchField, SectionNav, SegmentedTabs, SelectableCard, StepList, StepProgress, StoryProgress, StorySlide, ToggleGroup, TrendChart,
+  CalendarDay, ChartFrame, ChartTooltipCard, CheckInScale, ColorRamp, CompareChart, DataTable, DayDot, Delta, EmptyValue, FilterSelect, HourTile, IconRail, KeyNumbersBand, LegendDot, LegendStat, MapFrame, MapOverlay, MediaCaption, Metric, PageDots, PageHeader, Panel, PhotoTile, PlayerReadout, PlayerStep, PowerProfileThumb, ProfileBand, ProgressTrack, RankTrophy, ReadinessGauge, RoundAction, SearchField, SectionNav, SegmentedTabs, SelectableCard, StepList, StoryProgress, StorySlide, ToggleGroup, TrendChart,
   WorkoutTile, ZoneBars, Sparkline, StatusList,
   StatusItem, StatusPill, StatusRow,
 } from '@/ui';
@@ -240,15 +240,9 @@ describe.each<AppColorMode>(['light', 'dark'])('@/ui in %s mode', (mode) => {
     expect(screen.getByRole('link', { name: /Tempo 2×20/ })).toHaveAttribute('href', '/plan/1');
   });
 
-  it('PlayerReadout and StepProgress show the live figure and a named step bar', () => {
-    renderIn(mode, (
-      <>
-        <PlayerReadout emphasis="primary" label="Moc" value="278 W" />
-        <StepProgress step="Krok 2 z 4" title="Tempo – 20:00" remainingLabel="Pozostało" remaining="12:46" progress={0.5} ariaLabel="Postęp kroku" />
-      </>
-    ));
+  it('PlayerReadout shows the live figure', () => {
+    renderIn(mode, <PlayerReadout emphasis="primary" label="Moc" value="278 W" />);
     expect(screen.getByText('278 W')).toBeInTheDocument();
-    expect(screen.getByRole('progressbar', { name: 'Postęp kroku' })).toHaveAttribute('aria-valuenow', '50');
   });
 
   it('PowerProfileThumb draws one zone-coloured bar per segment', () => {

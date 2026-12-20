@@ -39,7 +39,7 @@ npm run test:stories       # every story renders in headless Chromium and passes
 | Tables | `DataTable` (hairline rows, one accent-framed row) + `Delta` (green better / red worse) |
 | Lists | `StatusList` + `StatusRow`: `divided` (hairline rows in a panel) or `cards` (each row a framed box with icon bubble, status chip, chevron); `ordered` renders an `ol`; `StatusItem` = free-form row (wrapping pills, several actions, `highlighted`) |
 | Inputs | `CheckInScale` (1–5 radio pills, `framed` row), `SearchField` (pill search), `FilterSelect` (icon + dropdown), `ToggleGroup` (pills / segmented; `multiple` for several chart series) |
-| Status and progress | `PageDots` (slide-show position), `StatusPill` (chips: soft = status with icon/dot, solid = selected filter, outline = tag, glass; `tone` or `color`), `ProgressTrack` (bar / marker / segments), `ReadinessGauge` (270° arc, value or no score), `StepProgress` (current workout step), `CalendarDay` (today / done / planned / rest / missed) |
+| Status and progress | `PageDots` (slide-show position), `StatusPill` (chips: soft = status with icon/dot, solid = selected filter, outline = tag, glass; `tone` or `color`), `ProgressTrack` (bar / marker / segments), `ReadinessGauge` (270° arc, value or no score), `CalendarDay` (today / done / planned / rest / missed) |
 | Charts | `StreamChart` (ride streams with series toggles, interval bands, value card), `TrendChart` (one accent trend with a reference line, or stacked parts per day), `ZoneBars` (time in zones), `Sparkline`, `ProfileBand` (elevation-style trend), `PowerProfileThumb` (zone-coloured workout profile), `WorkoutTile` (planned workout with its profile), `ChartFrame` + `useChartVisuals()` for Recharts, `LegendDot` (series key), `ChartTooltipCard` (custom tooltip content) |
 | Maps | `MapFrame` (box a Leaflet map or SVG route renders into: background, rounded Leaflet corners), `MapOverlay` (panel / pill over a map corner), `ColorRamp` (legend of a colour scale) |
 | Actions | `RoundAction` (media / accent / bubble / outline = icon action beside buttons / accentOutline = engaged control; `shape`) |
@@ -77,7 +77,7 @@ variant; they never set a size or weight.
 | Sheet 1: Wskaźnik gotowości · Pasmo wysokości · Miniatura profilu mocy · Pasek nawigacji | `ReadinessGauge` · `ProfileBand` · `PowerProfileThumb` · `IconRail` |
 | Sheet 2: Górny pasek · Pasmo kluczowych liczb · Stan treningowy (KPI) | `AppTopBar` · `KeyNumbersBand` · `Metric variant="kpi"` + `Delta` |
 | Sheet 2: Wykres strumieniowy · Strefy mocy · Porównanie / Segmenty | `StreamChart` · `ZoneBars` · `DataTable` |
-| Sheet 2: Kalendarz · Kafelek treningu · Odtwarzacz | `CalendarDay` · `WorkoutTile` · `PlayerReadout` + `StepProgress` + `RoundAction` |
+| Sheet 2: Kalendarz · Kafelek treningu · Odtwarzacz | `CalendarDay` · `WorkoutTile` · `PlayerReadout` + `RoundAction` |
 
 The whole sheets are rebuilt as `Reference/Design system/Sheet 1` and `Sheet 2` (each section at its crop rectangle,
 `mockup` viewport); `Reference/*` stories are part of the visual baselines (`e2e/visual/stories.spec.ts`, dark only).
