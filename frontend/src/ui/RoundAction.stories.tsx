@@ -2,9 +2,10 @@ import MoreHorizIcon from '@mui/icons-material/MoreHoriz';
 import PauseIcon from '@mui/icons-material/Pause';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import StarBorderIcon from '@mui/icons-material/StarBorder';
-import { Stack } from '@mui/material';
+import { Box, Stack } from '@mui/material';
 
 import MediaBackdrop from '@/storybook/fixtures/MediaBackdrop';
+import type { MockupCrop } from '@/storybook/reference/crops';
 
 import RoundAction from './RoundAction';
 
@@ -12,12 +13,12 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 
 /**
  * Circular call-to-action: the "↗" disc of hero cards and the play/pause buttons of the trainer cockpit
- * (`features/workout/cockpit/ControlDock`). Icon-only, so `aria-label` is required.
+ * (`features/workout/cockpit/CockpitView`). Icon-only, so `aria-label` is required.
  *
  * - `media`: white disc over photography (hero cards). `accent`: the one primary action of a screen
  *   (start workout). `bubble`: quiet secondary action (more, skip). `outline`: icon action in a row of
  *   buttons (favourite, more) — `size="md"` matches the button height.
- * - Do: use `xl` only for the main transport control of the cockpit.
+ * - Do: use `xxl` (or `xl` on a phone) only for the pause/play of the trainer cockpit.
  * - Don't: put two `accent` discs next to each other — demote the second to `bubble`.
  * - Don't: use it for text actions; use a `Button`.
  */
@@ -27,7 +28,7 @@ const meta = {
   args: { 'aria-label': 'Open the plan', variant: 'accent', size: 'lg', disabled: false },
   argTypes: {
     variant: { control: 'inline-radio', options: ['media', 'accent', 'bubble', 'outline'] },
-    size: { control: 'inline-radio', options: ['md', 'lg', 'xl'] },
+    size: { control: 'inline-radio', options: ['md', 'lg', 'xl', 'xxl'] },
     icon: { control: false },
     onClick: { action: 'click' },
   },
@@ -72,3 +73,10 @@ export const Media: Story = {
 };
 
 export const Disabled: Story = { args: { disabled: true, 'aria-label': 'Start workout (no trainer connected)', icon: <PlayArrowIcon /> } };
+
+/** The cockpit's pause (mockup `workout-player`): the largest disc, hit and read from the saddle. */
+export const CockpitPause: Story = {
+  parameters: { mockup: { src: 'redesign/workout-player.webp', rect: [724, 874, 98, 98] } satisfies MockupCrop },
+  args: { 'aria-label': 'Pauza', variant: 'accent', size: 'xxl', icon: <PauseIcon /> },
+  render: (args) => <Box sx={{ width: 98, height: 98, display: 'grid', placeItems: 'center' }}><RoundAction {...args} /></Box>,
+};

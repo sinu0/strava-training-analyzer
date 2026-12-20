@@ -1,0 +1,234 @@
+import { stepsToSegments } from '@/components/training/workoutChartUtils';
+import type { ActualPowerPoint } from '@/components/training/WorkoutPowerChart';
+import { getZoneForPower, type WorkoutExecution, type WorkoutStep } from '@/types/training';
+import type { PowerProfileSegment, PowerZone, StepListItem, Tone } from '@/ui';
+
+import { deviceStateText, deviceTone } from './deviceLabels';
+import { formatClock, formatDurationShort, stepLabel, stepTargetText } from './format';
+import { totalWorkoutDurationMs } from '../workoutRunner';
+
+import type { Cue } from './cues';
+import type { cockpitMessages } from './messages';
+import type { Compliance } from '../devices/liveMetrics';
+import type { ControlMode, SessionSnapshot } from '../devices/trainerSession';
+import type { DeviceKind, DeviceStatus } from '../devices/types';
+import type { WakeMode } from '../useWorkoutExecution';
+
+export interface CockpitModelInput {
+  execution: WorkoutExecution;
+  snapshot: SessionSnapshot;
+  /** The sustained cue (`useSustainedCue`), or null. */
+  cue: Cue | null;
+  online: boolean;
+  saving: boolean;
+  wakeMode: WakeMode;
+  recording: boolean;
+  recordingDegraded: boolean;
+  actualPower: ActualPowerPoint[];
+  locale: string;
+  /** Translator of the active language (`cockpitMessages.useT()`). */
+  t: ReturnType<typeof cockpitMessages.useT>;
+}
+
+export interface CockpitPill {
+  key: string;
+  label: string;
+  tone: Tone;
+  /** Longer explanation shown on hover. */
+  hint?: string;
+}
+
+/** Display-ready cockpit (`CockpitView` props): strings and tones only, icons are picked by the view from the keys. */
+export interface CockpitViewModel {
+  title: string;
+  /** Session state worth a glance: offline, recording in memory, saving, screen lock not held. Empty when all is well. */
+  status: CockpitPill[];
+  devices: Array<CockpitPill & { kind: DeviceKind }>;
+  recording: boolean;
+  noDevices: boolean;
+  controlError: string | null;
+  live: {
+    cadence: { value: string; hint: string };
+    power: { value: string; tone: Tone | undefined; target: { label: string; tone: Tone } | null };
+    heartRate: { value: string; hint: string; tone: Tone | undefined };
+  };
+  cue: Cue | null;
+  stats: Array<{ key: 'time' | 'distance' | 'work' | 'tss'; label: string; value: string; unit?: string }>;
+  step: {
+    count: string;
+    zone: string;
+    title: string;
+    duration: string;
+    watts: string;
+    countdown: string;
+    countdownLabel: string;
+    /** 0–1 of the current step; 0 for a lap step. */
+    progress: number;
+    scale: [string, string];
+    next: string;
+    summary: string;
+    note: string | null;
+  };
+  plan: { remaining: string; steps: StepListItem[] };
+  control: {
+    mode: ControlMode;
+    canErg: boolean;
+    canResistance: boolean;
+    hint: string;
+    /** "ERG 273 W" while the trainer holds a target. */
+    ergBadge: string | null;
+    resistancePct: number;
+    resistanceLabel: string;
+  };
+  profile: { segments: PowerProfileSegment[]; progress: number; trace: Array<{ sec: number; level: number }> };
+  dock: { paused: boolean; lapStep: boolean; intensity: string };
+}
+
+const COMPLIANCE_TONE: Record<Compliance, Tone> = { in: 'success', below: 'warning', above: 'error', unknown: 'neutral' };
+const RAMPS = new Set(['warmup', 'ramp', 'cooldown']);
+
+const stepPct = (step: WorkoutStep) => {
+  const low = step.powerPctFtpLow ?? step.onPowerPctFtpLow;
+  const high = step.powerPctFtpHigh ?? step.onPowerPctFtpHigh ?? low;
+  return low == null || high == null ? null : (low + high) / 2;
+};
+const stepDurationSec = (step: WorkoutStep) =>
+  (step.repeat && step.onDurationSec ? step.repeat * (step.onDurationSec + (step.offDurationSec ?? 0)) : step.durationSec ?? 0);
+const lapStep = (step: WorkoutStep | undefined) => step?.durationSec == null || step.durationType === 'LAP_BUTTON' || step.durationType === 'OPEN';
+const zoneOf = (level: number) => getZoneForPower(level) as PowerZone;
+
+/** Workout steps → profile bars. Ramps become one stair a minute (2–10), rising or falling as the ERG target does; lap steps have no length. */
+export function profileSegments(steps: WorkoutStep[]): PowerProfileSegment[] {
+  return stepsToSegments(steps).filter((s) => s.endSec > s.startSec).flatMap((s) => {
+    const durationSec = s.endSec - s.startSec;
+    if (!RAMPS.has(s.type) || s.powerLow === s.powerHigh) {
+      const level = (s.powerLow + s.powerHigh) / 2;
+      return [{ durationSec, level, zone: zoneOf(level) }];
+    }
+    const n = Math.min(10, Math.max(2, Math.round(durationSec / 60)));
+    const [from, to] = s.type === 'cooldown' ? [s.powerHigh, s.powerLow] : [s.powerLow, s.powerHigh];
+    return Array.from({ length: n }, (_, i) => {
+      const level = from + ((to - from) * (i + 0.5)) / n;
+      return { durationSec: durationSec / n, level, zone: zoneOf(level) };
+    });
+  });
+}
+
+function deviceLabel(status: DeviceStatus | undefined, fallback: string, statusText: string) {
+  if (status?.state !== 'CONNECTED') return statusText;
+  return `${status.name ?? fallback}${status.batteryPct != null ? ` · ${status.batteryPct}%` : ''}`;
+}
+
+/** Maps the runner execution and the trainer session onto `CockpitView` props (pure; `TrainerCockpit` feeds it). */
+export function buildCockpitModel(input: CockpitModelInput): CockpitViewModel {
+  const { execution, snapshot, t, locale } = input;
+  const { live, metrics, target, compliance, devices } = snapshot;
+  const steps = execution.stepsSnapshot;
+  const index = execution.currentStepIndex;
+  const step = steps[index];
+  const next = steps[index + 1];
+  const adjustment = execution.intensityAdjustmentPct;
+  const dash = (value: number | null | undefined) => (value == null ? '—' : String(value));
+  const avgMax = (avg: number | null, max: number | null) => t('liveMetrics.avgMax', { avg: dash(avg), max: dash(max) });
+
+  const status: CockpitPill[] = [];
+  if (!input.online) status.push({ key: 'offline', label: t('trainerCockpit.offline'), tone: 'warning' });
+  if (input.recordingDegraded) status.push({ key: 'memory', label: t('trainerCockpit.recordingInMemory'), tone: 'warning' });
+  if (input.saving) status.push({ key: 'saving', label: t('trainerCockpit.saving'), tone: 'neutral' });
+  if (input.wakeMode !== 'ACTIVE') {
+    const fallback = input.wakeMode === 'FALLBACK';
+    status.push({ key: 'wake', label: fallback ? t('trainerCockpit.wakeFallback') : t('trainerCockpit.wakeOff'), tone: 'neutral', hint: fallback ? t('trainerCockpit.wakeFallbackHint') : undefined });
+  }
+
+  const trainer = devices.trainer;
+  const strap = devices.heartRate;
+  const connected = trainer?.state === 'CONNECTED';
+
+  const stepTarget = stepTargetText(step, execution.ftpWatts, adjustment);
+  const nextTarget = stepTargetText(next, execution.ftpWatts, adjustment);
+  const durationMs = lapStep(step) ? null : step!.durationSec! * 1000;
+  const avgPct = step ? stepPct(step) : null;
+  const zone = avgPct != null ? getZoneForPower(avgPct) : null;
+  const totalMs = totalWorkoutDurationMs(steps);
+  const remainingMs = steps.slice(index).reduce((total, s) => total + stepDurationSec(s) * 1000, 0) - execution.stepElapsedMs;
+  const decimal = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const { session } = metrics;
+
+  const segments = profileSegments(steps);
+  const profileSec = segments.reduce((sum, s) => sum + s.durationSec, 0);
+
+  return {
+    title: execution.workoutNameSnapshot,
+    status,
+    devices: [
+      { kind: 'trainer', key: 'trainer', tone: deviceTone(trainer),
+        label: deviceLabel(trainer, t('deviceBar.trainerFallback'), t('deviceBar.trainerStatus', { status: deviceStateText(trainer) })) },
+      { kind: 'heartRate', key: 'heartRate', tone: deviceTone(strap),
+        label: deviceLabel(strap, t('deviceBar.hrFallback'), t('deviceBar.hrStatus', { status: deviceStateText(strap) })) },
+    ],
+    recording: input.recording,
+    noDevices: !trainer && !strap,
+    controlError: snapshot.controlError,
+    live: {
+      cadence: { value: dash(live.cadenceRpm), hint: t('liveMetrics.avg', { value: dash(metrics.step.avgCadence) }) },
+      power: {
+        value: dash(live.powerWatts),
+        tone: live.powerWatts == null ? undefined : compliance === 'in' || compliance === 'unknown' ? 'primary' : COMPLIANCE_TONE[compliance],
+        target: target ? { label: t('liveMetrics.targetCompliance', { watts: target.watts, compliance: t(`liveMetrics.complianceLabel.${compliance}`) }), tone: COMPLIANCE_TONE[compliance] } : null,
+      },
+      heartRate: { value: dash(live.heartRateBpm), hint: avgMax(metrics.step.avgHeartRate, session.maxHeartRate), tone: live.heartRateBpm == null ? undefined : 'error' },
+    },
+    cue: input.cue,
+    stats: [
+      { key: 'time', label: t('sessionStats.timeLabel'), value: formatClock(execution.workoutElapsedMs), unit: totalMs ? t('sessionStats.timeUnit', { total: formatClock(totalMs) }) : undefined },
+      { key: 'distance', label: t('sessionStats.distanceLabel'), value: decimal.format(session.distanceKm), unit: 'km' },
+      { key: 'work', label: t('sessionStats.workLabel'), value: String(Math.round(session.kilojoules)), unit: 'kJ' },
+      { key: 'tss', label: t('sessionStats.loadLabel'), value: session.tss != null ? String(Math.round(session.tss)) : '—' },
+    ],
+    step: {
+      count: t('stepCard.stepCount', { current: Math.min(index + 1, steps.length), total: steps.length }),
+      zone: zone ? `${zone} · ${stepTarget.pct}` : stepTarget.pct,
+      title: stepLabel(step, index),
+      duration: formatDurationShort(step?.durationSec),
+      watts: stepTarget.watts,
+      countdown: formatClock(durationMs ? durationMs - execution.stepElapsedMs : execution.stepElapsedMs),
+      countdownLabel: durationMs ? t('stepCard.untilStepEnd') : t('stepCard.stepTime'),
+      progress: durationMs ? Math.min(1, execution.stepElapsedMs / durationMs) : 0,
+      scale: [formatClock(execution.stepElapsedMs), durationMs ? formatClock(durationMs) : 'LAP'],
+      next: t('stepCard.next', { label: `${stepLabel(next, index + 1)}${next ? ` · ${formatDurationShort(next.durationSec)}${nextTarget.watts !== '—' ? ` @ ${nextTarget.watts} W` : ''}` : ''}` }),
+      summary: t('liveMetrics.stepSummary', { summary: avgMax(metrics.step.avgPower, metrics.step.maxPower), np: dash(session.normalizedPower) }),
+      note: step?.instructions ?? null,
+    },
+    plan: {
+      remaining: t('intervalList.remaining', { time: formatClock(Math.max(0, remainingMs)) }),
+      steps: steps.map((s, i) => {
+        const pct = stepPct(s);
+        const text = stepTargetText(s, execution.ftpWatts, adjustment);
+        return {
+          name: `${s.repeat ? `${s.repeat}× ` : ''}${stepLabel(s, i)}`,
+          duration: s.repeat && s.onDurationSec ? `${formatDurationShort(s.onDurationSec)} / ${formatDurationShort(s.offDurationSec ?? 0)}` : formatDurationShort(s.durationSec),
+          target: text.watts !== '—' ? `${text.watts} W` : text.pct,
+          zone: pct != null ? zoneOf(pct) : null,
+          state: i < index ? 'done' : i === index ? 'current' : 'upcoming',
+        };
+      }),
+    },
+    control: {
+      mode: snapshot.mode,
+      canErg: Boolean(connected && trainer.capabilities.erg),
+      canResistance: Boolean(connected && trainer.capabilities.resistance),
+      hint: !connected ? t('controlMode.needsConnection')
+        : snapshot.mode === 'erg' ? (target ? t('controlMode.ergHoldsTarget', { watts: target.watts }) : t('controlMode.ergNoTarget'))
+          : snapshot.mode === 'resistance' ? t('controlMode.resistanceHint') : t('controlMode.freeHint'),
+      ergBadge: snapshot.mode === 'erg' && trainer?.targetWatts != null ? t('controlMode.ergBadge', { watts: trainer.targetWatts }) : null,
+      resistancePct: snapshot.resistancePct,
+      resistanceLabel: t('controlMode.resistancePct', { pct: snapshot.resistancePct }),
+    },
+    profile: {
+      segments,
+      progress: profileSec ? Math.min(1, execution.workoutElapsedMs / 1000 / profileSec) : 0,
+      trace: input.actualPower.filter((p) => p.sec <= profileSec).map((p) => ({ sec: p.sec, level: p.pct })),
+    },
+    dock: { paused: execution.status === 'PAUSED', lapStep: lapStep(step), intensity: `${adjustment >= 0 ? '+' : ''}${adjustment}%` },
+  };
+}

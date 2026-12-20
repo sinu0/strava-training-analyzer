@@ -7,7 +7,7 @@ import { useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { useId } from 'react';
 
-import { IconBubble, StatusPill, Surface } from '@/ui';
+import { IconBubble, Panel, StatusPill } from '@/ui';
 
 import { DEVICE_TITLE, deviceStateText, deviceTone } from './deviceLabels';
 import { cockpitMessages } from './messages';
@@ -32,12 +32,12 @@ function DeviceCard({ kind, api }: { kind: DeviceKind; api: TrainerSessionApi })
   const connected = status && status.state !== 'IDLE';
   const busy = Boolean(api.connecting[kind]);
   return (
-    <Surface variant="muted" padding="sm" radius="panel">
+    <Panel variant="inset">
       <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
         <IconBubble tone={deviceTone(status)}>{kind === 'trainer' ? <DirectionsBikeIcon /> : <FavoriteIcon />}</IconBubble>
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography variant="subtitle1" component="h3">{DEVICE_TITLE[kind]}</Typography>
-          <Typography variant="body2" sx={{ color: 'text.secondary' }} noWrap>
+          <Typography variant="body2" color="text.secondary" noWrap>
             {status?.name ?? (kind === 'trainer' ? t('deviceSheet.trainerFallbackName') : t('deviceSheet.hrFallbackName'))} · {deviceStateText(status)}
           </Typography>
         </Box>
@@ -56,7 +56,7 @@ function DeviceCard({ kind, api }: { kind: DeviceKind; api: TrainerSessionApi })
         </Stack>
       ) : null}
       {status?.error ? <Alert severity="warning" sx={{ mt: 1.25 }}>{status.error}</Alert> : null}
-    </Surface>
+    </Panel>
   );
 }
 
@@ -103,15 +103,15 @@ export default function DeviceSheet({ open, onClose, api, recording, onRecording
       <Alert severity="info" variant="outlined" sx={{ mt: 2 }}>
         {t('deviceSheet.garminNote')}
       </Alert>
-      <Surface variant="outlined" padding="sm" radius="panel" sx={{ mt: 2 }}>
+      <Panel variant="inset" sx={{ mt: 2 }}>
         <FormControlLabel
           control={<Switch checked={recording} disabled={recordingLocked} onChange={(event) => onRecordingChange(event.target.checked)} />}
           label={t('deviceSheet.recordSwitch')}
         />
-        <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
           {t('deviceSheet.recordHint')}
         </Typography>
-      </Surface>
+      </Panel>
     </Drawer>
   );
 }

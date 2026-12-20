@@ -9,6 +9,8 @@ export interface ToggleGroupItem {
   value: string;
   label: string;
   icon?: ReactNode;
+  /** Not available now (e.g. ERG without a connected trainer): shown faded, not clickable. */
+  disabled?: boolean;
 }
 
 export interface ToggleGroupProps {
@@ -34,7 +36,7 @@ export default function ToggleGroup({ items, value, onChange, ariaLabel, variant
       {items.map((item) => {
         const on = item.value === value;
         return (
-          <ButtonBase key={item.value} aria-pressed={on} onClick={() => onChange(item.value)} sx={{
+          <ButtonBase key={item.value} aria-pressed={on} disabled={item.disabled} onClick={() => onChange(item.value)} sx={{
             gap: segmented ? 1.25 : 0.75, height: segmented ? 42 : 32, px: segmented ? 2.25 : 1.5, borderRadius: `${tokens.radius.pill}px`,
             fontSize: segmented ? '0.875rem' : '0.8125rem', fontWeight: tokens.type.weight.medium,
             border: '1px solid', borderColor: on ? accent : segmented ? 'transparent' : tokens.surfaceStrongBorder,
@@ -44,6 +46,7 @@ export default function ToggleGroup({ items, value, onChange, ariaLabel, variant
             '& svg': { fontSize: segmented ? tokens.icon.md : tokens.icon.sm },
             '&:hover': { bgcolor: on ? alpha(accent, tint + 0.03) : tokens.hoverOverlay },
             '&.Mui-focusVisible': { boxShadow: tokens.focusRing },
+            '&.Mui-disabled': { opacity: 0.45 },
           }}>
             {item.icon}{item.label}
           </ButtonBase>

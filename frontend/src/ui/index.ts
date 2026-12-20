@@ -97,3 +97,7 @@ export { default as WidgetHeader } from './WidgetHeader';
 export { default as ZoneBars } from './ZoneBars';
 export type { ZoneBarsProps, ZoneShare } from './ZoneBars';
 export type { WidgetHeaderProps } from './WidgetHeader';
+export { default as PlayerStep } from './PlayerStep';
+export type { PlayerStepProps } from './PlayerStep';
+export { default as StepList } from './StepList';
+export type { StepListItem, StepListProps } from './StepList';

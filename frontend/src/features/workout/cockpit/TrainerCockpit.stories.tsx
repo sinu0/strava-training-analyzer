@@ -9,16 +9,13 @@ import TrainerCockpit from './TrainerCockpit';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 /**
- * Fullscreen trainer HUD read from 1–2 m: slim header (back, display-italic title, device bar, offline/saving/wake-lock pills),
- * live numbers + cue + current step, session stats + interval list, control mode, training profile
- * chart and the control dock. Keyboard: space pause, ↑/↓ intensity, ←/→ previous/skip.
+ * Adapter of the fullscreen trainer cockpit read from 1–2 m: maps the execution and the trainer session onto
+ * `CockpitView` (`buildCockpitModel`), owns the device sheet, the sustained cue and the keyboard
+ * (space pause, ↑/↓ intensity, ←/→ previous/skip). The 1:1 template is `Reference/Screens/Player`.
  *
  * Data: props only — `execution` from `useWorkoutExecution` (`/v2/workouts/executions/*`, IndexedDB
  * offline queue) and `api` from `useTrainerSession` (Web Bluetooth / simulation). Stories use a static
  * fake `TrainerSessionApi` (`fakeSessionApi` in `@/storybook/fixtures/workout`), no Bluetooth.
- * Built from the cockpit parts (`LiveMetricCluster`, `CuePill`, `StepCard`, `SessionStats`, `IntervalList`,
- * `ControlModeSwitch`, `ControlDock`, `DeviceBar`, `DeviceSheet`), `@/ui` `StatusPill` and
- * `@/components/training/WorkoutPowerChart`.
  *
  * Do: use `layout: 'fullscreen'` — it fills the viewport. Don't: add page chrome (no app bar in the player).
  */
