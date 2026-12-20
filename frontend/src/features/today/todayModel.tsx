@@ -6,12 +6,13 @@ import HotelOutlinedIcon from '@mui/icons-material/HotelOutlined';
 import InsightsOutlinedIcon from '@mui/icons-material/InsightsOutlined';
 import LayersOutlinedIcon from '@mui/icons-material/LayersOutlined';
 import ThunderstormOutlinedIcon from '@mui/icons-material/ThunderstormOutlined';
+import TimelineOutlinedIcon from '@mui/icons-material/TimelineOutlined';
 import WbSunnyOutlinedIcon from '@mui/icons-material/WbSunnyOutlined';
 import { Typography } from '@mui/material';
 
 import { getWeatherIconConfig, type WeatherIconKind } from '@/constants/weatherIcons';
 import type { fitnessMessages } from '@/features/fitness/messages';
-import type { TrainingState } from '@/features/fitness/types';
+import type { Forecast, TrainingState } from '@/features/fitness/types';
 import type { WeatherGradient } from '@/types/analytics';
 import { EmptyValue, type PowerProfileSegment, type Tone } from '@/ui';
 
@@ -38,6 +39,8 @@ export interface TodayModelInput {
   /** Weekly TSS, oldest first. */
   weeklyLoad: number[];
   weather?: WeatherGradient | null;
+  /** Day-form (cardiac cost) forecast; listed only when `trusted`. */
+  forecast?: Forecast | null;
 }
 
 const BAND_TONE: Record<ReadinessBand, Tone> = { good: 'success', moderate: 'warning', low: 'error' };
@@ -68,7 +71,7 @@ const clock = (hour: string) => (hour.length > 5 ? hour.slice(11, 16) : hour);
 
 /** Maps the Today data sources onto the display-ready `TodayViewModel` (pure; `TodayPage` feeds it from the hooks). */
 export function buildTodayModel(input: TodayModelInput): TodayViewModel {
-  const { data, locale, readinessScore, nextProfile, trainingState, weeklyLoad, weather, t, f } = input;
+  const { data, locale, readinessScore, nextProfile, trainingState, weeklyLoad, weather, forecast, t, f } = input;
   const weeksOff = breakWeeks(data.asOf, data.lastActivity?.startedAt);
   const band = readinessBand(readinessScore);
   const rec = data.recommendation;
@@ -181,6 +184,13 @@ export function buildTodayModel(input: TodayModelInput): TodayViewModel {
     ...(load ? [] : [{ key: 'load', icon: <LayersOutlinedIcon />, label: t('widgetTitles.load'), description: t('load.noHistory'), value: missing }]),
     ...(nextWorkout ? [] : [{ key: 'next', icon: <EventOutlinedIcon />, label: t('widgetTitles.nextWorkout'), description: t('nextWorkout.noSession') }]),
     ...(weatherModel ? [] : [{ key: 'weather', icon: <CloudOutlinedIcon />, label: t('widgetTitles.weather'), description: t('weather.description'), to: '/weather' }]),
+    ...(forecast?.trusted && forecast.nextValue != null && forecast.nextDate ? [{
+      key: 'forecast', icon: <TimelineOutlinedIcon />,
+      label: t('forecast.label', { date: new Date(`${forecast.nextDate}T12:00:00Z`).toLocaleDateString(locale) }),
+      description: f('forecast.title'),
+      value: `${signed(locale, forecast.nextValue)} bpm`,
+      to: '/analysis?tab=fitness',
+    }] : []),
     { key: 'decision', icon: <InsightsOutlinedIcon />, label: t('widgetTitles.decision'), description: (reasons.length > 1 ? reasons : [...reasons, t('evidence.empty')]).join(' · ') },
   ];
 

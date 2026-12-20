@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { fitnessMessages } from '@/features/fitness/messages';
-import { trainingState } from '@/storybook/fixtures/fitness';
+import { forecast, trainingState, untrustedForecast } from '@/storybook/fixtures/fitness';
 import { emptyToday, today } from '@/storybook/fixtures/today';
 import { weatherGradient } from '@/storybook/fixtures/weather';
 
@@ -49,6 +49,17 @@ describe('buildTodayModel', () => {
     expect(model.recommendation.secondary).toBeUndefined();
     expect([model.state, model.lastRide, model.load, model.nextWorkout, model.weather]).toEqual([null, null, null, null, null]);
     expect(model.list.map((row) => row.key)).toEqual(['recovery', 'load', 'next', 'weather', 'decision']);
+  });
+
+  it('lists the day-form forecast only when a model clearly wins', () => {
+    const trusted = buildTodayModel({ ...base, data: today, forecast });
+    const row = trusted.list.find((item) => item.key === 'forecast');
+    expect(row?.label).toBe('Prognoza na 12.11.2026');
+    expect(row?.value).toBe('-1,8 bpm');
+    expect(row?.to).toBe('/analysis?tab=fitness');
+
+    expect(buildTodayModel({ ...base, data: today, forecast: untrustedForecast }).list.map((item) => item.key)).not.toContain('forecast');
+    expect(buildTodayModel({ ...base, data: today }).list.map((item) => item.key)).not.toContain('forecast');
   });
 
   it('speaks of a break after two weeks without a ride', () => {
