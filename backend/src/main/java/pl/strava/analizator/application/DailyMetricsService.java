@@ -7,7 +7,6 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -48,11 +47,14 @@ public class DailyMetricsService {
     private static final String HR_TSS_METRIC = MetricNames.HR_TSS;
     private static final String EF_METRIC = "efficiency_factor";
     private static final String NP_METRIC = "normalized_power";
-    /** Everything recalculateAll derives; FTP history and session-RPE load are kept. */
+    /** Everything recalculateAll derives; the profile FTP log and session-RPE load are kept. */
     private static final List<String> DERIVED_DAILY_METRICS = List.of(
             "daily_tss", "ctl", "atl", "tsb", "readiness",
             "training_monotony", "training_strain", "training_monotony_warning",
-            "training_load_coverage", "training_load_provenance", EF_METRIC, NP_METRIC);
+            "training_load_coverage", "training_load_provenance", EF_METRIC, NP_METRIC,
+            MetricNames.ESTIMATED_FTP);
+    /** The FTP suggestion reflects current form, not an all-time best. */
+    private static final int FTP_ESTIMATE_WINDOW_DAYS = 90;
     // Correction factors for estimating FTP from TRAINING-RIDE best efforts.
     // These differ from the Coggan 20-min TEST protocol (0.95) because training-ride
     // segments lack the pre-depletion warm-up and are not all-out maximal test efforts.
@@ -100,15 +102,10 @@ public class DailyMetricsService {
         AthleteProfile profile = athleteProfileRepository.findFirst().orElse(null);
         dailyMetricRepository.deleteByNames(DERIVED_DAILY_METRICS);
 
-        // Always estimate FTP from activity power curves so the history reflects real progression.
-        double estimatedFtp = estimateFtpFromPowerCurves(activities);
+        // TSS and the FTP series use only the athlete's profile FTP; the power-curve estimate is a suggestion.
+        double profileFtp = (profile != null && profile.hasFtp()) ? profile.getFtpWatts() : 0;
 
-        // Effective FTP for TSS calculation: take the better of the two.
-        // Profile FTP (if formally tested) acts as a floor — never go below it.
-        double profileFtpValue = (profile != null && profile.hasFtp()) ? profile.getFtpWatts() : 0;
-        double effectiveFtp = Math.max(estimatedFtp, profileFtpValue);
-
-        DailyLoadBuild loadBuild = buildDailyLoads(activities, effectiveFtp);
+        DailyLoadBuild loadBuild = buildDailyLoads(activities, profileFtp);
         saveDailyLoadQuality(loadBuild);
         saveDailyTss(loadBuild.dailyLoads());
         for (PmcSegment segment : loadBuild.pmcSegments()) {
@@ -117,25 +114,10 @@ public class DailyMetricsService {
                 saveTrainingMonotony(segment.loads(), profile);
             }
         }
-        // Write today's effective FTP; full history is backfilled once by backfillFtpHistory()
-        saveFtp(effectiveFtp);
+        // The profile FTP is undated, so it is logged for today only; the log becomes the FTP history.
+        saveToday(MetricNames.FTP, profileFtp);
+        saveToday(MetricNames.ESTIMATED_FTP, estimateFtpFromPowerCurves(activities));
         saveDailyActivityMetrics(activities);
-    }
-
-    /**
-     * Rebuild FTP history from scratch using all activities. Called once (or on demand)
-     * to populate the full historical FTP trend. Normal syncs just update today's value.
-     */
-    public void rebuildFtpHistory() {
-        List<ActivityCoreView> all = activityReadRepository.findCoresBetween(
-                OffsetDateTime.now(clock).minusYears(20),
-                OffsetDateTime.now(clock).plusDays(1));
-        if (all.isEmpty()) return;
-        AthleteProfile profile = athleteProfileRepository.findFirst().orElse(null);
-        double floor = (profile != null && profile.hasFtp()) ? profile.getFtpWatts() : 0;
-        log.info("Rebuilding FTP history from {} activities", all.size());
-        backfillFtpHistory(all, floor);
-        log.info("FTP history rebuild complete");
     }
 
     /**
@@ -171,7 +153,7 @@ public class DailyMetricsService {
         });
     }
 
-    private DailyLoadBuild buildDailyLoads(List<ActivityCoreView> activities, double effectiveFtp) {
+    private DailyLoadBuild buildDailyLoads(List<ActivityCoreView> activities, double profileFtp) {
         Map<LocalDate, BigDecimal> byDate = new TreeMap<>();
         Map<LocalDate, Integer> activityCountByDate = new TreeMap<>();
         Map<LocalDate, Integer> knownCountByDate = new TreeMap<>();
@@ -195,9 +177,9 @@ public class DailyMetricsService {
             }
 
             // An undated current FTP must never be applied retrospectively.
-            if (tss == null && effectiveFtp > 0 && date.equals(LocalDate.now(clock))
+            if (tss == null && profileFtp > 0 && date.equals(LocalDate.now(clock))
                     && Boolean.TRUE.equals(activity.getDeviceWatts())) {
-                tss = estimateTssFromNp(activity, effectiveFtp, normalizedPower.get(activity.getId()));
+                tss = estimateTssFromNp(activity, profileFtp, normalizedPower.get(activity.getId()));
                 if (tss != null) source = "NP_ESTIMATE";
             }
 
@@ -279,9 +261,8 @@ public class DailyMetricsService {
     }
 
     /**
-     * Estimate FTP from the best power-curve efforts stored across all activities.
-     * Profile FTP is NOT used here — the estimate always reflects actual training progression.
-     * Profile FTP acts as a floor in {@link #recalculateAll()}.
+     * Estimate FTP from the best power-curve efforts of the last {@value #FTP_ESTIMATE_WINDOW_DAYS} days.
+     * A suggestion shown beside the profile FTP; never used for TSS or the FTP series.
      *
      * <p>Algorithm (median of available estimates):
      * <ol>
@@ -293,8 +274,10 @@ public class DailyMetricsService {
      */
     private double estimateFtpFromPowerCurves(List<ActivityCoreView> activities) {
         FtpEvidence best = new FtpEvidence();
+        OffsetDateTime since = OffsetDateTime.now(clock).minusDays(FTP_ESTIMATE_WINDOW_DAYS);
         List<ActivityCoreView> measured = activities.stream()
-                .filter(a -> Boolean.TRUE.equals(a.getDeviceWatts())).toList();
+                .filter(a -> Boolean.TRUE.equals(a.getDeviceWatts()))
+                .filter(a -> a.getStartedAt() != null && !a.getStartedAt().isBefore(since)).toList();
         activityMetricRepository.findPowerCurves(measured.stream().map(ActivityCoreView::getId).toList())
                 .values().forEach(best::add);
 
@@ -418,66 +401,9 @@ public class DailyMetricsService {
         }
     }
 
-    private void saveFtp(double effectiveFtp) {
-        if (effectiveFtp > 0) {
-            dailyMetricRepository.save(LocalDate.now(clock), MetricResult.numeric(MetricNames.FTP, effectiveFtp));
-        }
-    }
-
-    /**
-     * Backfill FTP history by recomputing FTP at each unique activity date.
-     * For each date D, FTP is estimated from all activities on or before D.
-     * This gives a meaningful trend line in the FTP chart instead of a flat line.
-     */
-    public void backfillFtpHistory(List<ActivityCoreView> allActivities, double currentProfileFtp) {
-        // Collect unique dates (one per calendar day), sorted ascending
-        List<LocalDate> activityDates = allActivities.stream()
-                .filter(a -> a.getStartedAt() != null && Boolean.TRUE.equals(a.getDeviceWatts()))
-                .map(a -> a.getStartedAt().atZoneSameInstant(clock.getZone()).toLocalDate())
-                .distinct()
-                .sorted()
-                .toList();
-
-        if (activityDates.isEmpty()) return;
-
-        // For efficiency: sort activities by date and process incrementally
-        List<ActivityCoreView> sorted = allActivities.stream()
-                .filter(a -> a.getStartedAt() != null && Boolean.TRUE.equals(a.getDeviceWatts()))
-                .sorted(Comparator.comparing(a -> a.getStartedAt().atZoneSameInstant(clock.getZone()).toLocalDate()))
-                .toList();
-
-        double prev = 0;
-        int actIdx = 0;
-        FtpEvidence best = new FtpEvidence();
-        Map<UUID, BestEfforts> curves = activityMetricRepository.findPowerCurves(
-                sorted.stream().map(ActivityCoreView::getId).toList());
-
-        for (LocalDate date : activityDates) {
-            // Accumulate activities up to and including this date
-            while (actIdx < sorted.size()
-                    && !sorted.get(actIdx).getStartedAt().atZoneSameInstant(clock.getZone()).toLocalDate().isAfter(date)) {
-                ActivityCoreView a = sorted.get(actIdx++);
-                BestEfforts curve = curves.get(a.getId());
-                if (curve != null) best.add(curve);
-            }
-
-            List<Double> estimates = best.estimates();
-
-            if (!estimates.isEmpty()) {
-                // Historical points may only use evidence available on that date.
-                // The current profile FTP has no effective date, so applying it here
-                // would leak today's knowledge into the past.
-                double ftp = median(estimates);
-                if (ftp != prev) {
-                    dailyMetricRepository.save(date, MetricResult.numeric(MetricNames.FTP, ftp));
-                    prev = ftp;
-                }
-            }
-        }
-        // Always write today's value
-        double currentFtp = Math.max(prev, currentProfileFtp);
-        if (currentFtp > 0) {
-            dailyMetricRepository.save(LocalDate.now(clock), MetricResult.numeric(MetricNames.FTP, currentFtp));
+    private void saveToday(String metricName, double value) {
+        if (value > 0) {
+            dailyMetricRepository.save(LocalDate.now(clock), MetricResult.numeric(metricName, value));
         }
     }
 

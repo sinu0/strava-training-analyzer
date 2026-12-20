@@ -73,6 +73,15 @@ class AdminControllerTest {
     }
 
     @Test
+    void ftpHistoryRebuildOnlyRefreshesFromTheProfile() throws Exception {
+        mockMvc.perform(post("/api/admin/ftp-history/rebuild"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("ok"));
+
+        verify(dailyMetricsService).recalculateAll();
+    }
+
+    @Test
     void getStravaConfigReturnsCurrentValues() throws Exception {
         when(stravaConfigPort.getCurrentConfig()).thenReturn(new StravaConfigDto(
                 "12345",

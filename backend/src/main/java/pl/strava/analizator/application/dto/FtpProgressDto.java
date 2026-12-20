@@ -16,7 +16,10 @@ import lombok.Setter;
 @AllArgsConstructor
 public class FtpProgressDto {
 
+    /** The athlete's profile FTP; null when not set (never an estimate). */
     private Short currentFtp;
+    /** Power-curve estimate from the last 90 days: a suggestion only, not used for TSS. */
+    private Short estimatedFtp;
     private String trend;          // "up", "down", "stagnant"
     private double changePercent;
     private List<FtpPoint> history;

@@ -61,9 +61,14 @@ public class AdminController {
         return ResponseEntity.ok(Map.of("status", "ok", "message", "Heatmap rebuild started"));
     }
 
+    /**
+     * Kept for the Maintenance tab: FTP history is no longer rebuilt from power curves (DECISIONS
+     * "FTP over time"); this refreshes today's profile FTP and the estimate with the daily rollup.
+     */
+    @Deprecated
     @PostMapping("/ftp-history/rebuild")
     public ResponseEntity<Map<String, String>> rebuildFtpHistory() {
-        dailyMetricsService.rebuildFtpHistory();
-        return ResponseEntity.ok(Map.of("status", "ok", "message", "FTP history rebuilt successfully"));
+        dailyMetricsService.recalculateAll();
+        return ResponseEntity.ok(Map.of("status", "ok", "message", "FTP refreshed from the profile"));
     }
 }
