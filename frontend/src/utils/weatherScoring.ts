@@ -16,8 +16,8 @@ const { t } = defineMessages({
     indoor: 'Rozważ trenażer lub lżejszy dzień',
     indoorDetail: 'Najlepsze okno nie przebija dziś sensownego progu ({score}/100).',
     same: 'Tu i w {location} warunki są praktycznie takie same.',
-    better: 'Tu jest lepiej niż w {location} o {diff} pkt.',
-    worse: 'Tu jest trudniej niż w {location} o {diff} pkt.',
+    better: { other: 'Tu jest lepiej niż w {location} o {diff} pkt.' },
+    worse: { other: 'Tu jest trudniej niż w {location} o {diff} pkt.' },
   },
   en: {
     rideNow: 'Ride now',
@@ -27,8 +27,8 @@ const { t } = defineMessages({
     indoor: 'Consider indoor or an easier day',
     indoorDetail: 'The best window today does not clear a sensible threshold ({score}/100).',
     same: 'Conditions here and in {location} are practically the same.',
-    better: 'It is better here than in {location} by {diff} pts.',
-    worse: 'It is harder here than in {location} by {diff} pts.',
+    better: { one: 'It is better here than in {location} by {diff} pt.', other: 'It is better here than in {location} by {diff} pts.' },
+    worse: { one: 'It is harder here than in {location} by {diff} pt.', other: 'It is harder here than in {location} by {diff} pts.' },
   },
 });
 
@@ -245,5 +245,5 @@ export function buildWeatherComparison(
     return t('same', { location: baseline.locationName });
   }
 
-  return t(diff > 0 ? 'better' : 'worse', { location: baseline.locationName, diff: Math.abs(diff) });
+  return t(diff > 0 ? 'better' : 'worse', { location: baseline.locationName, diff: Math.abs(diff), count: Math.abs(diff) });
 }

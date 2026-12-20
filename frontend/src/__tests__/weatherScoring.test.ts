@@ -1,8 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
+import { setRuntimeLanguage } from '@/i18n/runtime';
 import type { WeatherGradient } from '@/types/analytics';
 import {
   adaptWeatherGradientForProfile,
+  buildWeatherComparison,
   buildWeatherDecision,
   defaultWeatherScoringProfile,
 } from '@/utils/weatherScoring';
@@ -76,5 +78,16 @@ describe('weatherScoring', () => {
 
     expect(decision.variant).toBe('wait');
     expect(decision.title).toContain('Poczekaj');
+  });
+});
+
+describe('buildWeatherComparison', () => {
+  afterEach(() => setRuntimeLanguage('pl'));
+
+  it('uses the singular for a one-point gap in English', () => {
+    setRuntimeLanguage('en');
+    const at = (score: number, locationName: string) => ({ ...rawGradient, locationName, current: { ...rawGradient.current, outdoorScore: score } });
+    expect(buildWeatherComparison(at(79, 'Here'), at(80, 'Kraków'))).toBe('It is harder here than in Kraków by 1 pt.');
+    expect(buildWeatherComparison(at(83, 'Here'), at(80, 'Kraków'))).toBe('It is better here than in Kraków by 3 pts.');
   });
 });
