@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
 
-import { activityMessages } from '@/components/activity/messages';
 import MorningCheckInCard from '@/features/checkin/MorningCheckInCard';
 import { useReadiness } from '@/features/checkin/useReadiness';
 import { fitnessMessages } from '@/features/fitness/messages';
@@ -31,7 +30,6 @@ export default function TodayPage() {
   const activeLocation = locations.data?.find((location) => location.active) ?? locations.data?.[0];
   const weather = useWeatherGradient(activeLocation?.name);
   const t = todayMessages.useT();
-  const ta = activityMessages.useT();
   const f = fitnessMessages.useT();
   const { t: common } = useI18n();
 
@@ -62,7 +60,7 @@ export default function TodayPage() {
       <TodayView
         model={model}
         checkIn={<MorningCheckInCard />}
-        route={data.lastActivity ? <RouteTrace variant="panel" path={last?.path ?? null} start={last?.start} end={last?.end} height={200} data-testid="lightweight-route-preview" ariaLabel={ta('lightweightRoutePreview.traceAriaLabel', { name: data.lastActivity?.name ?? '' })} emptyLabel={ta('noRoute')} /> : undefined}
+        route={data.lastActivity ? <RouteTrace variant="panel" path={last?.path ?? null} start={last?.start} end={last?.end} height={200} data-testid="lightweight-route-preview" ariaLabel={t('routeTraceAriaLabel', { name: data.lastActivity?.name ?? '' })} emptyLabel={t('noRoute')} /> : undefined}
       />
     </Page>
   );

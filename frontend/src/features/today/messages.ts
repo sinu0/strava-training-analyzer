@@ -2,6 +2,8 @@ import { defineMessages } from '@/i18n';
 
 export const todayMessages = defineMessages({
   pl: {
+    noRoute: 'Brak zapisu trasy',
+    routeTraceAriaLabel: 'Ślad trasy: {name}',
     verdict: {
       good: 'Dobra gotowość — możesz trenować zgodnie z planem.',
       moderate: 'Umiarkowana gotowość — trzymaj intensywność w ryzach.',
@@ -109,6 +111,8 @@ export const todayMessages = defineMessages({
     },
   },
   en: {
+    noRoute: 'No recorded route',
+    routeTraceAriaLabel: 'Route trace: {name}',
     verdict: {
       good: 'Good readiness — you can train as planned.',
       moderate: 'Moderate readiness — keep the intensity in check.',
