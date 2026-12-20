@@ -71,5 +71,5 @@ export const Failed: Story = {
 
 /** Never synced: no timestamp → "never". */
 export const NeverSynced: Story = {
-  args: { syncStatus: { status: 'idle', timestamp: null, lastSyncAt: null, imported: 0, skipped: 0 } },
+  args: { syncStatus: { status: 'idle', lastSyncAt: null, imported: 0, skipped: 0 } },
 };

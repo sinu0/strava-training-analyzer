@@ -1,8 +1,8 @@
 import { toProfileSegments } from '@/components/training/workoutChartUtils';
 import type { WorkoutCategory, WorkoutTemplate } from '@/types/training';
-import { CATEGORY_LABELS } from '@/types/training';
 import type { PowerProfileSegment } from '@/ui';
 import { formatDuration } from '@/utils/formatters';
+import { CATEGORY_LABELS } from '@/utils/workoutCategory';
 
 import type { planMessages } from './messages';
 

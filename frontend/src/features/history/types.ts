@@ -1,32 +1,22 @@
 import type { ActivitySummary } from '@/types/activity';
+import type { ApiShape, Schemas } from '@/types/schema';
 import type { ActivityTrainingEffect } from '@/types/trainingEffect';
 
-export interface HistoryPageResponse {
+export type HistoryPageResponse = ApiShape<Schemas['ActivitySummaryPageDto'], {
   items: ActivitySummary[];
-  total: number;
-  page: number;
-  size: number;
-  totalPages: number;
-}
+}>;
 
-export interface ActivityMetricValue {
-  name: string;
+export type ActivityMetricValue = ApiShape<Schemas['MetricValueDto'], {
   numericValue?: number | null;
   structuredValue?: Record<string, unknown> | null;
   calculatorVersion?: string | null;
   inputFingerprint?: string | null;
   asOf?: string | null;
   computedAt?: string | null;
-}
+}>;
 
-export interface ActivityV2Detail {
-  id: string;
-  externalId: string;
-  source: string;
-  sportType: string;
-  name: string;
+export type ActivityV2Detail = ApiShape<Schemas['ActivityV2DetailDto'], {
   description?: string | null;
-  startedAt: string;
   elapsedTimeSec?: number | null;
   movingTimeSec?: number | null;
   distanceM?: number | null;
@@ -48,13 +38,9 @@ export interface ActivityV2Detail {
   trainingEffect?: ActivityTrainingEffect | null;
   createdAt?: string | null;
   updatedAt?: string | null;
-}
+}>;
 
-export interface ActivityStreams {
-  series: string[];
-  originalPoints: number;
-  returnedPoints: number;
-  resolution: string;
+export type ActivityStreams = ApiShape<Schemas['ActivityStreamsDto'], {
   time?: number[] | null;
   power?: number[] | null;
   heartrate?: number[] | null;
@@ -64,4 +50,4 @@ export interface ActivityStreams {
   velocity?: number[] | null;
   latitude?: number[] | null;
   longitude?: number[] | null;
-}
+}>;

@@ -13,16 +13,8 @@ import { dataJobsMessages } from '@/features/data/messages';
 import type { ProcessingJob } from '@/features/data/useDataJobs';
 import { formatTimestamp, StatusChip } from '@/features/settings/admin/adminUtils';
 import { adminMessages } from '@/features/settings/admin/messages';
+import type { SyncStatus } from '@/types/admin';
 import { Metric, ProgressTrack, StatusList, StatusPill, StatusRow } from '@/ui';
-
-export interface SyncStatus {
-  status: string;
-  timestamp: string | null;
-  lastSyncAt?: string | null;
-  imported: number;
-  skipped: number;
-  rateLimitResetsAt?: string | null;
-}
 
 export interface SyncStatusSectionProps {
   syncStatus: SyncStatus | undefined;
@@ -82,7 +74,7 @@ export default function SyncStatusSection({
         <Box>
           <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', mb: 2, flexWrap: 'wrap', rowGap: 1 }}>
             <Typography variant="body2" color="text.secondary">
-              {`${t('syncStatus.lastSync')} · ${formatTimestamp(syncStatus?.lastSyncAt ?? syncStatus?.timestamp ?? null)}`}
+              {`${t('syncStatus.lastSync')} · ${formatTimestamp(syncStatus?.lastSyncAt ?? null)}`}
             </Typography>
             {syncLoading ? <CircularProgress size={16} /> : <StatusChip status={syncStatus?.status ?? 'idle'} />}
           </Stack>

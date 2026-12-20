@@ -1,8 +1,8 @@
 import { toProfileSegments } from '@/components/training/workoutChartUtils';
 import type { CalendarActivity, CalendarDay, TrainingPlan, WorkoutCategory } from '@/types/training';
-import { CATEGORY_LABELS } from '@/types/training';
 import type { CalendarDayState, LoadBar, PowerProfileSegment, ProfileTick, Tone } from '@/ui';
 import { parseLocalDate } from '@/utils/localDate';
+import { CATEGORY_LABELS } from '@/utils/workoutCategory';
 
 import { addDays, dayPlans, formatDateRange, plannedMinutes, plannedTss, weekOf } from './planMath';
 

@@ -1,18 +1,12 @@
-export interface AthleteZone {
-  id: string;
-  zoneType: string;
-  zoneNumber: number;
+import type { ApiShape, Schemas } from '@/types/schema';
+export type AthleteZone = ApiShape<Schemas['TrainingZoneDto'], {
   zoneName: string | null;
-  minValue: number;
   maxValue: number | null;
   color: string | null;
-  validFrom: string;
   validTo: string | null;
-}
+}>;
 
-export interface AthleteProfile {
-  id: string;
-  name: string;
+export type AthleteProfile = ApiShape<Schemas['AthleteProfileDto'], {
   email: string | null;
   ftpWatts: number | null;
   lthrBpm: number | null;
@@ -20,9 +14,6 @@ export interface AthleteProfile {
   restingHrBpm: number | null;
   weightKg: number | null;
   dateOfBirth: string | null;
-  stravaConnected: boolean;
   stravaAthleteId: number | null;
   currentZones: AthleteZone[];
-  createdAt: string;
-  updatedAt: string;
-}
+}>;

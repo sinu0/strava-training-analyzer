@@ -1,6 +1,5 @@
-export interface SegmentSummary {
-  id: number;
-  name: string;
+import type { ApiShape, Schemas } from '@/types/schema';
+export type SegmentSummary = ApiShape<Schemas['SegmentSummaryDto'], {
   activityType?: string | null;
   distanceM?: number | null;
   averageGrade?: number | null;
@@ -13,22 +12,14 @@ export interface SegmentSummary {
   endLongitude?: number | null;
   city?: string | null;
   country?: string | null;
-  localFavorite: boolean;
   routePolyline?: string | null;
-  effortCount: number;
   bestElapsedTimeSec?: number | null;
   latestEffortAt?: string | null;
-}
+}>;
 
-export interface SegmentEffort {
-  id: string;
+export type SegmentEffort = ApiShape<Schemas['SegmentEffortDto'], {
   externalId?: number | null;
-  segmentId: number;
-  segmentName: string;
-  activityId: string;
   activityName?: string | null;
-  startedAt: string;
-  sequence: number;
   startIndex?: number | null;
   endIndex?: number | null;
   elapsedTimeSec?: number | null;
@@ -40,40 +31,28 @@ export interface SegmentEffort {
   averageCadence?: number | null;
   elevationGainM?: number | null;
   deviceWatts?: boolean | null;
-  personalRank: number;
   differenceToBestSec?: number | null;
-  recordAtTime: boolean;
   previousBestElapsedTimeSec?: number | null;
   achievementLabel?: string | null;
   routePolyline?: string | null;
-}
+}>;
 
-export interface SegmentPage {
+export type SegmentPage = ApiShape<Schemas['SegmentPageDto'], {
   items: SegmentSummary[];
-  total: number;
-  page: number;
-  size: number;
-  totalPages: number;
-}
+}>;
 
-export interface SegmentDetail {
+export type SegmentDetail = ApiShape<Schemas['SegmentDetailDto'], {
   segment: SegmentSummary;
   efforts: SegmentEffort[];
-  backfillStatus: string;
-  personalBestConfirmed: boolean;
-}
+}>;
 
-export interface ActivitySegments {
-  activityId: string;
+export type ActivitySegments = ApiShape<Schemas['ActivitySegmentsDto'], {
   routePolyline?: string | null;
   availability: 'AVAILABLE' | 'PENDING' | 'UNAVAILABLE';
-  backfillStatus: string;
-  personalBestConfirmed: boolean;
   efforts: SegmentEffort[];
-}
+}>;
 
-export interface SegmentComparisonPoint {
-  distanceM: number;
+export type SegmentComparisonPoint = ApiShape<Schemas['SegmentComparisonPointDto'], {
   timeSec?: number | null;
   timeDeltaSec?: number | null;
   powerW?: number | null;
@@ -83,20 +62,14 @@ export interface SegmentComparisonPoint {
   altitudeM?: number | null;
   latitude?: number | null;
   longitude?: number | null;
-}
+}>;
 
-export interface SegmentComparisonSeries {
-  effortId: string;
-  activityId: string;
+export type SegmentComparisonSeries = ApiShape<Schemas['SegmentComparisonSeriesDto'], {
   activityName?: string | null;
-  startedAt: string;
   elapsedTimeSec?: number | null;
   points: SegmentComparisonPoint[];
-}
+}>;
 
-export interface SegmentComparison {
-  segmentId: number;
-  referenceEffortId: string;
-  distanceM: number;
+export type SegmentComparison = ApiShape<Schemas['SegmentComparisonDto'], {
   series: SegmentComparisonSeries[];
-}
+}>;

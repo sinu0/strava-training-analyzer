@@ -18,7 +18,6 @@ export const stravaMissing: StravaConfig = { ...stravaConfigured, clientId: '', 
 
 export const syncIdle: SyncStatus = {
   status: 'completed',
-  timestamp: '2026-11-11T06:30:00Z',
   lastSyncAt: '2026-11-11T06:30:00Z',
   imported: 2,
   skipped: 418,

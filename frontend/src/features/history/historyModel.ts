@@ -1,10 +1,10 @@
 import { toRouteGeometry } from '@/components/activity/LightweightRoutePreview';
 import type { ActivitySummary } from '@/types/activity';
-import { CATEGORY_LABELS } from '@/types/training';
 import type { Tone } from '@/ui';
 import { formatDuration } from '@/utils/formatters';
 import { parseLocalDate } from '@/utils/localDate';
 import { decodePolyline } from '@/utils/map';
+import { CATEGORY_LABELS } from '@/utils/workoutCategory';
 
 /** One ride of the history table, display-ready (`HistoryView` turns it into cells). */
 export interface HistoryRow {

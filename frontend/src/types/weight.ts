@@ -1,20 +1,11 @@
-export interface WeightRecord {
-  id: string;
-  weightKg: number;
-  recordedDate: string;
+import type { ApiShape, Schemas } from '@/types/schema';
+export type WeightRecord = ApiShape<Schemas['WeightRecordDto'], {
   notes: string | null;
-  createdAt: string;
-}
+}>;
 
-export interface WeightGoal {
-  id: string;
-  targetWeightKg: number;
-  targetDate: string;
-  createdAt: string;
-  updatedAt: string;
-}
+export type WeightGoal = ApiShape<Schemas['WeightGoalDto']>;
 
-export interface WeightOverview {
+export type WeightOverview = ApiShape<Schemas['WeightOverviewDto'], {
   currentWeightKg: number | null;
   goal: WeightGoal | null;
   dailyCaloricNeed: number | null;
@@ -26,15 +17,10 @@ export interface WeightOverview {
   recommendedDailyCalories: number | null;
   weeklyWeightChange: number | null;
   dataConfidence: string | null;
-}
+}>;
 
-export interface AddWeightRequest {
-  weightKg: number;
-  recordedDate: string;
+export type AddWeightRequest = ApiShape<Schemas['AddWeightRequest'], {
   notes?: string;
-}
+}>;
 
-export interface SetWeightGoalRequest {
-  targetWeightKg: number;
-  targetDate: string;
-}
+export type SetWeightGoalRequest = ApiShape<Schemas['SetWeightGoalRequest']>;

@@ -1,4 +1,5 @@
 import type { WeatherIconKind } from '@/constants/weatherIcons';
+import type { ApiShape, Schemas } from '@/types/schema';
 import type { PowerProfileSegment, Tone } from '@/ui';
 
 
@@ -8,11 +9,7 @@ export type TodayListIcon = 'recovery' | 'load' | 'next' | 'weather' | 'decision
 export type DataAvailability = 'UNKNOWN' | 'PARTIAL' | 'AVAILABLE';
 export type ConfidenceLevel = 'LOW' | 'MEDIUM' | 'HIGH';
 
-export interface TodayActivity {
-  id: string;
-  sportType: string;
-  name: string;
-  startedAt: string;
+export type TodayActivity = ApiShape<Schemas['ActivitySummaryDto'], {
   movingTimeSec?: number | null;
   distanceM?: number | null;
   elevationGainM?: number | null;
@@ -21,22 +18,26 @@ export interface TodayActivity {
   trainingScore?: number | null;
   primaryBenefit?: string | null;
   summaryPolyline?: string | null;
-}
+  avgSpeedMs?: Schemas['ActivitySummaryDto']['avgSpeedMs'];
+  calories?: Schemas['ActivitySummaryDto']['calories'];
+  deviceWatts?: Schemas['ActivitySummaryDto']['deviceWatts'];
+  externalId?: Schemas['ActivitySummaryDto']['externalId'];
+  newRecordCount?: Schemas['ActivitySummaryDto']['newRecordCount'];
+  photoUrls?: Schemas['ActivitySummaryDto']['photoUrls'];
+  segmentCount?: Schemas['ActivitySummaryDto']['segmentCount'];
+}>;
 
-export interface TodayRecommendation {
+export type TodayRecommendation = ApiShape<Schemas['RecommendationDto'], {
   decision?: string | null;
   sessionType?: string | null;
   durationMinutes?: number | null;
   targetTss?: number | null;
   description?: string | null;
-}
+  algorithmVersion?: Schemas['RecommendationDto']['algorithmVersion'];
+  confidence?: Schemas['RecommendationDto']['confidence'];
+}>;
 
-export interface TodayEvidence {
-  code: string;
-  message: string;
-  source: string;
-  asOf: string;
-}
+export type TodayEvidence = ApiShape<Schemas['EvidenceDto']>;
 
 export interface TodayLoad {
   ctl42: number;
@@ -54,7 +55,8 @@ export interface TodayTraining {
   plannedDescription?: string | null;
 }
 
-export interface TodayResponse {
+export type TodayResponse = ApiShape<Schemas['TodayDto'], {
+  timezone?: string;
   asOf: string;
   dataStatus: DataAvailability;
   recommendation?: TodayRecommendation | null;
@@ -73,7 +75,7 @@ export interface TodayResponse {
     skipped: number;
     rateLimitResetsAt?: string | null;
   };
-}
+}>;
 
 /** A labelled figure on the Today screen, already formatted ("34,4" + "km"). */
 export interface TodayFigure {
