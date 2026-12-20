@@ -195,6 +195,12 @@ public class TrainingDataAdapter implements TrainingDataPort {
             || name.equals("aerobic_decoupling");
     }
 
+    private static void putIfKnown(Map<String, Object> map, String key, Object value) {
+        if (value != null) {
+            map.put(key, value);
+        }
+    }
+
     private Map<String, Object> buildPmcData(int daysBack) {
         Map<String, Object> pmc = new HashMap<>();
         LocalDate from = LocalDate.now().minusDays(daysBack);
@@ -205,9 +211,10 @@ public class TrainingDataAdapter implements TrainingDataPort {
         Map<LocalDate, BigDecimal> atlSeries = dailyMetricRepository.findNumericSeries("atl", range);
         Map<LocalDate, BigDecimal> tsbSeries = dailyMetricRepository.findNumericSeries("tsb", range);
 
-        pmc.put("currentCTL", ctlSeries.getOrDefault(to, BigDecimal.ZERO));
-        pmc.put("currentATL", atlSeries.getOrDefault(to, BigDecimal.ZERO));
-        pmc.put("currentTSB", tsbSeries.getOrDefault(to, BigDecimal.ZERO));
+        // today's value only when it was computed: a missing day is unknown, not 0
+        putIfKnown(pmc, "currentCTL", ctlSeries.get(to));
+        putIfKnown(pmc, "currentATL", atlSeries.get(to));
+        putIfKnown(pmc, "currentTSB", tsbSeries.get(to));
 
         // Include trend: last 7 data points
         pmc.put("ctlLast7Days", lastNEntries(ctlSeries, 7));

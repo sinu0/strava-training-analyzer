@@ -658,9 +658,14 @@ public class AiActivityNoteService {
             var atlSeries = dailyMetricRepository.findNumericSeries("atl", range);
             var tsbSeries = dailyMetricRepository.findNumericSeries("tsb", range);
 
-            BigDecimal ctl = ctlSeries.getOrDefault(today, BigDecimal.ZERO);
-            BigDecimal atl = atlSeries.getOrDefault(today, BigDecimal.ZERO);
-            BigDecimal tsb = tsbSeries.getOrDefault(today, BigDecimal.ZERO);
+            BigDecimal ctl = ctlSeries.get(today);
+            BigDecimal atl = atlSeries.get(today);
+            BigDecimal tsb = tsbSeries.get(today);
+            if (ctl == null || atl == null || tsb == null) {
+                // not 0: the note must not call an unknown day "slightly fatigued"
+                sb.append("\nPerformance Management Chart (today): not computed — do not comment on fitness or fatigue.\n");
+                return sb.toString();
+            }
 
             sb.append(String.format("\nPerformance Management Chart (today):\n"));
             sb.append(String.format("  CTL (chronic fitness): %.0f\n", ctl.doubleValue()));
@@ -674,8 +679,8 @@ public class AiActivityNoteService {
 
             // 7-day CTL trend
             java.time.LocalDate weekAgo = today.minusDays(7);
-            BigDecimal ctlWeekAgo = ctlSeries.getOrDefault(weekAgo, BigDecimal.ZERO);
-            if (ctlWeekAgo.compareTo(BigDecimal.ZERO) > 0) {
+            BigDecimal ctlWeekAgo = ctlSeries.get(weekAgo);
+            if (ctlWeekAgo != null && ctlWeekAgo.compareTo(BigDecimal.ZERO) > 0) {
                 double ctlTrend = ctl.doubleValue() - ctlWeekAgo.doubleValue();
                 sb.append(String.format("  CTL trend (7 days): %+.1f (was %.0f)\n", ctlTrend, ctlWeekAgo.doubleValue()));
             }
