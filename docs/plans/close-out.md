@@ -1,0 +1,136 @@
+# Plan: project close-out
+
+Source of truth since 2026-12-20 (copied from a local plan file). Tick items as you go; delete this file at the end of phase 8.
+
+## Context
+
+Last commit on `master` was 2026-11-13. The UI redesign v2 stopped half way (4 screens sat uncommitted in worktrees for 5 weeks), the AI stage waited for the GPU, docs describe the state of a month ago, the repo holds ~45 merged branches and 91 MB in `do_usuniecia/`.
+Goal: one consistent look on every screen, the AI decision made, no dead code, docs that match the code, a clean repo, open threads in one task list.
+
+User decisions (2026-12-20, do not ask again): AI → evaluate first (8.1), then keep it narrow or remove it · redesign → all screens · deletion of merged local and remote branches, the stash + `archive/all-changes-temp`, `do_usuniecia/` approved, **only in phase 8** · route planner (3 fixes) and the day-form forecast on Today are in scope.
+
+## Findings
+
+| Area | Finding |
+|---|---|
+| G6 worktrees | cockpit (46 files), analysis compare (20), ride detail (36): `tsc` clean. **Plan (20 files): 23 TS errors** — only `PlanCalendarView` + models, page not switched. Base `59c3814`, master is 47 commits ahead. |
+| Merge conflicts | with master: `FEATURE_MAP.md`, `api/generated/schema.ts`; between worktrees: `ui/index.ts`, `eslint.legacy-sx.json` (×3), `DataTable`, `PageHeader`, `PowerProfileThumb`, `ui.test.tsx` (×2) |
+| Screens | 19 routes: 2 done (Today, History), 4 in worktrees, **13 in the old look** (11 from the plan + `ScheduledWorkoutPage`, `NotFoundPage`; plus Plan tabs `context`/`review`) |
+| Frontend legacy | `eslint.legacy-sx.json`: 108 entries; `src/components/`: 178 files / 16.8k lines; dead `@/ui` parts (`WidgetHeader`, `HeroCard`, `GlassStat`, `StatRow`, `DotMatrix*`); ~8 MB unused images in `public/`; `@dnd-kit/*` unused |
+| AI | ~7.6k lines + 9.4k test lines, 7 tables, 41 prompts; UI uses only status, report, batch, settings; 9 of 13 endpoints uncalled; two RAG services, two Ollama adapters. **GPU and Docker CDI now visible** (RTX 4060 8 GB) |
+| Backend (non-AI) | clean: 0 TODO/FIXME, 0 disabled tests, Flyway V1–V73 without gaps. Small: dead `GARMIN_*` block in `application.yml:58-60`, `.env.example` misses 7 vars, `JWT_SECRET` unread, `POST /api/routes/generate/persist` uncalled |
+| Docs | 20 mismatches (navigation in 5 places, Node 20→24, bundle budgets, STATUS, plans); `check-agent-docs` passes but checks only 6 files |
+
+## Working rules
+
+- Branches: `feat/ui-redesign-v2` (synced with master) for the redesign, `chore/close-out` for cleanup, `feat/ai-explain`, `feat/route-planner-elevation`, `feat/today-forecast`. **Merge and push only with the user's consent.**
+- Every redesign gate ends with screenshots and the user's OK (rule from `docs/plans/ui-redesign-v2.md`).
+- TDD; after each phase: tests green → `docker compose up -d --build` (services by name) → STATUS.
+- Agents in worktrees **commit on their branch before finishing**; new `@/ui` parts are added by the lead before screens are handed out (avoids `ui/index.ts` and legacy-list conflicts).
+- No Flyway migration during autonomous work; `V74` only after the user grades 8.1.
+
+## Phase 0 — secure work, baseline
+
+- [x] Commit WIP in each of the 4 worktrees on its branch (`wip: G6 <screen>`)
+- [x] Copy this plan to `docs/plans/close-out.md`, link it in STATUS `## Now`
+- [ ] Commit pending master changes (`AGENTS.md`, `image-gen/generate.py`); delete empty `.zshrc`
+- [ ] Start the stack, fresh DB backup (`scripts/backup.sh`, then `scripts/verify-backup.sh`)
+- [ ] Record baseline: `npm run quality`, `./gradlew test`, `node scripts/check-agent-docs.mjs`
+
+## Phase 1 — land G6 (4 worktree screens)
+
+Merge order into `feat/ui-redesign-v2`; each: rebase on master → `tsc`, `lint`, `test`, `test:stories` → overlay screenshot.
+
+- [ ] Ride detail (`agent-a7affa…`): has a backend change (`MatchedRidePointDto`, `RouteMatchingService`) — after rebase `./gradlew integrationTest` → `npm run api:generate` instead of hand-merging `schema.ts`
+- [ ] Analysis compare (`agent-a55c…`): hand-merge `FEATURE_MAP.md`
+- [ ] Player cockpit (`agent-a120…`): BLE/runner/recording unchanged — check the diff for that
+- [ ] Plan (`agent-ac33…`): **finish** — `PlanPage` as adapter over `PlanCalendarView` + `calendarModel`/`libraryModel`/`scenarioModel`, library and scenario views, delete replaced `PlanCalendar`/`PlanLibrary`, fix `PlanPage.test.tsx`
+- [ ] G6 gate: screenshots of the 4 screens next to mockups → user's OK
+- [ ] `npm run test:e2e:critical`; remove worktrees and `worktree-agent-*` branches
+
+## Phase 2 — remaining screens on the View + adapter pattern
+
+Each screen: `*View.tsx` (props only) + `*Model.ts` with a test + story in `storybook/reference/`, its legacy-list entries removed, replaced components deleted. Four batches, each with a gate:
+
+- [ ] Batch A (list like History): segments, matched rides
+- [ ] Batch B (like ride detail): segment detail, routes (`pages/RoutePlannerPage`), `ScheduledWorkoutPage`
+- [ ] Batch C (hero + list / chart panel): weather, profile, health, weight
+- [ ] Batch D (split list): settings, more, data, `NotFoundPage`, Plan tabs `context`/`review`
+- [ ] Open v2 items: hero illustration (`TODAY_BACKDROP` in `features/today/todayModel.tsx:23`, also imported by a story), Manrope text face (`theme/theme.ts:6`, `components/route/RouteDrawingMap.tsx:80,112`)
+- [ ] Legacy list = 0 → delete `eslint.legacy-sx.json` and its handling in `eslint.config.mjs`; retire `Surface`/`Widget`/`WidgetGrid` (84 uses)
+
+## Phase 3 — dead frontend code (`chore/close-out`, after phase 1; rest after phase 2)
+
+- [ ] Delete unimported parts: `WidgetHeader`, `HeroCard`, `GlassStat`, `StatRow`, `DotMatrix*` (+ stories, 48 baselines), `components/common/TabsNav`, `storybook/RedesignProposals.stories.tsx`, 4 empty `src/storybook/*` legacy-list entries
+- [ ] Delete unused images in `public/` (~8 MB: `readiness-*`, `hero-*`, `bg-*`, `weather-*`, some `empty-*`, `badge-*`) — `rg` each name, badges and weather are looked up by name at runtime
+- [ ] Remove `@dnd-kit/*`; move `@testing-library/dom` to `devDependencies`
+- [ ] After phase 2: delete new `@/ui` parts still unused; keep one implementation each of streams chart, route preview, elevation profile, tabs
+- [ ] Rename "V2": `ActivityDetailV2Page`, `useV2Analytics`, `HistoryPageV2.test`, `v2-critical-flows.spec.ts` (+ script `test:e2e:critical`)
+- [ ] Move what finished screens take from `@/components` into `features/*` or `@/ui`; delete emptied folders
+- [ ] Record visual baselines for `Reference/Screens/*`; fix the guard message ("Surface / Widget" → `Panel`) and `aria-label` in `ui/Page.tsx:63`
+
+## Phase 4 — AI: evaluate, then execute the decision (`feat/ai-explain`)
+
+- [ ] Check `docker compose --profile ai up -d ollama` (CDI is there now)
+- [ ] 8.1: 3 local models that fit in 8 GB on 20 real cases; **user grades** — threshold ≥ 80 % good/acceptable
+- [ ] If the threshold is met — 8.2: day explanation + ride comment (facts → prompt → JSON schema → number validator)
+- [ ] 8.3 (always): remove predictions, both RAG services, the duplicate `OllamaAdapter`, `McpToolService`, `ToolCallingLoop`, `CustomPromptService`, unused prompts, `BlockHealthService` (AI-only), `useAi.ts`; one migration `V74` dropping unused `ai_*` tables (after a backup); `AI_KNOWLEDGE_*` from yml
+- [ ] If the threshold is not met: remove the whole module incl. the AI tab, compose profile `ai`, env vars and README mentions
+
+## Phase 5 — small backend and config cleanup (`chore/close-out`)
+
+- [ ] Delete the dead `GARMIN_*` block from `application.yml:58-60`
+- [ ] `.env.example`: add `ROUTING_ENGINES`, `ROUTING_VALHALLA_URL`, `ROUTING_VALHALLA_TIMEOUT`, `MAP_MATCHING_TIMEOUT`, `APP_TIMEZONE`, `STRAVA_AUTO_SYNC_INTERVAL_MS`, `VALHALLA_FORCE_REBUILD`
+- [ ] `JWT_SECRET`, `STRAVA_WEBHOOK_TOKEN`: confirm with `rg` nothing reads them, remove from yml, `.env.example`, docs
+- [ ] Delete `POST /api/routes/generate/persist` + `npm run api:generate`
+- [ ] Add small tests: `SeasonWrappedService`, `StreakService`, `EquipmentService`
+- [ ] Compose: if `docker compose up -d --build` still needs the GPU, move the GPU reservation to `docker-compose.gpu.yml`
+
+Deliberately skipped: moving 20 controllers under `/api/v2`, splitting `AnalyticsService` (1208 lines) and `TrainingPlanService` (1043), merging `ActivityService` with `V2ActivityService` — no user benefit.
+
+## Phase 6 — features
+
+- [ ] Route planner (`feat/route-planner-elevation`, after the routes screen moves in batch B): target elevation in the loop generator (`RouteGenerationRequestDto`, `RouteGeneratorService` — term in `templateScore`/`scoreGeneratedPreview`, field in `pages/route-planner/`, `hooks/useRoutePlanner.ts`)
+- [ ] Route planner: `easier` style overshoots km — regression test in `RouteGeneratorServiceTest`, then fix scoring
+- [ ] Route planner: BRouter has no busy-road penalty — reuse the alternates scoring (`RoutingChainAdapter`/`RoutePlannerService`); if not cheap, propose removing the BRouter engine
+- [ ] Day-form forecast on Today (`feat/today-forecast`): no new endpoint — `ForecastService` via `V2FitnessController` and `features/fitness/useFitness.ts`; mapping in `buildTodayModel` (`features/today/todayModel.tsx`) with a test; render in `TodayView` from existing `@/ui` parts
+
+## Phase 7 — docs match the code
+
+- [ ] Navigation (Routes is in the main menu): `DECISIONS.md:7`, `FEATURE_MAP.md:7,27`, `USAGE.md:24`, `README.md:12`; menu labels in `USAGE.md:11`, `README.md:25`
+- [ ] `INSTALLATION.md`: Node 24+, vars after phase 5, `docker-compose.gpu.yml` paragraph; `DEVELOPMENT.md:13,26,29`: what CI really runs, full script list
+- [ ] `DECISIONS.md:51`: real bundle budgets (entry 115 / Today 30 / Routes 25 kB); duplicated dark-theme rule
+- [ ] `ARCHITECTURE.md:14,66,76`: large-file list, `image-gen/` is in git; `FEATURE_MAP.md:31`: `sensors` tab; `DESIGN_SYSTEM.md:3,25,29,35`
+- [ ] `STATUS.md:21`, `FORM_MONITORING_SCIENCE.md:26,60`: Garmin import does not exist — say so
+- [ ] `AGENTS.md`: `JAVA_HOME` for JDK 21 once in Commands (remove from STATUS and skills); `backend-persistence/SKILL.md:14`: example without a version number
+- [ ] Delete plans: `ui-redesign.md` (now), `ui-redesign-v2.md` (after phase 2), `audit-fixes.md` (after phase 4); lessons into `DECISIONS.md`
+- [ ] Rewrite `STATUS.md` (≤ 25 lines): `## Now` + `## Open` as `- [ ]`: Suito test (user), meter-failure confirmation (user), day form 1b, prediction model validation, backend i18n (enums instead of Polish text — `HealthPage.tsx:44`, `WeightOverview.tsx:18`), #18 memory during recalculation
+- [ ] README: new collage from `Reference/Screens/*` stories, then delete `Showcase.stories.tsx`
+
+## Phase 8 — repo cleanup (last; approved; done together with the user, not autonomously)
+
+- [ ] `git branch -d` for ~44 merged branches (`-d` refuses unmerged ones)
+- [ ] `git push origin --delete` for 6 remote branches: `chore/agent-docs`, `feat/application-coherence`, `feat/cycling-editorial-v4`, `feat/design-system-reference`, `feat/ui-redesign-v2`, `feature/centrum-danych-v2`
+- [ ] `git stash drop` + `git branch -D archive/all-changes-temp` (dump from 2026-05-01)
+- [ ] `rm -rf do_usuniecia/` (91 MB) and `artifacts/` (2 old PNGs outside git)
+- [ ] `tools/` is gitignored but `tools/setup-lan-https.sh` is tracked and documented — narrow the rule to `tools/llm-svg-studio/`
+- [ ] `graphify update .`; delete `docs/plans/close-out.md`, final STATUS entry
+
+## Verification
+
+- After each phase: `cd frontend && npm run quality && npm run api:check && npm run test:stories`; `cd backend && JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew test integrationTest`; `node scripts/check-agent-docs.mjs`.
+- Redesign: overlay story matches the mockup, real page at `http://localhost/<route>` on live data, `npm run test:e2e:critical` green, legacy list shrinks to zero.
+- AI: after `V74` the backend starts on a copy of the DB from backup; with `AI_ENABLED=false` the app works unchanged.
+- Features: planner — regression test + a loop with target elevation on Valhalla (profile `maps`) by hand; forecast — `buildTodayModel` test + Today screen.
+- End: `docker compose up -d --build`, `git branch -a` shows only `master`, `git status` clean, `git worktree list` one entry, GitHub CI green after push (with consent).
+
+## Needs the user
+
+Redesign gates (5 approvals), grading the 20 AI cases, Suito hardware test, confirming meter-failure proposals, consent for every merge and push.
+
+## Decisions to review
+
+(plain list, newest last: what and where, alternatives, why, how to revert)
+
+## Found during work
+

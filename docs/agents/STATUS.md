@@ -4,6 +4,7 @@ Auto-loaded every Claude session — keep ≤ 25 lines. History is in `git log`.
 
 ## Now
 
+- **Close-out in progress** (from 2026-12-20): plan and checklist `docs/plans/close-out.md` (phases 0–8, decisions to review, findings). G6 worktree work is committed (`wip: G6 …` on `worktree-agent-*`).
 - UI redesign **v2** (`feat/ui-redesign-v2`, merged into `master` 2026-11-12 together with `feat/design-system-reference` and the heatmap; plan `docs/plans/ui-redesign-v2.md`). Done: Phase 0, G1–G5, history list. **G6 unfinished**: four agent worktrees (`git worktree list`, branches `worktree-agent-*`) hold uncommitted work (ride detail, analysis compare, plan, player cockpit) — review, commit and merge them, then `test:e2e:critical`. Open: hero illustration (`TODAY_BACKDROP`), text face (Manrope). Storybook: 599 stories, axe-clean (`docs/DESIGN_SYSTEM.md`). Audit plan: `docs/plans/audit-fixes.md`.
 - Route planner next: target elevation (m) in the loop generator; `easier` style overshoots km; BRouter fallback has no busy-road penalty.
 - DB is at Flyway v73 (`heatmap_tracks`): a backend built from a branch without V73 will not start — merge `master` into older branches first. Valhalla: compose profile `maps`, Poland, SRTM elevation; `MAP_MATCHING_ENABLED=true` in `.env`.
