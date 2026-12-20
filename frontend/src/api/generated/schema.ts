@@ -2158,7 +2158,7 @@ export interface components {
             calculatedAt?: string;
             dataQuality?: string;
             details?: {
-                [key: string]: Record<string, never>;
+                [key: string]: unknown;
             };
             /** Format: uuid */
             id?: string;
@@ -2493,7 +2493,7 @@ export interface components {
             /** Format: int32 */
             order?: number;
             settings?: {
-                [key: string]: Record<string, never>;
+                [key: string]: unknown;
             };
             /** Format: int32 */
             span?: number;
@@ -3031,7 +3031,7 @@ export interface components {
             name?: string;
             numericValue?: number;
             structuredValue?: {
-                [key: string]: Record<string, never>;
+                [key: string]: unknown;
             };
         };
         NewActivitiesCheck: {
@@ -3168,7 +3168,7 @@ export interface components {
             /** Format: double */
             accuracyScore?: number;
             actualData?: {
-                [key: string]: Record<string, never>;
+                [key: string]: unknown;
             };
             /** Format: double */
             confidence?: number;
@@ -3181,7 +3181,7 @@ export interface components {
             predictionType?: string;
             providerName?: string;
             structuredData?: {
-                [key: string]: Record<string, never>;
+                [key: string]: unknown;
             };
             summary?: string;
             /** Format: date-time */
@@ -3702,7 +3702,7 @@ export interface components {
         TrainingConstraintDto: {
             /** Format: date */
             from: string;
-            note?: string;
+            note?: string | null;
             /** Format: date */
             to: string;
             /** @enum {string} */
@@ -3716,15 +3716,15 @@ export interface components {
             };
             constraints: components["schemas"]["TrainingConstraintDto"][];
             /** Format: date */
-            deadline?: string;
+            deadline?: string | null;
             /** @enum {string} */
             environment: "MIXED" | "INDOOR" | "OUTDOOR";
-            /** @enum {string} */
-            goalType?: "FTP" | "ENDURANCE" | "CONSISTENCY" | "EVENT";
+            /** @enum {string|null} */
+            goalType?: "FTP" | "ENDURANCE" | "CONSISTENCY" | "EVENT" | null;
             /** Format: int64 */
             revision: number;
             /** Format: double */
-            targetValue?: number;
+            targetValue?: number | null;
             timezone?: string;
         };
         TrainingDayProjectionDto: {
@@ -4156,7 +4156,7 @@ export interface components {
             /** Format: int32 */
             revision?: number;
             steps?: {
-                [key: string]: Record<string, never>;
+                [key: string]: unknown;
             }[];
             /** Format: int32 */
             targetDurationMin?: number;
@@ -4546,7 +4546,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    [key: string]: Record<string, never>;
+                    [key: string]: unknown;
                 };
             };
         };
@@ -5185,7 +5185,7 @@ export interface operations {
                 };
                 content: {
                     "*/*": {
-                        [key: string]: Record<string, never>;
+                        [key: string]: unknown;
                     };
                 };
             };
@@ -5209,7 +5209,7 @@ export interface operations {
                 };
                 content: {
                     "*/*": {
-                        [key: string]: Record<string, never>;
+                        [key: string]: unknown;
                     };
                 };
             };
@@ -5231,7 +5231,7 @@ export interface operations {
                 };
                 content: {
                     "*/*": {
-                        [key: string]: Record<string, never>;
+                        [key: string]: unknown;
                     };
                 };
             };
