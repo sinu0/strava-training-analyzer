@@ -45,7 +45,7 @@ from sdnq import SDNQConfig
 MODEL_ID = "Disty0/Z-Image-Turbo-SDNQ-uint4-svd-r32"
 STEPS = 9
 GUIDANCE = 0.0
-OUTPUT_DIR = "/home/mariuszp/Dokumenty/stravaAnalizator/frontend/public/illustrations"
+OUTPUT_DIR = "/home/mariuszp/Projekty/stravaAnalizator/frontend/public/illustrations"
 
 # ── Shared style tokens ─────────────────────────────────────
 BASE = (
