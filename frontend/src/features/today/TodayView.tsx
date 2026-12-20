@@ -49,7 +49,7 @@ export default function TodayView({ model, checkIn, route }: TodayViewProps) {
       {/* lead area over the illustration: header, readiness, recommendation, check-in, state band */}
       <Box sx={{ position: 'relative', mx: { md: -5 }, mt: { md: -4 }, px: { md: 5 }, pt: { md: 3 } }}>
         <Backdrop src={model.backdrop} />
-        <Box sx={{ position: 'relative', display: 'grid', alignItems: 'center', gap: { xs: 4, md: 3 }, gridTemplateColumns: { xs: '1fr', md: '1fr 1fr', lg: '280px 220px minmax(0, 1fr) 488px' } }}>
+        <Box sx={{ position: 'relative', display: 'grid', alignItems: 'center', gap: { xs: 4, md: 3 }, gridTemplateColumns: { xs: '1fr', md: '1fr 1fr', lg: '280px 220px minmax(0, 1fr)', xl: '280px 220px minmax(0, 1fr) 488px' } }}>
           <Box data-section="header" id="today-header" sx={{ alignSelf: 'start' }}>
             <PageHeader variant="scenic" eyebrow={model.dateLabel} title={model.title} description={model.lead} />
           </Box>
@@ -74,7 +74,7 @@ export default function TodayView({ model, checkIn, route }: TodayViewProps) {
               ) : undefined}
             />
           </Stack>
-          <Box data-section="check-in" id="today-check-in" sx={{ gridColumn: { md: 'span 2', lg: 'auto' }, alignSelf: 'start' }}>{checkIn}</Box>
+          <Box data-section="check-in" id="today-check-in" sx={{ gridColumn: { md: 'span 2', lg: '1 / -1', xl: 'auto' }, alignSelf: 'start' }}>{checkIn}</Box>
         </Box>
 
         {state ? (

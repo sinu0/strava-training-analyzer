@@ -135,7 +135,7 @@ test('Analiza otwiera podstawowy widok', async ({ page }) => {
 
 test('Plan otwiera kalendarz', async ({ page }) => {
   await openApp(page, '/training');
-  await expect(page.locator('main:visible').getByRole('heading', { name: 'Plan treningowy' }).first()).toBeVisible();
+  await expect(page.locator('main:visible').getByRole('heading', { name: 'Kalendarz' }).first()).toBeVisible();
 });
 
 test('Pełny widok pogody pozostaje dostępny', async ({ page }) => {
