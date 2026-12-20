@@ -3,7 +3,7 @@ import ErrorState from './ErrorState';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 /**
- * Shared error alert with an optional retry (e.g. `components/training/WeeklyReviewPanel`,
+ * Shared error alert with an optional retry (e.g. `features/plan/PlanReviewView`,
  * `components/segments/ActivitySegmentsPanel`). Title and retry label default to the i18n
  * `common.error` / `common.retry` texts — switch the language in the toolbar.
  *

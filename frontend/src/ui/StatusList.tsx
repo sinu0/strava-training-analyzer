@@ -55,18 +55,18 @@ export function StatusRow({ icon, label, description, children, to }: StatusRowP
     <>
       {icon && cards ? <IconBubble size="lg" sx={{ width: 46, height: 46, '& svg': { fontSize: tokens.icon.lg } }}>{icon}</IconBubble> : null}
       {icon && !cards ? <Box aria-hidden sx={{ display: 'flex', color: 'text.primary', '& svg': { fontSize: tokens.icon.md } }}>{icon}</Box> : null}
-      <Box sx={{ flex: 1, minWidth: 0 }}>
+      <Box sx={{ flex: '1 1 160px', minWidth: 0 }}>
         <Typography variant={cards ? 'h4' : 'body2'} component="p" sx={cards ? undefined : { fontSize: '0.9375rem', fontWeight: tokens.type.weight.medium, ...(plain && { color: 'text.secondary' }) }}>{label}</Typography>
         {description ? <Typography variant="body2" sx={{ color: cards ? 'text.primary' : 'text.secondary', mt: cards ? 0.25 : 0 }}>{description}</Typography> : null}
       </Box>
       {children ? (
-        <Box sx={{ flexShrink: 0, display: 'flex', alignItems: 'center', fontSize: '0.9375rem', fontWeight: tokens.type.weight.label }}>{children}</Box>
+        <Box sx={{ flexShrink: 0, ml: 'auto', display: 'flex', alignItems: 'center', fontSize: '0.9375rem', fontWeight: tokens.type.weight.label }}>{children}</Box>
       ) : null}
       {to ? <ChevronRightIcon aria-hidden sx={{ color: 'text.primary', fontSize: tokens.icon.lg }} /> : null}
     </>
   );
   const row = {
-    display: 'flex', alignItems: 'center', width: '100%', textAlign: 'left', color: 'text.primary',
+    display: 'flex', flexWrap: 'wrap', alignItems: 'center', width: '100%', textAlign: 'left', color: 'text.primary',
     ...(cards
       ? {
         gap: 2.5, py: 1, pl: 1.75, pr: 1.25,

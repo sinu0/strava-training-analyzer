@@ -13,7 +13,7 @@ const TONES = ['neutral', 'primary', 'secondary', 'success', 'warning', 'error',
 
 /**
  * One numeric figure with its unit and label — the most used value part of the app (e.g.
- * `components/training/WeeklyReviewPanel`, `features/segments/SegmentDetailPage`).
+ * `features/plan/PlanReviewView`, `features/segments/SegmentDetailPage`).
  *
  * - `readout` (default): label above value, for dense panels and grids of figures.
  * - `stat`: value first, label below, for summary rows (distance · elevation · time).

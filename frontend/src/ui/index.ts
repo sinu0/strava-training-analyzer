@@ -69,6 +69,8 @@ export { default as SearchField } from './SearchField';
 export type { SearchFieldProps } from './SearchField';
 export { default as SectionHeader } from './SectionHeader';
 export type { SectionHeaderProps } from './SectionHeader';
+export { default as SectionNav, sectionPanelId, sectionPanelProps, sectionTabId } from './SectionNav';
+export type { SectionNavItem, SectionNavProps } from './SectionNav';
 export { default as SegmentedTabs } from './SegmentedTabs';
 export type { SegmentedTabsItem, SegmentedTabsProps } from './SegmentedTabs';
 export { default as Sparkline } from './Sparkline';

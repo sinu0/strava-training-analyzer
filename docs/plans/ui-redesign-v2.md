@@ -175,7 +175,7 @@ Constraints:
   - segment detail / routes → ride detail;
   - weather / profile → Today hero + list;
   - health / weight → analysis chart panel;
-  - settings / more / data → divided list.
+  - settings / more / data → divided list (2026-12-20, `feat/redesign-batch-d`: `SettingsView`, `MoreView`, `DataJobsView` + `dataJobsModel`, 404, Plan context/review views; `Reference/Screens/{Settings,More,DataJobs,NotFound}`, `Reference/Screens/Plan` Context/Review).
 
 **Agent acceptance:**
 - `shot.mjs` overlay PNG reviewed by the lead, then by the user at the gate;

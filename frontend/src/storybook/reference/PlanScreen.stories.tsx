@@ -3,20 +3,24 @@ import { Route, Routes } from 'react-router-dom';
 
 import AppLayout from '@/components/layout/AppLayout';
 import { buildCalendarModel, loadWindow, monthRange } from '@/features/plan/calendarModel';
+import { buildReviewModel } from '@/features/plan/contextModel';
 import { buildLibraryModel, NO_FILTERS } from '@/features/plan/libraryModel';
 import { planMessages } from '@/features/plan/messages';
 import PlanCalendarView from '@/features/plan/PlanCalendarView';
+import PlanContextView from '@/features/plan/PlanContextView';
 import PlanLibraryView from '@/features/plan/PlanLibraryView';
+import PlanReviewView from '@/features/plan/PlanReviewView';
 import PlanScenarioView from '@/features/plan/PlanScenarioView';
 import { buildScenarioModel, type RangePreset } from '@/features/plan/scenarioModel';
-import { calendarDays, loadScenario } from '@/storybook/fixtures/plan';
+import { calendarDays, loadScenario, trainingContext, weeklyReview, weeklyReviewMissing } from '@/storybook/fixtures/plan';
 import { variedTemplates } from '@/storybook/fixtures/planRedesign';
 
 import type { MockupCrop } from './crops';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 /**
- * The Plan templates in the real shell at the mockup viewport, each over its mockup (`docs/design/redesign/plan-*.webp`):
+ * The Plan templates in the real shell at the mockup viewport, calendar / library / scenario over their mockup (`docs/design/redesign/plan-*.webp`),
+ * context and review without one (divided-list pattern):
  * the views take props only, the models are built from fixtures with the real mappers. The real page adds the section
  * tabs above the view.
  */
@@ -86,3 +90,33 @@ function ScenarioScreen() {
 }
 
 export const Scenario: Story = { parameters: { mockup: mockup('scenario', 1586) }, render: () => <ScenarioScreen /> };
+
+const formatDay = (value: string) => new Date(`${value}T12:00:00Z`).toLocaleDateString('pl-PL', { timeZone: 'UTC' });
+const idle = { pending: false, error: false, success: false };
+
+/** Goal and availability (no mockup: divided-list pattern). */
+export const Context: Story = {
+  render: () => <Shell><PlanContextView context={trainingContext} status="ready" onRetry={() => undefined} onSave={() => undefined} save={idle} today={TODAY} formatDay={formatDay} /></Shell>,
+};
+
+/** Fresh context after a failed save: no goal, no availability, no constraints. */
+export const ContextEmpty: Story = {
+  render: () => (
+    <Shell>
+      <PlanContextView context={{ revision: 0, environment: 'MIXED', availableMinutes: {}, constraints: [] }} status="ready" onRetry={() => undefined}
+        onSave={() => undefined} save={{ ...idle, error: true }} today={TODAY} formatDay={formatDay} />
+    </Shell>
+  ),
+};
+
+/** Weekly review (no mockup: divided-list pattern). */
+export const Review: Story = {
+  render: () => <Shell><PlanReviewView model={buildReviewModel(weeklyReview, 'pl-PL')} status="ready" onRetry={() => undefined} /></Shell>,
+};
+
+/** No minutes, no RPE, no reasons: "no data", never 0. */
+export const ReviewMissing: Story = {
+  render: () => <Shell><PlanReviewView model={buildReviewModel(weeklyReviewMissing, 'pl-PL')} status="ready" onRetry={() => undefined} /></Shell>,
+};
+
+export const ReviewPhone: Story = { ...Review, globals: { viewport: { value: 'mobile1' } } };
