@@ -55,6 +55,12 @@ Integration branch: `integration/backend-cleanup` (master + all backend fix/refa
 - [x] (`6a3ab15`) `AiPredictionService.LoadSnapshot.number()` turns a missing CTL/ATL/TSB into 0.0 for the productive-fatigue rule — make the snapshot nullable (after `fix/no-fabricated-values`, same file)
 - [ ] Decide (user): `DailyMetricsService` uses power-curve FTP estimate as "effective FTP" for today's NP-estimate TSS and writes it to the FTP series (same as the FTP backfill decision)
 
+## Audit 3 — frontend unknown values (2026-12-20)
+
+- [x] (`fix/ui-unknown-values`, phase 2) Laps "0 W", form card "0%", Plan week/day TSS and km ("≥N" lower bound, '—'), decision simulator readiness 50, cardiac-cost "+0 bpm", Season Wrapped "undefined km", AI accuracy "0%", sleep stages as 0 h, Today "0 → 0 TSS", weather "score 0"
+- [x] (`7dbebbb`) Plan day row "N min · 0 TSS" for a ride without TSS
+- [ ] Plan load bars / rhythm / week time still count a ride without TSS or duration as 0 (`calendarModel.ts` `dayLoad`, `dayMinutes`) — needs a design for partial bars
+
 ## After the merge to master (saved 2026-12-20 at the user's request)
 
 Do these only once both integration branches are in master — they move many files or need the merged schema.
