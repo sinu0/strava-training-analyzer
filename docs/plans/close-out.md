@@ -129,6 +129,15 @@ Deliberately skipped: moving 20 controllers under `/api/v2`, splitting `Analytic
 
 Redesign gates (5 approvals), grading the 20 AI cases, Suito hardware test, confirming meter-failure proposals, consent for every merge and push.
 
+## Merge plan (proposed, needs the user's consent)
+
+Trial integration on 2026-12-20 (throwaway branch, deleted): all green — tsc, lint, 531 frontend tests, bundle budget, docs lint (21 files), backend tests. Order:
+1. `feat/ui-redesign-v2` → master, after the G6 gate (contains master + 4 G6 screens + chunk/Today fixes)
+2. `chore/close-out` (config, docs, tests, streak fix, docs lint, v2 mockups)
+3. `chore/close-out-frontend` (based on the redesign branch) — one trivial conflict in `docs/agents/FEATURE_MAP.md` (Today/History/Analysis rows: keep the forecast text, apply the renames)
+4. `fix/route-planner`, `fix/pmc-chain` (then rebuild daily metrics), `feat/today-forecast`
+5. `feat/ai-explain` only after the 8.1 decision
+
 ## Decisions to review
 
 (plain list, newest last: what and where, alternatives, why, how to revert)
