@@ -1,8 +1,9 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { RoutePreferencesPanel, type RoutePreferencesPanelProps } from '@/features/routes/RoutePlannerControls';
+import { RouteGeneratorPanel, RoutePreferencesPanel, type RoutePreferencesPanelProps } from '@/features/routes/RoutePlannerControls';
 import { DEFAULT_ROUTE_PREFERENCES } from '@/features/routes/routePlannerReducer';
+import { plannerState } from '@/storybook/fixtures/route';
 import type { RoutePlanningPreferences } from '@/types/route';
 
 function renderPanel() {
@@ -50,5 +51,21 @@ describe('RoutePreferencesPanel familiar-road and cycle-route preferences', () =
     fireEvent.click(toggle);
 
     expect(props.setShowCycleRoutes).toHaveBeenCalledWith(false);
+  });
+});
+
+describe('RouteGeneratorPanel target elevation', () => {
+  it('passes a number when filled and null when cleared', () => {
+    const setGeneratorElevationM = vi.fn();
+    const { rerender } = render(<RouteGeneratorPanel {...plannerState({ setGeneratorElevationM })} />);
+    const field = screen.getByRole('spinbutton', { name: 'Cel przewyższenia (m)' }) as HTMLInputElement;
+    expect(field.value).toBe('');
+
+    fireEvent.change(field, { target: { value: '850' } });
+    expect(setGeneratorElevationM).toHaveBeenLastCalledWith(850);
+
+    rerender(<RouteGeneratorPanel {...plannerState({ setGeneratorElevationM, generatorElevationM: 850 })} />);
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Cel przewyższenia (m)' }), { target: { value: '' } });
+    expect(setGeneratorElevationM).toHaveBeenLastCalledWith(null);
   });
 });

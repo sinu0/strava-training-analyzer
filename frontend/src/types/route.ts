@@ -59,6 +59,8 @@ export interface GeneratedRouteRequest {
   targetDistanceKm: number;
   style: GeneratedRouteStyle;
   variationLevel: number;
+  /** Climbing target in metres (0–5000); omitted = the style decides. */
+  targetElevationM?: number;
   seed: number;
   routePlanningPreferences: RoutePlanningPreferences;
 }

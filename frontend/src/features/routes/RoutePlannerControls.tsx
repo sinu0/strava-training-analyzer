@@ -24,11 +24,11 @@ function Select({ label, value, onChange, options }: {
 }
 
 export type RouteGeneratorPanelProps = Pick<RoutePlanner,
-  'generatorDistanceKm' | 'generatorStyle' | 'generatorVariationLevel' | 'isGenerating' | 'generationInfo' | 'generationError'
+  'generatorDistanceKm' | 'generatorStyle' | 'generatorVariationLevel' | 'generatorElevationM' | 'isGenerating' | 'generationInfo' | 'generationError'
   | 'defaultGeneratorDistanceKm' | 'defaultGeneratorVariation' | 'setGeneratorDistanceKm' | 'setGeneratorStyle'
-  | 'setGeneratorVariationLevel' | 'handleGenerateFromHistory'>;
+  | 'setGeneratorVariationLevel' | 'setGeneratorElevationM' | 'handleGenerateFromHistory'>;
 
-/** Loop generator from history: target distance, style, randomness; the screen's one filled button. */
+/** Loop generator from history: target distance, style, randomness, optional target elevation; the screen's one filled button. */
 export function RouteGeneratorPanel(p: RouteGeneratorPanelProps) {
   const t = routePlannerControlsMessages.useT();
   return (
@@ -44,6 +44,9 @@ export function RouteGeneratorPanel(p: RouteGeneratorPanelProps) {
         <TextField size="small" type="number" label={t('controls.generatorVariationLabel')} value={p.generatorVariationLevel}
           onChange={(event) => p.setGeneratorVariationLevel(Number(event.target.value) || p.defaultGeneratorVariation)}
           slotProps={{ htmlInput: { min: 5, max: 95, step: 5 } }} />
+        <TextField size="small" type="number" label={t('controls.generatorElevationLabel')} value={p.generatorElevationM ?? ''}
+          onChange={(event) => p.setGeneratorElevationM(event.target.value === '' ? null : Number(event.target.value))}
+          slotProps={{ htmlInput: { min: 0, max: 5000, step: 50 } }} />
       </Box>
       <Button variant="contained" startIcon={p.isGenerating ? <CircularProgress size={14} color="inherit" /> : <AutoAwesomeOutlinedIcon />}
         onClick={p.handleGenerateFromHistory} disabled={p.isGenerating} sx={{ mt: 2 }}>
