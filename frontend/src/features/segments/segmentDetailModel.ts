@@ -1,4 +1,5 @@
 import type { SegmentDetail } from '@/types/segments';
+import { formatDuration } from '@/utils/formatters';
 
 import type { segmentsMessages } from './messages';
 
@@ -33,7 +34,7 @@ export interface SegmentDetailModel {
 const PODIUM = { 1: 'gold', 2: 'silver', 3: 'bronze' } as const;
 
 export function clock(seconds?: number | null) {
-  return seconds == null ? null : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+  return seconds == null ? null : formatDuration(seconds, 'clockMs');
 }
 
 export function buildSegmentDetailModel({ detail, t, locale }: { detail: SegmentDetail; t: T; locale: string }): SegmentDetailModel {

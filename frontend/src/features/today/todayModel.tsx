@@ -14,6 +14,8 @@ import type { fitnessMessages } from '@/features/fitness/messages';
 import type { TrainingState } from '@/features/fitness/types';
 import type { WeatherGradient } from '@/types/analytics';
 import { EmptyValue, type PowerProfileSegment, type Tone } from '@/ui';
+import { formatDuration } from '@/utils/formatters';
+import { parseLocalDate } from '@/utils/localDate';
 
 import { breakWeeks, readinessBand, type ReadinessBand } from './todayState';
 
@@ -54,13 +56,12 @@ const number = (locale: string, value: number, digits = 1) =>
   new Intl.NumberFormat(locale, { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(value);
 const signed = (locale: string, value: number | null | undefined) => (value == null ? null
   : new Intl.NumberFormat(locale, { maximumFractionDigits: 1, minimumFractionDigits: 1, signDisplay: 'exceptZero' }).format(value));
-const dayLabel = (locale: string, date: string) => new Date(`${date}T12:00:00`).toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' });
+const dayLabel = (locale: string, date: string) => parseLocalDate(date).toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' });
 
 function duration(seconds?: number | null): { value: string; unit: string } | null {
   if (!seconds) return null;
-  const hours = Math.floor(seconds / 3600);
-  const minutes = Math.round((seconds % 3600) / 60);
-  return hours > 0 ? { value: `${hours} h ${minutes}`, unit: 'min' } : { value: String(minutes), unit: 'min' };
+  const [value] = formatDuration(Math.max(seconds, 60), 'long').split(' min');
+  return { value: value!, unit: 'min' };
 }
 
 /** "10:00" from "10:00" or an ISO date-time. */

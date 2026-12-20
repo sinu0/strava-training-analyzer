@@ -17,7 +17,7 @@ import { useCalendarView, useCreateWorkoutEntry, useDeleteWorkoutTemplate, useUp
 import { getLocale } from '@/i18n';
 import type { CalendarDay, WorkoutTemplate } from '@/types/training';
 import { EmptyState, LoadingState, Page, SegmentedTabs } from '@/ui';
-import { localDate } from '@/utils/localDate';
+import { localDate, parseLocalDate } from '@/utils/localDate';
 
 import { buildCalendarModel, loadWindow, monthRange } from './calendarModel';
 import { buildReviewModel } from './contextModel';
@@ -96,7 +96,7 @@ function CalendarTab() {
   if (gridDays.isLoading) return <LoadingState message={t('loadingCalendar')} />;
 
   const moveMonth = (step: -1 | 1) => {
-    const next = new Date(`${month}T12:00:00`);
+    const next = parseLocalDate(month);
     next.setMonth(next.getMonth() + step);
     const first = localDate(next).slice(0, 8) + '01';
     setMonth(first);
@@ -188,7 +188,7 @@ function ScenarioTab() {
     setParams(next);
   };
   const active = noStart ? calendar : scenario;
-  const numeric = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString(locale, { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const numeric = (date: string) => parseLocalDate(date).toLocaleDateString(locale, { day: '2-digit', month: '2-digit', year: 'numeric' });
 
   return (
     <PlanScenarioView

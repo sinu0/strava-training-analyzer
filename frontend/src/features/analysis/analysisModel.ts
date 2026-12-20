@@ -1,5 +1,6 @@
 import type { PowerCurve } from '@/types/analytics';
 import type { Tone } from '@/ui';
+import { formatDuration } from '@/utils/formatters';
 
 import type { analysisPageMessages } from './messages';
 import type { LoadAnalytics, PeriodComparison, PowerAnalytics } from './types';
@@ -67,7 +68,7 @@ const CALLOUT_SECONDS = 1200;
 const CURVE_TICKS = [5, 15, 30, 60, 120, 300, 600, 1200, 1800, 3600, 7200];
 /** "5 s", "20 min", "1 h"; key durations keep "60 min". */
 export const durationLabel = (seconds: number, hours = true) =>
-  (seconds < 60 ? `${seconds} s` : hours && seconds >= 3600 ? `${seconds / 3600} h` : `${seconds / 60} min`);
+  formatDuration(seconds, hours ? 'tick' : 'tickMin');
 
 export interface PowerRow { seconds: number; label: string; a: number | null; b: number | null }
 

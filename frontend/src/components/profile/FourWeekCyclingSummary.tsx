@@ -5,6 +5,7 @@ import { profileMessages } from '@/features/profile/messages';
 import { getLocale, localized } from '@/i18n';
 import type { ActivitySummary } from '@/types/activity';
 import { DayDot, ProgressTrack } from '@/ui';
+import { formatDuration } from '@/utils/formatters';
 
 import { useRecentActivities } from '../../hooks/useAnalytics';
 
@@ -70,14 +71,6 @@ function dotRadius(sec: number, minSec: number, maxSec: number): number {
   return Math.round(5 + t * 10); // 5px (smallest) to 15px (largest) radius
 }
 
-function formatHm(sec: number): string {
-  const h = Math.floor(sec / 3600);
-  const m = Math.floor((sec % 3600) / 60);
-  if (h === 0) return `${m}min`;
-  if (m === 0) return `${h}h`;
-  return `${h}h ${m}min`;
-}
-
 export default function FourWeekCyclingSummary() {
   const t = profileMessages.useT();
   const { data: activities = [] } = useRecentActivities(200);
@@ -134,7 +127,7 @@ export default function FourWeekCyclingSummary() {
           {week.days.map((act, i) => {
             const r = act ? dotRadius(act.movingTimeSec, globalMinSec, globalMaxSec) : 4;
             const title = act
-              ? `${act.name} – ${formatHm(act.movingTimeSec)}`
+              ? `${act.name} – ${formatDuration(act.movingTimeSec, 'tight')}`
               : DAY_LABELS[i] ?? '';
             return (
               <Box
@@ -157,7 +150,7 @@ export default function FourWeekCyclingSummary() {
             <Box sx={{ position: 'relative' }}>
               <ProgressTrack size="md" value={(week.totalTimeSec / maxWeekTime) * 100} ariaLabel={t('weekly.weekTime', { week: week.weekLabel })} />
               <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.3, whiteSpace: 'nowrap' }}>
-                {week.totalTimeSec > 0 ? formatHm(week.totalTimeSec) : '–'}
+                {week.totalTimeSec > 0 ? formatDuration(week.totalTimeSec, 'tight') : '–'}
               </Typography>
             </Box>
           </Box>

@@ -11,7 +11,7 @@ import PolishDateField from '@/components/common/PolishDateField';
 import { getLocale } from '@/i18n';
 import { EmptyState, ErrorState, FilterSelect, LoadingState, Page, StatusList, StatusRow, ToggleGroup } from '@/ui';
 import { getPolishPaginationAriaLabel } from '@/utils/accessibility';
-import { localDate } from '@/utils/localDate';
+import { localDate, parseLocalDate } from '@/utils/localDate';
 
 import { presetRange, rangePreset, toHistoryRows, type RangePreset } from './historyModel';
 import HistoryView from './HistoryView';
@@ -106,7 +106,7 @@ export default function HistoryPage() {
     body = (
       <Stack spacing={2.5}>
         {[...grouped.entries()].map(([date, items]) => {
-          const dayLabel = new Date(`${date}T12:00:00`).toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' });
+          const dayLabel = parseLocalDate(date).toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' });
           return (
             <Box key={date} component="section" aria-label={dayLabel}>
               <Typography variant="eyebrow" component="h2">{dayLabel}</Typography>

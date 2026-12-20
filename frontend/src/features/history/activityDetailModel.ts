@@ -3,6 +3,7 @@ import type { ActivitySegments, SegmentEffort } from '@/types/segments';
 import { CATEGORY_LABELS } from '@/types/training';
 import type { PowerZone, Tone, ZoneShare } from '@/ui';
 import { formatActivityMetric, getActivityMetricMetadata } from '@/utils/activityMetricMetadata';
+import { formatDuration } from '@/utils/formatters';
 
 import type { historyMessages } from './messages';
 import type { ActivityStreams, ActivityV2Detail } from './types';
@@ -85,13 +86,8 @@ const ZONES: PowerZone[] = ['Z1', 'Z2', 'Z3', 'Z4', 'Z5', 'Z6', 'Z7'];
 const TOP_SEGMENTS = 3;
 const TREND_POINTS = 24;
 
-const pad = (n: number) => String(n).padStart(2, '0');
 /** 1:37:12, 54:36, 0:55. */
-const clock = (seconds: number) => {
-  const s = Math.round(seconds);
-  const h = Math.floor(s / 3600);
-  return h ? `${h}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}` : `${Math.floor(s / 60)}:${pad(s % 60)}`;
-};
+const clock = (seconds: number) => formatDuration(seconds, 'clock');
 const tone = (value: number): Tone => (value > 0 ? 'success' : value < 0 ? 'error' : 'neutral');
 
 /** Averages a stream into at most `n` points (sparklines); nulls are skipped. */
