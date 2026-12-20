@@ -32,6 +32,8 @@ export default function FilterSelect({ value, options, onChange, ariaLabel, icon
       onChange={(event) => onChange(event.target.value)}
       inputProps={{ 'aria-label': ariaLabel }}
       input={<InputBase />}
+      // the outlined default adds `notched` for displayEmpty, which InputBase leaks to the DOM
+      variant="standard"
       displayEmpty
       IconComponent={KeyboardArrowDownRoundedIcon}
       renderValue={label ? (selected) => (

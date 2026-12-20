@@ -210,6 +210,7 @@ describe.each<AppColorMode>(['light', 'dark'])('@/ui in %s mode', (mode) => {
 
   it('FilterSelect is a named combobox that reports the picked option', () => {
     const onChange = vi.fn();
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
     renderIn(mode, <FilterSelect ariaLabel="Okres" value="6w" onChange={onChange}
       options={[{ value: '4w', label: 'Ostatnie 4 tygodnie' }, { value: '6w', label: 'Ostatnie 6 tygodni' }]} />);
     const combo = screen.getByRole('combobox', { name: 'Okres' });
@@ -217,6 +218,8 @@ describe.each<AppColorMode>(['light', 'dark'])('@/ui in %s mode', (mode) => {
     fireEvent.mouseDown(combo);
     fireEvent.click(screen.getByRole('option', { name: 'Ostatnie 4 tygodnie' }));
     expect(onChange).toHaveBeenCalledWith('4w');
+    expect(consoleError.mock.calls.flat().join(' ')).not.toMatch('notched');
+    consoleError.mockRestore();
   });
 
   it('KeyNumbersBand lists each figure as a term and its value', () => {
