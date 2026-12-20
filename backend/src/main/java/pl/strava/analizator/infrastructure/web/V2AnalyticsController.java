@@ -10,11 +10,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.application.AnalyticsService;
+import pl.strava.analizator.application.TrainingLoadService;
 import pl.strava.analizator.application.dto.LoadAnalyticsDto;
 import pl.strava.analizator.application.dto.PeriodComparisonDto;
 import pl.strava.analizator.application.dto.PowerAnalyticsDto;
 import pl.strava.analizator.application.dto.PowerCurveDto;
-import pl.strava.analizator.domain.port.DailyMetricRepository;
 
 @RestController
 @RequestMapping("/api/v2/analytics")
@@ -22,7 +22,7 @@ import pl.strava.analizator.domain.port.DailyMetricRepository;
 public class V2AnalyticsController {
 
     private final AnalyticsService analyticsService;
-    private final DailyMetricRepository dailyMetricRepository;
+    private final TrainingLoadService trainingLoadService;
 
     @GetMapping("/compare")
     public PeriodComparisonDto compare(
@@ -40,7 +40,7 @@ public class V2AnalyticsController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
         validateRange(from, to);
-        return new pl.strava.analizator.application.TrainingLoadService(dailyMetricRepository).getLoad(from, to);
+        return trainingLoadService.getLoad(from, to);
     }
 
     @GetMapping("/power")
