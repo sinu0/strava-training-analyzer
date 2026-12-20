@@ -127,6 +127,8 @@ export { default as ChoiceList } from './ChoiceList';
 export type { ChoiceListItem, ChoiceListProps } from './ChoiceList';
 export { default as LoadBars } from './LoadBars';
 export type { LoadBar, LoadBarsProps } from './LoadBars';
+export { default as ElevationProfile } from './ElevationProfile';
+export type { ElevationProfileProps, ElevationProfilePoint } from './ElevationProfile';
 export { default as PmcChart } from './PmcChart';
 export type { PmcChartProps, PmcPoint } from './PmcChart';
 export { default as TrendChart } from './TrendChart';

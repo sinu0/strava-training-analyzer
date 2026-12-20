@@ -1,9 +1,9 @@
-import ElevationProfile from '@/features/routes/map/ElevationProfile';
+import { routePlannerControlsMessages } from '@/components/route-planner/messages';
 import RouteMap from '@/features/routes/map/RouteMap';
 import MobileShortcutPinButton from '@/features/routes/MobileShortcutPinButton';
 import { useSaveUiPreferences, useUiPreferences } from '@/hooks/useUiPreferences';
 import { useI18n } from '@/i18n';
-import { Page } from '@/ui';
+import { ElevationProfile, Page } from '@/ui';
 
 import RoutePlannerView from './RoutePlannerView';
 import { useRoutePlannerState } from './useRoutePlannerState';
@@ -14,6 +14,7 @@ export default function RoutePlannerPage() {
   const preferences = useUiPreferences();
   const savePreferences = useSaveUiPreferences();
   const { t } = useI18n();
+  const tr = routePlannerControlsMessages.useT();
 
   return (
     <Page maxWidth={1480}>
@@ -50,7 +51,7 @@ export default function RoutePlannerPage() {
             onSaveAlternative={planner.handleSaveAlternative}
           />
         )}
-        elevation={<ElevationProfile points={planner.elevationPoints} onHover={planner.setHighlightIdx} />}
+        elevation={<ElevationProfile points={planner.elevationPoints} emptyLabel={tr('elevationProfile.emptyHint')} elevationLabel={tr('elevationProfile.elevation')} onHover={planner.setHighlightIdx} />}
       />
     </Page>
   );
