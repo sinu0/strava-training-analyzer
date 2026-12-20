@@ -2,6 +2,7 @@ import { toProfileSegments } from '@/components/training/workoutChartUtils';
 import type { WorkoutCategory, WorkoutTemplate } from '@/types/training';
 import { CATEGORY_LABELS } from '@/types/training';
 import type { PowerProfileSegment } from '@/ui';
+import { formatDuration } from '@/utils/formatters';
 
 import type { planMessages } from './messages';
 
@@ -74,7 +75,7 @@ export function band(value: number, [low, mid]: readonly [number, number]): Excl
   return value <= low ? 'low' : value <= mid ? 'mid' : 'high';
 }
 
-const clock = (seconds: number) => `${Math.floor(seconds / 3600)}:${String(Math.floor((seconds % 3600) / 60)).padStart(2, '0')}`;
+const clock = (seconds: number) => formatDuration(seconds, 'clockHm');
 
 export function buildLibraryModel({ templates, filters, selectedId, t, locale }: LibraryModelInput): LibraryViewModel {
   const ifFormat = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });

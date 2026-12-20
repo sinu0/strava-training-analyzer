@@ -2,6 +2,7 @@ import { toRouteGeometry } from '@/components/activity/LightweightRoutePreview';
 import type { ActivitySummary } from '@/types/activity';
 import { CATEGORY_LABELS } from '@/types/training';
 import type { Tone } from '@/ui';
+import { formatDuration } from '@/utils/formatters';
 import { decodePolyline } from '@/utils/map';
 
 /** One ride of the history table, display-ready (`HistoryView` turns it into cells). */
@@ -27,12 +28,7 @@ export interface HistoryRow {
 /** Training-effect codes the list shows; endurance and recovery read as calm blue, the rest in the accent. */
 const BENEFIT_TONE: Record<string, Tone> = { RECOVERY: 'info', ENDURANCE: 'info' };
 
-const clock = (seconds: number) => {
-  const h = Math.floor(seconds / 3600);
-  const m = Math.floor((seconds % 3600) / 60);
-  const s = Math.floor(seconds % 60);
-  return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-};
+const clock = (seconds: number) => formatDuration(seconds, 'clockHms');
 
 function route(polyline?: string | null): HistoryRow['route'] {
   if (!polyline?.trim()) return null;

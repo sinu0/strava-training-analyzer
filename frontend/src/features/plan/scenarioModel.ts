@@ -1,4 +1,5 @@
 import type { LoadBar, PmcPoint, Tone } from '@/ui';
+import { parseLocalDate } from '@/utils/localDate';
 
 import { addDays, formatDateRange, scenarioVerdict, scenarioWeeks } from './planMath';
 
@@ -63,7 +64,7 @@ export interface ScenarioModelInput {
 }
 
 const signed = (value: number) => `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.round(Math.abs(value))}`;
-const at = (date: string) => new Date(`${date}T12:00:00`);
+const at = parseLocalDate;
 
 export function buildScenarioModel({ scenario, startCtl, target, t, locale }: ScenarioModelInput): ScenarioViewModel {
   const { points } = scenario;

@@ -1,5 +1,6 @@
 import { localized } from '@/i18n';
 import type { PowerProfileSegment, PowerZone } from '@/ui';
+import { formatDuration } from '@/utils/formatters';
 
 import { getZoneForPower } from '../../types/training';
 
@@ -62,11 +63,7 @@ export function toProfileSegments(steps: WorkoutStep[]): PowerProfileSegment[] {
     });
 }
 
-export function formatTime(sec: number): string {
-  const m = Math.floor(sec / 60);
-  const s = sec % 60;
-  return `${m}:${String(s).padStart(2, '0')}`;
-}
+export const formatTime = (sec: number): string => formatDuration(sec, 'clockMs');
 
 const TYPE_LABELS: Record<string, string> = localized<Record<string, string>>({
   pl: {

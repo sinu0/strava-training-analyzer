@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import { routePlannerControlsMessages } from '@/components/route-planner/messages';
-import { buildRouteSummary, formatDuration, plannerCaption, toSavedRouteRows, type RouteSummaryInput } from '@/features/routes/routePlannerModel';
+import { buildRouteSummary, plannerCaption, toSavedRouteRows, type RouteSummaryInput } from '@/features/routes/routePlannerModel';
 import { routePreview, savedRoutes } from '@/storybook/fixtures/route';
+import { formatDuration } from '@/utils/formatters';
 
 const { t } = routePlannerControlsMessages;
 const input = (extra: Partial<RouteSummaryInput> = {}): RouteSummaryInput => ({
@@ -50,7 +51,7 @@ describe('plannerCaption / toSavedRouteRows / formatDuration', () => {
   });
 
   it('formats minutes and hours', () => {
-    expect(formatDuration(59 * 60)).toBe('59 min');
-    expect(formatDuration(3600 + 5 * 60)).toBe('1h 5min');
+    expect(formatDuration(59 * 60, 'hmin')).toBe('59 min');
+    expect(formatDuration(3600 + 5 * 60, 'hmin')).toBe('1h 5min');
   });
 });

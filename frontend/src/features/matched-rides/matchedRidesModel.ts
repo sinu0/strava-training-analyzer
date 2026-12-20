@@ -1,4 +1,5 @@
 import type { MatchedRidePoint, RouteGroupDetail } from '@/types/matchedRides';
+import { formatDuration } from '@/utils/formatters';
 
 import { speedChartDomain, type SpeedChartDomain } from './chartScale';
 
@@ -43,12 +44,7 @@ export interface MatchedRidesModel {
   rows: MatchedRideRow[];
 }
 
-const clock = (seconds?: number | null) => {
-  if (seconds == null) return '—';
-  const h = Math.floor(seconds / 3600);
-  const m = Math.floor((seconds % 3600) / 60);
-  return `${h}:${String(m).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
-};
+const clock = (seconds?: number | null) => formatDuration(seconds, 'clockHms');
 
 /** Route group → the screen: headline of the latest ride vs previous / average / record, best–average–slowest, chart, rows. */
 export function buildMatchedRidesModel(data: RouteGroupDetail, locale: string): MatchedRidesModel {

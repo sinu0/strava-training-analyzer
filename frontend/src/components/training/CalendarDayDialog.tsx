@@ -7,6 +7,7 @@ import { useNavigate } from 'react-router-dom';
 import { scheduledExportUrl } from '@/features/workout/workoutApi';
 import { getLocale } from '@/i18n';
 import { Panel } from '@/ui';
+import { parseLocalDate } from '@/utils/localDate';
 
 import { trainingMessages } from './messages';
 import WorkoutPowerChart from './WorkoutPowerChart';
@@ -62,7 +63,7 @@ export default function CalendarDayDialog({ day: originalDay, open, onClose }: C
   return (
     <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
       <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        {new Date(`${day.date}T12:00:00`).toLocaleDateString(getLocale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+        {parseLocalDate(day.date).toLocaleDateString(getLocale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
         <IconButton onClick={onClose} size="small" aria-label={t('calendarDayDialog.closeAria')}><CloseIcon /></IconButton>
       </DialogTitle>
       <DialogContent dividers>

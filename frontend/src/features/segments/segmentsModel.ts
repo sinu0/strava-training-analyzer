@@ -1,5 +1,6 @@
 import type { SegmentFilters } from '@/hooks/useSegments';
 import type { SegmentSummary } from '@/types/segments';
+import { formatDuration } from '@/utils/formatters';
 
 /** The list's state as kept in the URL (`?q=&favorite=true&distance=short&climbs=true&sort=best&page=2`). */
 export interface SegmentListParams {
@@ -55,7 +56,7 @@ export function toSegmentFilters({ query, favorite, distance, climbs, sort, page
   };
 }
 
-const duration = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+const duration = (seconds: number) => formatDuration(seconds, 'clockMs');
 
 export function toSegmentRows(items: SegmentSummary[], locale: string): SegmentRow[] {
   const km = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });

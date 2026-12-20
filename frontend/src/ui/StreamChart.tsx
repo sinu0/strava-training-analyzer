@@ -4,6 +4,7 @@ import { useId, useMemo, useState, type ReactNode } from 'react';
 import { Area, ComposedChart, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
 import { getLocale } from '@/i18n';
+import { formatDuration } from '@/utils/formatters';
 
 import { useChartVisuals } from './ChartFrame';
 import Panel from './Panel';
@@ -47,8 +48,8 @@ export interface StreamChartProps {
   defaultHoverIndex?: number;
 }
 
-const clock = (seconds: number) => `${Math.floor(seconds / 3600)}:${String(Math.floor((seconds % 3600) / 60)).padStart(2, '0')}`;
-const clockLong = (seconds: number) => `${clock(seconds)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
+const clock = (seconds: number) => formatDuration(seconds, 'clockHm');
+const clockLong = (seconds: number) => formatDuration(seconds, 'clockHms');
 
 /** Ride streams over time (sheet 2 "Wykres strumieniowy"): one series as a glowing area, interval bands, a value card on hover. */
 export default function StreamChart({

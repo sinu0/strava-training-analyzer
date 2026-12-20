@@ -2,6 +2,7 @@ import { toProfileSegments } from '@/components/training/workoutChartUtils';
 import type { CalendarActivity, CalendarDay, TrainingPlan, WorkoutCategory } from '@/types/training';
 import { CATEGORY_LABELS } from '@/types/training';
 import type { CalendarDayState, LoadBar, PowerProfileSegment, ProfileTick, Tone } from '@/ui';
+import { parseLocalDate } from '@/utils/localDate';
 
 import { addDays, dayPlans, formatDateRange, plannedMinutes, plannedTss, weekOf } from './planMath';
 
@@ -82,7 +83,7 @@ export interface CalendarModelInput {
 const STATUS_TONE: Record<TrainingPlan['status'], Tone> = { PLANNED: 'info', COMPLETED: 'success', SKIPPED: 'error', PARTIAL: 'warning' };
 const QUALITY = new Set<string>(['SWEET_SPOT', 'THRESHOLD', 'VO2MAX', 'ANAEROBIC', 'SPRINT']);
 
-const at = (date: string) => new Date(`${date}T12:00:00`);
+const at = parseLocalDate;
 const capitalize = (text: string) => text.charAt(0).toLocaleUpperCase() + text.slice(1);
 const clock = (minutes: number) => `${Math.floor(minutes / 60)}:${String(Math.round(minutes % 60)).padStart(2, '0')} h`;
 const signed = (value: number) => `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.round(Math.abs(value))}`;

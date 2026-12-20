@@ -1,4 +1,5 @@
 import type { CalendarDay, TrainingPlan } from '@/types/training';
+import { parseLocalDate } from '@/utils/localDate';
 
 import type { LoadScenario } from './useLoadScenario';
 
@@ -86,5 +87,5 @@ type RangeFormat = Intl.DateTimeFormat & { formatRange(start: Date, end: Date): 
 
 /** "9–15 listopada" / "30 lis – 6 gru": two local dates as one range in the locale's style. */
 export function formatDateRange(locale: string, from: string, to: string, month: 'long' | 'short'): string {
-  return (new Intl.DateTimeFormat(locale, { day: 'numeric', month }) as RangeFormat).formatRange(new Date(`${from}T12:00:00`), new Date(`${to}T12:00:00`));
+  return (new Intl.DateTimeFormat(locale, { day: 'numeric', month }) as RangeFormat).formatRange(parseLocalDate(from), parseLocalDate(to));
 }
