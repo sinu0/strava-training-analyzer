@@ -28,6 +28,7 @@ User decisions (2026-12-20, do not ask again): AI → evaluate first (8.1), then
 - TDD; after each phase: tests green → `docker compose up -d --build` (services by name) → STATUS.
 - Agents in worktrees **commit on their branch before finishing**; new `@/ui` parts are added by the lead before screens are handed out (avoids `ui/index.ts` and legacy-list conflicts).
 - No Flyway migration during autonomous work; `V74` only after the user grades 8.1.
+- Rewriting old code is allowed, and anything inconsistent or in the way of the architecture gets straightened (user, 2026-12-20: much code was written long ago by weaker models): audit first, pick targets by measurement, own branch per change, tests first and green after.
 
 ## Phase 0 — secure work, baseline
 
@@ -53,11 +54,12 @@ Merge order into `feat/ui-redesign-v2`; each: rebase on master → `tsc`, `lint`
 Each screen: `*View.tsx` (props only) + `*Model.ts` with a test + story in `storybook/reference/`, its legacy-list entries removed, replaced components deleted. Four batches, each with a gate:
 
 - [x] Batch A (list like History): segments, matched rides — `feat/redesign-batch-a` (4 commits; 544 tests, 724 story tests, budget ok; shots `reference-screens-segments--*`, `matched-rides--*`); also fixes `DataTable` widening phone pages (History was 1231 px wide at 390 px). Merges after the gate
-- [ ] Batch B (like ride detail): segment detail, routes (`pages/RoutePlannerPage`), `ScheduledWorkoutPage`
-- [ ] Batch C (hero + list / chart panel): weather, profile, health, weight
-- [ ] Batch D (split list): settings, more, data, `NotFoundPage`, Plan tabs `context`/`review`
+- [x] Batch B (like ride detail, `feat/redesign-batch-b`, + elevation field): segment detail, routes (`pages/RoutePlannerPage`), `ScheduledWorkoutPage`
+- [x] Batch C (hero + list / chart panel, `feat/redesign-batch-c`; weight goal delete now confirms): weather, profile, health, weight
+- [x] Batch D (split list, `feat/redesign-batch-d`; `StatusRow` wraps on phones): settings, more, data, `NotFoundPage`, Plan tabs `context`/`review`
 - [ ] Open v2 items: hero illustration (`TODAY_BACKDROP` in `features/today/todayModel.tsx:23`, also imported by a story), Manrope text face (`theme/theme.ts:6`, `features/routes/map/RouteDrawingMap.tsx:80,112`)
-- [ ] Legacy list = 0 → delete `eslint.legacy-sx.json` and its handling in `eslint.config.mjs`; retire `Surface`/`Widget`/`WidgetGrid` (84 uses)
+- [x] Legacy list = 0 → delete `eslint.legacy-sx.json` and its handling in `eslint.config.mjs` (`a29248e` on `feat/redesign-phase2`, after merging `feat/redesign-legacy-{1,2}`; duplicated MapFrame/MapOverlay/PageDots/ToggleGroup-multiple unified in the merge)
+- [x] Retire `Surface`/`Widget`/`WidgetGrid` (+ `WidgetHeader`, `HeroCard`) — `feat/redesign-retire-widget`, merged into phase 2; `Panel` header now wraps a wide action under the title on phones
 
 ## Phase 3 — dead frontend code (`chore/close-out`, after phase 1; rest after phase 2)
 
@@ -122,7 +124,7 @@ Deliberately skipped: moving 20 controllers under `/api/v2`, splitting `Analytic
 ## Verification
 
 - After each phase: `cd frontend && npm run quality && npm run api:check && npm run test:stories`; `cd backend && JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew test integrationTest`; `node scripts/check-agent-docs.mjs`.
-- Redesign: overlay story matches the mockup, real page at `http://localhost/<route>` on live data, `npm run test:e2e:critical` green, legacy list shrinks to zero.
+- Redesign: overlay story matches the mockup, real page at `http://localhost/<route>` on live data, `npm run test:e2e:critical` **and `npm run test:e2e:prod`** green (the production build — dev mode has no chunks), legacy list shrinks to zero.
 - AI: after `V74` the backend starts on a copy of the DB from backup; with `AI_ENABLED=false` the app works unchanged.
 - Features: planner — regression test + a loop with target elevation on Valhalla (profile `maps`) by hand; forecast — `buildTodayModel` test + Today screen.
 - End: `docker compose up -d --build`, `git branch -a` shows only `master`, `git status` clean, `git worktree list` one entry, GitHub CI green after push (with consent).
@@ -133,15 +135,24 @@ Redesign gates (5 approvals), grading the 20 AI cases, Suito hardware test, conf
 
 ## Merge plan (proposed, needs the user's consent)
 
+**Current shape (2026-12-20, afternoon):** two integration branches hold everything (since then also `fix/pmc-chain` + `feat/ai-explain` → backend integration, `feat/today-forecast` → phase 2, `chore/deps-patch` → both; only `chore/close-out` (docs) stays separate) — `integration/backend-cleanup` (master + all backend branches) and `feat/redesign-phase2` (redesign + phase 2 + all frontend branches). Trial `git merge-tree integration/backend-cleanup feat/redesign-phase2`: code merges cleanly; conflicts only in `DECISIONS.md`, `FEATURE_MAP.md`, `STATUS.md`, `close-out.md` (take `chore/close-out`'s versions, then re-add rows from both). After merging: `./gradlew integrationTest` → `npm run api:generate` (schema.ts auto-merges but must be regenerated) → `npm run quality && npm run test:stories && npm run test:e2e:prod`. Backend weather change needs the phase 2 frontend (nullable weather) — merge both or neither.
+
 Trial integration on 2026-12-20 (throwaway branch, deleted): all green — tsc, lint, 531 frontend tests, 674 story tests, bundle budget, OpenAPI contract, docs lint (21 files), backend unit + integration tests. Order:
 1. `feat/ui-redesign-v2` → master, after the G6 gate (contains master + 4 G6 screens + chunk/Today fixes)
 2. `chore/close-out` (config, docs, tests, streak fix, docs lint, v2 mockups)
-3. `chore/close-out-frontend` (based on the redesign branch) — one trivial conflict in `docs/agents/FEATURE_MAP.md` (Today/History/Analysis rows: keep the forecast text, apply the renames)
+3. ~~`chore/close-out-frontend`~~ — merged into `feat/redesign-phase2` (`d09af20`, conflicts resolved; GlassStat/StatRow/DotMatrix gone)
 4. `fix/route-planner`, `fix/pmc-chain` (then rebuild daily metrics), `feat/today-forecast`
 5. `feat/ai-explain` only after the 8.1 decision
 6. `chore/deps-patch` (from master): npm audit fix (prod advisories 3 → 0) + Spring Boot 3.5.16 / springdoc 2.8.17; regenerates `schema.ts` — after merging it, rerun `integrationTest` + `npm run api:generate` on the merged tree (the elevation branch also touches `schema.ts`)
 7. `fix/generated-id-save` (from master): planned routes and the day's first health entry were never saved — **user-facing, merge early**
-8. Phase 2 batches `feat/redesign-batch-{a,b,c,d}` (from the redesign branch) after the G6 gate
+8. Phase 2: **`feat/redesign-phase2`** = redesign branch + batches A, D, C, B (conflicts in legacy list / FEATURE_MAP / ui test resolved); 589 tests, 728 story tests, e2e 5/5, budget 205 kB — merge after the G6 gate instead of the four batch branches
+9. `perf/streak-start-dates` (from `chore/close-out`): `/api/streak/stats` loaded every activity entity (2.4 s); a start-times projection takes 2 ms. Unit + integration green.
+10. `fix/strava-rate-limit-guard` (from master): after a 429 the client sends nothing until the known reset (was ~40 wasted 429s per morning from page loads). Unit tests green.
+11. ~~`feat/redesign-legacy-1`, `feat/redesign-legacy-2`~~ — merged into `feat/redesign-phase2` (601 tests, 759 stories, e2e 18/18, `test:e2e:prod` 5/5, initial JS 204.6 kB); merge phase 2 only.
+12. `fix/today-reason-labels` (from master): Today's recommendation reasons showed raw codes (AVAILABLE, CONSISTENCY, INDOOR) — now Polish words. Unit tests green.
+13. `fix/streams-dirty-check` (from master): reads no longer rewrite activity rows + TOAST — **merge early**, then (user) backup + `VACUUM FULL activities` to free ~4.7 GB
+14. `perf/streak-start-dates` now also carries the summary read model (season wrapped 1.2 s, calendar, analytics, daily metrics, weight, gamification)
+15. Architecture clean-up branches (`docs/plans/architecture-cleanup.md`): `fix/query-invalidation` (from phase 2, ready), `fix/sport-type` (from master, ready; records need a rebuild — see the clean-up plan), `fix/not-found-404` (from master, ready: one `NotFoundException`, 12 throw sites 400→404, route-not-found 500→404)
 
 Found in the live backend log (2026-12-20): the nightly route suggestions failed every run; root cause — services set ids on entities with generated UUIDs, so planned routes (0 in the DB) and the first health entry of a day never saved. Fixed on `fix/generated-id-save` `d90d3a7` with a PostgreSQL integration test; rule in DECISIONS.
 
@@ -151,7 +162,28 @@ Independent review (Opus agent, 2026-12-20) of the fix branches, all findings fi
 - `fix/route-planner` `09b8023`: one failing BRouter alternative no longer aborts the call; busy metres null without rows
 - `feat/route-planner-elevation` is based on `fix/route-planner` before `09b8023`: merge `fix/route-planner` first
 
+Dry run (2026-12-20, throw-away branch `integration/dry-run` from phase 2): `fix/route-planner`, `fix/pmc-chain`, `feat/today-forecast`, `chore/deps-patch`, `fix/generated-id-save`, `fix/strava-rate-limit-guard`, `fix/today-reason-labels` merge cleanly together; backend unit + integration green, `npm run quality` green (605 tests), `api:check` OK. `chore/close-out` and `perf/streak-start-dates` conflict only in agent docs (`DECISIONS`, `FEATURE_MAP`, `STATUS`).
+
+Backend dry run 2 (2026-12-20, throw-away `integration/backend-cleanup` from master): `fix/streams-dirty-check`, `fix/sport-type`, `chore/backend-dead-code` (incl. `fix/not-found-404`), `refactor/shared-domain`, `fix/strava-rate-limit-guard`, `fix/generated-id-save`, `fix/today-reason-labels` merge cleanly; + `perf/streak-start-dates`: one conflict in `AnalyticsService` (take the deletion of `getSummary`), and `EquipmentServiceTest` (from `chore/close-out`) loses its `getById`/`update` cases. Then 1053+ backend tests, unit + integration, green.
+
+## User decisions (2026-12-20, end of the autonomous session)
+
+- Merge: user reviews G6 in the browser first, then both integration branches merge locally into master together (no push without consent).
+- After the merge, the agent takes a fresh backup, runs "Przelicz wszystko" + `VACUUM FULL activities` + the personal-records rebuild, then checks the results read-only.
+- Backend: package by feature, one feature at a time (start with weather), after the merge.
+- PMC chart: the Plan's area chart (`ui/PmcChart`) everywhere; Analysis switches to it.
+- Personal records: idempotent rebuild job (rides only), run after the merge.
+- FTP over time: "do it the right way" → follow DECISIONS: the FTP series and TSS use only the profile FTP and its history; the power-curve estimate is shown separately as a suggestion and never feeds TSS or the series.
+- Duration: 3 styles (clock `1:05:30`, text `1 h 05 min`, compact `1h05`).
+- UI looks changed by clean-up: all kept (none picked for revert).
+
 ## Decisions to review
+
+- **Backend package layout** (proposal, user decides; only after both integration branches are in master): keep the hexagonal rules (pure domain, ports, ArchUnit) but package by feature instead of by layer — `<feature>/{domain,application,adapters}` with a shared core (`metrics`, `geo`, activity model) and an ArchUnit rule against reaching into another feature's internals. Not full vertical slice: the shared training maths (PMC, TE, zones, NP) must stay in one place. Frontend is already feature-sliced. Move one feature at a time (weather is nearly there).
+
+- **UI looks changed by clean-up** (easy to revert per commit on phase 2): Season Wrapped slides now use the shared `StorySlide` (gradient + icon, like the weekly story); weather map uses the standard OSM tiles/attribution; segment map refits on resize; Settings: three recalculation buttons → one "Przelicz wszystko" job. **PMC chart**: Analysis (lines + legend stats) and Plan (`ui/PmcChart`, areas) draw CTL/ATL/TSB differently — pick one.
+
+- **Recalculate after the backend merge** (user): zone time, lap NP, anaerobic TE and peak efforts now count seconds, not samples (smart recording 2–3 s gave too-low values, e.g. anaerobic TE 2.3 vs 2.8). Stored values change only after Settings → "Przelicz wszystko" (now one persistent job: metrics + training effect + CTL/ATL/TSB). The job needs an athlete profile (the old training-effect endpoint did not).
 
 (plain list, newest last: what and where, alternatives, why, how to revert)
 
@@ -182,7 +214,7 @@ Independent review (Opus agent, 2026-12-20) of the fix branches, all findings fi
   - checked read-only on live `daily_tss` from 2023-06-22: CTL 42 (2023-09-14), 37.5 (2026-09-06, last ride), 3.1 today — sane. Not run against the DB: a backend on a restored copy would also start Strava sync with the real tokens
 - [x] Check why the last ride in the DB is from 2026-09-06 — sync works (`Auto-sync: no new activities found`); no rides since
 - [x] Fix Today on 1200–1535 px: the check-in card covered the recommendation (four-column hero left it ~0 px wide) — `a57298a` on `feat/ui-redesign-v2`
-- [ ] Free disk space (user): `/` is 99 % full (7.2 GB free of 556 GB, 2026-12-20); blocks pulling 2 more models for 8.1. `docker system df`: 5.1 GB reclaimable images, 3.9 GB build cache; `do_usuniecia/` 91 MB (phase 8)
+- [ ] Free disk space (user): `/` is 99 % full (7.2 GB free of 556 GB, 2026-12-20); blocks pulling 2 more models for 8.1. `docker system df`: 5.1 GB reclaimable images, 3.9 GB build cache; `do_usuniecia/` 91 MB (phase 8) — 2026-12-20 noon: 5.1 GB free. Safe to reclaim without touching data: `docker builder prune` (~1.5 GB build cache, shared with other projects), `docker image prune` (11 dangling images), Playwright browsers (2.1 GB, below)
 - [x] Fix `StreakService` calendar skipping 1–5 Jan when 1 Jan is not a Monday (`StreakService.java:45-46`; test: `getActivityCalendar(2025)` should start on 2024-12-30 or 2025-01-01)
 - [x] Fix `StreakService.currentStreak` ignoring today: a streak that ended a year ago is still "current" (`StreakService.java:74-82`)
 - [x] ~~Rename `tssByDay`~~ (done in the streak fix); fix the TSS comment in `SeasonWrappedService.java:49-55`
@@ -191,10 +223,23 @@ Independent review (Opus agent, 2026-12-20) of the fix branches, all findings fi
 - [x] Fix the chunk budget on `feat/ui-redesign-v2`: G6 chart parts pulled recharts into the shared `ui` chunk (139 kB > 110) — `94a9b2b`, lazy `charts` chunk; now 109 kB, close to the limit
 - [ ] Watch the initial-JS budget: 206.85 / 210 kB gzip at baseline (2026-12-20), almost no headroom for the redesign
 - [x] Segments: the backfill row shows raw `capability: AVAILABLE` — removed (`3e146c0` on batch A)
-- [ ] Visual baselines for the 5 new batch-A reference stories (and History after the `DataTable` fix)
+- [ ] Generate local visual baselines (`npm run test:visual -- --update-snapshots`) once phase 2 and the legacy clean-up land — baselines are git-ignored and none exist on this machine yet
 - [ ] Route elevation target: with a target set, the harder/easier/longer alternatives chase the same climb and may collapse into fewer distinct suggestions — check on real routes when the UI lands
 - [ ] Dev-only npm advisories (7 moderate): vitest 5.0.0 is pinned by Storybook 10 peer ranges, glob via react-docgen — retry with Storybook 11
 - [ ] Minor npm updates (React 19.3, MUI 9.6, TanStack Query, axios) cost ~11 kB of initial JS — find what grew before taking them
 - [ ] Spring Boot 4 / Storybook 11 / ESLint 10 / TypeScript 7: major upgrades, each its own branch
+
+- [x] **Fix the blank production page** (found 2026-12-20 by crawling `http://localhost`): since the charts-chunk commit `94a9b2b` the built app showed nothing (`D is not a function` in `charts-*.js`) — `ui` ↔ `charts` chunk cycle; fixed `6ca5c1f` on `feat/ui-redesign-v2` (stack rebuilt, all screens checked), budget script now fails on any chunk cycle, new `npm run test:e2e:prod` (5/5 fail on the broken config, pass on the fix)
+- [x] ~~Replace the other full-table `activityRepository.findAll()` loads~~ — measured: not needed. They run only in batch work (records recompute, achievements evaluate, data-quality assess, recalculate-all, admin training effects); the GET endpoints answer in ~3 ms
+- [x] Weight: deleting the goal had no confirmation — now asks (`ab9556d` on batch C); chart axis in the locale number format, unit in the panel title
+- [ ] Weather gauge shows the condition score as "74%" — it is a 0–100 score, not a percentage
+- [x] Route planner map: the "Profil rowerowy · OpenStreetMap" badge covered the zoom "+" button — moved top-right (legacy-1)
+- [x] Route planner alternatives overlay, Settings tab contents — cleared by the legacy branches; `FormModelCard` Widget → in the retire-widget task
+- [x] UI bug hunt on the production build (real data, 390/1440 px, PL and EN crawl) — fixed on `feat/redesign-phase2`: stream chart ticks wrapped ('1440 / W') + grey focus ring after a drag; calendar day dialog titled '2026-12-23'; English UI showed Polish record/achievement names (now mapped by type/id); 'by 1 pts'; Polish UI showed 'Power'; `FilterSelect` leaked `notched` to the DOM; a11y e2e waited for the old Plan heading
+- [ ] Backend rule texts are Polish-only (weather warnings, Today reasons, record labels): the frontend maps what has stable keys; the rest needs the `Accept-Language` backend (STATUS Open)
+- [x] Endpoint timing sweep (54 GET paths, live): slow ones were `/api/season-wrapped` 1.2 s and `/api/streak/stats` 1.0 s — both loaded full activities (streams jsonb ~285 kB/ride). Fixed on `perf/streak-start-dates` via `ActivityReadRepository.findCoresBetween` (summary projection)
+- [x] Move the other summary-only callers of `findByStartedAtBetween`/`findAll` to the summary read model (`perf/streak-start-dates`: analytics, daily metrics, weight, gamification)
+- [ ] `fix/streams-dirty-check` ready: reads no longer rewrite activity rows. Live table holds 4.7 GB TOAST for 44 MB of data — reclaim with `VACUUM FULL activities` after a backup (**user**, takes a lock for ~seconds)
+- [ ] Architecture clean-up: audit results and branch checklist in `docs/plans/architecture-cleanup.md`
 
 Baseline 2026-12-20 on master `e7f1d6d`: `check-agent-docs` ok, `./gradlew test` green, `npm run quality` green; backup `backups/strava-20261220T021821Z-1260323.tar` verified (1143 activities, 73 migrations).
