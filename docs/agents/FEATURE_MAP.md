@@ -36,7 +36,7 @@ Tests sit alongside: FE `__tests__/<Name>.test.tsx`, BE `backend/src/test/java/.
 
 | Subsystem | Where |
 |---|---|
-| Strava metadata refresh | import job mode `ACTIVITY_METADATA` → `SyncService.resyncActivityMetadata` (raw sport type, trainer, commute, device → `Activity` flags `isVirtualRide`, `isIndoor`, `isEBike`) |
+| Strava metadata refresh | import job mode `ACTIVITY_METADATA` → `StravaRepairService.resyncActivityMetadata` (raw sport type, trainer, commute, device → `Activity` flags `isVirtualRide`, `isIndoor`, `isEBike`) |
 | Strava OAuth + config | `BE infrastructure/strava/` (`StravaAuthController`, `StravaConfigProvider` — env **or** the `app_config` table), `FE components/admin/StravaConfigSection` |
 | Metric calculators | `BE domain/metrics/calculator/`, `app/MetricRegistry`, `app/DailyMetricsService` |
 | AI predictions, notes, tips | `AiPredictionController`, `AiSettingsController` → `app/ai/*`; FE `hooks/useAi`; `AiActivityNoteController` has no FE caller (audit stage 8); prompts `backend/src/main/resources/ai/prompts/` |
