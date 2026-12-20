@@ -55,3 +55,17 @@ Integration branch: `integration/backend-cleanup` (master + all backend fix/refa
 - [x] (`6a3ab15`) `AiPredictionService.LoadSnapshot.number()` turns a missing CTL/ATL/TSB into 0.0 for the productive-fatigue rule — make the snapshot nullable (after `fix/no-fabricated-values`, same file)
 - [ ] Decide (user): `DailyMetricsService` uses power-curve FTP estimate as "effective FTP" for today's NP-estimate TSS and writes it to the FTP series (same as the FTP backfill decision)
 
+## After the merge to master (saved 2026-12-20 at the user's request)
+
+Do these only once both integration branches are in master — they move many files or need the merged schema.
+
+- [ ] Backend package by feature: `<feature>/{domain,application,adapters}` + shared core (`metrics`, `geo`, activity model); keep the hexagonal ArchUnit rules and add "no reaching into another feature's internals"; one feature at a time, tests before/after (start with weather — nearly there)
+- [ ] Regenerate `schema.ts` from the merged backend; drop the `failed?: number` shortcut in `frontend/src/types/admin.ts`
+- [ ] Settings → "Przelicz wszystko" once (zones, lap NP, anaerobic TE, peak efforts, PMC chain all changed) — user
+- [ ] Rebuild personal records (strength/walk records) — user decision
+- [ ] `VACUUM FULL activities` after a fresh backup (4.7 GB TOAST bloat) — user
+- [ ] Pick one PMC chart for Analysis and Plan (`ui/PmcChart` vs Analysis lines)
+- [ ] Pick ~3 duration styles out of the 11 in `formatDuration`
+- [ ] Split `AnalyticsService` / `TrainingPlanService` (after AI phase 4)
+- [ ] Remove merged worktrees and branches (user's consent), `graphify update .`
+
