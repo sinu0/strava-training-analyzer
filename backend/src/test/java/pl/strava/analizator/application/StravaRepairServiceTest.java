@@ -246,6 +246,27 @@ class StravaRepairServiceTest {
     }
 
     @Test
+    void aPerActivityExceptionCountsAsFailedNotSkipped() {
+        AthleteProfile profile = AthleteProfile.builder()
+                .id(UUID.randomUUID()).stravaAthleteId(123L).ftpWatts((short) 280).build();
+        Activity broken = Activity.builder().id(UUID.randomUUID()).externalId("501").source("strava")
+                .startedAt(OffsetDateTime.parse("2026-09-01T08:00:00Z")).build();
+        Activity ok = Activity.builder().id(UUID.randomUUID()).externalId("502").source("strava")
+                .startedAt(OffsetDateTime.parse("2026-09-02T08:00:00Z")).build();
+        when(profileRepository.findFirst()).thenReturn(Optional.of(profile));
+        when(activityRepository.findBySource("strava")).thenReturn(List.of(broken, ok));
+        when(syncDataSource.fetchActivityMetadata(profile, "501")).thenThrow(new IllegalStateException("boom"));
+        when(syncDataSource.fetchActivityMetadata(profile, "502")).thenReturn(Activity.builder().externalId("502").build());
+        when(activityRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        SyncStatus status = repairService.resyncActivityMetadata(stage -> { });
+
+        assertThat(status.getFailed()).isEqualTo(1);
+        assertThat(status.getImported()).isEqualTo(1);
+        assertThat(status.getSkipped()).isEqualTo(0);
+    }
+
+    @Test
     void resyncPowerProvenanceFetchesOnlyUnknownValuesWithoutGuessing() {
         AthleteProfile profile = AthleteProfile.builder()
                 .id(UUID.randomUUID()).stravaAthleteId(123L).ftpWatts((short) 280).build();

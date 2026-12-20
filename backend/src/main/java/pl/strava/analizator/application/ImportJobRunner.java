@@ -55,7 +55,7 @@ public class ImportJobRunner {
             updateTerminal(
                     jobId,
                     retryable ? "RETRYABLE" : "COMPLETED",
-                    result.getFailed() > 0 ? result.getFailed() + " activities failed to import (see the log)" : null,
+                    result.getFailed() > 0 ? result.getFailed() + " activities failed (see the log)" : null,
                     retryAt);
             if (result.getImported() > 0) {
                 refreshFormModel();

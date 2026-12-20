@@ -104,6 +104,7 @@ public class StravaRepairService {
 
         int totalUpdated = 0;
         int totalSkipped = 0;
+        int totalFailed = 0;
 
         try {
             List<Activity> activities = activityRepository.findBySource(ActivitySource.STRAVA);
@@ -147,20 +148,20 @@ public class StravaRepairService {
                     throw e;
                 } catch (Exception e) {
                     log.warn("Failed to re-sync streams for activity {}: {}", externalId, e.getMessage());
-                    totalSkipped++;
+                    totalFailed++;
                 }
             }
         } catch (RateLimitException e) {
             log.warn("Stream re-sync paused due to rate limit ({} updated, {} skipped). Resets at {}",
                     totalUpdated, totalSkipped, e.getResetsAt());
-            return statusTracker.update(new SyncStatus("rate_limited", Instant.now(), totalUpdated, totalSkipped, e.getResetsAt()));
+            return statusTracker.update(new SyncStatus("rate_limited", Instant.now(), totalUpdated, totalSkipped, e.getResetsAt(), totalFailed));
         } catch (Exception e) {
             log.error("Stream re-sync failed: {}", e.getMessage());
-            statusTracker.update(new SyncStatus("failed", Instant.now(), totalUpdated, totalSkipped, null));
+            statusTracker.update(new SyncStatus("failed", Instant.now(), totalUpdated, totalSkipped, null, totalFailed));
             throw e;
         }
 
-        SyncStatus completed = statusTracker.update(new SyncStatus("completed", Instant.now(), totalUpdated, totalSkipped, null));
+        SyncStatus completed = statusTracker.update(new SyncStatus("completed", Instant.now(), totalUpdated, totalSkipped, null, totalFailed));
         log.info("Stream re-sync completed: {} updated, {} skipped", totalUpdated, totalSkipped);
         return completed;
     }
@@ -183,6 +184,7 @@ public class StravaRepairService {
         statusTracker.update(new SyncStatus("in_progress", Instant.now(), 0, 0, null));
         int totalUpdated = 0;
         int totalSkipped = 0;
+        int totalFailed = 0;
 
         try {
             for (Activity activity : activityRepository.findBySource(ActivitySource.STRAVA)) {
@@ -211,15 +213,15 @@ public class StravaRepairService {
                 } catch (Exception e) {
                     log.warn("Failed to refresh power provenance for activity {}: {}",
                             activity.getExternalId(), e.getMessage());
-                    totalSkipped++;
+                    totalFailed++;
                 }
             }
         } catch (RateLimitException e) {
             recalculateDailyMetricsIfChanged(totalUpdated, totalSkipped);
             return statusTracker.update(new SyncStatus(
-                    "rate_limited", Instant.now(), totalUpdated, totalSkipped, e.getResetsAt()));
+                    "rate_limited", Instant.now(), totalUpdated, totalSkipped, e.getResetsAt(), totalFailed));
         } catch (Exception e) {
-            statusTracker.update(new SyncStatus("failed", Instant.now(), totalUpdated, totalSkipped, null));
+            statusTracker.update(new SyncStatus("failed", Instant.now(), totalUpdated, totalSkipped, null, totalFailed));
             throw e;
         }
 
@@ -228,7 +230,7 @@ public class StravaRepairService {
             recalculateDailyMetrics(totalUpdated, totalSkipped);
         }
         progress.onStage(SyncStage.COMPLETE);
-        SyncStatus completed = statusTracker.update(new SyncStatus("completed", Instant.now(), totalUpdated, totalSkipped, null));
+        SyncStatus completed = statusTracker.update(new SyncStatus("completed", Instant.now(), totalUpdated, totalSkipped, null, totalFailed));
         log.info("Power provenance refresh completed: {} updated, {} skipped",
                 totalUpdated, totalSkipped);
         return completed;
@@ -251,6 +253,7 @@ public class StravaRepairService {
         statusTracker.update(new SyncStatus("in_progress", Instant.now(), 0, 0, null));
         int totalUpdated = 0;
         int totalSkipped = 0;
+        int totalFailed = 0;
         try {
             for (Activity activity : activityRepository.findBySource(ActivitySource.STRAVA)) {
                 if (activity.getMetadataRefreshedAt() != null
@@ -279,17 +282,17 @@ public class StravaRepairService {
                     throw e;
                 } catch (Exception e) {
                     log.warn("Failed to refresh metadata for activity {}: {}", activity.getExternalId(), e.getMessage());
-                    totalSkipped++;
+                    totalFailed++;
                 }
             }
         } catch (RateLimitException e) {
-            return statusTracker.update(new SyncStatus("rate_limited", Instant.now(), totalUpdated, totalSkipped, e.getResetsAt()));
+            return statusTracker.update(new SyncStatus("rate_limited", Instant.now(), totalUpdated, totalSkipped, e.getResetsAt(), totalFailed));
         } catch (Exception e) {
-            statusTracker.update(new SyncStatus("failed", Instant.now(), totalUpdated, totalSkipped, null));
+            statusTracker.update(new SyncStatus("failed", Instant.now(), totalUpdated, totalSkipped, null, totalFailed));
             throw e;
         }
         progress.onStage(SyncStage.COMPLETE);
-        SyncStatus completed = statusTracker.update(new SyncStatus("completed", Instant.now(), totalUpdated, totalSkipped, null));
+        SyncStatus completed = statusTracker.update(new SyncStatus("completed", Instant.now(), totalUpdated, totalSkipped, null, totalFailed));
         log.info("Activity metadata refresh completed: {} updated, {} skipped", totalUpdated, totalSkipped);
         return completed;
     }
