@@ -148,6 +148,9 @@ Trial integration on 2026-12-20 (throwaway branch, deleted): all green — tsc, 
 10. `fix/strava-rate-limit-guard` (from master): after a 429 the client sends nothing until the known reset (was ~40 wasted 429s per morning from page loads). Unit tests green.
 11. ~~`feat/redesign-legacy-1`, `feat/redesign-legacy-2`~~ — merged into `feat/redesign-phase2` (601 tests, 759 stories, e2e 18/18, `test:e2e:prod` 5/5, initial JS 204.6 kB); merge phase 2 only.
 12. `fix/today-reason-labels` (from master): Today's recommendation reasons showed raw codes (AVAILABLE, CONSISTENCY, INDOOR) — now Polish words. Unit tests green.
+13. `fix/streams-dirty-check` (from master): reads no longer rewrite activity rows + TOAST — **merge early**, then (user) backup + `VACUUM FULL activities` to free ~4.7 GB
+14. `perf/streak-start-dates` now also carries the summary read model (season wrapped 1.2 s, calendar, analytics, daily metrics, weight, gamification)
+15. Architecture clean-up branches (`docs/plans/architecture-cleanup.md`): `fix/query-invalidation` (from phase 2), `fix/sport-type`, `fix/not-found-404` (from master) — in progress
 
 Found in the live backend log (2026-12-20): the nightly route suggestions failed every run; root cause — services set ids on entities with generated UUIDs, so planned routes (0 in the DB) and the first health entry of a day never saved. Fixed on `fix/generated-id-save` `d90d3a7` with a PostgreSQL integration test; rule in DECISIONS.
 
