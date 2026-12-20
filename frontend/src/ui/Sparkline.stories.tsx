@@ -1,6 +1,7 @@
 import { Box } from '@mui/material';
 
 import { CHART, CTL_TREND } from '@/storybook/fixtures/ui';
+import type { MockupCrop } from '@/storybook/reference/crops';
 
 import Sparkline from './Sparkline';
 
@@ -42,3 +43,10 @@ export const Flat: Story = { args: { values: [31.6, 31.6, 31.6, 31.6], ariaLabel
 
 /** Fewer than two points: an empty box keeps the layout. */
 export const NotEnoughData: Story = { args: { values: [31.6], ariaLabel: 'Not enough data for a trend' } };
+
+/** Ride detail stat panel ("Puls"): a thin `tone="error"` trace without grid or marker; crop of `activity-detail.webp`. */
+export const ToneThinTrace: Story = {
+  args: { values: [128, 131, 127, 134, 129, 133, 130, 136, 131, 134, 129, 132], tone: 'error', strokeWidth: 1.5, grid: false, markerIndex: null, height: 36, ariaLabel: 'Przebieg tętna' },
+  decorators: [(Story) => <Box sx={{ width: 82 }}><Story /></Box>],
+  parameters: { mockup: { src: 'redesign/activity-detail.webp', rect: [604, 655, 82, 36] } satisfies MockupCrop },
+};

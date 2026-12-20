@@ -1,5 +1,9 @@
 import AddIcon from '@mui/icons-material/Add';
-import { Button } from '@mui/material';
+import CompareArrowsRoundedIcon from '@mui/icons-material/CompareArrowsRounded';
+import DirectionsBikeOutlinedIcon from '@mui/icons-material/DirectionsBikeOutlined';
+import { Box, Button } from '@mui/material';
+
+import type { MockupCrop } from '@/storybook/reference/crops';
 
 import PageHeader from './PageHeader';
 import StatusPill from './StatusPill';
@@ -48,4 +52,14 @@ export const TitleOnly: Story = { args: { description: undefined, eyebrow: undef
 
 export const LongTitle: Story = {
   args: { title: 'Threshold progression from base to build with two recovery weeks', description: 'Long titles wrap; actions move below on phones.' },
+};
+
+/** Ride detail: the sport in a large accent bubble left of the title (`icon`); crop of `activity-detail.webp`. */
+export const WithIcon: Story = {
+  args: {
+    eyebrow: undefined, title: 'Morning Ride', description: '6.09.2026, 10:49 · Kolarstwo', icon: <DirectionsBikeOutlinedIcon />,
+    actions: <Button variant="outlined" startIcon={<CompareArrowsRoundedIcon />}>Porównaj przejazdy</Button>,
+  },
+  decorators: [(Story) => <Box sx={{ width: 1455 }}><Story /></Box>],
+  parameters: { layout: 'fullscreen', mockup: { src: 'redesign/activity-detail.webp', rect: [106, 52, 1455, 72] } satisfies MockupCrop },
 };

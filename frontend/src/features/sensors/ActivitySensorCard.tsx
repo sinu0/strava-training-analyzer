@@ -1,7 +1,7 @@
 import { Box, MenuItem, TextField } from '@mui/material';
 
 import { getLocale } from '@/i18n';
-import { SectionHeader, StatusList, StatusPill, StatusRow } from '@/ui';
+import { Panel, StatusList, StatusPill, StatusRow } from '@/ui';
 
 import { sensorMessages } from './messages';
 import { trustTone, type TrustKey, type VerdictKey } from './sensorFormat';
@@ -55,18 +55,17 @@ export default function ActivitySensorCard({ activityId }: { activityId: string 
   const data = quality.data;
   if (!data) return null;
   return (
-    <Box component="section">
-      <SectionHeader
-        title={t('activity.title')}
-        action={data.calibration?.ratio != null ? (
-          <StatusPill size="sm" variant="outline" tone={data.calibration.verdict === 'OUT_OF_BAND' ? 'warning' : 'neutral'}
-            label={t('activity.calibration', { ratio: formatNumber(data.calibration.ratio, 2) })} />
-        ) : undefined}
-      />
+    <Panel
+      title={t('activity.title')}
+      action={data.calibration?.ratio != null ? (
+        <StatusPill size="sm" variant="outline" tone={data.calibration.verdict === 'OUT_OF_BAND' ? 'warning' : 'neutral'}
+          label={t('activity.calibration', { ratio: formatNumber(data.calibration.ratio, 2) })} />
+      ) : undefined}
+    >
       <StatusList ariaLabel={t('activity.title')}>
         <SensorRow sensor="POWER" status={data.power} activityId={activityId} />
         <SensorRow sensor="HR" status={data.heartRate} activityId={activityId} />
       </StatusList>
-    </Box>
+    </Panel>
   );
 }

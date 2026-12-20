@@ -6,6 +6,8 @@ export interface MatchedRidePoint {
   movingTimeSec?: number | null;
   averagePowerW?: number | null;
   averageHeartrate?: number | null;
+  normalizedPowerW?: number | null;
+  intensityFactor?: number | null;
   relativeEffort?: number | null;
   similarityPercent: number;
   smoothedSpeedKmh?: number | null;

@@ -22,6 +22,7 @@ import pl.strava.analizator.domain.model.Activity;
 import pl.strava.analizator.domain.model.MatchedRoute;
 import pl.strava.analizator.domain.model.RouteFingerprint;
 import pl.strava.analizator.domain.model.RouteGroup;
+import pl.strava.analizator.domain.port.ActivityMetricRepository;
 import pl.strava.analizator.domain.port.ActivityRepository;
 import pl.strava.analizator.domain.port.RouteMatchRepository;
 
@@ -34,6 +35,7 @@ public class RouteMatchingService {
 
     private final RouteMatchRepository repository;
     private final ActivityRepository activityRepository;
+    private final ActivityMetricRepository metricRepository;
     private final RouteMatchingAlgorithm algorithm;
 
     @Transactional
@@ -143,6 +145,9 @@ public class RouteMatchingService {
         List<Activity> activities = activityRepository.findByIds(new ArrayList<>(matchByActivity.keySet())).stream()
                 .sorted(Comparator.comparing(Activity::getStartedAt)).toList();
         List<Double> speeds = activities.stream().map(this::speedKmh).toList();
+        List<UUID> ids = activities.stream().map(Activity::getId).toList();
+        Map<UUID, BigDecimal> normalizedPower = metricRepository.findNumericValues(ids, "normalized_power");
+        Map<UUID, BigDecimal> intensity = metricRepository.findNumericValues(ids, "intensity_factor");
         List<MatchedRidePointDto> result = new ArrayList<>();
         for (int i = 0; i < activities.size(); i++) {
             Activity activity = activities.get(i);
@@ -150,6 +155,8 @@ public class RouteMatchingService {
             result.add(MatchedRidePointDto.builder().activityId(activity.getId()).activityName(activity.getName())
                     .startedAt(activity.getStartedAt()).averageSpeedKmh(speed).movingTimeSec(activity.getMovingTimeSec())
                     .averagePowerW(activity.getAvgPowerW()).averageHeartrate(activity.getAvgHeartrate())
+                    .normalizedPowerW(toDouble(normalizedPower.get(activity.getId())))
+                    .intensityFactor(toDouble(intensity.get(activity.getId())))
                     .relativeEffort(activity.getRelativeEffort())
                     .similarityPercent(matchByActivity.get(activity.getId()).getSimilarityPercent().doubleValue())
                     .smoothedSpeedKmh(smoothed(speeds, i)).build());
@@ -190,6 +197,7 @@ public class RouteMatchingService {
         List<Double> window = values.subList(start, index + 1).stream().filter(java.util.Objects::nonNull).toList();
         return window.isEmpty() ? null : window.stream().mapToDouble(Double::doubleValue).average().orElse(0);
     }
+    private static Double toDouble(BigDecimal value) { return value == null ? null : value.doubleValue(); }
     private Double delta(Double first, Double second) { return first != null && second != null ? first - second : null; }
     private record Candidate(RouteFingerprint fingerprint, RouteMatchingAlgorithm.Comparison comparison) {}
 }
