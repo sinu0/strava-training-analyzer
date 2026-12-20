@@ -66,6 +66,11 @@ describe('PlanPage', () => {
       scaledSteps: [{ type: 'freeRide', name: 'Jazda swobodna', durationType: 'OPEN' }],
     }, expect.anything());
 
+    fireEvent.click(screen.getByRole('button', { name: 'Test rampowy (FTP)' }));
+    expect(createEntry).toHaveBeenLastCalledWith(expect.objectContaining({
+      date: localDate(), name: 'Test rampowy', scaledSteps: expect.arrayContaining([expect.objectContaining({ powerPctFtpLow: 46, durationSec: 60 })]),
+    }), expect.anything());
+
     fireEvent.change(screen.getByLabelText('Szukaj sesji…'), { target: { value: 'zzz' } });
     expect(screen.getByText('Żadna sesja nie pasuje do filtra.')).toBeDefined();
   });

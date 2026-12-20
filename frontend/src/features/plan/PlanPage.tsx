@@ -12,9 +12,10 @@ import AddToCalendarDialog from '@/features/plan/dialogs/AddToCalendarDialog';
 import CalendarDayDialog from '@/features/plan/dialogs/CalendarDayDialog';
 import { trainingMessages } from '@/features/plan/dialogs/messages';
 import WorkoutDetailDialog from '@/features/plan/dialogs/WorkoutDetailDialog';
+import { RAMP_TEST_NAMES, rampTestSteps } from '@/features/workout/rampTest';
 import { useSaveTrainingContext, useTrainingContext, useWeeklyReview } from '@/hooks/useTrainingContext';
 import { useCalendarView, useCreateWorkoutEntry, useDeleteWorkoutTemplate, useUpdatePlanStatus, useWorkoutTemplates } from '@/hooks/useTrainingPlan';
-import { getLocale } from '@/i18n';
+import { getLanguage, getLocale } from '@/i18n';
 import type { CalendarDay, WorkoutTemplate } from '@/types/training';
 import { EmptyState, LoadingState, Page, SegmentedTabs } from '@/ui';
 import { localDate } from '@/utils/localDate';
@@ -140,12 +141,15 @@ function LibraryTab() {
   const freeRide = () => createEntry.mutate({
     date: localDate(), name: t('freeRide'), scaledSteps: [{ type: 'freeRide', name: t('freeRide'), durationType: 'OPEN' }],
   }, { onSuccess: (plan) => navigate(`/training/workouts/${plan.id}`) });
+  const rampTest = () => createEntry.mutate({
+    date: localDate(), name: RAMP_TEST_NAMES[getLanguage()], scaledSteps: rampTestSteps(),
+  }, { onSuccess: (plan) => navigate(`/training/workouts/${plan.id}`) });
 
   return (
     <>
       {createEntry.isError ? <Alert severity="error" sx={{ mb: 2 }}>{t('startFailed')}</Alert> : null}
       <PlanLibraryView model={model} filters={filters} onFilters={setFilters} onSelect={setSelectedId}
-        onSchedule={() => setScheduling(picked)} onStart={start} onFreeRide={freeRide} starting={createEntry.isPending} onDetails={() => setDetail(picked)} />
+        onSchedule={() => setScheduling(picked)} onStart={start} onFreeRide={freeRide} onRampTest={rampTest} starting={createEntry.isPending} onDetails={() => setDetail(picked)} />
       <WorkoutDetailDialog template={detail} open={detail !== null} onClose={() => setDetail(null)}
         onDelete={(id) => { deleteMutation.mutate(id); setDetail(null); }} />
       <AddToCalendarDialog template={scheduling} open={scheduling !== null} onClose={() => setScheduling(null)} />

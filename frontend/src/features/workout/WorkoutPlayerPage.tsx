@@ -11,6 +11,7 @@ import { useTrainerSession } from './devices/useTrainerSession';
 import { workoutMessages } from './messages';
 import { clearActiveExecution } from './offlineStore';
 import { usePedalClock } from './pedalClock';
+import { isRampTest, rampTestResult } from './rampTest';
 import { useRideRecording } from './recording/useRideRecording';
 import { useStepCues } from './stepCues';
 import { useWorkoutExecution } from './useWorkoutExecution';
@@ -66,6 +67,7 @@ export default function WorkoutPlayerPage() {
     return (
       <WorkoutSummary
         execution={execution}
+        rampTest={isRampTest(execution.workoutNameSnapshot) ? { result: rampTestResult(actualPower, ftpWatts), currentFtp: ftpWatts } : undefined}
         ride={ride.durationSec > 0 ? ride : null}
         fitDownloadUrl={recording.fitUrl}
         recordingState={recording.state}
@@ -103,7 +105,8 @@ export default function WorkoutPlayerPage() {
       onCueVolumeChange={setCueVolume}
       onAction={onAction}
       onAbort={() => {
-        if (finishCompletes(execution)) player.complete();
+        // a ramp test always ends early: stopping is how it finishes
+        if (finishCompletes(execution) || isRampTest(execution.workoutNameSnapshot)) player.complete();
         else if (window.confirm(t('player.confirmAbort'))) player.abort();
       }}
       onBack={() => navigate(`/training/workouts/${execution.scheduledWorkoutId}`)}

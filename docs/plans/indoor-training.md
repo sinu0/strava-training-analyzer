@@ -23,7 +23,8 @@ Approved by the user 2026-12-20 (plan by Fable; full assessment below). Branch `
 - [x] F1 Media mode: YouTube / local file / page next to a compact band; pause with the ride; Android portrait + split screen
 - [x] Replace the cockpit line in DECISIONS.md (media next to the cockpit, never over it)
 - [ ] User's first rides: smoke test, then the hardware checklist
-- [ ] Later: F3 HR target mode, F4 ramp test → FTP suggestion, F5 ZWO import, F6 floating HUD (desktop), F7 own route in slope mode, reader mode for pages
+- [x] F4 ramp test → FTP suggestion (no migration: frontend steps, plan entry without a template)
+- [ ] Later: F3 HR target mode, F5 ZWO import, F6 floating HUD (desktop), F7 own route in slope mode, reader mode for pages
 
 ---
 

@@ -9,6 +9,14 @@ export const workoutMessages = defineMessages({
       lockedByOther: 'Ten trening jest już otwarty w innej karcie lub oknie. Zamknij drugi odtwarzacz i odśwież stronę.',
       confirmAbort: 'Przerwać trening? Tego wykonania nie będzie można wznowić.',
     },
+    rampTest: {
+      suggested: 'FTP z testu rampowego',
+      explain: 'Najlepsza minuta {best} W × 0,75. Obecne FTP w profilu: {current} W.',
+      setFtp: 'Ustaw {ftp} W jako FTP',
+      saved: 'Zapisano FTP {ftp} W w profilu — kolejne treningi użyją nowych celów.',
+      saveFailed: 'Nie udało się zapisać FTP. Spróbuj ponownie albo wpisz je w profilu.',
+      noResult: 'Za krótki test, żeby wyznaczyć FTP: jedź, aż nie utrzymasz kroku (zwykle 15–25 min). Wynik liczy się z mocy z trenażera w tej przeglądarce — nie odświeżaj strony w trakcie.',
+    },
     summary: {
       completed: 'Trening ukończony',
       aborted: 'Trening przerwany',
@@ -68,6 +76,14 @@ export const workoutMessages = defineMessages({
       restoreFailed: 'Could not restore the active workout from the server or the device storage.',
       lockedByOther: 'This workout is already open in another tab or window. Close the other player and reload the page.',
       confirmAbort: 'Abort the workout? This execution cannot be resumed.',
+    },
+    rampTest: {
+      suggested: 'FTP from the ramp test',
+      explain: 'Best minute {best} W × 0.75. Current profile FTP: {current} W.',
+      setFtp: 'Set {ftp} W as FTP',
+      saved: 'Saved FTP {ftp} W in the profile — the next workouts use the new targets.',
+      saveFailed: 'Could not save the FTP. Try again or enter it in the profile.',
+      noResult: 'The test was too short to set an FTP: ride until you cannot hold the step (usually 15–25 min). The result comes from the trainer power in this browser — do not reload the page during the test.',
     },
     summary: {
       completed: 'Workout completed',
