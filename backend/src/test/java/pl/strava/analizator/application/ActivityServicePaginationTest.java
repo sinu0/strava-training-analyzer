@@ -8,7 +8,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import pl.strava.analizator.application.ActivityService;
 import pl.strava.analizator.application.dto.ActivitySummaryPageDto;
 import pl.strava.analizator.domain.model.Activity;
-import pl.strava.analizator.domain.port.ActivityMetricRepository;
 import pl.strava.analizator.domain.port.ActivityRepository;
 import pl.strava.analizator.domain.port.ActivityTrainingEffectRepository;
 import pl.strava.analizator.domain.vo.ActivityFilter;
@@ -26,14 +25,13 @@ import static org.mockito.Mockito.when;
 class ActivityServicePaginationTest {
 
     @Mock private ActivityRepository activityRepository;
-    @Mock private ActivityMetricRepository metricRepository;
     @Mock private ActivityTrainingEffectRepository trainingEffectRepository;
 
     private ActivityService activityService;
 
     @BeforeEach
     void setUp() {
-        activityService = new ActivityService(activityRepository, metricRepository, trainingEffectRepository);
+        activityService = new ActivityService(activityRepository, trainingEffectRepository);
     }
 
     private Activity makeActivity(String name) {
@@ -111,25 +109,6 @@ class ActivityServicePaginationTest {
 
         assertThat(result.getItems()).hasSize(1);
         assertThat(result.getItems().get(0).getPhotoUrls())
-                .containsExactly("https://example.com/photo-1.jpg", "https://example.com/photo-2.jpg");
-    }
-
-    @Test
-    void detailMappingIncludesPhotoUrls() {
-        UUID id = UUID.randomUUID();
-        Activity activity = Activity.builder()
-                .id(id)
-                .externalId("photo-detail")
-                .sportType("cycling")
-                .name("Photo Detail")
-                .photoUrls(List.of("https://example.com/photo-1.jpg", "https://example.com/photo-2.jpg"))
-                .build();
-        when(activityRepository.findById(id)).thenReturn(Optional.of(activity));
-        when(metricRepository.findAllByActivityId(id)).thenReturn(List.of());
-
-        var result = activityService.findById(id);
-
-        assertThat(result.getPhotoUrls())
                 .containsExactly("https://example.com/photo-1.jpg", "https://example.com/photo-2.jpg");
     }
 }

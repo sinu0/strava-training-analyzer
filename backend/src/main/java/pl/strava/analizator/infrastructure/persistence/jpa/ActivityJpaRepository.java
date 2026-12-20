@@ -13,7 +13,6 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import pl.strava.analizator.domain.vo.ActivityTimelineEntry;
 import pl.strava.analizator.infrastructure.persistence.entity.ActivityEntity;
 
 @Repository
@@ -45,9 +44,6 @@ public interface ActivityJpaRepository extends JpaRepository<ActivityEntity, UUI
             WHERE a.deviceWatts IS NULL AND (a.avgPowerW IS NOT NULL OR a.maxPowerW IS NOT NULL)
             """)
     long countUnknownPowerProvenanceActivities();
-
-    @Query("SELECT NEW pl.strava.analizator.domain.vo.ActivityTimelineEntry(YEAR(a.startedAt), MONTH(a.startedAt), COUNT(a)) FROM ActivityEntity a GROUP BY YEAR(a.startedAt), MONTH(a.startedAt) ORDER BY YEAR(a.startedAt) DESC, MONTH(a.startedAt) DESC")
-    List<ActivityTimelineEntry> findTimeline();
 
     @Query("SELECT MAX(a.startedAt) FROM ActivityEntity a WHERE a.source = :source")
     Optional<OffsetDateTime> findLatestStartedAtBySource(String source);

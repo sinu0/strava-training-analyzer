@@ -9,7 +9,6 @@ import java.util.Map;
 import pl.strava.analizator.domain.model.Activity;
 import pl.strava.analizator.domain.vo.ActivityFilter;
 import pl.strava.analizator.domain.vo.ActivityPage;
-import pl.strava.analizator.domain.vo.ActivityTimelineEntry;
 
 public interface ActivityRepository {
 
@@ -42,8 +41,6 @@ public interface ActivityRepository {
     void deleteAll();
 
     ActivityPage findFiltered(ActivityFilter filter);
-
-    List<ActivityTimelineEntry> getTimeline();
 
     Optional<OffsetDateTime> findLatestStartedAtBySource(String source);
 

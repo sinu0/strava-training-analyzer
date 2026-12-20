@@ -90,12 +90,6 @@ public class TrainingStateService {
         return repository.findLatest().map(TrainingStateService::toDto);
     }
 
-    public List<TrainingStateDto> range(LocalDate from, LocalDate to) {
-        LocalDate safeTo = to != null ? to : LocalDate.now(clock).plusDays(1);
-        LocalDate safeFrom = from != null ? from : safeTo.minusDays(365);
-        return repository.findRange(safeFrom, safeTo).stream().map(TrainingStateService::toDto).toList();
-    }
-
     static TrainingStateDto toDto(DailyTrainingState state) {
         return TrainingStateDto.builder()
                 .date(state.date())

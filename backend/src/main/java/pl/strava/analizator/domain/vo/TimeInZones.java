@@ -17,12 +17,4 @@ public class TimeInZones {
 
     private Map<String, Integer> powerZoneSeconds;
     private Map<String, Integer> hrZoneSeconds;
-
-    public int totalPowerSeconds() {
-        return powerZoneSeconds == null ? 0 : powerZoneSeconds.values().stream().mapToInt(Integer::intValue).sum();
-    }
-
-    public int totalHrSeconds() {
-        return hrZoneSeconds == null ? 0 : hrZoneSeconds.values().stream().mapToInt(Integer::intValue).sum();
-    }
 }

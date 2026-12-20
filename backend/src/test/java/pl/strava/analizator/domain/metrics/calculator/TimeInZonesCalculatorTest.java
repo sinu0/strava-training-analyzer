@@ -50,7 +50,7 @@ class TimeInZonesCalculatorTest {
         TimeInZones result = calculator.calculate(Activity.builder().heartrateStream(hr).build(), profile);
 
         assertThat(result.getHrZoneSeconds().get("Z3")).isEqualTo(100);
-        assertThat(result.totalHrSeconds()).isEqualTo(100);
+        assertThat(result.getHrZoneSeconds().values().stream().mapToInt(Integer::intValue).sum()).isEqualTo(100);
     }
 
     @Test
@@ -70,7 +70,7 @@ class TimeInZonesCalculatorTest {
 
         TimeInZones result = calculator.calculate(Activity.builder().timeStream(time).powerStream(power).build(), profile);
 
-        assertThat(result.totalPowerSeconds()).isEqualTo(10); // 3 + 3 + 3 + last sample 1 s
+        assertThat(result.getPowerZoneSeconds().values().stream().mapToInt(Integer::intValue).sum()).isEqualTo(10); // 3 + 3 + 3 + last sample 1 s
     }
 
     @Test

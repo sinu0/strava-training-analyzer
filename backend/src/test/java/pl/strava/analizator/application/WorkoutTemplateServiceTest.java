@@ -58,50 +58,6 @@ class WorkoutTemplateServiceTest {
     }
 
     @Test
-    void getByIdReturnsTemplate() {
-        UUID id = UUID.randomUUID();
-        WorkoutTemplate template = buildTemplateWithId(id, "Sweet Spot 2×20", WorkoutCategory.SWEET_SPOT);
-        when(repository.findById(id)).thenReturn(Optional.of(template));
-
-        WorkoutTemplateDto result = service.getById(id);
-
-        assertThat(result).isNotNull();
-        assertThat(result.getId()).isEqualTo(id);
-        assertThat(result.getName()).isEqualTo("Sweet Spot 2×20");
-    }
-
-    @Test
-    void getByIdThrowsWhenNotFound() {
-        UUID id = UUID.randomUUID();
-        when(repository.findById(id)).thenReturn(Optional.empty());
-
-        assertThatThrownBy(() -> service.getById(id))
-                .isInstanceOf(NotFoundException.class);
-    }
-
-    @Test
-    void createPersistsAndReturnsDto() {
-        WorkoutTemplate template = buildTemplate("VO2max 5×4", WorkoutCategory.VO2MAX);
-        when(repository.save(any(WorkoutTemplate.class))).thenReturn(template);
-
-        WorkoutTemplateDto result = service.create(
-                "VO2max 5×4",
-                "VO2MAX",
-                "High intensity intervals",
-                BigDecimal.valueOf(90),
-                60,
-                9,
-                BigDecimal.valueOf(1.05),
-                List.of(),
-                "system"
-        );
-
-        assertThat(result.getName()).isEqualTo("VO2max 5×4");
-        assertThat(result.getCategory()).isEqualTo("VO2MAX");
-        verify(repository).save(any(WorkoutTemplate.class));
-    }
-
-    @Test
     void deleteCallsPort() {
         UUID id = UUID.randomUUID();
 
