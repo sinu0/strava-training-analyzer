@@ -31,7 +31,7 @@ import pl.strava.analizator.application.StravaConfigPort;
 import pl.strava.analizator.application.TrainingEffectRecalculationService;
 import pl.strava.analizator.application.heatmap.HeatmapService;
 import pl.strava.analizator.application.dto.StravaConfigDto;
-import pl.strava.analizator.infrastructure.weather.WeatherCacheScheduler;
+import pl.strava.analizator.application.weather.WeatherCacheService;
 
 @WebMvcTest(AdminController.class)
 @Import(AdminControllerTest.TestSecurityConfig.class)
@@ -45,7 +45,7 @@ class AdminControllerTest {
     private StravaConfigPort stravaConfigPort;
 
     @MockitoBean
-    private WeatherCacheScheduler weatherCacheScheduler;
+    private WeatherCacheService weatherCacheService;
 
     @MockitoBean
     private HeatmapService heatmapService;
@@ -177,8 +177,8 @@ class AdminControllerTest {
 
     @Test
     void getWeatherJobStatusReturnsSchedulerState() throws Exception {
-        when(weatherCacheScheduler.getLastJobStatus()).thenReturn(
-                new WeatherCacheScheduler.JobStatus(
+        when(weatherCacheService.getLastJobStatus()).thenReturn(
+                new WeatherCacheService.JobStatus(
                         "partial_failure",
                         Instant.parse("2026-03-27T20:15:00Z"),
                         3,

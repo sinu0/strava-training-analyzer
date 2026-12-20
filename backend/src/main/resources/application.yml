@@ -121,6 +121,8 @@ routing:
     alternative-candidates: 3
 
 weather:
+  forecast:
+    base-url: ${WEATHER_FORECAST_URL:https://api.open-meteo.com/v1/forecast}
   archive:
     base-url: ${WEATHER_ARCHIVE_URL:https://archive-api.open-meteo.com/v1/archive}
 
