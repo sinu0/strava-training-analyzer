@@ -12,7 +12,7 @@ const segmentsKey = ['v2', 'activity', 'activity-1', 'segments'];
  * "Segments" tab of an activity: map of the ride with every matched Strava segment, then one row
  * per effort (rank trophy, time, gap to PR, power/HR/speed/cadence) with an inline preview map and a
  * link to the segment analysis. Fetches through `useActivitySegments(activityId)`.
- * Used in `features/history/ActivityDetailV2Page.tsx` (tab `segments`).
+ * Used in `features/history/ActivityDetailPage.tsx` (tab `segments`).
  *
  * Props: `activityId`. States: loading, error with retry, empty (text depends on `availability`:
  * PENDING = still importing, otherwise unavailable), partial-PB warning chip when

@@ -65,7 +65,7 @@ Each screen: `*View.tsx` (props only) + `*Model.ts` with a test + story in `stor
 - [ ] Delete unused images in `public/` (~8 MB: `readiness-*`, `hero-*`, `bg-*`, `weather-*`, some `empty-*`, `badge-*`) — `rg` each name, badges and weather are looked up by name at runtime
 - [ ] Remove `@dnd-kit/*`; move `@testing-library/dom` to `devDependencies`
 - [ ] After phase 2: delete new `@/ui` parts still unused; keep one implementation each of streams chart, route preview, elevation profile, tabs
-- [ ] Rename "V2": `ActivityDetailV2Page`, `useV2Analytics`, `HistoryPageV2.test`, `v2-critical-flows.spec.ts` (+ script `test:e2e:critical`)
+- [ ] Rename "V2": `ActivityDetailPage`, `useAnalyticsQueries`, `HistoryPage.test`, `critical-flows.spec.ts` (+ script `test:e2e:critical`)
 - [ ] Move what finished screens take from `@/components` into `features/*` or `@/ui`; delete emptied folders
 - [ ] Record visual baselines for `Reference/Screens/*`; fix the guard message ("Surface / Widget" → `Panel`) and `aria-label` in `ui/Page.tsx:63`
 

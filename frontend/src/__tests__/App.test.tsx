@@ -41,7 +41,7 @@ function mockStaticPages(importedPages: string[] = [], options?: { skipToday?: b
     importedPages.push('activities');
     return { default: () => <div>Activities page</div> };
   });
-  vi.doMock('../features/history/ActivityDetailV2Page', () => {
+  vi.doMock('../features/history/ActivityDetailPage', () => {
     importedPages.push('activity-detail');
     return { default: () => <div>Activity detail page</div> };
   });

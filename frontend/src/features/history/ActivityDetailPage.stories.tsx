@@ -6,7 +6,7 @@ import {activityDetail, activityExtrasQueries, activityLaps, activityStreams, DE
 import { matchedRideQueries } from '@/storybook/fixtures/matchedRides';
 import { activitySegments } from '@/storybook/fixtures/segmentsScreens';
 
-import ActivityDetailV2Page from './ActivityDetailV2Page';
+import ActivityDetailPage from './ActivityDetailPage';
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
@@ -28,9 +28,9 @@ const id = DEMO_ACTIVITY_ID;
  */
 const meta = {
   title: 'Screens/ActivityDetailPage',
-  component: ActivityDetailV2Page,
+  component: ActivityDetailPage,
   // Unseeded requests stay pending (loading) instead of resolving with the dev server's index.html.
-  render: () => <Routes><Route path="/activities/:id" element={<ActivityDetailV2Page />} /></Routes>,
+  render: () => <Routes><Route path="/activities/:id" element={<ActivityDetailPage />} /></Routes>,
   parameters: {
     layout: 'fullscreen',
     route: `/activities/${id}`,
@@ -45,7 +45,7 @@ const meta = {
       ...activityExtrasQueries(id),
     ],
   },
-} satisfies Meta<typeof ActivityDetailV2Page>;
+} satisfies Meta<typeof ActivityDetailPage>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
