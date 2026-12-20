@@ -24,6 +24,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import lombok.RequiredArgsConstructor;
+import pl.strava.analizator.domain.metrics.calculator.CtlAtlTsbCalculator;
 import pl.strava.analizator.application.dto.CalendarActivitySummaryDto;
 import pl.strava.analizator.application.dto.TrainingAdjustmentSuggestionDto;
 import pl.strava.analizator.application.dto.CalendarDayDto;
@@ -343,8 +344,8 @@ public class TrainingPlanService {
             double plannedTss = dailyPlans.stream().filter(p -> p.getStatus() != TrainingPlanStatus.SKIPPED)
                     .map(TrainingPlan::getPlannedTss).filter(java.util.Objects::nonNull).mapToDouble(BigDecimal::doubleValue).sum();
             double projectedTsb = ctl - atl;
-            double projectedCtl = ctl + (plannedTss - ctl) / 42.0;
-            double projectedAtl = atl + (plannedTss - atl) / 7.0;
+            double projectedCtl = CtlAtlTsbCalculator.nextCtl(ctl, plannedTss);
+            double projectedAtl = CtlAtlTsbCalculator.nextAtl(atl, plannedTss);
             int projectedReadiness = calculateReadinessScore(projectedTsb, projectedCtl, projectedAtl);
             DayTypeDecision projectedDayType = classifyProjectionDayType(projectedReadiness, projectedTsb, projectedCtl, projectedAtl);
             boolean taperDay = isTaperDay(plan, date, programs);

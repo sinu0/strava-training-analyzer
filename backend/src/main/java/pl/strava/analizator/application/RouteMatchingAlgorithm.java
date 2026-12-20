@@ -1,5 +1,6 @@
 package pl.strava.analizator.application;
 
+import pl.strava.analizator.domain.geo.Geo;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -25,7 +26,7 @@ public class RouteMatchingAlgorithm {
         double lengthA = length(a);
         double lengthB = length(b);
         double lengthRatio = Math.min(lengthA, lengthB) / Math.max(lengthA, lengthB);
-        double centerDistance = haversine(center(a), center(b));
+        double centerDistance = distance(center(a), center(b));
         if (centerDistance > Math.max(500, Math.max(lengthA, lengthB) * 0.25)) {
             return new Comparison(0, direction(a, b));
         }
@@ -76,7 +77,7 @@ public class RouteMatchingAlgorithm {
         double[] previous = null;
         for (double[] point : source) {
             if (point == null || point.length < 2 || !Double.isFinite(point[0]) || !Double.isFinite(point[1])) continue;
-            if (previous == null || haversine(previous, point) > 0.5) {
+            if (previous == null || distance(previous, point) > 0.5) {
                 previous = new double[]{point[0], point[1]};
                 result.add(previous);
             }
@@ -94,7 +95,7 @@ public class RouteMatchingAlgorithm {
         for (int i = 1; i < points.size() && target < total; i++) {
             double[] from = points.get(i - 1);
             double[] to = points.get(i);
-            double segment = haversine(from, to);
+            double segment = distance(from, to);
             while (segment > 0 && travelled + segment >= target) {
                 double ratio = (target - travelled) / segment;
                 result.add(new double[]{from[0] + (to[0] - from[0]) * ratio, from[1] + (to[1] - from[1]) * ratio});
@@ -110,7 +111,7 @@ public class RouteMatchingAlgorithm {
         double total = 0;
         for (double[] point : source) {
             double nearest = Double.MAX_VALUE;
-            for (double[] candidate : target) nearest = Math.min(nearest, haversine(point, candidate));
+            for (double[] candidate : target) nearest = Math.min(nearest, distance(point, candidate));
             double normalized = nearest / MATCH_TOLERANCE_M;
             total += Math.exp(-(normalized * normalized));
         }
@@ -125,13 +126,13 @@ public class RouteMatchingAlgorithm {
                 return Math.signum(areaA) == Math.signum(areaB) ? "SAME" : "REVERSE";
             }
         }
-        double same = haversine(a.getFirst(), b.getFirst()) + haversine(a.getLast(), b.getLast());
-        double reverse = haversine(a.getFirst(), b.getLast()) + haversine(a.getLast(), b.getFirst());
+        double same = distance(a.getFirst(), b.getFirst()) + distance(a.getLast(), b.getLast());
+        double reverse = distance(a.getFirst(), b.getLast()) + distance(a.getLast(), b.getFirst());
         return same <= reverse ? "SAME" : "REVERSE";
     }
 
     private boolean isLoop(List<double[]> points) {
-        return points.size() > 3 && haversine(points.getFirst(), points.getLast()) < Math.max(120, length(points) * 0.04);
+        return points.size() > 3 && distance(points.getFirst(), points.getLast()) < Math.max(120, length(points) * 0.04);
     }
 
     private double signedArea(List<double[]> points) {
@@ -151,18 +152,8 @@ public class RouteMatchingAlgorithm {
 
     private double length(List<double[]> points) {
         double result = 0;
-        for (int i = 1; i < points.size(); i++) result += haversine(points.get(i - 1), points.get(i));
+        for (int i = 1; i < points.size(); i++) result += distance(points.get(i - 1), points.get(i));
         return result;
-    }
-
-    private double haversine(double[] a, double[] b) {
-        double lat1 = Math.toRadians(a[0]);
-        double lat2 = Math.toRadians(b[0]);
-        double dLat = lat2 - lat1;
-        double dLng = Math.toRadians(b[1] - a[1]);
-        double value = Math.sin(dLat / 2) * Math.sin(dLat / 2)
-                + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
-        return 6_371_000 * 2 * Math.atan2(Math.sqrt(value), Math.sqrt(1 - value));
     }
 
     private String hash(List<double[]> points) {
@@ -184,4 +175,8 @@ public class RouteMatchingAlgorithm {
     public record Draft(String exactHash, String reverseHash, String fuzzyKey,
                         String normalizedPolyline, double distanceM,
                         double centerLatitude, double centerLongitude) {}
+
+    private static double distance(double[] a, double[] b) {
+        return Geo.distanceMeters(a[0], a[1], b[0], b[1]);
+    }
 }

@@ -10,6 +10,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 
 import lombok.RequiredArgsConstructor;
+import pl.strava.analizator.domain.geo.Geo;
 import pl.strava.analizator.domain.model.PlannedRoute;
 import pl.strava.analizator.domain.model.RoutePlanningPreferences;
 import pl.strava.analizator.domain.model.RoutePreview;
@@ -22,7 +23,6 @@ import pl.strava.analizator.domain.port.RouteRoutingPort;
 @RequiredArgsConstructor
 public class RoutePlannerService {
 
-    private static final double EARTH_RADIUS_M = 6371000.0;
     private static final double BASE_SPEED_KMH = 25.0;
     private static final double GRADIENT_PENALTY_FACTOR = 0.8;
 
@@ -108,7 +108,7 @@ public class RoutePlannerService {
     BigDecimal calculateTotalDistance(List<double[]> polyline) {
         double total = 0;
         for (int i = 1; i < polyline.size(); i++) {
-            total += haversineDistance(
+            total += Geo.distanceMeters(
                     polyline.get(i - 1)[0], polyline.get(i - 1)[1],
                     polyline.get(i)[0], polyline.get(i)[1]);
         }
@@ -135,7 +135,7 @@ public class RoutePlannerService {
         if (polyline.size() < 2) return 0;
         double totalSeconds = 0;
         for (int i = 1; i < polyline.size(); i++) {
-            double dist = haversineDistance(
+            double dist = Geo.distanceMeters(
                     polyline.get(i - 1)[0], polyline.get(i - 1)[1],
                     polyline.get(i)[0], polyline.get(i)[1]);
 
@@ -169,15 +169,6 @@ public class RoutePlannerService {
         double intensityFactor = Math.min(1.0, 0.65 + gainPerHour / 2000.0);
 
         return (int) (hoursRiding * intensityFactor * intensityFactor * 100);
-    }
-
-    private double haversineDistance(double lat1, double lon1, double lat2, double lon2) {
-        double dLat = Math.toRadians(lat2 - lat1);
-        double dLon = Math.toRadians(lon2 - lon1);
-        double a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-                   Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2)) *
-                   Math.sin(dLon / 2) * Math.sin(dLon / 2);
-        return EARTH_RADIUS_M * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
     private String generateGpx(PlannedRoute route) {

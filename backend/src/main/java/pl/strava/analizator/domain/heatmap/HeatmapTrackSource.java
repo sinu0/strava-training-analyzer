@@ -1,5 +1,6 @@
 package pl.strava.analizator.domain.heatmap;
 
+import pl.strava.analizator.domain.geo.GeoPoint;
 import java.util.List;
 import java.util.UUID;
 

@@ -11,6 +11,7 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 
 import lombok.RequiredArgsConstructor;
+import pl.strava.analizator.domain.metrics.calculator.CtlAtlTsbCalculator;
 import pl.strava.analizator.application.dto.LoadScenarioDto;
 import pl.strava.analizator.application.dto.LoadScenarioPointDto;
 import pl.strava.analizator.application.dto.PmcDataDto;
@@ -46,8 +47,8 @@ public class LoadScenarioService {
         List<LoadScenarioPointDto> points = new ArrayList<>();
         for (LocalDate date = from; !date.isAfter(to); date = date.plusDays(1)) {
             BigDecimal tss = plannedTss.getOrDefault(date, BigDecimal.ZERO);
-            ctl += (tss.doubleValue() - ctl) / 42.0;
-            atl += (tss.doubleValue() - atl) / 7.0;
+            ctl = CtlAtlTsbCalculator.nextCtl(ctl, tss.doubleValue());
+            atl = CtlAtlTsbCalculator.nextAtl(atl, tss.doubleValue());
             points.add(LoadScenarioPointDto.builder()
                     .date(date)
                     .plannedTss(tss)

@@ -10,6 +10,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import pl.strava.analizator.domain.geo.Geo;
 import pl.strava.analizator.domain.model.Activity;
 import pl.strava.analizator.domain.model.ActivityDataQualityPolicy;
 import pl.strava.analizator.domain.model.Segment;
@@ -37,7 +38,6 @@ public class FormSampleBuilder {
     static final double MIN_MOVING_SHARE = 0.9;
     /** Below this start-to-end distance (share of the segment length) the segment is a loop with no single heading. */
     private static final double MIN_STRAIGHTNESS = 0.3;
-    private static final double EARTH_RADIUS_M = 6_371_000;
 
     private final ZoneId zone;
     private final Map<Long, Deque<Double>> speedHistory = new HashMap<>();
@@ -209,16 +209,14 @@ public class FormSampleBuilder {
                 || segment.getDistanceM() == null) {
             return null;
         }
-        double lat1 = Math.toRadians(segment.getStartLatitude());
-        double lat2 = Math.toRadians(segment.getEndLatitude());
-        double deltaLon = Math.toRadians(segment.getEndLongitude() - segment.getStartLongitude());
-        double deltaLat = lat2 - lat1;
-        double a = Math.sin(deltaLat / 2) * Math.sin(deltaLat / 2)
-                + Math.cos(lat1) * Math.cos(lat2) * Math.sin(deltaLon / 2) * Math.sin(deltaLon / 2);
-        double straight = 2 * EARTH_RADIUS_M * Math.asin(Math.min(1, Math.sqrt(a)));
+        double straight = Geo.distanceMeters(segment.getStartLatitude(), segment.getStartLongitude(),
+                segment.getEndLatitude(), segment.getEndLongitude());
         if (straight < MIN_STRAIGHTNESS * segment.getDistanceM().doubleValue()) {
             return null;
         }
+        double lat1 = Math.toRadians(segment.getStartLatitude());
+        double lat2 = Math.toRadians(segment.getEndLatitude());
+        double deltaLon = Math.toRadians(segment.getEndLongitude() - segment.getStartLongitude());
         double y = Math.sin(deltaLon) * Math.cos(lat2);
         double x = Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(deltaLon);
         return (Math.toDegrees(Math.atan2(y, x)) + 360) % 360;

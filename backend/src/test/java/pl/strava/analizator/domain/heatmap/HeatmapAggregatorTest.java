@@ -1,5 +1,7 @@
 package pl.strava.analizator.domain.heatmap;
 
+import pl.strava.analizator.domain.geo.Geo;
+import pl.strava.analizator.domain.geo.GeoPoint;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 

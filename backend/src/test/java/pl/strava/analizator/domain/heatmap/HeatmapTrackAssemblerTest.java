@@ -1,5 +1,6 @@
 package pl.strava.analizator.domain.heatmap;
 
+import pl.strava.analizator.domain.geo.GeoPoint;
 import static org.assertj.core.api.Assertions.assertThat;
 import static pl.strava.analizator.domain.heatmap.MatchedTrace.PointType.MATCHED;
 import static pl.strava.analizator.domain.heatmap.MatchedTrace.PointType.UNMATCHED;
