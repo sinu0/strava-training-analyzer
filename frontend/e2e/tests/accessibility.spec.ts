@@ -75,7 +75,7 @@ test('główne ekrany spełniają automatyczne reguły WCAG 2.1 AA', async ({ pa
     ['/', 'Dzisiaj'],
     ['/activities', 'Historia treningów'],
     ['/analytics', 'Laboratorium wydolności'],
-    ['/training', 'Plan treningowy'],
+    ['/training', 'Kalendarz'],
     ['/routes', 'Trasy'],
     ['/more', 'Więcej'],
   ]) {
