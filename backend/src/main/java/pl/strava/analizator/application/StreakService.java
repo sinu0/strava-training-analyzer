@@ -1,5 +1,6 @@
 package pl.strava.analizator.application;
 
+import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -23,6 +24,7 @@ import pl.strava.analizator.domain.port.ActivityRepository;
 public class StreakService {
 
     private final ActivityRepository activityRepository;
+    private final Clock clock;
 
     @Transactional(readOnly = true)
     public Map<String, Object> getActivityCalendar(int year) {
@@ -38,17 +40,17 @@ public class StreakService {
                 .map(a -> a.getStartedAt().toLocalDate())
                 .collect(Collectors.toSet());
 
-        Map<LocalDate, Double> tssByDay = new LinkedHashMap<>();
+        Map<LocalDate, Double> ridesByDay = new LinkedHashMap<>();
         for (var a : activities) {
             if (a.getStartedAt() != null) {
                 LocalDate day = a.getStartedAt().toLocalDate();
-                tssByDay.merge(day, 1.0, Double::sum);
+                ridesByDay.merge(day, 1.0, Double::sum);
             }
         }
 
         List<Map<String, Object>> weeks = new ArrayList<>();
+        // the first week starts on the Monday on or before 1 January, so 1 January is never cut off
         LocalDate weekStart = start.with(DayOfWeek.MONDAY);
-        if (weekStart.isBefore(start)) weekStart = weekStart.plusWeeks(1).with(DayOfWeek.MONDAY);
 
         while (weekStart.isBefore(end) || weekStart.equals(end)) {
             List<Map<String, Object>> days = new ArrayList<>();
@@ -56,7 +58,7 @@ public class StreakService {
                 LocalDate date = weekStart.plusDays(d);
                 int level = 0;
                 if (activeDays.contains(date)) {
-                    level = (int) Math.min(4, tssByDay.getOrDefault(date, 0.0));
+                    level = (int) Math.min(4, ridesByDay.getOrDefault(date, 0.0));
                 }
                 days.add(Map.of("date", date.toString(), "level", level));
             }
@@ -80,7 +82,9 @@ public class StreakService {
         sorted.sort(null);
 
         int currentStreak = 0;
-        if (!sorted.isEmpty()) {
+        LocalDate today = LocalDate.now(clock);
+        // a streak is current only while its last ride was today or yesterday
+        if (!sorted.isEmpty() && !sorted.getLast().isBefore(today.minusDays(1))) {
             currentStreak = 1;
             for (int i = sorted.size() - 1; i > 0; i--) {
                 if (sorted.get(i).equals(sorted.get(i - 1).plusDays(1))) {

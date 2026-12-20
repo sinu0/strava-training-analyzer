@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
+import java.time.Clock;
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -11,7 +13,6 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -24,8 +25,9 @@ class StreakServiceTest {
     @Mock
     private ActivityRepository activityRepository;
 
-    @InjectMocks
-    private StreakService service;
+    private StreakService serviceOn(String isoDate) {
+        return new StreakService(activityRepository, Clock.fixed(Instant.parse(isoDate + "T12:00:00Z"), ZoneOffset.UTC));
+    }
 
     private static Activity at(int y, int m, int d) {
         return Activity.builder().startedAt(OffsetDateTime.of(y, m, d, 9, 0, 0, 0, ZoneOffset.UTC)).build();
@@ -38,7 +40,7 @@ class StreakServiceTest {
                 at(2024, 1, 1), at(2024, 1, 2), at(2024, 1, 2), at(2024, 1, 3),
                 at(2024, 1, 10), at(2024, 1, 11)));
 
-        Map<String, Object> stats = service.getStreakStats();
+        Map<String, Object> stats = serviceOn("2024-01-12").getStreakStats();
 
         assertThat(stats).containsEntry("totalActiveDays", 5)
                 .containsEntry("longestStreak", 3)
@@ -49,7 +51,7 @@ class StreakServiceTest {
     void streakStatsEmptyAndNullStartedAtGiveZeros() {
         when(activityRepository.findAll()).thenReturn(List.of(Activity.builder().build()));
 
-        assertThat(service.getStreakStats())
+        assertThat(serviceOn("2024-01-12").getStreakStats())
                 .containsEntry("totalActiveDays", 0)
                 .containsEntry("longestStreak", 0)
                 .containsEntry("currentStreak", 0);
@@ -59,7 +61,7 @@ class StreakServiceTest {
     void streakCrossesMonthAndYearBoundary() {
         when(activityRepository.findAll()).thenReturn(List.of(at(2023, 12, 31), at(2024, 1, 1)));
 
-        assertThat(service.getStreakStats())
+        assertThat(serviceOn("2024-01-01").getStreakStats())
                 .containsEntry("longestStreak", 2)
                 .containsEntry("currentStreak", 2);
     }
@@ -71,7 +73,7 @@ class StreakServiceTest {
                 at(2024, 1, 2), at(2024, 1, 2),
                 at(2024, 1, 3), at(2024, 1, 3), at(2024, 1, 3), at(2024, 1, 3), at(2024, 1, 3)));
 
-        Map<String, Object> cal = service.getActivityCalendar(2024);
+        Map<String, Object> cal = serviceOn("2024-06-01").getActivityCalendar(2024);
 
         List<Map<String, Object>> weeks = (List<Map<String, Object>>) cal.get("weeks");
         assertThat(cal).containsEntry("year", 2024);
@@ -80,5 +82,26 @@ class StreakServiceTest {
         assertThat(firstWeek.get(0)).containsEntry("date", "2024-01-01").containsEntry("level", 0);
         assertThat(firstWeek.get(1)).containsEntry("date", "2024-01-02").containsEntry("level", 2);
         assertThat(firstWeek.get(2)).containsEntry("date", "2024-01-03").containsEntry("level", 4);
+    }
+
+    @Test
+    void aStreakThatEndedLongAgoIsNotCurrent() {
+        when(activityRepository.findAll()).thenReturn(List.of(at(2020, 1, 1), at(2020, 1, 2)));
+
+        assertThat(serviceOn("2025-06-01").getStreakStats())
+                .containsEntry("currentStreak", 0)
+                .containsEntry("longestStreak", 2);
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void calendarStartsOnTheMondayBeforeTheFirstOfJanuary() {
+        when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(List.of(at(2025, 1, 1)));
+
+        List<Map<String, Object>> weeks = (List<Map<String, Object>>) serviceOn("2025-06-01").getActivityCalendar(2025).get("weeks");
+        List<Map<String, Object>> firstWeek = (List<Map<String, Object>>) weeks.get(0).get("days");
+
+        assertThat(firstWeek.get(0)).containsEntry("date", "2024-12-30").containsEntry("level", 0);
+        assertThat(firstWeek.get(2)).containsEntry("date", "2025-01-01").containsEntry("level", 1);
     }
 }
