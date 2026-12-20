@@ -2332,6 +2332,10 @@ export interface components {
             /** Format: int32 */
             intervalMinutes?: number;
         };
+        AutoSyncConfigRequest: {
+            /** Format: int32 */
+            intervalMinutes?: number;
+        };
         BackfillStatusDto: {
             /** Format: int32 */
             attemptCount?: number;
@@ -2799,6 +2803,19 @@ export interface components {
             /** Format: int32 */
             stressAvg?: number;
         };
+        HealthMetricsRequest: {
+            /** Format: int32 */
+            bodyBattery?: number;
+            hrvRmssd?: number;
+            /** Format: int32 */
+            restingHrBpm?: number;
+            /** Format: int32 */
+            sleepDurationSeconds?: number;
+            /** Format: int32 */
+            sleepScore?: number;
+            /** Format: int32 */
+            stressAvg?: number;
+        };
         HealthOverview: {
             hrvTrend?: components["schemas"]["HrvTrend"];
             latest?: components["schemas"]["DailySummary"];
@@ -2935,7 +2952,8 @@ export interface components {
         LoadAnalyticsDto: {
             /** Format: date */
             asOf?: string;
-            availability?: string;
+            /** @enum {string} */
+            availability?: "AVAILABLE" | "PARTIAL" | "UNKNOWN";
             coverage?: number;
             /** Format: date */
             from?: string;
@@ -2946,7 +2964,8 @@ export interface components {
         };
         LoadScenarioDto: {
             assumptions?: string[];
-            availability?: string;
+            /** @enum {string} */
+            availability?: "AVAILABLE" | "PARTIAL" | "UNKNOWN";
             /** Format: date */
             from?: string;
             points?: components["schemas"]["LoadScenarioPointDto"][];
@@ -2965,7 +2984,8 @@ export interface components {
             /** Format: date */
             asOf?: string;
             atl7?: number;
-            availability?: string;
+            /** @enum {string} */
+            availability?: "AVAILABLE" | "PARTIAL" | "UNKNOWN";
             coverage?: number;
             ctl42?: number;
             form?: number;
@@ -3054,7 +3074,8 @@ export interface components {
             requiredFrom?: string;
         };
         PeriodComparisonDto: {
-            availability?: string;
+            /** @enum {string} */
+            availability?: "AVAILABLE" | "PARTIAL" | "UNKNOWN";
             period1?: components["schemas"]["PeriodSummaryDto"];
             period2?: components["schemas"]["PeriodSummaryDto"];
         };
@@ -3117,7 +3138,8 @@ export interface components {
             tsbDelta?: number;
         };
         PowerAnalyticsDto: {
-            availability?: string;
+            /** @enum {string} */
+            availability?: "AVAILABLE" | "PARTIAL" | "UNKNOWN";
             curve?: components["schemas"]["PowerCurveDto"];
             durability?: components["schemas"]["DurabilityInsightDto"];
             /** Format: date */
@@ -3221,7 +3243,8 @@ export interface components {
         ReadinessDto: {
             /** Format: double */
             atl?: number;
-            availability?: string;
+            /** @enum {string} */
+            availability?: "AVAILABLE" | "PARTIAL" | "UNKNOWN";
             bestQualityWindowLabel?: string;
             checkIn?: components["schemas"]["ReadinessCheckInDto"];
             /** Format: double */
@@ -3294,7 +3317,8 @@ export interface components {
         };
         RecoveryStatus: {
             alerts?: string[];
-            availability?: string;
+            /** @enum {string} */
+            availability?: "AVAILABLE" | "PARTIAL" | "UNKNOWN";
             description?: string;
             level?: string;
             /** Format: int32 */
@@ -3627,6 +3651,11 @@ export interface components {
             hasWebhookToken?: boolean;
             webhookTokenSource?: string;
         };
+        StravaConfigUpdateRequest: {
+            clientId?: string;
+            clientSecret?: string;
+            webhookToken?: string;
+        };
         StressTrend: {
             avg?: number;
             /** Format: int32 */
@@ -3892,7 +3921,8 @@ export interface components {
             /** Format: int32 */
             actualMinutes?: number;
             algorithmVersion: string;
-            availability: string;
+            /** @enum {string} */
+            availability: "AVAILABLE" | "PARTIAL" | "UNKNOWN";
             /** Format: double */
             averageRpe?: number;
             /** Format: int32 */
@@ -4404,9 +4434,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": {
-                    [key: string]: string;
-                };
+                "application/json": components["schemas"]["StravaConfigUpdateRequest"];
             };
         };
         responses: {
@@ -4913,9 +4941,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": {
-                    [key: string]: Record<string, never>;
-                };
+                "application/json": components["schemas"]["HealthMetricsRequest"];
             };
         };
         responses: {
@@ -5290,9 +5316,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": {
-                    [key: string]: number;
-                };
+                "application/json": components["schemas"]["AutoSyncConfigRequest"];
             };
         };
         responses: {
