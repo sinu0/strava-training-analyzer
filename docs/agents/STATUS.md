@@ -4,6 +4,7 @@ Auto-loaded every Claude session — keep ≤ 25 lines. History is in `git log`.
 
 ## Now
 
+- **Indoor training** (from 2026-12-20, `feat/indoor-training`): plan and checklist `docs/plans/indoor-training.md` — F0 first-ride readiness + F1 media mode next; Android over LAN, Edge 530 records.
 - **Close-out merged into master 2026-12-20 (local, not pushed).** Both integration branches + `chore/close-out` + after-merge work: profile-only FTP (`estimated_ftp` as a suggestion), records rebuild in "Przelicz wszystko", one PMC chart (`@/ui/PmcChart`), 3 duration styles, weather as the first feature package. Live DB: backup `backups/strava-20261220T160737Z-*`, recalculation done (1143 activities, CTL/ATL/TSB 2017→today, records 174 → 71), `VACUUM FULL activities` 4.8 GB → 48 MB.
 - `db/Dockerfile` fixed (PostGIS 3.7 needs PostgreSQL 16.16); the live DB container still runs the previous image (PostGIS 3.6.4, tagged `stravaanalizator-db:latest`). The next `--build` of `db` switches to 16.16 + 3.7 (tested on a copy).
 - Open: push (user), merged agent worktrees to remove (`git worktree list`) (user), next feature packages, Plan bars with partial TSS (`docs/plans/architecture-cleanup.md`). First e2e run after a fresh `npm ci` times out (cold Vite) — rerun.
