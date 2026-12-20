@@ -15,7 +15,7 @@ export interface StreamSeries {
   unit: string;
   icon?: ReactNode;
   values: Array<number | null>;
-  /** Defaults by position: accent, critical, information. */
+  /** Defaults by position: accent, critical, information, success, warning. */
   color?: string;
 }
 
@@ -57,7 +57,7 @@ export default function StreamChart({
   const visuals = useChartVisuals();
   const fillId = useId();
   const [activeKey, setActiveKey] = useState(series[0]?.key);
-  const colors = [tokens.chart.primary, tokens.tone.error.fill, tokens.tone.info.fill];
+  const colors = [tokens.chart.primary, tokens.tone.error.fill, tokens.tone.info.fill, tokens.tone.success.fill, tokens.tone.warning.fill];
   const colored = series.map((s, i) => ({ ...s, color: s.color ?? colors[i % colors.length] }));
   const active = colored.find((s) => s.key === activeKey) ?? colored[0];
   const data = useMemo(() => strideIndices(time.length, maxPoints).map((i) => {

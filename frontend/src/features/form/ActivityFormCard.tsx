@@ -1,8 +1,8 @@
-import { Box, Button, Stack, Typography } from '@mui/material';
+import { Button, Stack, Typography } from '@mui/material';
 import { useState } from 'react';
 
 import { getLocale } from '@/i18n';
-import { Metric, SectionHeader, StatusList, StatusPill, StatusRow } from '@/ui';
+import { Metric, Panel, StatusList, StatusPill, StatusRow } from '@/ui';
 
 import { formatSignedPct, formTone, toFormClass } from './formFormat';
 import { formMessages } from './messages';
@@ -46,13 +46,12 @@ export function ActivityFormContent({ form }: { form: ActivityForm }) {
   const efforts = (form.efforts ?? []).filter(effort => effortDelta(effort) != null);
   const visible = expanded ? efforts : efforts.slice(0, COLLAPSED_ROWS);
   return (
-    <Box component="section">
-      <SectionHeader
-        title={t('activity.title')}
-        description={t('activity.explanation')}
-        action={<StatusPill tone={formTone(formClass)} variant="outline" label={t(`classes.${formClass}`)} />}
-      />
-      <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: { xs: 2, sm: 4 }, px: 1, mb: 1 }}>
+    <Panel
+      title={t('activity.title')}
+      description={t('activity.explanation')}
+      action={<StatusPill tone={formTone(formClass)} variant="outline" label={t(`classes.${formClass}`)} />}
+    >
+      <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: { xs: 2, sm: 4 }, mb: 1 }}>
         <Metric variant="stat" size="lg" label={t('activity.vsNorm')} value={formatSignedPct(summary.deviationPct)} />
         <Metric variant="stat" label={t('activity.vsModel')} value={formatSignedPct(summary.formIndexPct)} />
         <Metric variant="stat" label={t('activity.confidence')} value={`${Math.round((summary.confidence ?? 0) * 100)}%`} />
@@ -71,16 +70,16 @@ export function ActivityFormContent({ form }: { form: ActivityForm }) {
         </>
       ) : null}
       {summary.afterBreak ? (
-        <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 1.5, px: 1 }}>
+        <Typography variant="caption" sx={{ display: 'block', mt: 1.5 }}>
           {t('activity.afterBreak')}
         </Typography>
       ) : null}
       {form.modelVersion ? (
-        <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 1.5, px: 1 }}>
+        <Typography variant="caption" sx={{ display: 'block', mt: 1.5 }}>
           {t('activity.modelVersion', { version: form.modelVersion })}
         </Typography>
       ) : null}
-    </Box>
+    </Panel>
   );
 }
 

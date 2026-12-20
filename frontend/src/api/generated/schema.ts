@@ -3109,8 +3109,12 @@ export interface components {
             averagePowerW?: number;
             /** Format: double */
             averageSpeedKmh?: number;
+            /** Format: double */
+            intensityFactor?: number;
             /** Format: int32 */
             movingTimeSec?: number;
+            /** Format: double */
+            normalizedPowerW?: number;
             /** Format: int32 */
             relativeEffort?: number;
             /** Format: double */

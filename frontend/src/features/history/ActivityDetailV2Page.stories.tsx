@@ -13,20 +13,18 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 const id = DEMO_ACTIVITY_ID;
 
 /**
- * Activity detail `/activities/:id` — display-italic title, a row of key numbers and four `SegmentedTabs` (`?tab=`):
- * overview (route map + flat sections with `StatusList` rows: summary metrics, matched rides, RPE, day form, cardiac cost,
- * sensor trust), analysis (elevation `ProfileBand` over the detailed power/HR/cadence/altitude chart), laps and segments.
+ * Activity detail `/activities/:id` — the hooks adapter of `ActivityDetailView` (template: `Reference/Screens/Activity detail`).
+ * Header, `KeyNumbersBand`, five `SegmentedTabs` (`?tab=`): overview (map, streams, summary + zones, stat panels,
+ * same-route comparison, top segments, RPE), analysis (all streams, elevation, metrics, cardiac cost, day form, sensor trust),
+ * laps, segments and comparison.
  *
- * Data: `useV2Activity` → `GET /v2/activities/{id}` (`['v2','activity',id]`); `useActivityStreams` →
- * `/v2/activities/{id}/streams` (`['v2','activity',id,'streams','analysis',1000]`); `useActivityLaps` →
- * `/laps` (`['v2','activity',id,'laps']`); cards: `useMatchedRide`, `useActivityFeedback`, `useActivityForm`,
- * `useRideCardiacCost`, `useActivitySensorQuality`, `useActivitySegments` (`['v2','activity',id,'segments']`).
- * Built from `@/ui` `Page`, `PageHeader`, `Surface`, `Widget`, `Metric`, `EmptyValue`, `SegmentedTabs`, `ProfileBand`, `StatusPill`, `LoadingState`/`ErrorState`/`EmptyState`;
- * `components/activity/{ActivityRoutePreview,ActivityMetricGrid,LapsTab}`, `components/ActivityStreamsChart`,
- * `components/matched-rides/MatchedRideCard`, `components/segments/ActivitySegmentsPanel` and the feature cards.
+ * Data: `useV2Activity` → `GET /v2/activities/{id}` (`['v2','activity',id]`); `useActivityStreams` (with the page) →
+ * `/streams` (`['v2','activity',id,'streams','analysis',1000]`); `useMatchedRide`, `useActivitySegments`
+ * (`['v2','activity',id,'segments']`); `useActivityLaps` on the laps tab; cards: `useActivityFeedback`, `useActivityForm`,
+ * `useRideCardiacCost`, `useActivitySensorQuality`. Mapping: `buildActivityDetailModel`.
  *
- * Do: let each overview card hide itself when it has no data; show a missing key number as `EmptyValue`.
- * Don't: fetch streams/laps before their tab opens.
+ * Do: let each model-backed panel hide itself when it has no data; show a missing number as `EmptyValue`.
+ * Don't: style anything here — the look lives in `@/ui`.
  */
 const meta = {
   title: 'Screens/ActivityDetailPage',
@@ -59,6 +57,7 @@ export const Laps: Story = { parameters: { route: `/activities/${id}?tab=laps` }
 export const Segments: Story = {
   parameters: { route: `/activities/${id}?tab=segments` },
 };
+export const Compare: Story = { parameters: { route: `/activities/${id}?tab=compare` } };
 
 /** A bare manual ride: no route, no metrics, no model results, not rated yet (every optional card hides or asks). */
 export const Minimal: Story = {

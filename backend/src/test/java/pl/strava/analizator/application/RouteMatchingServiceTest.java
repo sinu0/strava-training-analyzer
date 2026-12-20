@@ -5,6 +5,10 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.math.BigDecimal;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
@@ -15,8 +19,12 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import pl.strava.analizator.application.dto.MatchedRidePointDto;
 import pl.strava.analizator.domain.model.Activity;
+import pl.strava.analizator.domain.model.MatchedRoute;
 import pl.strava.analizator.domain.model.RouteFingerprint;
+import pl.strava.analizator.domain.model.RouteGroup;
+import pl.strava.analizator.domain.port.ActivityMetricRepository;
 import pl.strava.analizator.domain.port.ActivityRepository;
 import pl.strava.analizator.domain.port.RouteMatchRepository;
 
@@ -24,6 +32,7 @@ import pl.strava.analizator.domain.port.RouteMatchRepository;
 class RouteMatchingServiceTest {
     @Mock RouteMatchRepository repository;
     @Mock ActivityRepository activities;
+    @Mock ActivityMetricRepository metrics;
 
     @Test
     void persistsUnavailableFingerprintOnlyOnceForAnEmptyGpsRoute() {
@@ -37,7 +46,7 @@ class RouteMatchingServiceTest {
             persisted.set(value);
             return value;
         });
-        RouteMatchingService service = new RouteMatchingService(repository, activities, new RouteMatchingAlgorithm());
+        RouteMatchingService service = new RouteMatchingService(repository, activities, metrics, new RouteMatchingAlgorithm());
 
         assertThat(service.matchActivity(Activity.builder().id(activityId).summaryPolyline("").build())).isEmpty();
         assertThat(service.matchActivity(Activity.builder().id(activityId).summaryPolyline("").build())).isEmpty();
@@ -46,5 +55,34 @@ class RouteMatchingServiceTest {
         verify(repository, org.mockito.Mockito.times(1)).saveFingerprint(saved.capture());
         assertThat(saved.getValue().getCapability()).isEqualTo("UNAVAILABLE");
         assertThat(saved.getValue().getDistanceM()).isNull();
+    }
+
+    @Test
+    void ridePointsCarryNormalizedPowerAndIntensityAndLeaveThemNullWhenNotComputed() {
+        UUID groupId = UUID.randomUUID();
+        UUID older = UUID.randomUUID();
+        UUID current = UUID.randomUUID();
+        MatchedRoute currentMatch = match(groupId, current);
+        when(repository.findMatchByActivity(current, RouteMatchingAlgorithm.VERSION)).thenReturn(Optional.of(currentMatch));
+        when(repository.findGroup(groupId)).thenReturn(Optional.of(RouteGroup.builder().id(groupId).familyId(UUID.randomUUID()).build()));
+        when(repository.findMatchesByGroup(groupId)).thenReturn(List.of(match(groupId, older), currentMatch));
+        when(activities.findByIds(any())).thenReturn(List.of(
+                Activity.builder().id(older).startedAt(OffsetDateTime.parse("2026-08-24T08:30:00Z")).build(),
+                Activity.builder().id(current).startedAt(OffsetDateTime.parse("2026-09-06T08:49:00Z")).build()));
+        when(metrics.findNumericValues(any(), org.mockito.ArgumentMatchers.eq("normalized_power")))
+                .thenReturn(Map.of(current, new BigDecimal("167.4"), older, new BigDecimal("162")));
+        when(metrics.findNumericValues(any(), org.mockito.ArgumentMatchers.eq("intensity_factor")))
+                .thenReturn(Map.of(current, new BigDecimal("0.72")));
+        RouteMatchingService service = new RouteMatchingService(repository, activities, metrics, new RouteMatchingAlgorithm());
+
+        List<MatchedRidePointDto> trend = service.findForActivity(current).orElseThrow().getTrend();
+
+        assertThat(trend).extracting(MatchedRidePointDto::getNormalizedPowerW).containsExactly(162.0, 167.4);
+        assertThat(trend).extracting(MatchedRidePointDto::getIntensityFactor).containsExactly(null, 0.72);
+    }
+
+    private static MatchedRoute match(UUID groupId, UUID activityId) {
+        return MatchedRoute.builder().routeGroupId(groupId).activityId(activityId).similarityPercent(new BigDecimal("97.00"))
+                .directionVariant("SAME").build();
     }
 }

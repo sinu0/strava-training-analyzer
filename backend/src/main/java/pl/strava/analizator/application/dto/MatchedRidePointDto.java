@@ -18,6 +18,10 @@ public class MatchedRidePointDto {
     private Integer movingTimeSec;
     private Short averagePowerW;
     private Short averageHeartrate;
+    /** Normalized power of the ride (W); null when the metric is not computed. */
+    private Double normalizedPowerW;
+    /** Intensity factor (NP / FTP at the time); null when the metric is not computed. */
+    private Double intensityFactor;
     private Integer relativeEffort;
     private double similarityPercent;
     private Double smoothedSpeedKmh;

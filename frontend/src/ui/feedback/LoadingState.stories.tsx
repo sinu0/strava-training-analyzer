@@ -4,7 +4,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 
 /**
  * Centred spinner in an icon bubble with a status message (defaults to i18n `common.loading`). Used for
- * route-level and panel loading (e.g. the lazy routes in `App.tsx`, `components/matched-rides/MatchedRideCard`);
+ * route-level and panel loading (e.g. the lazy routes in `App.tsx`, the ride detail's stream charts);
  * `ChartFrame` uses it for `loading`.
  *
  * - Do: say what is loading when it takes a while ("Computing power curve…").

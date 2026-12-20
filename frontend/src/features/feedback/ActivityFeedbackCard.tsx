@@ -1,13 +1,13 @@
-import { Box, Button, Typography } from '@mui/material';
+import { Button } from '@mui/material';
 import { useState } from 'react';
 
-import { EmptyValue, SectionHeader, StatusList, StatusPill, StatusRow } from '@/ui';
+import { EmptyValue, Panel, StatusList, StatusPill, StatusRow } from '@/ui';
 
 import FeedbackForm from './FeedbackForm';
 import { feedbackMessages } from './messages';
 import { useActivityFeedback, useSaveFeedback } from './useFeedback';
 
-/** Shows and edits the RPE of one activity (History → activity detail) as a flat section. */
+/** Shows and edits the RPE of one activity (History → activity detail) in a `Panel`. */
 export default function ActivityFeedbackCard({ activityId }: { activityId: string }) {
   const t = feedbackMessages.useT();
   const feedback = useActivityFeedback(activityId);
@@ -18,13 +18,12 @@ export default function ActivityFeedbackCard({ activityId }: { activityId: strin
   const data = feedback.data;
 
   return (
-    <Box component="section">
-      <SectionHeader
-        title={t('card.title')}
-        action={!editing ? (
-          <Button size="small" onClick={() => setEditing(true)}>{data ? t('card.edit') : t('card.rate')}</Button>
-        ) : undefined}
-      />
+    <Panel
+      title={t('card.title')}
+      action={!editing ? (
+        <Button size="small" onClick={() => setEditing(true)}>{data ? t('card.edit') : t('card.rate')}</Button>
+      ) : undefined}
+    >
       {editing ? (
         <FeedbackForm
           initial={data ?? null}
@@ -44,8 +43,8 @@ export default function ActivityFeedbackCard({ activityId }: { activityId: strin
           ) : null}
         </StatusList>
       ) : (
-        <Typography component="div" sx={{ px: 1 }}><EmptyValue label={t('card.missing')} showLabel /></Typography>
+        <EmptyValue label={t('card.missing')} showLabel />
       )}
-    </Box>
+    </Panel>
   );
 }

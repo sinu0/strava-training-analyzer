@@ -24,9 +24,6 @@ export const activityMessages = defineMessages({
       },
       openAnalysis: 'Otwórz analizę',
     },
-    metricGrid: {
-      noMetrics: 'Brak policzonych metryk.',
-    },
     routePreview: {
       mapAriaLabel: 'Mapa trasy: {name}',
       gpsRoute: 'Trasa GPS',
@@ -95,9 +92,6 @@ export const activityMessages = defineMessages({
         other: '{count} new records',
       },
       openAnalysis: 'Open analysis',
-    },
-    metricGrid: {
-      noMetrics: 'No calculated metrics.',
     },
     routePreview: {
       mapAriaLabel: 'Route map: {name}',

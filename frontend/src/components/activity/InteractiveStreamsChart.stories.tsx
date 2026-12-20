@@ -9,7 +9,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 /**
  * Activity streams (power, heart rate, cadence, altitude, speed) on a shared time axis with hover
  * and brush selection that reports stats for the selected range. Currently not rendered by any
- * screen — only its `BrushRange` type is used (by `LapsTab`); the detail page uses `ActivityStreamsChart`.
+ * screen — only its `BrushRange` type is used (by `LapsTab`); the detail page uses `StreamChart` from `@/ui`.
  *
  * Props: the streams (each may be `null`), `onHoverIndex` (sync with the map), `onSelectionChange`.
  *
