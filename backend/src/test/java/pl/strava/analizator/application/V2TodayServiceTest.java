@@ -89,7 +89,8 @@ class V2TodayServiceTest {
 
         assertThat(result.getDataStatus()).isEqualTo("PARTIAL");
         assertThat(result.getConfidence().getLevel()).isNotEqualTo("HIGH");
-        assertThat(result.getEvidence()).anyMatch(item -> "DATA_QUALITY".equals(item.getCode()));
+        assertThat(result.getEvidence()).anyMatch(item -> "DATA_QUALITY".equals(item.getCode())
+                && "Jakość ostatniej aktywności: częściowa".equals(item.getMessage()));
     }
 
     @Test

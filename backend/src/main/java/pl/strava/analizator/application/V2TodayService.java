@@ -158,7 +158,7 @@ public class V2TodayService {
             ActivityDataQualityDto quality = dataQualityService.get(activity.getId());
             evidence.add(TodayDto.EvidenceDto.builder()
                     .code("DATA_QUALITY")
-                    .message("Jakość ostatniej aktywności: " + quality.getStatus())
+                    .message("Jakość ostatniej aktywności: " + qualityLabel(quality.getStatus()))
                     .source("data_quality")
                     .asOf(activity.getStartedAt().atZoneSameInstant(clock.getZone()).toLocalDate())
                     .build());
@@ -226,6 +226,15 @@ public class V2TodayService {
         return "AVAILABLE";
     }
 
+    private static String qualityLabel(String status) {
+        return switch (status == null ? "" : status) {
+            case "AVAILABLE" -> "pełna";
+            case "PARTIAL" -> "częściowa";
+            case "UNKNOWN" -> "nieznana";
+            default -> String.valueOf(status);
+        };
+    }
+
     private String confidenceLevel(ActivitySummaryDto lastActivity, ActivityDataQualityDto quality,
                                    TodayDto.LoadSnapshotDto load, BigDecimal loadCoverage,
                                    boolean profileReady, boolean healthAvailable,
@@ -233,7 +242,7 @@ public class V2TodayService {
         if (lastActivity == null) reasons.add("Brak aktywności do porównania");
         if (quality == null) reasons.add("Brak oceny jakości ostatniej aktywności");
         else if (!"AVAILABLE".equals(quality.getStatus())) {
-            reasons.add("Jakość ostatniej aktywności: " + quality.getStatus());
+            reasons.add("Jakość ostatniej aktywności: " + qualityLabel(quality.getStatus()));
         }
         if (load == null) reasons.add("Brak wiarygodnej historii obciążenia");
         else if (!"AVAILABLE".equals(load.getAvailability())) reasons.add("Historia obciążenia jest niepełna.");

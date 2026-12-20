@@ -39,4 +39,11 @@ class TrainingDecisionEngineTest {
         assertThat(result.getSessionType()).isEqualTo("ENDURANCE");
         assertThat(result.getDurationMinutes()).isLessThanOrEqualTo(45);
     }
+
+    @Test void reasonsNameTheGoalAndEnvironmentInWordsNotCodes() {
+        var result = engine.decide(AthleteSnapshot.builder().date(LocalDate.of(2026,9,5)).goalType("CONSISTENCY")
+                .environment("INDOOR").dataGaps(List.of()).build());
+        assertThat(result.getReasons()).contains("Cel treningowy: regularność.", "Preferowane środowisko: trenażer.");
+        assertThat(String.join(" ", result.getReasons())).doesNotContain("CONSISTENCY", "INDOOR");
+    }
 }
