@@ -73,7 +73,7 @@ class ActivityRecalculationServiceTest {
         when(metricRegistry.calculateAllActivityMetrics(bad, profile)).thenThrow(new IllegalStateException("broken"));
         when(metricRegistry.calculateAllActivityMetrics(good, profile)).thenReturn(Map.of("np", mock(MetricResult.class)));
 
-        service.recalculateAllActivityMetrics();
+        assertThat(service.recalculateAllActivityMetrics()).isEqualTo(1);
 
         verify(metricPersistence).saveActivityMetrics(eq(good.getId()), any());
     }

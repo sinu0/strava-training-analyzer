@@ -26,8 +26,8 @@ public class ActivityRecalculationService {
     private final ActivityRepository activityRepository;
     private final ActivityImportPipeline pipeline;
 
-    /** Metrics and training effect of every activity; needs an athlete profile. */
-    public void recalculateAllActivityMetrics() {
+    /** Metrics and training effect of every activity; needs an athlete profile. Returns the number of activities whose pipeline failed. */
+    public int recalculateAllActivityMetrics() {
         AthleteProfile profile = profileRepository.findFirst()
                 .orElseThrow(() -> new ProfileNotFoundException("No athlete profile found. Connect Strava first."));
         List<Activity> activities = activityRepository.findAll();
@@ -40,5 +40,6 @@ public class ActivityRecalculationService {
             }
         }
         log.info("Recalculated activity metrics: {}/{} succeeded", success, activities.size());
+        return activities.size() - success;
     }
 }

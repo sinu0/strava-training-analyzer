@@ -25,11 +25,15 @@ public class RecalculationJobRunner {
         current = jobRepository.save(current.toBuilder().status("RUNNING")
                 .attempt(current.getAttempt() + 1).startedAt(Instant.now()).updatedAt(Instant.now()).build());
         try {
-            recalculationService.recalculateAllActivityMetrics();
+            int failed = recalculationService.recalculateAllActivityMetrics();
             current = jobRepository.save(current.toBuilder()
                     .stage(SyncStage.UPDATE_DAILY.name()).updatedAt(Instant.now()).build());
             dailyMetricsService.recalculateAll();
             dataQualityService.assessMissing();
+            if (failed > 0) {
+                // the rest was recalculated, but the job must not look clean
+                throw new IllegalStateException(failed + " activities failed to recalculate (see the log)");
+            }
             jobRepository.save(current.toBuilder().stage(SyncStage.COMPLETE.name())
                     .status("COMPLETED").completedAt(Instant.now()).updatedAt(Instant.now()).build());
         } catch (Exception exception) {
