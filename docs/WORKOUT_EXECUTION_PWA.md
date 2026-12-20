@@ -88,6 +88,18 @@ records, one lap per step, indoor cycling session). When off: the Garmin records
 the evaluation arrives after Strava sync. If a Garmin records in parallel, let it only read data
 from the Suito — the trainer listens to one controlling app.
 
+## Media mode
+
+The film button in the cockpit header opens media mode: the content fills the page and the numbers move to a compact band (power with target and compliance colour, step name and countdown, next step, HR, cadence, elapsed / remaining, thin profile with the playhead, intensity, pause, skip, devices, fullscreen, leave). Portrait: media on top, band below; short landscape: band as a right column. It works from ~360 px wide, so it fits one half of Android split screen.
+
+- Sources: a pasted link (`parseMediaSource`) — YouTube (watch, `youtu.be`, shorts, playlist, start time), a direct video file, any page — or a local file (`<video>` from an object URL; PDF opens in a frame on desktop). The five latest links are kept in `localStorage` (`strava-analizator.workout-media`).
+- YouTube is embedded with the JS API on, `referrerpolicy=strict-origin-when-cross-origin` and its own fullscreen off. Nothing is drawn over the player (YouTube embed rules); some videos refuse embedding — use "Open on YouTube".
+- "Pause with the workout" (on by default): pausing the ride pauses the media (YouTube via `postMessage` commands, `<video>` directly) and resuming plays it. Autoplay may need one tap on the player.
+- `MediaDock` takes `ducked`: set it while a cue sounds to lower the volume to 30 % (the audible-cue code only has to flip it).
+- Pages: Netflix, Max, Disney+, Prime and most news sites forbid framing. On Android open them in a new window in split screen next to the cockpit (the frame shows a hint). Android Chrome does not render PDF in a frame — the dock offers "open in a new tab".
+- Clicks inside the YouTube frame take keyboard focus: the shortcuts work again after a click on the band.
+- Test: unit (`mediaSource`, `CockpitMediaView`), story `Reference/Screens/Player media`, e2e `e2e/tests/trainer-media.spec.ts` (simulator, YouTube stubbed, WebM fixture). Manual: Android tablet over LAN HTTPS, YouTube playlist, read the band from the saddle.
+
 ## Manual device test
 
 - install the CA and verify HTTPS without a warning;

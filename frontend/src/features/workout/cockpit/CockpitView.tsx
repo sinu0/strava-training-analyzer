@@ -9,6 +9,7 @@ import FiberManualRecordIcon from '@mui/icons-material/FiberManualRecord';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import LayersOutlinedIcon from '@mui/icons-material/LayersOutlined';
 import LoopRoundedIcon from '@mui/icons-material/LoopRounded';
+import MovieOutlinedIcon from '@mui/icons-material/MovieOutlined';
 import PauseRoundedIcon from '@mui/icons-material/PauseRounded';
 import PlayArrowRoundedIcon from '@mui/icons-material/PlayArrowRounded';
 import RemoveRoundedIcon from '@mui/icons-material/RemoveRounded';
@@ -45,6 +46,8 @@ export interface CockpitViewProps {
   sheet?: ReactNode;
   onBack(): void;
   onOpenDevices(): void;
+  /** Opens the media mode; no button without it. */
+  onOpenMedia?(): void;
   onTogglePause(): void;
   onPrevious(): void;
   onSkip(): void;
@@ -60,7 +63,7 @@ export interface CockpitViewProps {
  * Fullscreen, read from 1–2 m. Props only — `TrainerCockpit` maps the runner and the trainer session.
  */
 export default function CockpitView({
-  model, sheet, onBack, onOpenDevices, onTogglePause, onPrevious, onSkip, onIntensity, onAbort, onMode, onResistance,
+  model, sheet, onBack, onOpenDevices, onOpenMedia, onTogglePause, onPrevious, onSkip, onIntensity, onAbort, onMode, onResistance,
 }: CockpitViewProps) {
   const t = cockpitMessages.useT();
   const resistanceId = useId();
@@ -85,6 +88,7 @@ export default function CockpitView({
           ))}
           {model.recording ? <StatusPill variant="solid" tone="error" icon={<FiberManualRecordIcon />} label={t('deviceBar.rec')} /> : null}
         </Stack>
+        {onOpenMedia ? <RoundAction variant="outline" size="md" aria-label={t('media.open')} icon={<MovieOutlinedIcon />} onClick={onOpenMedia} /> : null}
         <RoundAction variant="outline" size="md" aria-label={t('deviceBar.devicesButton')} icon={<SettingsOutlinedIcon />} onClick={onOpenDevices} />
       </Box>
       <Divider />

@@ -4,10 +4,13 @@ import type { ActualPowerPoint } from '@/features/workout/chart/WorkoutPowerChar
 import { getLocale } from '@/i18n';
 import type { WorkoutExecution } from '@/types/training';
 
+import CockpitMediaView from './CockpitMediaView';
 import { buildCockpitModel } from './cockpitModel';
 import CockpitView from './CockpitView';
 import { computeCue, useSustainedCue } from './cues';
 import DeviceSheet from './DeviceSheet';
+import MediaDock from './media/MediaDock';
+import { useFullscreen } from './media/useFullscreen';
 import { cockpitMessages } from './messages';
 
 import type { TrainerSessionApi } from '../devices/useTrainerSession';
@@ -47,6 +50,8 @@ export default function TrainerCockpit({
 }: TrainerCockpitProps) {
   const t = cockpitMessages.useT();
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [mediaMode, setMediaMode] = useState(false);
+  const fullscreen = useFullscreen();
   const { snapshot } = api;
   const step = execution.stepsSnapshot[execution.currentStepIndex];
   const paused = execution.status === 'PAUSED';
@@ -74,17 +79,31 @@ export default function TrainerCockpit({
     execution, snapshot, cue, online, saving, wakeMode, recording, recordingDegraded, actualPower, locale: getLocale(), t,
   });
 
+  const sheet = (
+    <DeviceSheet open={sheetOpen} onClose={() => setSheetOpen(false)} api={api}
+      recording={recording} recordingLocked={recordingLocked} onRecordingChange={onRecordingChange}
+      autoPause={autoPause} onAutoPauseChange={onAutoPauseChange} cueVolume={cueVolume} onCueVolumeChange={onCueVolumeChange} />
+  );
+  const togglePause = () => onAction(paused ? 'RESUME' : 'PAUSE');
+
+  if (mediaMode) {
+    return (
+      <CockpitMediaView
+        model={model} sheet={sheet} fullscreen={fullscreen} media={<MediaDock paused={paused} ducked={model.step.flash} />}
+        onLeaveMedia={() => setMediaMode(false)} onOpenDevices={() => setSheetOpen(true)}
+        onTogglePause={togglePause} onSkip={() => onAction('SKIP_STEP')} onIntensity={(delta) => onAction('INTENSITY', delta)}
+      />
+    );
+  }
+
   return (
     <CockpitView
       model={model}
-      sheet={(
-        <DeviceSheet open={sheetOpen} onClose={() => setSheetOpen(false)} api={api}
-          recording={recording} recordingLocked={recordingLocked} onRecordingChange={onRecordingChange}
-          autoPause={autoPause} onAutoPauseChange={onAutoPauseChange} cueVolume={cueVolume} onCueVolumeChange={onCueVolumeChange} />
-      )}
+      sheet={sheet}
       onBack={onBack}
       onOpenDevices={() => setSheetOpen(true)}
-      onTogglePause={() => onAction(paused ? 'RESUME' : 'PAUSE')}
+      onOpenMedia={() => setMediaMode(true)}
+      onTogglePause={togglePause}
       onPrevious={() => onAction('PREVIOUS_STEP')}
       onSkip={() => onAction('SKIP_STEP')}
       onIntensity={(delta) => onAction('INTENSITY', delta)}
