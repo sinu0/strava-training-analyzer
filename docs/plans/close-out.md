@@ -93,6 +93,7 @@ Deliberately skipped: moving 20 controllers under `/api/v2`, splitting `Analytic
 ## Phase 6 — features
 
 - [ ] Route planner (`feat/route-planner-elevation`, after the routes screen moves in batch B): target elevation in the loop generator (`RouteGenerationRequestDto`, `RouteGeneratorService` — term in `templateScore`/`scoreGeneratedPreview`, field in `pages/route-planner/`, `hooks/useRoutePlanner.ts`)
+  - backend done: `feat/route-planner-elevation` `601e2fb` (based on `fix/route-planner`), `targetElevationM` in `POST /api/routes/generate`, unit + integration tests green; not tried on real routes yet. UI waits for batch B
 - [x] Route planner: `easier` style overshoots km — regression test in `RouteGeneratorServiceTest`, then fix scoring — `fix/route-planner` `f2d64c2`
 - [x] Route planner: BRouter has no busy-road penalty — reuse the alternates scoring (`RoutingChainAdapter`/`RoutePlannerService`); if not cheap, propose removing the BRouter engine — `fix/route-planner` `9829b74`
 - [x] Day-form forecast on Today (`feat/today-forecast`): no new endpoint — `ForecastService` via `V2FitnessController` and `features/fitness/useFitness.ts`; mapping in `buildTodayModel` (`features/today/todayModel.tsx`) with a test; render in `TodayView` from existing `@/ui` parts — `feat/today-forecast` (list row, test, FEATURE_MAP)
@@ -158,6 +159,7 @@ Trial integration on 2026-12-20 (throwaway branch, deleted): all green — tsc, 
 - **Lazy `charts` chunk** (`feat/ui-redesign-v2` `94a9b2b`, `frontend/vite.config.ts`): recharts + the `@/ui` chart parts (StreamChart, CompareChart, PmcChart) in one chunk with `includeDependenciesRecursively: false`. Alternative: move the chart parts out of `@/ui` — more churn. Revert: drop the group (budget then fails, ui chunk 139 kB).
 - **Today hero: four columns only from xl (1536 px)** (`a57298a`): below that the check-in goes under the hero row. Alternative: narrower check-in column (488 → ~360 px) — the 4 rating rows would wrap. Revert: the two `gridTemplateColumns`/`gridColumn` values in `TodayView.tsx:52,77`.
 - **v2 mockups tracked in git** (`chore/close-out` `c1aa35a`, 300 KB, `.gitignore` exception): reference stories use them. Revert: delete the exception + files.
+- **Elevation target overrides the style's climb pull** (`feat/route-planner-elevation` `601e2fb`): with a target, `harder`/`easier` no longer push climb up/down (routing prefs and the easier overshoot penalty stay). Weights: 1 m climb off ≈ 50 m distance off (template), 15 m (routed attempt). Alternative: add the target on top of the style — the two would fight. Revert: drop the commit.
 
 ## Found during work
 
