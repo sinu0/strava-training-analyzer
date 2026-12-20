@@ -166,6 +166,17 @@ Dry run (2026-12-20, throw-away branch `integration/dry-run` from phase 2): `fix
 
 Backend dry run 2 (2026-12-20, throw-away `integration/backend-cleanup` from master): `fix/streams-dirty-check`, `fix/sport-type`, `chore/backend-dead-code` (incl. `fix/not-found-404`), `refactor/shared-domain`, `fix/strava-rate-limit-guard`, `fix/generated-id-save`, `fix/today-reason-labels` merge cleanly; + `perf/streak-start-dates`: one conflict in `AnalyticsService` (take the deletion of `getSummary`), and `EquipmentServiceTest` (from `chore/close-out`) loses its `getById`/`update` cases. Then 1053+ backend tests, unit + integration, green.
 
+## User decisions (2026-12-20, end of the autonomous session)
+
+- Merge: user reviews G6 in the browser first, then both integration branches merge locally into master together (no push without consent).
+- After the merge, the agent takes a fresh backup, runs "Przelicz wszystko" + `VACUUM FULL activities` + the personal-records rebuild, then checks the results read-only.
+- Backend: package by feature, one feature at a time (start with weather), after the merge.
+- PMC chart: the Plan's area chart (`ui/PmcChart`) everywhere; Analysis switches to it.
+- Personal records: idempotent rebuild job (rides only), run after the merge.
+- FTP over time: "do it the right way" → follow DECISIONS: the FTP series and TSS use only the profile FTP and its history; the power-curve estimate is shown separately as a suggestion and never feeds TSS or the series.
+- Duration: 3 styles (clock `1:05:30`, text `1 h 05 min`, compact `1h05`).
+- UI looks changed by clean-up: all kept (none picked for revert).
+
 ## Decisions to review
 
 - **Backend package layout** (proposal, user decides; only after both integration branches are in master): keep the hexagonal rules (pure domain, ports, ArchUnit) but package by feature instead of by layer — `<feature>/{domain,application,adapters}` with a shared core (`metrics`, `geo`, activity model) and an ArchUnit rule against reaching into another feature's internals. Not full vertical slice: the shared training maths (PMC, TE, zones, NP) must stay in one place. Frontend is already feature-sliced. Move one feature at a time (weather is nearly there).
