@@ -67,7 +67,7 @@ export default function WeatherView({ model, map, algorithm, onManageLocations, 
           {current && decision ? (
             <>
               <Box data-section="score" sx={{ display: 'flex', justifyContent: 'center' }}>
-                <ReadinessGauge value={current.score} label={t('page.outdoorScore')} emptyLabel={t('page.loadingFullAnalysis')} size={214} />
+                <ReadinessGauge value={current.score} label={t('page.outdoorScore')} emptyLabel={t('page.loadingFullAnalysis')} size={214} unit="" />
               </Box>
               <Stack direction="row" spacing={3} data-section="decision" sx={{ minWidth: 0, gridColumn: { md: '1 / -1', lg: 'auto' } }}>
                 <Divider orientation="vertical" flexItem sx={{ display: { xs: 'none', lg: 'block' } }} />

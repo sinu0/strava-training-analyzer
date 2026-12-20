@@ -13,12 +13,14 @@ export interface ReadinessGaugeProps {
   /** Usually a `StatusPill` with the verdict ("Dobra"). */
   children?: ReactNode;
   size?: number;
+  /** After the number: `%` for readiness; `''` for a 0–100 score that is not a share. */
+  unit?: string;
 }
 
 const STROKE = 17;
 
 /** 270° readiness arc (sheet 1 "Wskaźnik gotowości"): orange → amber over a slate track, the number in the `hero` face. */
-export default function ReadinessGauge({ value, label, emptyLabel, children, size = 186 }: ReadinessGaugeProps) {
+export default function ReadinessGauge({ value, label, emptyLabel, children, size = 186, unit = '%' }: ReadinessGaugeProps) {
   const tokens = useTokens();
   const gradientId = useId();
   const c = size / 2;
@@ -52,7 +54,7 @@ export default function ReadinessGauge({ value, label, emptyLabel, children, siz
             <Typography variant="body1" sx={{ color: 'text.secondary' }}>{emptyLabel}</Typography>
           </>
         ) : (
-          <Typography variant="hero" sx={{ fontSize: size * 0.28 }}>{Math.round(shown)}%</Typography>
+          <Typography variant="hero" sx={{ fontSize: size * 0.28 }}>{Math.round(shown)}{unit}</Typography>
         )}
         {shown == null ? null : children}
       </Box>
