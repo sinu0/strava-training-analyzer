@@ -19,7 +19,6 @@ function day(offset: number, base: { tempMin: number; tempMax: number; rain: num
       windSpeed: base.wind + (hour % 5),
       precipitation: hour >= 15 && hour <= 18 ? base.rain / 4 : 0,
       weatherCode: base.code,
-      humidity: 70 + (hour % 6) * 3,
       sunrise: '06:52',
       sunset: '16:08',
     };
