@@ -1,5 +1,7 @@
 package pl.strava.analizator.application;
 
+import pl.strava.analizator.domain.state.DayTypeClassifier;
+import pl.strava.analizator.domain.state.ReadinessScore;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.DayOfWeek;
@@ -346,8 +348,8 @@ public class TrainingPlanService {
             double projectedTsb = ctl - atl;
             double projectedCtl = CtlAtlTsbCalculator.nextCtl(ctl, plannedTss);
             double projectedAtl = CtlAtlTsbCalculator.nextAtl(atl, plannedTss);
-            int projectedReadiness = calculateReadinessScore(projectedTsb, projectedCtl, projectedAtl);
-            DayTypeDecision projectedDayType = classifyProjectionDayType(projectedReadiness, projectedTsb, projectedCtl, projectedAtl);
+            int projectedReadiness = ReadinessScore.rounded(projectedCtl, projectedAtl, projectedTsb);
+            DayTypeClassifier.DayType projectedDayType = DayTypeClassifier.classify(projectedReadiness, projectedTsb, projectedCtl, projectedAtl);
             boolean taperDay = isTaperDay(plan, date, programs);
 
             TrainingDayProjectionDto projection = TrainingDayProjectionDto.builder()
@@ -543,36 +545,6 @@ public class TrainingPlanService {
         return Set.of("THRESHOLD", "VO2MAX", "ANAEROBIC", "SWEET_SPOT").contains(plan.getPlannedType());
     }
 
-    private int calculateReadinessScore(double tsb, double ctl, double atl) {
-        double tsbScore = Math.max(0, Math.min(60, (tsb + 30) * 2));
-        double fitnessBonus = Math.min(25, ctl * 0.5);
-        double fatiguePenalty = 0;
-        if (ctl > 0 && atl > ctl * 1.3) {
-            fatiguePenalty = Math.min(15, (atl - ctl) * 0.5);
-        }
-        return (int) Math.round(Math.max(0, Math.min(100, tsbScore + fitnessBonus - fatiguePenalty)));
-    }
-
-    private DayTypeDecision classifyProjectionDayType(int score, double tsb, double ctl, double atl) {
-        double atlCtlRatio = ctl > 0 ? atl / ctl : 0;
-        if (score < 20 || tsb < -30 || atlCtlRatio >= 1.45) {
-            return new DayTypeDecision("OFF", "Wolne");
-        }
-        if (score < 35 || tsb < -20 || atlCtlRatio >= 1.35) {
-            return new DayTypeDecision("RECOVERY", "Regeneracja");
-        }
-        if (score < 55 || tsb < -5) {
-            return new DayTypeDecision("ENDURANCE", "Tlen");
-        }
-        if (score < 70 || tsb < 5) {
-            return new DayTypeDecision("TEMPO", "Tempo");
-        }
-        if (score < 85 || tsb < 12) {
-            return new DayTypeDecision("THRESHOLD", "Próg");
-        }
-        return new DayTypeDecision("HIGH_INTENSITY", "Mocny bodziec");
-    }
-
     private boolean isTaperDay(
             TrainingPlan plan,
             LocalDate date,
@@ -599,9 +571,6 @@ public class TrainingPlanService {
     }
 
     private record WeeklyFuelingAdvice(String label, String guidance) {
-    }
-
-    private record DayTypeDecision(String type, String label) {
     }
 
     double[] computeDayWeights(List<DayOfWeek> trainingDays) {

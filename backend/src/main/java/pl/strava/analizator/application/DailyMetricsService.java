@@ -1,5 +1,6 @@
 package pl.strava.analizator.application;
 
+import pl.strava.analizator.domain.state.ReadinessScore;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
@@ -382,7 +383,7 @@ public class DailyMetricsService {
                     MetricResult.numeric(MetricNames.CTL, point.getCtl()),
                     MetricResult.numeric(MetricNames.ATL, point.getAtl()),
                     MetricResult.numeric(MetricNames.TSB, point.getTsb()),
-                    MetricResult.numeric("readiness", calculateReadiness(point.getCtl(), point.getAtl(), point.getTsb()))
+                    MetricResult.numeric("readiness", ReadinessScore.raw(point.getCtl(), point.getAtl(), point.getTsb()))
             ));
         }
     }
@@ -465,13 +466,4 @@ public class DailyMetricsService {
         }
     }
 
-    private double calculateReadiness(double ctl, double atl, double tsb) {
-        double tsbScore = Math.max(0, Math.min(60, (tsb + 30) * 2));
-        double fitnessBonus = Math.min(25, ctl * 0.5);
-        double fatiguePenalty = 0;
-        if (ctl > 0 && atl > ctl * 1.3) {
-            fatiguePenalty = Math.min(15, (atl - ctl) * 0.5);
-        }
-        return Math.max(0, Math.min(100, tsbScore + fitnessBonus - fatiguePenalty));
-    }
 }

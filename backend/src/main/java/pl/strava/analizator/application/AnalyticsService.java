@@ -1,5 +1,7 @@
 package pl.strava.analizator.application;
 
+import pl.strava.analizator.domain.state.DayTypeClassifier;
+import pl.strava.analizator.domain.state.ReadinessScore;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.DayOfWeek;
@@ -328,25 +330,11 @@ public class AnalyticsService {
         double ctl = ctlValue.orElseThrow().doubleValue();
         double atl = atlValue.orElseThrow().doubleValue();
 
-        // Readiness calculation:
-        // TSB contribution: TSB range typically -30 to +30, map to 0-60 points
-        // Positive TSB = rested, negative = fatigued
-        double tsbScore = Math.max(0, Math.min(60, (tsb + 30) * 2));
-
-        // Fitness base bonus: higher CTL = better prepared (up to 25 points)
-        double fitnessBonus = Math.min(25, ctl * 0.5);
-
-        // Fatigue penalty: if ATL is much higher than CTL, penalty (up to -15)
-        double fatiguePenalty = 0;
-        if (ctl > 0 && atl > ctl * 1.3) {
-            fatiguePenalty = Math.min(15, (atl - ctl) * 0.5);
-        }
-
-        int baseScore = (int) Math.round(Math.max(0, Math.min(100, tsbScore + fitnessBonus - fatiguePenalty)));
+        int baseScore = ReadinessScore.rounded(ctl, atl, tsb);
         int score = clampReadinessScore(baseScore
                 + (healthSignals != null ? healthSignals.getScoreAdjustment() : 0)
                 + (checkIn != null ? checkIn.getScoreAdjustment() : 0));
-        DayTypeDecision dayType = classifyDayType(score, tsb, ctl, atl);
+        DayTypeClassifier.DayType dayType = DayTypeClassifier.classify(score, tsb, ctl, atl);
         List<ReadinessWindowDto> qualityWindows = buildQualityWindows(score, tsb, ctl, atl);
         ReadinessWindowDto bestQualityWindow = selectBestQualityWindow(qualityWindows);
 
@@ -483,7 +471,7 @@ public class AnalyticsService {
     }
 
     private ReadinessWindowDto buildQualityWindow(String label, LocalDate date, int score, double tsb, double ctl, double atl) {
-        DayTypeDecision decision = classifyDayType(score, tsb, ctl, atl);
+        DayTypeClassifier.DayType decision = DayTypeClassifier.classify(score, tsb, ctl, atl);
         return ReadinessWindowDto.builder()
                 .date(date)
                 .label(label)
@@ -596,47 +584,6 @@ public class AnalyticsService {
                         sumSystemLoad(activities, intensityFactors, decouplingValues, currentBlockStart, today, "LONG_ENDURANCE"),
                         sumSystemLoad(activities, intensityFactors, decouplingValues, previousBlockStart, previousBlockEnd, "LONG_ENDURANCE"))
         );
-    }
-
-    private DayTypeDecision classifyDayType(int score, double tsb, double ctl, double atl) {
-        double atlCtlRatio = ctl > 0 ? atl / ctl : 0;
-        if (score < 20 || tsb < -30 || atlCtlRatio >= 1.45) {
-            return new DayTypeDecision(
-                    "OFF",
-                    "Wolne",
-                    "Priorytetem jest odpoczynek albo bardzo lekka mobilność.");
-        }
-        if (score < 35 || tsb < -20 || atlCtlRatio >= 1.35) {
-            return new DayTypeDecision(
-                    "RECOVERY",
-                    "Regeneracja",
-                    "Najlepszy będzie bardzo lekki trening regeneracyjny albo krótka spokojna jazda.");
-        }
-        if (score < 55 || tsb < -5) {
-            return new DayTypeDecision(
-                    "ENDURANCE",
-                    "Tlen",
-                    "Najlepszy będzie spokojny trening tlenowy z kontrolą obciążenia.");
-        }
-        if (score < 70 || tsb < 5) {
-            return new DayTypeDecision(
-                    "TEMPO",
-                    "Tempo",
-                    "Dzień pasuje do stabilnego tempa bez wchodzenia w pełną jakość.");
-        }
-        if (score < 85 || tsb < 12) {
-            return new DayTypeDecision(
-                    "THRESHOLD",
-                    "Próg",
-                    "To dobre okno na solidny bodziec progowy lub sweet spot.");
-        }
-        return new DayTypeDecision(
-                "HIGH_INTENSITY",
-                "Mocny bodziec",
-                "Jesteś świeży — to dobry moment na interwały, mocny akcent albo test.");
-    }
-
-    private record DayTypeDecision(String type, String label, String focus) {
     }
 
     private ReadinessHealthSignalsDto buildHealthSignals(DailySummary summary, AthleteProfile profile) {
