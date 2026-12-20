@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.application.DailyMetricsService;
+import pl.strava.analizator.application.StravaRepairService;
 import pl.strava.analizator.application.SyncService;
 
 @RestController
@@ -21,6 +22,7 @@ import pl.strava.analizator.application.SyncService;
 public class SyncController {
 
     private final SyncService syncService;
+    private final StravaRepairService repairService;
     private final DailyMetricsService dailyMetricsService;
 
     @PostMapping("/strava/full")
@@ -42,13 +44,13 @@ public class SyncController {
 
     @PostMapping("/strava/photos")
     public ResponseEntity<SyncService.SyncStatus> syncActivityPhotos() {
-        SyncService.SyncStatus status = syncService.syncActivityPhotos();
+        SyncService.SyncStatus status = repairService.syncActivityPhotos();
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(status);
     }
 
     @PostMapping("/strava/resync-streams")
     public ResponseEntity<SyncService.SyncStatus> resyncStreams() {
-        SyncService.SyncStatus status = syncService.resyncStreams();
+        SyncService.SyncStatus status = repairService.resyncStreams();
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(status);
     }
 

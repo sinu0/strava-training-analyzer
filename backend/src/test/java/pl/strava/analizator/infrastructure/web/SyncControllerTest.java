@@ -20,6 +20,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import pl.strava.analizator.application.DailyMetricsService;
+import pl.strava.analizator.application.StravaRepairService;
 import pl.strava.analizator.application.SyncService;
 
 @WebMvcTest(SyncController.class)
@@ -31,6 +32,9 @@ class SyncControllerTest {
 
     @MockitoBean
     private SyncService syncService;
+
+    @MockitoBean
+    private StravaRepairService repairService;
 
     @MockitoBean
     private DailyMetricsService dailyMetricsService;
@@ -72,7 +76,7 @@ class SyncControllerTest {
     void photoSyncReturns202() throws Exception {
         SyncService.SyncStatus status = new SyncService.SyncStatus(
                 "completed", Instant.now(), 12, 4, null);
-        when(syncService.syncActivityPhotos()).thenReturn(status);
+        when(repairService.syncActivityPhotos()).thenReturn(status);
 
         mockMvc.perform(post("/api/sync/strava/photos"))
                 .andExpect(status().isAccepted())

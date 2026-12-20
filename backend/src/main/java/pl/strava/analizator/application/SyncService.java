@@ -4,9 +4,7 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
-import java.util.Set;
 
-import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -14,12 +12,10 @@ import org.springframework.stereotype.Service;
 import pl.strava.analizator.domain.metrics.LapMetricsService;
 import pl.strava.analizator.domain.model.Activity;
 import pl.strava.analizator.domain.model.AthleteProfile;
-import pl.strava.analizator.domain.model.SyncState;
 import pl.strava.analizator.domain.port.ActivityMetricRepository;
 import pl.strava.analizator.domain.port.ActivityRepository;
 import pl.strava.analizator.domain.port.ActivityTrainingEffectRepository;
 import pl.strava.analizator.domain.port.AthleteProfileRepository;
-import pl.strava.analizator.domain.port.SyncStateRepository;
 import pl.strava.analizator.domain.vo.Lap;
 
 @Service
@@ -33,7 +29,7 @@ public class SyncService {
     private final ActivityMetricRepository activityMetricRepository;
     private final DailyMetricsService dailyMetricsService;
     private final SyncDataSource syncDataSource;
-    private final SyncStateRepository syncStateRepository;
+    private final SyncStatusTracker statusTracker;
     private final LapMetricsService lapMetricsService;
     private final ActivityTrainingEffectRepository trainingEffectRepository;
     private final AutoSyncConfigPort autoSyncConfigPort;
@@ -45,7 +41,7 @@ public class SyncService {
                        ActivityMetricRepository activityMetricRepository,
                        DailyMetricsService dailyMetricsService,
                        SyncDataSource syncDataSource,
-                       SyncStateRepository syncStateRepository,
+                       SyncStatusTracker statusTracker,
                        LapMetricsService lapMetricsService,
                        ActivityTrainingEffectRepository trainingEffectRepository,
                        AutoSyncConfigPort autoSyncConfigPort,
@@ -56,7 +52,7 @@ public class SyncService {
         this.activityMetricRepository = activityMetricRepository;
         this.dailyMetricsService = dailyMetricsService;
         this.syncDataSource = syncDataSource;
-        this.syncStateRepository = syncStateRepository;
+        this.statusTracker = statusTracker;
         this.lapMetricsService = lapMetricsService;
         this.trainingEffectRepository = trainingEffectRepository;
         this.autoSyncConfigPort = autoSyncConfigPort;
@@ -65,65 +61,27 @@ public class SyncService {
     }
 
     private static final int RECENT_LOOKBACK_DAYS = 7;
-    private volatile SyncStatus lastSyncStatus = new SyncStatus("idle", null, 0, 0, null);
     private volatile Instant lastAutoSyncCheckAt;
 
-    @PostConstruct
-    public void loadSyncStateFromDb() {
-        syncStateRepository.findFirst().ifPresent(state -> {
-            SyncStatus persistedStatus = new SyncStatus(
-                    state.getStatus(),
-                    state.getLastSyncAt(),
-                    state.getImportedTotal(),
-                    state.getSkippedTotal(),
-                    state.getRateLimitResetsAt()
-            );
-
-            if ("in_progress".equals(persistedStatus.status())) {
-                log.warn("Recovering interrupted Strava sync started at {}", persistedStatus.lastSyncAt());
-                lastSyncStatus = new SyncStatus(
-                        "failed",
-                        persistedStatus.lastSyncAt(),
-                        persistedStatus.imported(),
-                        persistedStatus.skipped(),
-                        null
-                );
-                persistSyncStatus(lastSyncStatus);
-                return;
-            }
-
-            lastSyncStatus = persistedStatus;
-            recoverExpiredRateLimit();
-        });
-    }
-
     public SyncStatus getLastSyncStatus() {
-        recoverExpiredRateLimit();
-        return lastSyncStatus;
-    }
-
-    private void recoverExpiredRateLimit() {
-        SyncStatus current = lastSyncStatus;
-        if (!"rate_limited".equals(current.status())) return;
-        Instant resetAt = current.rateLimitResetsAt();
-        if (resetAt != null && Instant.now().isBefore(resetAt)) return;
-
-        log.info("Strava rate-limit window expired; marking incomplete sync as failed and retryable");
-        lastSyncStatus = new SyncStatus(
-                "failed", current.lastSyncAt(), current.imported(), current.skipped(), null);
-        persistSyncStatus(lastSyncStatus);
+        return statusTracker.current();
     }
 
     public SyncStatus syncFull() {
         return syncFull(stage -> { });
     }
 
-    public synchronized SyncStatus syncFull(SyncProgressListener progress) {
+    public SyncStatus syncFull(SyncProgressListener progress) {
+        synchronized (statusTracker.runLock()) {
+            return doSyncFull(progress);
+        }
+    }
+
+    private SyncStatus doSyncFull(SyncProgressListener progress) {
         AthleteProfile profile = getProfile();
         log.info("Starting full Strava sync for athlete {}", profile.getStravaAthleteId());
 
-        lastSyncStatus = new SyncStatus("in_progress", Instant.now(), 0, 0, null);
-        persistSyncStatus(lastSyncStatus);
+        statusTracker.update(new SyncStatus("in_progress", Instant.now(), 0, 0, null));
 
         int totalImported = 0;
         int totalSkipped = 0;
@@ -162,34 +120,35 @@ public class SyncService {
             log.warn("Full sync paused due to rate limit at page {} ({} imported, {} skipped). Resets at {}",
                     page, totalImported, totalSkipped, e.getResetsAt());
             recalculateDailyMetricsIfChanged(totalImported);
-            lastSyncStatus = new SyncStatus("rate_limited", Instant.now(), totalImported, totalSkipped, e.getResetsAt());
-            persistSyncStatus(lastSyncStatus);
-            return lastSyncStatus;
+            return statusTracker.update(new SyncStatus("rate_limited", Instant.now(), totalImported, totalSkipped, e.getResetsAt()));
         } catch (Exception e) {
             log.error("Sync failed at page {}: {}", page, e.getMessage());
-            lastSyncStatus = new SyncStatus("failed", Instant.now(), totalImported, totalSkipped, null);
-            persistSyncStatus(lastSyncStatus);
+            statusTracker.update(new SyncStatus("failed", Instant.now(), totalImported, totalSkipped, null));
             throw e;
         }
 
         updateDerivedDataIfChanged(totalImported, progress);
         progress.onStage(SyncStage.COMPLETE);
-        lastSyncStatus = new SyncStatus("completed", Instant.now(), totalImported, totalSkipped, null);
-        persistSyncStatus(lastSyncStatus);
+        SyncStatus completed = statusTracker.update(new SyncStatus("completed", Instant.now(), totalImported, totalSkipped, null));
         log.info("Full sync completed: {} imported, {} skipped", totalImported, totalSkipped);
-        return lastSyncStatus;
+        return completed;
     }
 
     public SyncStatus syncRecent() {
         return syncRecent(stage -> { });
     }
 
-    public synchronized SyncStatus syncRecent(SyncProgressListener progress) {
+    public SyncStatus syncRecent(SyncProgressListener progress) {
+        synchronized (statusTracker.runLock()) {
+            return doSyncRecent(progress);
+        }
+    }
+
+    private SyncStatus doSyncRecent(SyncProgressListener progress) {
         AthleteProfile profile = getProfile();
         log.info("Starting recent Strava sync for athlete {}", profile.getStravaAthleteId());
 
-        lastSyncStatus = new SyncStatus("in_progress", Instant.now(), 0, 0, null);
-        persistSyncStatus(lastSyncStatus);
+        statusTracker.update(new SyncStatus("in_progress", Instant.now(), 0, 0, null));
 
         OffsetDateTime thirtyDaysAgo = OffsetDateTime.now(ZoneOffset.UTC).minusDays(30);
         OffsetDateTime latestActivity = activityRepository.findLatestStartedAtBySource("strava").orElse(null);
@@ -223,69 +182,18 @@ public class SyncService {
             log.warn("Recent sync paused due to rate limit ({} imported, {} skipped). Resets at {}",
                     totalImported, totalSkipped, e.getResetsAt());
             recalculateDailyMetricsIfChanged(totalImported);
-            lastSyncStatus = new SyncStatus("rate_limited", Instant.now(), totalImported, totalSkipped, e.getResetsAt());
-            persistSyncStatus(lastSyncStatus);
-            return lastSyncStatus;
+            return statusTracker.update(new SyncStatus("rate_limited", Instant.now(), totalImported, totalSkipped, e.getResetsAt()));
         } catch (Exception e) {
             log.error("Recent sync failed: {}", e.getMessage());
-            lastSyncStatus = new SyncStatus("failed", Instant.now(), totalImported, totalSkipped, null);
-            persistSyncStatus(lastSyncStatus);
+            statusTracker.update(new SyncStatus("failed", Instant.now(), totalImported, totalSkipped, null));
             throw e;
         }
 
         updateDerivedDataIfChanged(totalImported, progress);
         progress.onStage(SyncStage.COMPLETE);
-        lastSyncStatus = new SyncStatus("completed", Instant.now(), totalImported, totalSkipped, null);
-        persistSyncStatus(lastSyncStatus);
+        SyncStatus completed = statusTracker.update(new SyncStatus("completed", Instant.now(), totalImported, totalSkipped, null));
         log.info("Recent sync completed: {} imported, {} skipped", totalImported, totalSkipped);
-        return lastSyncStatus;
-    }
-
-    public SyncStatus syncActivityPhotos() {
-        AthleteProfile profile = getProfile();
-        log.info("Starting Strava photo sync for athlete {}", profile.getStravaAthleteId());
-
-        lastSyncStatus = new SyncStatus("in_progress", Instant.now(), 0, 0, null);
-        persistSyncStatus(lastSyncStatus);
-
-        int totalUpdated = 0;
-        int totalSkipped = 0;
-
-        try {
-            List<Activity> activities = activityRepository.findBySource("strava");
-            for (Activity activity : activities) {
-                String externalId = activity.getExternalId();
-                if (externalId == null || externalId.isBlank()) {
-                    totalSkipped++;
-                    continue;
-                }
-
-                if (activity.getPhotoUrls() != null) {
-                    totalSkipped++;
-                    continue;
-                }
-
-                List<String> photoUrls = syncDataSource.fetchActivityPhotoUrls(profile, externalId);
-                activityRepository.save(copyActivityWithPhotoUrls(activity, photoUrls));
-                totalUpdated++;
-            }
-        } catch (RateLimitException e) {
-            log.warn("Photo sync paused due to rate limit ({} updated, {} skipped). Resets at {}",
-                    totalUpdated, totalSkipped, e.getResetsAt());
-            lastSyncStatus = new SyncStatus("rate_limited", Instant.now(), totalUpdated, totalSkipped, e.getResetsAt());
-            persistSyncStatus(lastSyncStatus);
-            return lastSyncStatus;
-        } catch (Exception e) {
-            log.error("Photo sync failed: {}", e.getMessage());
-            lastSyncStatus = new SyncStatus("failed", Instant.now(), totalUpdated, totalSkipped, null);
-            persistSyncStatus(lastSyncStatus);
-            throw e;
-        }
-
-        lastSyncStatus = new SyncStatus("completed", Instant.now(), totalUpdated, totalSkipped, null);
-        persistSyncStatus(lastSyncStatus);
-        log.info("Photo sync completed: {} updated, {} skipped", totalUpdated, totalSkipped);
-        return lastSyncStatus;
+        return completed;
     }
 
     private boolean importActivity(AthleteProfile profile, Activity summaryActivity,
@@ -303,12 +211,12 @@ public class SyncService {
             return false;
         }
 
-        if (existing != null && hasFullData(existing) && hasDerivedData(existing)) {
+        if (existing != null && ActivityImportPipeline.hasFullData(existing) && hasDerivedData(existing)) {
             log.debug("Activity {} is complete, skipping", summaryActivity.getExternalId());
             return false;
         }
 
-        if (existing == null || !hasFullData(existing)) {
+        if (existing == null || !ActivityImportPipeline.hasFullData(existing)) {
             progress.onStage(SyncStage.FETCH_DETAIL);
             Activity fullActivity = syncDataSource.fetchActivityWithStreams(
                     profile, summaryActivity.getExternalId());
@@ -386,263 +294,6 @@ public class SyncService {
             }
         }
         log.info("Recalculated activity metrics: {}/{} succeeded", success, activities.size());
-    }
-
-    private Activity copyActivityWithPhotoUrls(Activity activity, List<String> photoUrls) {
-        return activity.toBuilder()
-                .photoUrls(photoUrls != null ? List.copyOf(photoUrls) : List.of())
-                .updatedAt(Instant.now())
-                .build();
-    }
-
-    /**
-     * Re-sync streams (GPS, distance, velocity), laps, and elevation for existing activities.
-     * Respects Strava rate limits.
-     */
-    public synchronized SyncStatus resyncStreams() {
-        AthleteProfile profile = getProfile();
-        log.info("Starting stream re-sync for athlete {}", profile.getStravaAthleteId());
-
-        lastSyncStatus = new SyncStatus("in_progress", Instant.now(), 0, 0, null);
-        persistSyncStatus(lastSyncStatus);
-
-        int totalUpdated = 0;
-        int totalSkipped = 0;
-
-        try {
-            List<Activity> activities = activityRepository.findBySource("strava");
-            for (Activity activity : activities) {
-                if (hasFullData(activity)) {
-                    totalSkipped++;
-                    continue;
-                }
-
-                String externalId = activity.getExternalId();
-                if (externalId == null || externalId.isBlank()) {
-                    totalSkipped++;
-                    continue;
-                }
-
-                try {
-                    Activity fresh = syncDataSource.fetchActivityWithStreams(profile, externalId);
-                    List<pl.strava.analizator.domain.vo.Lap> enrichedLaps =
-                            lapMetricsService.enrichLaps(fresh, profile.getFtpWatts());
-                    Activity updated = activity.toBuilder()
-                            .latStream(fresh.getLatStream())
-                            .lngStream(fresh.getLngStream())
-                            .distanceStream(fresh.getDistanceStream())
-                            .velocityStream(fresh.getVelocityStream())
-                            .powerStream(fresh.getPowerStream())
-                            .heartrateStream(fresh.getHeartrateStream())
-                            .cadenceStream(fresh.getCadenceStream())
-                            .altitudeStream(fresh.getAltitudeStream())
-                            .timeStream(fresh.getTimeStream())
-                            .laps(enrichedLaps)
-                            .elevationGainM(fresh.getElevationGainM())
-                            .elevationLossM(fresh.getElevationLossM())
-                            .summaryPolyline(fresh.getSummaryPolyline())
-                            .updatedAt(Instant.now())
-                            .build();
-                    activityRepository.save(updated);
-                    pipeline.run(updated, fresh, profile, Set.of(ActivityImportPipeline.Step.HEATMAP), stage -> { });
-                    totalUpdated++;
-                    log.debug("Updated streams and elevation for activity {}", externalId);
-                } catch (RateLimitException e) {
-                    throw e;
-                } catch (Exception e) {
-                    log.warn("Failed to re-sync streams for activity {}: {}", externalId, e.getMessage());
-                    totalSkipped++;
-                }
-            }
-        } catch (RateLimitException e) {
-            log.warn("Stream re-sync paused due to rate limit ({} updated, {} skipped). Resets at {}",
-                    totalUpdated, totalSkipped, e.getResetsAt());
-            lastSyncStatus = new SyncStatus("rate_limited", Instant.now(), totalUpdated, totalSkipped, e.getResetsAt());
-            persistSyncStatus(lastSyncStatus);
-            return lastSyncStatus;
-        } catch (Exception e) {
-            log.error("Stream re-sync failed: {}", e.getMessage());
-            lastSyncStatus = new SyncStatus("failed", Instant.now(), totalUpdated, totalSkipped, null);
-            persistSyncStatus(lastSyncStatus);
-            throw e;
-        }
-
-        lastSyncStatus = new SyncStatus("completed", Instant.now(), totalUpdated, totalSkipped, null);
-        persistSyncStatus(lastSyncStatus);
-        log.info("Stream re-sync completed: {} updated, {} skipped", totalUpdated, totalSkipped);
-        return lastSyncStatus;
-    }
-
-    /**
-     * Refreshes only the explicit Strava power provenance flag for historic activities.
-     * Unknown values stay unknown when Strava does not return the flag; no inference is used.
-     */
-    public synchronized SyncStatus resyncPowerProvenance(SyncProgressListener progress) {
-        AthleteProfile profile = getProfile();
-        log.info("Starting power provenance refresh for athlete {}", profile.getStravaAthleteId());
-        progress.onStage(SyncStage.REFRESH_PROVENANCE);
-
-        lastSyncStatus = new SyncStatus("in_progress", Instant.now(), 0, 0, null);
-        persistSyncStatus(lastSyncStatus);
-        int totalUpdated = 0;
-        int totalSkipped = 0;
-
-        try {
-            for (Activity activity : activityRepository.findBySource("strava")) {
-                if (activity.getDeviceWatts() != null
-                        || !hasPowerData(activity)
-                        || activity.getExternalId() == null
-                        || activity.getExternalId().isBlank()) {
-                    totalSkipped++;
-                    continue;
-                }
-                try {
-                    Activity metadata = syncDataSource.fetchActivityMetadata(profile, activity.getExternalId());
-                    if (metadata == null || metadata.getDeviceWatts() == null) {
-                        totalSkipped++;
-                        continue;
-                    }
-                    Activity updated = activity.toBuilder()
-                            .deviceWatts(metadata.getDeviceWatts())
-                            .updatedAt(Instant.now())
-                            .build();
-                    Activity saved = activityRepository.save(updated);
-                    pipeline.run(saved, null, profile, ActivityImportPipeline.METRICS_AND_EFFECT, stage -> { });
-                    totalUpdated++;
-                } catch (RateLimitException e) {
-                    throw e;
-                } catch (Exception e) {
-                    log.warn("Failed to refresh power provenance for activity {}: {}",
-                            activity.getExternalId(), e.getMessage());
-                    totalSkipped++;
-                }
-            }
-        } catch (RateLimitException e) {
-            recalculateDailyMetricsIfChanged(totalUpdated);
-            lastSyncStatus = new SyncStatus(
-                    "rate_limited", Instant.now(), totalUpdated, totalSkipped, e.getResetsAt());
-            persistSyncStatus(lastSyncStatus);
-            return lastSyncStatus;
-        } catch (Exception e) {
-            lastSyncStatus = new SyncStatus("failed", Instant.now(), totalUpdated, totalSkipped, null);
-            persistSyncStatus(lastSyncStatus);
-            throw e;
-        }
-
-        if (totalUpdated > 0) {
-            progress.onStage(SyncStage.UPDATE_DAILY);
-            recalculateDailyMetrics();
-        }
-        progress.onStage(SyncStage.COMPLETE);
-        lastSyncStatus = new SyncStatus("completed", Instant.now(), totalUpdated, totalSkipped, null);
-        persistSyncStatus(lastSyncStatus);
-        log.info("Power provenance refresh completed: {} updated, {} skipped",
-                totalUpdated, totalSkipped);
-        return lastSyncStatus;
-    }
-
-    /**
-     * Fetches Strava's activity metadata (raw sport type, trainer, commute, device) once for every
-     * activity imported before those fields were stored. Resumable: refreshed activities are skipped,
-     * and a rate limit ends the run as retryable.
-     */
-    public synchronized SyncStatus resyncActivityMetadata(SyncProgressListener progress) {
-        AthleteProfile profile = getProfile();
-        progress.onStage(SyncStage.REFRESH_METADATA);
-        lastSyncStatus = new SyncStatus("in_progress", Instant.now(), 0, 0, null);
-        persistSyncStatus(lastSyncStatus);
-        int totalUpdated = 0;
-        int totalSkipped = 0;
-        try {
-            for (Activity activity : activityRepository.findBySource("strava")) {
-                if (activity.getMetadataRefreshedAt() != null
-                        || activity.getExternalId() == null
-                        || activity.getExternalId().isBlank()) {
-                    totalSkipped++;
-                    continue;
-                }
-                try {
-                    Activity metadata = syncDataSource.fetchActivityMetadata(profile, activity.getExternalId());
-                    if (metadata == null) {
-                        totalSkipped++;
-                        continue;
-                    }
-                    activityRepository.save(activity.toBuilder()
-                            .stravaSportType(metadata.getStravaSportType())
-                            .trainer(metadata.getTrainer())
-                            .commute(metadata.getCommute())
-                            .deviceName(metadata.getDeviceName())
-                            .deviceWatts(activity.getDeviceWatts() != null ? activity.getDeviceWatts() : metadata.getDeviceWatts())
-                            .metadataRefreshedAt(Instant.now())
-                            .updatedAt(Instant.now())
-                            .build());
-                    totalUpdated++;
-                } catch (RateLimitException e) {
-                    throw e;
-                } catch (Exception e) {
-                    log.warn("Failed to refresh metadata for activity {}: {}", activity.getExternalId(), e.getMessage());
-                    totalSkipped++;
-                }
-            }
-        } catch (RateLimitException e) {
-            lastSyncStatus = new SyncStatus("rate_limited", Instant.now(), totalUpdated, totalSkipped, e.getResetsAt());
-            persistSyncStatus(lastSyncStatus);
-            return lastSyncStatus;
-        } catch (Exception e) {
-            lastSyncStatus = new SyncStatus("failed", Instant.now(), totalUpdated, totalSkipped, null);
-            persistSyncStatus(lastSyncStatus);
-            throw e;
-        }
-        progress.onStage(SyncStage.COMPLETE);
-        lastSyncStatus = new SyncStatus("completed", Instant.now(), totalUpdated, totalSkipped, null);
-        persistSyncStatus(lastSyncStatus);
-        log.info("Activity metadata refresh completed: {} updated, {} skipped", totalUpdated, totalSkipped);
-        return lastSyncStatus;
-    }
-
-    private boolean hasFullData(Activity activity) {
-        boolean hasTime = activity.getTimeStream() != null && activity.getTimeStream().length > 0;
-        boolean hasTrainingStream = hasValues(activity.getPowerStream())
-                || hasValues(activity.getHeartrateStream())
-                || hasValues(activity.getCadenceStream())
-                || hasValues(activity.getDistanceStream())
-                || hasValues(activity.getVelocityStream());
-        boolean hasLatitude = hasValues(activity.getLatStream());
-        boolean hasLongitude = hasValues(activity.getLngStream());
-        boolean hasPolyline = activity.getSummaryPolyline() != null
-                && !activity.getSummaryPolyline().isBlank();
-        boolean routeIsConsistent = (!hasLatitude && !hasLongitude && !hasPolyline)
-                || (hasLatitude && hasLongitude && hasPolyline);
-        return hasTime && hasTrainingStream && routeIsConsistent;
-    }
-
-    private boolean hasValues(int[] values) {
-        return values != null && values.length > 0;
-    }
-
-    private boolean hasValues(double[] values) {
-        return values != null && values.length > 0;
-    }
-
-    private boolean hasPowerData(Activity activity) {
-        return activity.getAvgPowerW() != null
-                || activity.getMaxPowerW() != null
-                || hasValues(activity.getPowerStream());
-    }
-
-    private void persistSyncStatus(SyncStatus status) {
-        syncStateRepository.findFirst().ifPresent(existing -> {
-            SyncState updated = SyncState.builder()
-                    .id(existing.getId())
-                    .status(status.status())
-                    .lastSyncAt(status.lastSyncAt())
-                    .importedTotal(status.imported())
-                    .skippedTotal(status.skipped())
-                    .rateLimitResetsAt(status.rateLimitResetsAt())
-                    .updatedAt(Instant.now())
-                    .build();
-            syncStateRepository.save(updated);
-        });
     }
 
     public NewActivitiesCheck checkForNewActivities() {

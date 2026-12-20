@@ -21,6 +21,7 @@ public class ImportJobRunner {
 
     private final ProcessingJobRepository jobRepository;
     private final SyncService syncService;
+    private final StravaRepairService repairService;
     private final FormModelJobService formModelJobService;
 
     @Async
@@ -42,8 +43,8 @@ public class ImportJobRunner {
             SyncService.SyncProgressListener progress = stage -> updateStage(jobId, stage);
             SyncService.SyncStatus result = switch (job.getMode()) {
                 case "FULL" -> syncService.syncFull(progress);
-                case "POWER_PROVENANCE" -> syncService.resyncPowerProvenance(progress);
-                case "ACTIVITY_METADATA" -> syncService.resyncActivityMetadata(progress);
+                case "POWER_PROVENANCE" -> repairService.resyncPowerProvenance(progress);
+                case "ACTIVITY_METADATA" -> repairService.resyncActivityMetadata(progress);
                 default -> syncService.syncRecent(progress);
             };
             boolean retryable = "rate_limited".equals(result.status());

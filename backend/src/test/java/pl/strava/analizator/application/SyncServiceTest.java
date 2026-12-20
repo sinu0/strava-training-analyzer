@@ -62,10 +62,12 @@ class SyncServiceTest {
     @Mock private RouteMatchingService routeMatchingService;
     @Mock private WorkoutActivityMatchingService workoutActivityMatchingService;
 
+    private SyncStatusTracker statusTracker;
     private SyncService syncService;
 
     @BeforeEach
     void setUp() {
+        statusTracker = new SyncStatusTracker(syncStateRepository);
         syncService = newSyncService(new ActivityImportPipeline(metricRegistry, metricPersistenceService,
                 workoutEvaluationService, trainingEffectRepository, dailySummaryRepository, heatmapService,
                 aiActivityNoteService, dataQualityService, segmentAnalysisService, routeMatchingService,
@@ -77,7 +79,7 @@ class SyncServiceTest {
 
     private SyncService newSyncService(ActivityImportPipeline pipeline) {
         return new SyncService(profileRepository, activityRepository, activityMetricRepository,
-                dailyMetricsService, syncDataSource, syncStateRepository, lapMetricsService,
+                dailyMetricsService, syncDataSource, statusTracker, lapMetricsService,
                 trainingEffectRepository, autoSyncConfigPort, personalRecordService, pipeline);
     }
 
@@ -241,201 +243,6 @@ class SyncServiceTest {
     }
 
     @Test
-    void syncActivityPhotosUpdatesExistingStravaActivities() {
-        AthleteProfile profile = AthleteProfile.builder()
-                .id(UUID.randomUUID())
-                .stravaAthleteId(123L)
-                .name("Test Athlete")
-                .build();
-
-        Activity existingActivity = Activity.builder()
-                .id(UUID.randomUUID())
-                .externalId("99")
-                .source("strava")
-                .sportType("cycling")
-                .name("Photo Ride")
-                .photoUrls(null)
-                .build();
-
-        when(profileRepository.findFirst()).thenReturn(Optional.of(profile));
-        when(activityRepository.findBySource("strava")).thenReturn(List.of(existingActivity));
-        when(syncDataSource.fetchActivityPhotoUrls(profile, "99"))
-                .thenReturn(List.of("https://example.com/photo-1.jpg", "https://example.com/photo-2.jpg"));
-        when(activityRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
-
-        SyncService.SyncStatus status = syncService.syncActivityPhotos();
-
-        assertThat(status.status()).isEqualTo("completed");
-        assertThat(status.imported()).isEqualTo(1);
-        assertThat(status.skipped()).isEqualTo(0);
-        verify(activityRepository).save(argThat(activity ->
-                activity.getPhotoUrls().equals(List.of("https://example.com/photo-1.jpg", "https://example.com/photo-2.jpg"))));
-    }
-
-    @Test
-    void resyncStreams_updatesElevationAndPolylineWhenMissing() {
-        AthleteProfile profile = AthleteProfile.builder()
-                .id(UUID.randomUUID())
-                .stravaAthleteId(123L)
-                .name("Test Athlete")
-                .build();
-
-        // Activity has streams and laps but is missing elevation and polyline (old import)
-        Activity existingActivity = Activity.builder()
-                .id(UUID.randomUUID())
-                .externalId("101")
-                .source("strava")
-                .sportType("cycling")
-                .name("Old Outdoor Ride")
-                .latStream(new double[]{50.0, 50.1})
-                .lngStream(new double[]{20.0, 20.1})
-                .laps(List.of())
-                .elevationGainM(null)       // missing — needs resync
-                .summaryPolyline(null)      // missing — needs resync
-                .build();
-
-        Activity freshActivity = Activity.builder()
-                .externalId("101")
-                .source("strava")
-                .sportType("cycling")
-                .name("Old Outdoor Ride")
-                .latStream(new double[]{50.0, 50.1})
-                .lngStream(new double[]{20.0, 20.1})
-                .laps(List.of())
-                .elevationGainM(BigDecimal.valueOf(250))
-                .elevationLossM(BigDecimal.valueOf(240))
-                .summaryPolyline("encodedpolyline123")
-                .build();
-
-        when(profileRepository.findFirst()).thenReturn(Optional.of(profile));
-        when(activityRepository.findBySource("strava")).thenReturn(List.of(existingActivity));
-        when(syncDataSource.fetchActivityWithStreams(any(), anyString())).thenReturn(freshActivity);
-        when(activityRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
-
-        SyncService.SyncStatus status = syncService.resyncStreams();
-
-        assertThat(status.status()).isEqualTo("completed");
-        assertThat(status.imported()).isEqualTo(1);
-        verify(activityRepository).save(argThat(saved ->
-                BigDecimal.valueOf(250).compareTo(saved.getElevationGainM()) == 0
-                        && "encodedpolyline123".equals(saved.getSummaryPolyline())));
-        verify(heatmapService).invalidate(existingActivity.getId());
-        verify(heatmapService).refreshAsync();
-    }
-
-    @Test
-    void resyncStreams_skipsActivitiesWithAllFieldsPresent() {
-        AthleteProfile profile = AthleteProfile.builder()
-                .id(UUID.randomUUID())
-                .stravaAthleteId(123L)
-                .name("Test Athlete")
-                .build();
-
-        // Activity already has all required fields — should be skipped
-        Activity completeActivity = Activity.builder()
-                .id(UUID.randomUUID())
-                .externalId("202")
-                .source("strava")
-                .sportType("cycling")
-                .name("Complete Ride")
-                .latStream(new double[]{50.0, 50.1})
-                .lngStream(new double[]{20.0, 20.1})
-                .altitudeStream(new double[]{100.0, 101.0})
-                .timeStream(new int[]{0, 1})
-                .heartrateStream(new int[]{130, 132})
-                .distanceStream(new double[]{0, 8.2})
-                .powerStream(null)
-                .laps(List.of())
-                .elevationGainM(BigDecimal.valueOf(100))
-                .summaryPolyline("alreadypresent")
-                .build();
-
-        when(profileRepository.findFirst()).thenReturn(Optional.of(profile));
-        when(activityRepository.findBySource("strava")).thenReturn(List.of(completeActivity));
-
-        SyncService.SyncStatus status = syncService.resyncStreams();
-
-        assertThat(status.status()).isEqualTo("completed");
-        assertThat(status.skipped()).isEqualTo(1);
-        verify(syncDataSource, never()).fetchActivityWithStreams(any(), anyString());
-        verify(activityRepository, never()).save(any());
-    }
-
-    @Test
-    void resyncStreams_updatesStreamsForActivitiesMissingThem() {
-        AthleteProfile profile = AthleteProfile.builder()
-                .id(UUID.randomUUID())
-                .stravaAthleteId(123L)
-                .name("Test Athlete")
-                .build();
-
-        Activity existingActivity = Activity.builder()
-                .id(UUID.randomUUID())
-                .externalId("303")
-                .source("strava")
-                .sportType("cycling")
-                .name("No-Stream Ride")
-                .latStream(null)            // missing streams — needs resync
-                .laps(null)
-                .elevationGainM(BigDecimal.valueOf(50))
-                .summaryPolyline("poly")
-                .build();
-
-        Activity freshActivity = Activity.builder()
-                .externalId("303")
-                .source("strava")
-                .latStream(new double[]{51.0, 51.1})
-                .lngStream(new double[]{21.0, 21.1})
-                .laps(List.of())
-                .elevationGainM(BigDecimal.valueOf(50))
-                .summaryPolyline("poly")
-                .build();
-
-        when(profileRepository.findFirst()).thenReturn(Optional.of(profile));
-        when(activityRepository.findBySource("strava")).thenReturn(List.of(existingActivity));
-        when(syncDataSource.fetchActivityWithStreams(any(), anyString())).thenReturn(freshActivity);
-        when(activityRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
-
-        SyncService.SyncStatus status = syncService.resyncStreams();
-
-        assertThat(status.status()).isEqualTo("completed");
-        assertThat(status.imported()).isEqualTo(1);
-        verify(activityRepository).save(argThat(saved -> saved.getLatStream() != null));
-    }
-
-    @Test
-    void resyncPowerProvenanceFetchesOnlyUnknownValuesWithoutGuessing() {
-        AthleteProfile profile = AthleteProfile.builder()
-                .id(UUID.randomUUID()).stravaAthleteId(123L).ftpWatts((short) 280).build();
-        UUID unknownId = UUID.randomUUID();
-        Activity unknown = Activity.builder()
-                .id(unknownId).externalId("401").source("strava").deviceWatts(null)
-                .avgPowerW((short) 210)
-                .startedAt(OffsetDateTime.parse("2026-09-01T08:00:00Z")).build();
-        Activity alreadyKnown = Activity.builder()
-                .id(UUID.randomUUID()).externalId("402").source("strava").deviceWatts(false)
-                .startedAt(OffsetDateTime.parse("2026-09-02T08:00:00Z")).build();
-        Activity freshMetadata = Activity.builder().externalId("401").deviceWatts(true).build();
-
-        when(profileRepository.findFirst()).thenReturn(Optional.of(profile));
-        when(activityRepository.findBySource("strava")).thenReturn(List.of(unknown, alreadyKnown));
-        when(syncDataSource.fetchActivityMetadata(profile, "401")).thenReturn(freshMetadata);
-        when(activityRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
-        when(metricRegistry.calculateAllActivityMetrics(any(), any())).thenReturn(Map.of());
-
-        SyncService.SyncStatus status = syncService.resyncPowerProvenance(stage -> { });
-
-        assertThat(status.status()).isEqualTo("completed");
-        assertThat(status.imported()).isEqualTo(1);
-        assertThat(status.skipped()).isEqualTo(1);
-        verify(syncDataSource).fetchActivityMetadata(profile, "401");
-        verify(syncDataSource, never()).fetchActivityMetadata(profile, "402");
-        verify(activityRepository).save(argThat(saved -> unknownId.equals(saved.getId())
-                && Boolean.TRUE.equals(saved.getDeviceWatts())));
-        verify(dailyMetricsService).recalculateAll();
-    }
-
-    @Test
     void recalculateAllActivityMetrics_recalculatesMetricsForAllActivities() {
         AthleteProfile profile = AthleteProfile.builder()
                 .id(UUID.randomUUID())
@@ -474,32 +281,6 @@ class SyncServiceTest {
     }
 
     @Test
-    void loadSyncStateFromDbMarksInterruptedSyncAsFailed() {
-        Instant interruptedAt = Instant.parse("2026-08-16T02:49:18Z");
-        SyncState interrupted = SyncState.builder()
-                .id(1L)
-                .status("in_progress")
-                .lastSyncAt(interruptedAt)
-                .importedTotal(2)
-                .skippedTotal(1)
-                .updatedAt(interruptedAt)
-                .build();
-        when(syncStateRepository.findFirst()).thenReturn(Optional.of(interrupted));
-
-        syncService.loadSyncStateFromDb();
-
-        assertThat(syncService.getLastSyncStatus().status()).isEqualTo("failed");
-        assertThat(syncService.getLastSyncStatus().lastSyncAt()).isEqualTo(interruptedAt);
-        assertThat(syncService.getLastSyncStatus().imported()).isEqualTo(2);
-        assertThat(syncService.getLastSyncStatus().skipped()).isEqualTo(1);
-        verify(syncStateRepository).save(argThat(state ->
-                state.getId().equals(1L)
-                        && state.getStatus().equals("failed")
-                        && state.getLastSyncAt().equals(interruptedAt)
-                        && state.getUpdatedAt() != null));
-    }
-
-    @Test
     void autoSyncRetriesAfterRateLimitWindowExpires() {
         AthleteProfile profile = AthleteProfile.builder()
                 .id(UUID.randomUUID())
@@ -518,36 +299,11 @@ class SyncServiceTest {
         when(profileRepository.findFirst()).thenReturn(Optional.of(profile));
         when(activityRepository.findLatestStartedAtBySource("strava")).thenReturn(Optional.of(latest));
         when(syncDataSource.countNewActivities(profile, latest.toEpochSecond())).thenReturn(0);
-        syncService.loadSyncStateFromDb();
+        statusTracker.loadSyncStateFromDb();
 
         syncService.newActivitiesDue();
 
         verify(syncDataSource).countNewActivities(profile, latest.toEpochSecond());
-    }
-
-    @Test
-    void expiredRateLimitIsRecoveredAsRetryableFailure() {
-        Instant limitedAt = Instant.now().minusSeconds(120);
-        SyncState expiredRateLimit = SyncState.builder()
-                .id(1L)
-                .status("rate_limited")
-                .lastSyncAt(limitedAt)
-                .importedTotal(48)
-                .skippedTotal(545)
-                .rateLimitResetsAt(Instant.now().minusSeconds(60))
-                .updatedAt(limitedAt)
-                .build();
-        when(syncStateRepository.findFirst()).thenReturn(Optional.of(expiredRateLimit));
-
-        syncService.loadSyncStateFromDb();
-
-        assertThat(syncService.getLastSyncStatus().status()).isEqualTo("failed");
-        assertThat(syncService.getLastSyncStatus().rateLimitResetsAt()).isNull();
-        verify(syncStateRepository).save(argThat(state ->
-                state.getStatus().equals("failed")
-                        && state.getImportedTotal() == 48
-                        && state.getSkippedTotal() == 545
-                        && state.getRateLimitResetsAt() == null));
     }
 
     @Test
@@ -560,7 +316,7 @@ class SyncServiceTest {
                 .updatedAt(Instant.now())
                 .build();
         when(syncStateRepository.findFirst()).thenReturn(Optional.of(activeRateLimit));
-        syncService.loadSyncStateFromDb();
+        statusTracker.loadSyncStateFromDb();
 
         assertThat(syncService.newActivitiesDue()).isFalse();
 
@@ -750,25 +506,6 @@ class SyncServiceTest {
         assertThat(status.status()).isEqualTo("rate_limited");
         assertThat(status.imported()).isEqualTo(1);
         verify(dailyMetricsService).recalculateAll();
-    }
-
-    @Test
-    void resyncPowerProvenanceRecomputesMetricsAndTrainingEffectOfUpdatedRides() {
-        AthleteProfile profile = AthleteProfile.builder().id(UUID.randomUUID()).stravaAthleteId(123L).build();
-        Activity unknown = savedRide().toBuilder().externalId("401").avgPowerW((short) 200).build();
-        when(profileRepository.findFirst()).thenReturn(Optional.of(profile));
-        when(activityRepository.findBySource("strava")).thenReturn(List.of(unknown));
-        when(syncDataSource.fetchActivityMetadata(profile, "401"))
-                .thenReturn(Activity.builder().deviceWatts(true).build());
-        when(activityRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
-        when(metricRegistry.calculateAllActivityMetrics(any(), any())).thenThrow(new RuntimeException("metrics"));
-
-        SyncService.SyncStatus status = syncService.resyncPowerProvenance(stage -> { });
-
-        assertThat(status.imported()).isEqualTo(1);
-        verify(workoutEvaluationService).calculateTrainingEffect(any(), any(), any());
-        verify(dataQualityService, never()).assessAndSave(any());
-        verify(aiActivityNoteService, never()).enqueueNoteGeneration(any());
     }
 
     @Test

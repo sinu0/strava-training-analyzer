@@ -27,6 +27,7 @@ class ImportJobRunnerTest {
 
     @Mock private ProcessingJobRepository jobRepository;
     @Mock private SyncService syncService;
+    @Mock private StravaRepairService repairService;
     @Mock private FormModelJobService formModelJobService;
 
     private ImportJobRunner runner;
@@ -35,7 +36,7 @@ class ImportJobRunnerTest {
 
     @BeforeEach
     void setUp() {
-        runner = new ImportJobRunner(jobRepository, syncService, formModelJobService);
+        runner = new ImportJobRunner(jobRepository, syncService, repairService, formModelJobService);
         current = ProcessingJob.builder()
                 .id(UUID.randomUUID())
                 .jobType("IMPORT")
@@ -74,7 +75,7 @@ class ImportJobRunnerTest {
     @Test
     void runnerDispatchesPowerProvenanceBackfill() {
         current = current.toBuilder().mode("POWER_PROVENANCE").stage("REFRESH_PROVENANCE").build();
-        when(syncService.resyncPowerProvenance(any())).thenReturn(
+        when(repairService.resyncPowerProvenance(any())).thenReturn(
                 new SyncService.SyncStatus("completed", Instant.now(), 7, 3, null));
 
         runner.start(current.getId());

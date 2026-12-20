@@ -155,4 +155,29 @@ public class ActivityImportPipeline {
             }
         }
     }
+
+    /** Whether the stored streams are complete enough that the activity need not be fetched again. */
+    public static boolean hasFullData(Activity activity) {
+        boolean hasTime = activity.getTimeStream() != null && activity.getTimeStream().length > 0;
+        boolean hasTrainingStream = hasValues(activity.getPowerStream())
+                || hasValues(activity.getHeartrateStream())
+                || hasValues(activity.getCadenceStream())
+                || hasValues(activity.getDistanceStream())
+                || hasValues(activity.getVelocityStream());
+        boolean hasLatitude = hasValues(activity.getLatStream());
+        boolean hasLongitude = hasValues(activity.getLngStream());
+        boolean hasPolyline = activity.getSummaryPolyline() != null
+                && !activity.getSummaryPolyline().isBlank();
+        boolean routeIsConsistent = (!hasLatitude && !hasLongitude && !hasPolyline)
+                || (hasLatitude && hasLongitude && hasPolyline);
+        return hasTime && hasTrainingStream && routeIsConsistent;
+    }
+
+    private static boolean hasValues(int[] values) {
+        return values != null && values.length > 0;
+    }
+
+    private static boolean hasValues(double[] values) {
+        return values != null && values.length > 0;
+    }
 }

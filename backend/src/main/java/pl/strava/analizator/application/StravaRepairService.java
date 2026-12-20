@@ -1,0 +1,321 @@
+package pl.strava.analizator.application;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Set;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+
+import lombok.RequiredArgsConstructor;
+import pl.strava.analizator.application.SyncService.SyncProgressListener;
+import pl.strava.analizator.application.SyncService.SyncStage;
+import pl.strava.analizator.application.SyncService.SyncStatus;
+import pl.strava.analizator.domain.metrics.LapMetricsService;
+import pl.strava.analizator.domain.model.Activity;
+import pl.strava.analizator.domain.model.AthleteProfile;
+import pl.strava.analizator.domain.port.ActivityRepository;
+import pl.strava.analizator.domain.port.AthleteProfileRepository;
+import pl.strava.analizator.domain.vo.Lap;
+
+/**
+ * Repairs of activities that are already stored: photos, streams, power provenance and metadata
+ * fetched again from Strava. Each run shares the sync status and lock with {@link SyncService}.
+ */
+@Service
+@RequiredArgsConstructor
+public class StravaRepairService {
+
+    private static final Logger log = LoggerFactory.getLogger(StravaRepairService.class);
+
+    private final AthleteProfileRepository profileRepository;
+    private final ActivityRepository activityRepository;
+    private final SyncDataSource syncDataSource;
+    private final LapMetricsService lapMetricsService;
+    private final DailyMetricsService dailyMetricsService;
+    private final SyncStatusTracker statusTracker;
+    private final ActivityImportPipeline pipeline;
+
+    public SyncStatus syncActivityPhotos() {
+        AthleteProfile profile = getProfile();
+        log.info("Starting Strava photo sync for athlete {}", profile.getStravaAthleteId());
+
+        statusTracker.update(new SyncStatus("in_progress", Instant.now(), 0, 0, null));
+
+        int totalUpdated = 0;
+        int totalSkipped = 0;
+
+        try {
+            List<Activity> activities = activityRepository.findBySource("strava");
+            for (Activity activity : activities) {
+                String externalId = activity.getExternalId();
+                if (externalId == null || externalId.isBlank()) {
+                    totalSkipped++;
+                    continue;
+                }
+
+                if (activity.getPhotoUrls() != null) {
+                    totalSkipped++;
+                    continue;
+                }
+
+                List<String> photoUrls = syncDataSource.fetchActivityPhotoUrls(profile, externalId);
+                activityRepository.save(copyActivityWithPhotoUrls(activity, photoUrls));
+                totalUpdated++;
+            }
+        } catch (RateLimitException e) {
+            log.warn("Photo sync paused due to rate limit ({} updated, {} skipped). Resets at {}",
+                    totalUpdated, totalSkipped, e.getResetsAt());
+            return statusTracker.update(new SyncStatus("rate_limited", Instant.now(), totalUpdated, totalSkipped, e.getResetsAt()));
+        } catch (Exception e) {
+            log.error("Photo sync failed: {}", e.getMessage());
+            statusTracker.update(new SyncStatus("failed", Instant.now(), totalUpdated, totalSkipped, null));
+            throw e;
+        }
+
+        SyncStatus completed = statusTracker.update(new SyncStatus("completed", Instant.now(), totalUpdated, totalSkipped, null));
+        log.info("Photo sync completed: {} updated, {} skipped", totalUpdated, totalSkipped);
+        return completed;
+    }
+
+    private Activity copyActivityWithPhotoUrls(Activity activity, List<String> photoUrls) {
+        return activity.toBuilder()
+                .photoUrls(photoUrls != null ? List.copyOf(photoUrls) : List.of())
+                .updatedAt(Instant.now())
+                .build();
+    }
+
+    /**
+     * Re-sync streams (GPS, distance, velocity), laps, and elevation for existing activities.
+     * Respects Strava rate limits.
+     */
+    public SyncStatus resyncStreams() {
+        synchronized (statusTracker.runLock()) {
+            return doResyncStreams();
+        }
+    }
+
+    private SyncStatus doResyncStreams() {
+        AthleteProfile profile = getProfile();
+        log.info("Starting stream re-sync for athlete {}", profile.getStravaAthleteId());
+
+        statusTracker.update(new SyncStatus("in_progress", Instant.now(), 0, 0, null));
+
+        int totalUpdated = 0;
+        int totalSkipped = 0;
+
+        try {
+            List<Activity> activities = activityRepository.findBySource("strava");
+            for (Activity activity : activities) {
+                if (ActivityImportPipeline.hasFullData(activity)) {
+                    totalSkipped++;
+                    continue;
+                }
+
+                String externalId = activity.getExternalId();
+                if (externalId == null || externalId.isBlank()) {
+                    totalSkipped++;
+                    continue;
+                }
+
+                try {
+                    Activity fresh = syncDataSource.fetchActivityWithStreams(profile, externalId);
+                    List<Lap> enrichedLaps =
+                            lapMetricsService.enrichLaps(fresh, profile.getFtpWatts());
+                    Activity updated = activity.toBuilder()
+                            .latStream(fresh.getLatStream())
+                            .lngStream(fresh.getLngStream())
+                            .distanceStream(fresh.getDistanceStream())
+                            .velocityStream(fresh.getVelocityStream())
+                            .powerStream(fresh.getPowerStream())
+                            .heartrateStream(fresh.getHeartrateStream())
+                            .cadenceStream(fresh.getCadenceStream())
+                            .altitudeStream(fresh.getAltitudeStream())
+                            .timeStream(fresh.getTimeStream())
+                            .laps(enrichedLaps)
+                            .elevationGainM(fresh.getElevationGainM())
+                            .elevationLossM(fresh.getElevationLossM())
+                            .summaryPolyline(fresh.getSummaryPolyline())
+                            .updatedAt(Instant.now())
+                            .build();
+                    activityRepository.save(updated);
+                    pipeline.run(updated, fresh, profile, Set.of(ActivityImportPipeline.Step.HEATMAP), stage -> { });
+                    totalUpdated++;
+                    log.debug("Updated streams and elevation for activity {}", externalId);
+                } catch (RateLimitException e) {
+                    throw e;
+                } catch (Exception e) {
+                    log.warn("Failed to re-sync streams for activity {}: {}", externalId, e.getMessage());
+                    totalSkipped++;
+                }
+            }
+        } catch (RateLimitException e) {
+            log.warn("Stream re-sync paused due to rate limit ({} updated, {} skipped). Resets at {}",
+                    totalUpdated, totalSkipped, e.getResetsAt());
+            return statusTracker.update(new SyncStatus("rate_limited", Instant.now(), totalUpdated, totalSkipped, e.getResetsAt()));
+        } catch (Exception e) {
+            log.error("Stream re-sync failed: {}", e.getMessage());
+            statusTracker.update(new SyncStatus("failed", Instant.now(), totalUpdated, totalSkipped, null));
+            throw e;
+        }
+
+        SyncStatus completed = statusTracker.update(new SyncStatus("completed", Instant.now(), totalUpdated, totalSkipped, null));
+        log.info("Stream re-sync completed: {} updated, {} skipped", totalUpdated, totalSkipped);
+        return completed;
+    }
+
+    /**
+     * Refreshes only the explicit Strava power provenance flag for historic activities.
+     * Unknown values stay unknown when Strava does not return the flag; no inference is used.
+     */
+    public SyncStatus resyncPowerProvenance(SyncProgressListener progress) {
+        synchronized (statusTracker.runLock()) {
+            return doResyncPowerProvenance(progress);
+        }
+    }
+
+    private SyncStatus doResyncPowerProvenance(SyncProgressListener progress) {
+        AthleteProfile profile = getProfile();
+        log.info("Starting power provenance refresh for athlete {}", profile.getStravaAthleteId());
+        progress.onStage(SyncStage.REFRESH_PROVENANCE);
+
+        statusTracker.update(new SyncStatus("in_progress", Instant.now(), 0, 0, null));
+        int totalUpdated = 0;
+        int totalSkipped = 0;
+
+        try {
+            for (Activity activity : activityRepository.findBySource("strava")) {
+                if (activity.getDeviceWatts() != null
+                        || !hasPowerData(activity)
+                        || activity.getExternalId() == null
+                        || activity.getExternalId().isBlank()) {
+                    totalSkipped++;
+                    continue;
+                }
+                try {
+                    Activity metadata = syncDataSource.fetchActivityMetadata(profile, activity.getExternalId());
+                    if (metadata == null || metadata.getDeviceWatts() == null) {
+                        totalSkipped++;
+                        continue;
+                    }
+                    Activity updated = activity.toBuilder()
+                            .deviceWatts(metadata.getDeviceWatts())
+                            .updatedAt(Instant.now())
+                            .build();
+                    Activity saved = activityRepository.save(updated);
+                    pipeline.run(saved, null, profile, ActivityImportPipeline.METRICS_AND_EFFECT, stage -> { });
+                    totalUpdated++;
+                } catch (RateLimitException e) {
+                    throw e;
+                } catch (Exception e) {
+                    log.warn("Failed to refresh power provenance for activity {}: {}",
+                            activity.getExternalId(), e.getMessage());
+                    totalSkipped++;
+                }
+            }
+        } catch (RateLimitException e) {
+            recalculateDailyMetricsIfChanged(totalUpdated);
+            return statusTracker.update(new SyncStatus(
+                    "rate_limited", Instant.now(), totalUpdated, totalSkipped, e.getResetsAt()));
+        } catch (Exception e) {
+            statusTracker.update(new SyncStatus("failed", Instant.now(), totalUpdated, totalSkipped, null));
+            throw e;
+        }
+
+        if (totalUpdated > 0) {
+            progress.onStage(SyncStage.UPDATE_DAILY);
+            recalculateDailyMetrics();
+        }
+        progress.onStage(SyncStage.COMPLETE);
+        SyncStatus completed = statusTracker.update(new SyncStatus("completed", Instant.now(), totalUpdated, totalSkipped, null));
+        log.info("Power provenance refresh completed: {} updated, {} skipped",
+                totalUpdated, totalSkipped);
+        return completed;
+    }
+
+    /**
+     * Fetches Strava's activity metadata (raw sport type, trainer, commute, device) once for every
+     * activity imported before those fields were stored. Resumable: refreshed activities are skipped,
+     * and a rate limit ends the run as retryable.
+     */
+    public SyncStatus resyncActivityMetadata(SyncProgressListener progress) {
+        synchronized (statusTracker.runLock()) {
+            return doResyncActivityMetadata(progress);
+        }
+    }
+
+    private SyncStatus doResyncActivityMetadata(SyncProgressListener progress) {
+        AthleteProfile profile = getProfile();
+        progress.onStage(SyncStage.REFRESH_METADATA);
+        statusTracker.update(new SyncStatus("in_progress", Instant.now(), 0, 0, null));
+        int totalUpdated = 0;
+        int totalSkipped = 0;
+        try {
+            for (Activity activity : activityRepository.findBySource("strava")) {
+                if (activity.getMetadataRefreshedAt() != null
+                        || activity.getExternalId() == null
+                        || activity.getExternalId().isBlank()) {
+                    totalSkipped++;
+                    continue;
+                }
+                try {
+                    Activity metadata = syncDataSource.fetchActivityMetadata(profile, activity.getExternalId());
+                    if (metadata == null) {
+                        totalSkipped++;
+                        continue;
+                    }
+                    activityRepository.save(activity.toBuilder()
+                            .stravaSportType(metadata.getStravaSportType())
+                            .trainer(metadata.getTrainer())
+                            .commute(metadata.getCommute())
+                            .deviceName(metadata.getDeviceName())
+                            .deviceWatts(activity.getDeviceWatts() != null ? activity.getDeviceWatts() : metadata.getDeviceWatts())
+                            .metadataRefreshedAt(Instant.now())
+                            .updatedAt(Instant.now())
+                            .build());
+                    totalUpdated++;
+                } catch (RateLimitException e) {
+                    throw e;
+                } catch (Exception e) {
+                    log.warn("Failed to refresh metadata for activity {}: {}", activity.getExternalId(), e.getMessage());
+                    totalSkipped++;
+                }
+            }
+        } catch (RateLimitException e) {
+            return statusTracker.update(new SyncStatus("rate_limited", Instant.now(), totalUpdated, totalSkipped, e.getResetsAt()));
+        } catch (Exception e) {
+            statusTracker.update(new SyncStatus("failed", Instant.now(), totalUpdated, totalSkipped, null));
+            throw e;
+        }
+        progress.onStage(SyncStage.COMPLETE);
+        SyncStatus completed = statusTracker.update(new SyncStatus("completed", Instant.now(), totalUpdated, totalSkipped, null));
+        log.info("Activity metadata refresh completed: {} updated, {} skipped", totalUpdated, totalSkipped);
+        return completed;
+    }
+
+    private boolean hasPowerData(Activity activity) {
+        return activity.getAvgPowerW() != null
+                || activity.getMaxPowerW() != null
+                || activity.getPowerStream() != null && activity.getPowerStream().length > 0;
+    }
+
+    private void recalculateDailyMetricsIfChanged(int updated) {
+        if (updated > 0) {
+            recalculateDailyMetrics();
+        }
+    }
+
+    private void recalculateDailyMetrics() {
+        try {
+            dailyMetricsService.recalculateAll();
+        } catch (Exception e) {
+            log.warn("Failed to recalculate daily metrics: {}", e.getMessage());
+        }
+    }
+
+    private AthleteProfile getProfile() {
+        return profileRepository.findFirst()
+                .orElseThrow(() -> new ProfileNotFoundException("No athlete profile found. Connect Strava first."));
+    }
+}
