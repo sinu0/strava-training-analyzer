@@ -24,6 +24,12 @@ export default defineConfig({
       output: {
         codeSplitting: {
           groups: [
+            // the @/ui chart parts travel with recharts, so the shared ui chunk (loaded at start) stays free of it
+            {
+              name: 'charts',
+              test: /[\\/](node_modules[\\/](recharts|victory-vendor|d3-[^\\/]+|decimal\.js-light|es-toolkit)[\\/]|src[\\/]ui[\\/](StreamChart|CompareChart|PmcChart)\.tsx$)/,
+              includeDependenciesRecursively: false,
+            },
             {
               name: 'app-theme',
               test: /[\\/]src[\\/]theme[\\/]/,
