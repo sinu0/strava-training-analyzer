@@ -42,9 +42,9 @@ export default function ToggleGroup(props: ToggleGroupProps) {
   // light mode keeps the tint faint so the accent ink stays at AA
   const tint = tokens.mode === 'light' ? 0.07 : 0.14;
   return (
-    <Stack direction="row" spacing={1} role="group" aria-label={ariaLabel} sx={segmented ? {
+    <Stack direction="row" spacing={1} useFlexGap role="group" aria-label={ariaLabel} sx={segmented ? {
       p: 0.5, border: `1px solid ${tokens.panel.insetBorder}`, borderRadius: `${tokens.radius.pill}px`, background: tokens.panel.inset,
-    } : undefined}>
+    } : { flexWrap: 'wrap' }}>
       {items.map((item) => {
         const on = props.multiple ? props.value.includes(item.value) : item.value === props.value;
         const pick = () => {
