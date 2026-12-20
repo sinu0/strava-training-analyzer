@@ -75,7 +75,7 @@ class RouteGeneratorServiceTest {
                 "longer",
                 35,
                 123L,
-                RoutePlanningPreferences.defaults()));
+                RoutePlanningPreferences.defaults(), null));
 
         assertThat(suggestion.getSourceName()).isEqualTo("Weekend Loop");
         assertThat(suggestion.getSourceType()).isEqualTo("planned-route");
@@ -115,7 +115,7 @@ class RouteGeneratorServiceTest {
                 "balanced",
                 20,
                 99L,
-                RoutePlanningPreferences.defaults()));
+                RoutePlanningPreferences.defaults(), null));
 
         assertThat(suggestion.getSourceName()).isEqualTo("Morning Ride");
         assertThat(suggestion.getSourceType()).isEqualTo("activity");
@@ -155,7 +155,7 @@ class RouteGeneratorServiceTest {
                 "balanced",
                 20,
                 0L,
-                RoutePlanningPreferences.defaults()));
+                RoutePlanningPreferences.defaults(), null));
 
         assertThat(suggestion.getSourceName()).isEqualTo("Endpoint Match Ride");
     }
@@ -187,7 +187,7 @@ class RouteGeneratorServiceTest {
                 "balanced",
                 5,
                 77L,
-                RoutePlanningPreferences.defaults()));
+                RoutePlanningPreferences.defaults(), null));
 
         assertThat(suggestion.getWaypoints()).hasSizeGreaterThanOrEqualTo(4);
         assertThat(suggestion.getWaypoints().get(1)[0]).isGreaterThan(50.08d);
@@ -216,7 +216,7 @@ class RouteGeneratorServiceTest {
                 "balanced",
                 20,
                 55L,
-                RoutePlanningPreferences.defaults())))
+                RoutePlanningPreferences.defaults(), null)))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Brak historycznych tras w poblizu");
     }
@@ -251,7 +251,7 @@ class RouteGeneratorServiceTest {
                 "balanced",
                 35,
                 123L,
-                RoutePlanningPreferences.defaults()));
+                RoutePlanningPreferences.defaults(), null));
 
         assertThat(suggestions).hasSize(3);
         assertThat(suggestions)
@@ -274,7 +274,7 @@ class RouteGeneratorServiceTest {
                 "balanced",
                 20,
                 1L,
-                RoutePlanningPreferences.defaults())))
+                RoutePlanningPreferences.defaults(), null)))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Brak historycznych tras");
     }
@@ -303,7 +303,7 @@ class RouteGeneratorServiceTest {
                 "balanced",
                 5,
                 7L,
-                RoutePlanningPreferences.defaults()));
+                RoutePlanningPreferences.defaults(), null));
 
         // a loop template gets 3 inner waypoints plus a closing one back to start (5); a one-way template gets 4
         assertThat(suggestion.getWaypoints()).hasSize(4);
@@ -345,7 +345,7 @@ class RouteGeneratorServiceTest {
                 "balanced",
                 20,
                 5L,
-                RoutePlanningPreferences.defaults()));
+                RoutePlanningPreferences.defaults(), null));
 
         assertThat(suggestion.getPreview().getProfile()).isEqualTo("loop");
     }
@@ -361,9 +361,40 @@ class RouteGeneratorServiceTest {
 
         for (long seed = 0; seed < 4; seed++) {
             GeneratedRouteSuggestion suggestion = service.generateHistoricalRoute(new RouteGenerationRequestDto(
-                    startPoint(KRAKOW), 40, "easier", 20, seed, RoutePlanningPreferences.defaults()));
+                    startPoint(KRAKOW), 40, "easier", 20, seed, RoutePlanningPreferences.defaults(), null));
             assertThat(suggestion.getSourceName()).as("seed %d", seed).isEqualTo("Hilly 40");
         }
+    }
+
+    @Test
+    void targetElevationPicksTheTemplateWithTheClosestClimbAtTheTargetDistance() {
+        when(plannedRouteRepository.findAll()).thenReturn(List.of(
+                loopTemplate("Flat 40", 40_000, 100), loopTemplate("Medium 40", 40_000, 450), loopTemplate("Hilly 40", 40_000, 900)));
+        when(activityRepository.findRecentActivities(anyInt())).thenReturn(List.of());
+        when(routePlannerService.previewRoute(any(), any())).thenReturn(preview("Valhalla", "bicycle"));
+
+        for (long seed = 0; seed < 4; seed++) {
+            GeneratedRouteSuggestion suggestion = service.generateHistoricalRoute(new RouteGenerationRequestDto(
+                    startPoint(KRAKOW), 40, "balanced", 20, seed, RoutePlanningPreferences.defaults(), 400));
+            assertThat(suggestion.getSourceName()).as("seed %d", seed).isEqualTo("Medium 40");
+        }
+    }
+
+    @Test
+    void targetElevationPrefersTheAttemptWhoseClimbIsClosest() {
+        when(plannedRouteRepository.findAll()).thenReturn(List.of(loopTemplate("Loop 40", 40_000, 400)));
+        when(activityRepository.findRecentActivities(anyInt())).thenReturn(List.of());
+        when(routePlannerService.previewRoute(any(), any()))
+                .thenReturn(previewWithGain(900), previewWithGain(420), previewWithGain(100));
+
+        GeneratedRouteSuggestion suggestion = service.generateHistoricalRoute(new RouteGenerationRequestDto(
+                startPoint(KRAKOW), 40, "balanced", 20, 1L, RoutePlanningPreferences.defaults(), 400));
+
+        assertThat(suggestion.getPreview().getElevationGainM()).isEqualByComparingTo("420");
+    }
+
+    private RoutePreview previewWithGain(int gainM) {
+        return preview("Valhalla", "bicycle").toBuilder().elevationGainM(BigDecimal.valueOf(gainM)).build();
     }
 
     private static PlannedRoute loopTemplate(String name, int distanceM, int gainM) {
