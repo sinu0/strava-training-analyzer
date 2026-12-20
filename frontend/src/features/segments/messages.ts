@@ -43,6 +43,10 @@ export const segmentsMessages = defineMessages({
       metricDistance: 'Dystans',
       metricGrade: 'Nachylenie',
       metricBest: 'Najlepszy',
+      columnSegment: 'Segment',
+      columnAttempts: 'Próby',
+      columnFavorite: 'Ulubiony',
+      found: 'Znaleziono segmentów:',
     },
     detail: {
       loading: 'Ładowanie segmentu…',
@@ -112,6 +116,10 @@ export const segmentsMessages = defineMessages({
       metricDistance: 'Distance',
       metricGrade: 'Grade',
       metricBest: 'Best',
+      columnSegment: 'Segment',
+      columnAttempts: 'Attempts',
+      columnFavorite: 'Favourite',
+      found: 'Segments found:',
     },
     detail: {
       loading: 'Loading segment…',

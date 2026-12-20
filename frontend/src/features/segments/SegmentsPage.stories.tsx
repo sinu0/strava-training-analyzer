@@ -11,9 +11,10 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  *
  * Data: `useSegments(filters)` → `GET /v2/segments` (`['v2','segments',filters]`); `useBackfillStatus` →
  * `/v2/analysis-data/backfill/{segments,routes}` (`['v2','analysis-backfill',type]`); favourites via `PATCH`.
- * Built from `@/ui` `Page`, `PageHeader`, `StatusList` (segments + backfill rows), `EmptyValue`, `LoadingState`/`ErrorState`/`EmptyState`; MUI form controls.
+ * Adapter → `SegmentsView` (props only, `Reference/Screens/Segments`) built from `@/ui` `PageHeader`, `SearchField`, `FilterSelect`,
+ * `StatusList` (backfill rows), `DataTable` (segments), `Panel`; rows from `toSegmentRows` (`segmentsModel.ts`).
  *
- * Do: keep filters in the URL; the favourite button sits in the row's value slot, so rows have no `to`. Don't: poll backfill unless it is RUNNING / RATE_LIMITED.
+ * Do: keep filters in the URL; the favourite button sits above the row's stretched link (z-index), so the star toggles and the row opens. Don't: poll backfill unless it is RUNNING / RATE_LIMITED.
  */
 const meta = {
   title: 'Screens/SegmentsPage',
