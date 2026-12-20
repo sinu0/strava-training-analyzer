@@ -15,7 +15,7 @@ export function plannedMinutes(day: CalendarDay | null | undefined): number {
   return dayPlans(day).reduce((sum, plan) => sum + (plan.plannedDurationMin ?? 0), 0);
 }
 
-function addDays(date: string, days: number): string {
+export function addDays(date: string, days: number): string {
   const next = new Date(`${date}T12:00:00Z`);
   next.setUTCDate(next.getUTCDate() + days);
   return next.toISOString().slice(0, 10);
@@ -79,4 +79,12 @@ export function scenarioVerdict(points: LoadScenario['points'], startCtl: number
   if (last.ctl - startCtl > 1) return 'building';
   if (last.ctl - startCtl < -1) return 'detraining';
   return 'steady';
+}
+
+// `formatRange` is ES2021 (every supported browser has it); the project's TS lib is ES2020
+type RangeFormat = Intl.DateTimeFormat & { formatRange(start: Date, end: Date): string };
+
+/** "9–15 listopada" / "30 lis – 6 gru": two local dates as one range in the locale's style. */
+export function formatDateRange(locale: string, from: string, to: string, month: 'long' | 'short'): string {
+  return (new Intl.DateTimeFormat(locale, { day: 'numeric', month }) as RangeFormat).formatRange(new Date(`${from}T12:00:00`), new Date(`${to}T12:00:00`));
 }

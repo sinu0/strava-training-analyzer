@@ -1,4 +1,4 @@
-import { Box } from '@mui/material';
+import { Box, Typography } from '@mui/material';
 import { useId } from 'react';
 
 import type { AppThemeTokens } from '@/theme/theme';
@@ -19,16 +19,18 @@ export interface PowerProfileThumbProps {
   height?: number;
   /** Name the workout ("Tempo 2×20, 75 min"). */
   ariaLabel: string;
+  /** Time axis under the bars (detail views): `at` in seconds from the start. */
+  ticks?: Array<{ at: number; label: string }>;
 }
 
 /** Compact workout power profile (sheet 1 "Miniatura profilu mocy"): width = duration, height = intensity, colour = zone. */
-export default function PowerProfileThumb({ segments, height = 56, ariaLabel }: PowerProfileThumbProps) {
+export default function PowerProfileThumb({ segments, height = 56, ariaLabel, ticks }: PowerProfileThumbProps) {
   const tokens = useTokens();
   const shineId = useId();
   const total = segments.reduce((sum, segment) => sum + segment.durationSec, 0) || 1;
   const top = Math.max(...segments.map(segment => segment.level), 0) || 1;
   let x = 0;
-  return (
+  const bars = (
     <Box role="img" aria-label={ariaLabel} sx={{ width: '100%', height }}>
       <svg viewBox={`0 0 ${total} 100`} width="100%" height={height} preserveAspectRatio="none" aria-hidden="true">
         <defs>
@@ -49,6 +51,25 @@ export default function PowerProfileThumb({ segments, height = 56, ariaLabel }: 
           return bar;
         })}
       </svg>
+    </Box>
+  );
+  if (!ticks?.length) return bars;
+  return (
+    <Box sx={{ width: '100%' }}>
+      {bars}
+      <Box aria-hidden sx={{ position: 'relative', height: 20, mt: 1.25 }}>
+        {ticks.map((tick) => {
+          const share = Math.min(1, tick.at / total);
+          return (
+            <Typography key={tick.at} variant="body2" component="span" sx={{
+              position: 'absolute', left: `${share * 100}%`, transform: `translateX(${share === 0 ? 0 : share === 1 ? -100 : -50}%)`,
+              color: 'text.secondary', whiteSpace: 'nowrap',
+            }}>
+              {tick.label}
+            </Typography>
+          );
+        })}
+      </Box>
     </Box>
   );
 }
