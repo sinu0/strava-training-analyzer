@@ -48,8 +48,9 @@ export default function DataTable({ columns, rows, ariaLabel, size = 'md', hideH
   const links = rows.some((row) => row.to);
   const active = links || rows.some((row) => row.onClick);
   return (
-    // without row links nothing inside takes focus: the scroll region itself does, so keyboard users can scroll it (axe scrollable-region-focusable)
-    <Box sx={{ overflowX: 'auto', '&:focus-visible': { outline: `2px solid ${accent}`, outlineOffset: 2 } }}
+    // without row links nothing inside takes focus: the scroll region itself does, so keyboard users can scroll it (axe scrollable-region-focusable);
+    // relative, so visually hidden header labels (absolute) stay inside the scroll box instead of widening the page on phones
+    <Box sx={{ position: 'relative', overflowX: 'auto', '&:focus-visible': { outline: `2px solid ${accent}`, outlineOffset: 2 } }}
       tabIndex={links ? undefined : 0}>
       <Box component="table" aria-label={ariaLabel} sx={{
         width: '100%', borderCollapse: 'separate', borderSpacing: 0, fontVariantNumeric: 'tabular-nums',
