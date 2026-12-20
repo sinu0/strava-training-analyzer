@@ -7,7 +7,7 @@ import ToggleGroup from './ToggleGroup';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 /**
- * Single-choice switch: `pills` for chart series, `segmented` for views and the trainer control mode of the cockpit.
+ * Single- or multi-choice (`multiple`) switch: `pills` for chart series, `segmented` for views and the trainer control mode of the cockpit.
  * The pick is framed and tinted in the accent (the sheet's look; the `workout-player` mockup fills it instead).
  * An item that is not available now is `disabled`: faded and not clickable (ERG without a connected trainer).
  */
@@ -37,4 +37,13 @@ export const WithDisabled: Story = {
 export const Pills: Story = {
   parameters: { mockup: undefined },
   args: { variant: 'pills', ariaLabel: 'Serie', value: 'power', items: [{ value: 'power', label: 'Moc' }, { value: 'hr', label: 'Tętno' }, { value: 'elevation', label: 'Wysokość' }] },
+};
+
+/** `multiple`: several series on at once (power-curve trend durations). */
+export const Multiple: Story = {
+  parameters: { mockup: undefined },
+  render: () => (
+    <ToggleGroup multiple ariaLabel="Czasy" value={['5s', '5min']} onChange={fn()}
+      items={['5s', '1min', '5min', '20min'].map(value => ({ value, label: value }))} />
+  ),
 };

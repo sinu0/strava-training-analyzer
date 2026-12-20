@@ -345,6 +345,19 @@ describe.each<AppColorMode>(['light', 'dark'])('@/ui in %s mode', (mode) => {
     expect(screen.getByText('Próg 1').closest('li')).toHaveAttribute('aria-current', 'step');
   });
 
+  it('ToggleGroup multiple adds and removes options from the set', () => {
+    const onChange = vi.fn();
+    renderIn(mode, (
+      <ToggleGroup multiple ariaLabel="Czasy" value={['5s']} onChange={onChange}
+        items={[{ value: '5s', label: '5s' }, { value: '1min', label: '1min' }]} />
+    ));
+    expect(screen.getByRole('button', { name: '5s' })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(screen.getByRole('button', { name: '1min' }));
+    expect(onChange).toHaveBeenLastCalledWith(['5s', '1min']);
+    fireEvent.click(screen.getByRole('button', { name: '5s' }));
+    expect(onChange).toHaveBeenLastCalledWith([]);
+  });
+
   it('ToggleGroup does not report a disabled option', () => {
     const onChange = vi.fn();
     renderIn(mode, (
