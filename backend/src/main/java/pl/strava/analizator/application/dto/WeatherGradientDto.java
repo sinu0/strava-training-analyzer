@@ -29,7 +29,8 @@ public class WeatherGradientDto {
         private int dailyScore;
         private String bestWindowStart;
         private String bestWindowEnd;
-        private int bestWindowScore;
+        // null when no best window could be determined
+        private Integer bestWindowScore;
         // null when the provider gave no value for the day
         private Double tempMin;
         private Double tempMax;

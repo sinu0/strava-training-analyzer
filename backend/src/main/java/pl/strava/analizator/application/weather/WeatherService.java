@@ -50,7 +50,7 @@ public class WeatherService {
         Map<LocalDate, SunTimes> sun = forecast.fetchSunTimes(location.latitude(), location.longitude());
         List<WeatherGradientDto.GradientDay> days = cached.stream()
                 .map(day -> toDto(day.date(), day.dailyScore(), day.bestWindowStart(), day.bestWindowEnd(),
-                        day.bestWindowScore() != null ? day.bestWindowScore() : 0, day.tempMin(), day.tempMax(),
+                        day.bestWindowScore(), day.tempMin(), day.tempMax(),
                         day.precipitationSum(), day.windSpeedMax(), day.weatherCode(), withSun(day.hours(), sun.get(day.date()))))
                 .toList();
         return WeatherGradientDto.builder().locationName(locationName).current(current).days(days).build();
@@ -71,7 +71,7 @@ public class WeatherService {
             List<HourScore> hours = live.scoredHours(i);
             DayScore score = DayScore.of(hours);
             days.add(toDto(day.date(), score.daily(), score.bestWindowStart(), score.bestWindowEnd(),
-                    score.bestWindowScore(), day.tempMin(), day.tempMax(), day.precipitationSum(), day.windSpeedMax(),
+                    score.bestWindowScore() > 0 ? score.bestWindowScore() : null, day.tempMin(), day.tempMax(), day.precipitationSum(), day.windSpeedMax(),
                     day.weatherCode(), withSun(hours, sun.get(day.date()))));
         }
         return WeatherGradientDto.builder().locationName(name).current(current).days(days).build();
@@ -131,7 +131,7 @@ public class WeatherService {
     }
 
     private static WeatherGradientDto.GradientDay toDto(LocalDate date, int dailyScore, String bestStart,
-            String bestEnd, int bestScore, Double tempMin, Double tempMax, Double precipitationSum,
+            String bestEnd, Integer bestScore, Double tempMin, Double tempMax, Double precipitationSum,
             Double windSpeedMax, Integer weatherCode, List<HourScore> hours) {
         return WeatherGradientDto.GradientDay.builder()
                 .date(date.toString())

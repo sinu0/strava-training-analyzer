@@ -13,6 +13,6 @@ public class TrainingDayEnvironment {
     private final LocalDate date;
     private final String locationName;
     private final int outdoorScore;
-    private final int bestWindowScore;
+    private final Integer bestWindowScore;
     private final String weatherDescription;
 }

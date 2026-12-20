@@ -69,6 +69,21 @@ class WeatherServiceTest {
     }
 
     @Test
+    void cachedDayWithoutBestWindowScoreStaysUnknown() {
+        LocalDate today = LocalDate.now();
+        when(locations.findByName("Kraków")).thenReturn(Optional.of(
+                new WeatherLocation(UUID.randomUUID(), "Kraków", 50.0614, 19.9366, true)));
+        when(forecast.fetchCurrent(50.0614, 19.9366)).thenReturn(Optional.of(PLEASANT));
+        when(forecast.fetchSunTimes(50.0614, 19.9366)).thenReturn(Map.of());
+        when(cache.findFrom("Kraków", today)).thenReturn(List.of(new CachedDay(today, 40, null, null, null,
+                null, null, null, null, null, List.of())));
+
+        WeatherGradientDto gradient = service.getWeatherGradient("Kraków");
+
+        assertThat(gradient.getDays().getFirst().getBestWindowScore()).isNull();
+    }
+
+    @Test
     void gradientEnrichesCachedHoursWithSunTimes() {
         LocalDate today = LocalDate.now();
         when(locations.findByName("Kraków")).thenReturn(Optional.of(
