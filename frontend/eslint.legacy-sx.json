@@ -1,5 +1,4 @@
 [
-  "src/components/SeasonWrappedModal.tsx",
   "src/components/activity/InteractiveStreamsChart.tsx",
   "src/components/activity/LapCard.tsx",
   "src/components/admin/AiStatusSection.tsx",
