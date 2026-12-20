@@ -36,7 +36,6 @@ export const matchedRidesPageMessages = defineMessages({
     reverseDirectionNote: 'Przeciwny kierunek jest przechowywany jako osobna grupa w tej samej rodzinie tras.',
     latestRide: 'Ostatni przejazd',
     ridesTitle: 'Wszystkie przejazdy',
-    matchValue: 'dopasowanie {percent}%',
     noValue: 'Brak danych',
   },
   en: {
@@ -72,7 +71,6 @@ export const matchedRidesPageMessages = defineMessages({
     reverseDirectionNote: 'The reverse direction is stored as a separate group within the same route family.',
     latestRide: 'Latest ride',
     ridesTitle: 'All rides',
-    matchValue: '{percent}% match',
     noValue: 'No data',
   },
 });

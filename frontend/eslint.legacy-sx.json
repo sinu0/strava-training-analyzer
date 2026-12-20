@@ -70,7 +70,6 @@
   "src/features/form/FormAnalysisPanel.tsx",
   "src/features/form/FormModelCard.tsx",
   "src/features/form/FormValidationCard.tsx",
-  "src/features/matched-rides/MatchedRidesPage.tsx",
   "src/features/more/MorePage.tsx",
   "src/features/segments/SegmentDetailPage.tsx",
   "src/features/sensors/SensorPeriodsSection.tsx",
