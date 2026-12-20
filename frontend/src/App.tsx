@@ -16,7 +16,7 @@ const HealthPage = lazy(() => import('@/pages/HealthPage'));
 const WeightPage = lazy(() => import('@/pages/WeightPage'));
 const WeatherPage = lazy(() => import('@/pages/WeatherPage'));
 const DataJobsPage = lazy(() => import('@/features/data/DataJobsPage'));
-const RoutePlannerPage = lazy(() => import('@/pages/RoutePlannerPage'));
+const RoutePlannerPage = lazy(() => import('@/features/routes/RoutePlannerPage'));
 const SettingsPage = lazy(() => import('@/features/settings/SettingsPage'));
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage'));
 const SegmentsPage = lazy(() => import('@/features/segments/SegmentsPage'));

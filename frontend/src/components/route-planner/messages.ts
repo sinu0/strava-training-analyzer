@@ -118,6 +118,7 @@ export const routePlannerControlsMessages = defineMessages({
       emptyDescription: 'Zaplanuj trasę, aby ją tu zobaczyć.',
       downloadGpx: 'Pobierz GPX',
       delete: 'Usuń',
+      actions: 'Akcje',
     },
     elevationProfile: {
       emptyHint: 'Dodaj punkty na mapie, aby zobaczyć profil wysokości',
@@ -268,6 +269,7 @@ export const routePlannerControlsMessages = defineMessages({
       emptyDescription: 'Plan a route to see it here.',
       downloadGpx: 'Download GPX',
       delete: 'Delete',
+      actions: 'Actions',
     },
     elevationProfile: {
       emptyHint: 'Add points on the map to see the elevation profile',

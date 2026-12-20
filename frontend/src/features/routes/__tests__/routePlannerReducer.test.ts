@@ -5,7 +5,7 @@ import {
   routePlannerReducer,
   type RoutePlannerState,
   type RoutePoint,
-} from '@/pages/route-planner/routePlannerReducer';
+} from '@/features/routes/routePlannerReducer';
 
 describe('routePlannerReducer', () => {
   it('applies generated alternatives and keeps selected index in sync', () => {

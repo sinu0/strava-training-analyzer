@@ -9,7 +9,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 
 /**
  * Centred "nothing here yet" state with an icon or illustration and an optional call to action (e.g.
- * `components/route/SavedRoutesList`, `components/profile/ProfileGallery`). `ChartFrame` uses it for `empty`.
+ * `features/routes/RoutePlannerView` (saved routes), `components/profile/ProfileGallery`). `ChartFrame` uses it for `empty`.
  *
  * - Do: say what is missing and how to get it ("Sync a ride with a power meter").
  * - Do: use an illustration from `public/illustrations/empty-*.png` on full screens; the icon in small cards.

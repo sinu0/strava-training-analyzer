@@ -59,7 +59,7 @@ Dependency rules: `web → application → domain(port)`; `infrastructure.*` imp
 ```
 App.tsx          routing (lazy); /workout/:id outside the layout
 features/<area>/ NEW code: page + hook + area types (list: `ls frontend/src/features`)
-pages/           older pages (Health, Profile, RoutePlanner, Weather, Weight, NotFound)
+pages/           older pages (Health, Profile, Weather, Weight, NotFound)
 components/<area>/ domain components of older pages
 hooks/           TanStack Query hooks of older screens + shared; useAnalytics.ts aggregates profile/admin/sync/weather
 ui/              design system @/ui (see docs/DESIGN_SYSTEM.md)

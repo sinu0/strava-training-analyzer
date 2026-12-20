@@ -3,7 +3,7 @@ import { act, renderHook } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { useRoutePlannerState } from '@/pages/route-planner/useRoutePlannerState';
+import { useRoutePlannerState } from '@/features/routes/useRoutePlannerState';
 
 import type { ReactNode } from 'react';
 

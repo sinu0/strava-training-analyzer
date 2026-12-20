@@ -11,13 +11,6 @@ import {
   useRouteWeather,
   useRoutes,
 } from '@/hooks/useRoutePlanner';
-import {
-  createRoutePlannerInitialState,
-  DEFAULT_GENERATOR_DISTANCE_KM,
-  DEFAULT_GENERATOR_VARIATION,
-  routePlannerReducer,
-  type RoutePoint,
-} from '@/pages/route-planner/routePlannerReducer';
 import type { WeatherData } from '@/types/analytics';
 import type {
   ElevationPoint,
@@ -27,6 +20,14 @@ import type {
   RouteWaypoint,
 } from '@/types/route';
 import { buildRouteWeatherStops } from '@/utils/routePlannerMap';
+
+import {
+  createRoutePlannerInitialState,
+  DEFAULT_GENERATOR_DISTANCE_KM,
+  DEFAULT_GENERATOR_VARIATION,
+  routePlannerReducer,
+  type RoutePoint,
+} from './routePlannerReducer';
 
 type RouteWeatherStopWithStatus = ReturnType<typeof buildRouteWeatherStops>[number] & {
   weather: WeatherData | null;
@@ -679,3 +680,5 @@ export function useRoutePlannerState() {
     handleSaveAlternative,
   };
 }
+
+export type RoutePlanner = ReturnType<typeof useRoutePlannerState>;
