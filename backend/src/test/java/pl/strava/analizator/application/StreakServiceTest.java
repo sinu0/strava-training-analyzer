@@ -16,7 +16,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import pl.strava.analizator.domain.model.Activity;
+import pl.strava.analizator.domain.model.ActivityCoreView;
+import pl.strava.analizator.domain.port.ActivityReadRepository;
 import pl.strava.analizator.domain.port.ActivityRepository;
 
 @ExtendWith(MockitoExtension.class)
@@ -24,17 +25,19 @@ class StreakServiceTest {
 
     @Mock
     private ActivityRepository activityRepository;
+    @Mock
+    private ActivityReadRepository activityReadRepository;
 
     private StreakService serviceOn(String isoDate) {
-        return new StreakService(activityRepository, Clock.fixed(Instant.parse(isoDate + "T12:00:00Z"), ZoneOffset.UTC));
+        return new StreakService(activityRepository, activityReadRepository, Clock.fixed(Instant.parse(isoDate + "T12:00:00Z"), ZoneOffset.UTC));
     }
 
     private static OffsetDateTime start(int y, int m, int d) {
         return OffsetDateTime.of(y, m, d, 9, 0, 0, 0, ZoneOffset.UTC);
     }
 
-    private static Activity at(int y, int m, int d) {
-        return Activity.builder().startedAt(OffsetDateTime.of(y, m, d, 9, 0, 0, 0, ZoneOffset.UTC)).build();
+    private static ActivityCoreView at(int y, int m, int d) {
+        return ActivityCoreView.builder().startedAt(OffsetDateTime.of(y, m, d, 9, 0, 0, 0, ZoneOffset.UTC)).build();
     }
 
     @Test
@@ -73,7 +76,7 @@ class StreakServiceTest {
     @SuppressWarnings("unchecked")
     @Test
     void calendarLevelsAreRideCountCappedAtFour() {
-        when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(List.of(
+        when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of(
                 at(2024, 1, 2), at(2024, 1, 2),
                 at(2024, 1, 3), at(2024, 1, 3), at(2024, 1, 3), at(2024, 1, 3), at(2024, 1, 3)));
 
@@ -100,7 +103,7 @@ class StreakServiceTest {
     @SuppressWarnings("unchecked")
     @Test
     void calendarStartsOnTheMondayBeforeTheFirstOfJanuary() {
-        when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(List.of(at(2025, 1, 1)));
+        when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of(at(2025, 1, 1)));
 
         List<Map<String, Object>> weeks = (List<Map<String, Object>>) serviceOn("2025-06-01").getActivityCalendar(2025).get("weeks");
         List<Map<String, Object>> firstWeek = (List<Map<String, Object>>) weeks.get(0).get("days");

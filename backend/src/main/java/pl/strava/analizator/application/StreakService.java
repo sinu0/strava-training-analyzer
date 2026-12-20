@@ -17,7 +17,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import lombok.RequiredArgsConstructor;
-import pl.strava.analizator.domain.model.Activity;
+import pl.strava.analizator.domain.model.ActivityCoreView;
+import pl.strava.analizator.domain.port.ActivityReadRepository;
 import pl.strava.analizator.domain.port.ActivityRepository;
 
 @Service
@@ -25,6 +26,7 @@ import pl.strava.analizator.domain.port.ActivityRepository;
 public class StreakService {
 
     private final ActivityRepository activityRepository;
+    private final ActivityReadRepository activityReadRepository;
     private final Clock clock;
 
     @Transactional(readOnly = true)
@@ -32,7 +34,7 @@ public class StreakService {
         LocalDate start = LocalDate.of(year, 1, 1);
         LocalDate end = LocalDate.of(year, 12, 31);
 
-        List<Activity> activities = activityRepository.findByStartedAtBetween(
+        List<ActivityCoreView> activities = activityReadRepository.findCoresBetween(
                 OffsetDateTime.of(start.atStartOfDay(), ZoneOffset.UTC),
                 OffsetDateTime.of(end.plusDays(1).atStartOfDay(), ZoneOffset.UTC));
 
