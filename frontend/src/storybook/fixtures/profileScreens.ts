@@ -101,7 +101,7 @@ export function weeklyMmp(): WeeklyMmp[] {
 }
 
 /** The 12-week window ProfilePage passes to MmpTrendChart. */
-function mmpRange() {
+export function mmpRange() {
   const to = new Date();
   const from = new Date();
   from.setDate(to.getDate() - 7 * 12);

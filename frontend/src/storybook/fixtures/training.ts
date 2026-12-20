@@ -1,5 +1,4 @@
 import type { CalendarActivity, CalendarDay, TrainingPlan, WorkoutStep, WorkoutTemplate } from '@/types/training';
-import type { TrainingContext, WeeklyReview } from '@/types/trainingContext';
 import { localDate } from '@/utils/localDate';
 
 /** 2×20 min sweet spot: warm-up, intervals, cool-down. */
@@ -113,22 +112,3 @@ export function currentMonthRange(): { from: string; to: string } {
   const now = new Date();
   return { from: localDate(new Date(now.getFullYear(), now.getMonth(), 1)), to: localDate(new Date(now.getFullYear(), now.getMonth() + 1, 0)) };
 }
-
-export const trainingContext: TrainingContext = {
-  asOf: dayFromToday(0), revision: 4, goalType: 'FTP', targetValue: 280, deadline: '2027-03-31', environment: 'MIXED', timezone: 'Europe/Warsaw',
-  availableMinutes: { MONDAY: 0, TUESDAY: 75, WEDNESDAY: 60, THURSDAY: 75, SATURDAY: 180, SUNDAY: 150 },
-  constraints: [{ from: '2026-12-22', to: '2026-12-28', type: 'BLOCKED', note: 'Święta u rodziny' }],
-};
-
-export const weeklyReview: WeeklyReview = {
-  from: '2026-11-02', to: '2026-11-08', plannedSessions: 5, completedSessions: 4, activityCount: 5,
-  plannedMinutes: 420, actualMinutes: 395, averageRpe: 6.4, completionRatio: 0.8, feedbackCount: 3,
-  algorithmVersion: 'weekly-review-v2', availability: 'AVAILABLE',
-  reasons: ['Pominięto jeden trening VO2max.', 'Długa jazda wykonana zgodnie z planem.'],
-  recommendation: 'Utrzymaj obciążenie; dodaj jeden dzień regeneracji przed kolejnym blokiem.',
-};
-
-/** Review with no minutes and no RPE: the panel shows "no data", never 0. */
-export const weeklyReviewMissing: WeeklyReview = {
-  ...weeklyReview, plannedMinutes: undefined, actualMinutes: undefined, averageRpe: undefined, completionRatio: undefined, feedbackCount: 0, reasons: [],
-};

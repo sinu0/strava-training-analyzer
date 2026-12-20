@@ -51,4 +51,26 @@ if (largest && largest.gzipKb > 110) {
   failed = true;
 }
 
+// chunks that statically import each other run in an order where one sees the other unset at load
+// (the ui ↔ charts cycle blanked the whole app); dev mode has no chunks, so only this catches it
+const imports = new Map(files.map((file) => [file, [...readFileSync(join(assetsDirectory.pathname, file), 'utf8')
+  .matchAll(/(?:from|import)\s*"\.\/([^"]+\.js)"/g)].map((match) => match[1])]));
+const cycle = (start) => {
+  const stack = [[start, [start]]];
+  const seen = new Set();
+  while (stack.length) {
+    const [file, path] = stack.pop();
+    for (const next of imports.get(file) ?? []) {
+      if (next === start) return [...path, next];
+      if (!seen.has(next)) { seen.add(next); stack.push([next, [...path, next]]); }
+    }
+  }
+  return null;
+};
+const found = files.map(cycle).find(Boolean);
+if (found) {
+  console.error(`Cykl importów między chunkami: ${found.join(' → ')} — rozbij go (vite.config.ts codeSplitting / moduleSideEffects).`);
+  failed = true;
+}
+
 if (failed) process.exitCode = 1;

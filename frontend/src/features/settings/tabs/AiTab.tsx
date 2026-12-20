@@ -1,8 +1,8 @@
-import AiStatusSection from '@/components/admin/AiStatusSection';
-import AiCoachingStyleSettings from '@/components/settings/AiCoachingStyleSettings';
-import AiLanguageSettings from '@/components/settings/AiLanguageSettings';
-import { SettingsStack } from '@/components/settings/SettingsSection';
+import AiStatusSection from '@/features/settings/admin/AiStatusSection';
+import AiCoachingStyleSettings from '@/features/settings/preferences/AiCoachingStyleSettings';
+import AiLanguageSettings from '@/features/settings/preferences/AiLanguageSettings';
 import { useAiStatus, useAiValidationReport, useRunAiBatch } from '@/hooks/useAi';
+import { SettingsStack } from '@/ui';
 
 export default function AiTab() {
   const { data: aiStatus } = useAiStatus();

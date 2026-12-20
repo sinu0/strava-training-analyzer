@@ -65,6 +65,7 @@ public class RouteGeneratorScheduler {
                         "balanced",
                         defaultVariation,
                         System.currentTimeMillis() + i,
+                        null,
                         null);
 
                 GeneratedRouteSuggestion suggestion = generatorService.generateHistoricalRoute(request);

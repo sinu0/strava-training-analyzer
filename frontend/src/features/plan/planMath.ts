@@ -1,4 +1,5 @@
 import type { CalendarDay, TrainingPlan } from '@/types/training';
+import { localDate, parseLocalDate } from '@/utils/localDate';
 
 import type { LoadScenario } from './useLoadScenario';
 
@@ -15,7 +16,7 @@ export function plannedMinutes(day: CalendarDay | null | undefined): number {
   return dayPlans(day).reduce((sum, plan) => sum + (plan.plannedDurationMin ?? 0), 0);
 }
 
-function addDays(date: string, days: number): string {
+export function addDays(date: string, days: number): string {
   const next = new Date(`${date}T12:00:00Z`);
   next.setUTCDate(next.getUTCDate() + days);
   return next.toISOString().slice(0, 10);
@@ -79,4 +80,41 @@ export function scenarioVerdict(points: LoadScenario['points'], startCtl: number
   if (last.ctl - startCtl > 1) return 'building';
   if (last.ctl - startCtl < -1) return 'detraining';
   return 'steady';
+}
+
+// `formatRange` is ES2021 (every supported browser has it); the project's TS lib is ES2020
+type RangeFormat = Intl.DateTimeFormat & { formatRange(start: Date, end: Date): string };
+
+/** "9–15 listopada" / "30 lis – 6 gru": two local dates as one range in the locale's style. */
+export function formatDateRange(locale: string, from: string, to: string, month: 'long' | 'short'): string {
+  return (new Intl.DateTimeFormat(locale, { day: 'numeric', month }) as RangeFormat).formatRange(parseLocalDate(from), parseLocalDate(to));
+}
+
+/** Calendar month moved by `step`: its first day and the day to select (today inside the current month, else the 1st). */
+export function shiftMonth(month: string, step: -1 | 1, today: string): { month: string; selected: string } {
+  const next = parseLocalDate(month);
+  next.setMonth(next.getMonth() + step);
+  const first = localDate(next).slice(0, 8) + '01';
+  return { month: first, selected: today.slice(0, 7) === first.slice(0, 7) ? today : first };
+}
+
+/** "09.11.2026": a local date in numeric day-month-year form. */
+export function numericDate(date: string, locale: string): string {
+  return parseLocalDate(date).toLocaleDateString(locale, { day: '2-digit', month: '2-digit', year: 'numeric' });
+}
+
+/** A calendar date shown as the UTC day it names (no timezone shift). */
+export function utcDayLabel(value: string, locale: string): string {
+  return new Date(`${value}T12:00:00Z`).toLocaleDateString(locale, { timeZone: 'UTC' });
+}
+
+/** The loaded day, or an empty one when nothing is planned or done on `date`. */
+export function dayOrEmpty(days: CalendarDay[], date: string): CalendarDay {
+  return days.find((day) => day.date === date) ?? { date, planned: null, actual: null, compliance: null };
+}
+
+/** Scenario simulated in the browser from a typed start CTL over the planned days of the range. */
+export function estimatedScenario(from: string, to: string, startCtl: number, days: CalendarDay[], assumptions: string[]): { scenario: LoadScenario; startCtl: number } {
+  const tss = new Map(days.map((day) => [day.date, plannedTss(day)]));
+  return { startCtl, scenario: { from, to, availability: 'AVAILABLE', assumptions, points: simulateLoad(from, to, { ctl: startCtl, atl: startCtl }, tss) } };
 }

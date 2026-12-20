@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 
-import AchievementsSection from '../components/profile/AchievementsSection';
+import AchievementsSection from '../features/profile/components/AchievementsSection';
 import theme from '../theme/theme';
 
 vi.mock('../hooks/useGamification', () => ({

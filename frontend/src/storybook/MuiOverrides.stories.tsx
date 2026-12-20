@@ -23,7 +23,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  *
  * - Change how a raw MUI part looks for the whole app in `createAppTheme()`, not with local `sx`.
  * - Screens may use these directly for interaction (Button, Tabs, TextField…); for status labels use
- *   `StatusPill` instead of `Chip`, and for cards use `Surface`/`Widget` instead of `Card`/`Paper`.
+ *   `StatusPill` instead of `Chip`, and for cards use `Panel` instead of `Card`/`Paper`.
  * - Icon-only buttons always get an `aria-label`.
  */
 const meta = {

@@ -7,8 +7,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 /**
  * Settings → Sync: Strava sync status and actions (recent, full, photos, streams, clear, recalculate), auto-sync interval, background jobs info.
  *
- * Data: `useSyncStatus` → `GET /sync/status` (key `['syncStatus']`), `useAutoSyncConfig` → `GET /sync/auto-sync-config` (key `['autoSyncConfig']`); sync / recalculation mutations in `hooks/useAnalytics`.
- * Built from `components/admin/{SyncStatusSection,BackgroundJobsInfo}`.
+ * Data: `useSyncStatus` → `GET /sync/status` (key `['syncStatus']`), `useAutoSyncConfig` → `GET /sync/auto-sync-config` (key `['autoSyncConfig']`); sync / recalculation mutations in `features/settings/useSync`, import / recalculation jobs from `features/data/useDataJobs`.
+ * Built from `features/settings/admin/{SyncStatusSection,BackgroundJobsInfo}`.
  *
  * Do: disable actions while syncing or rate-limited. Don't: hide the rate-limit countdown.
  */

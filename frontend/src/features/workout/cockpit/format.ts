@@ -1,22 +1,12 @@
 import type { WorkoutStep } from '@/types/training';
+import { formatDuration } from '@/utils/formatters';
 
 import { cockpitMessages } from './messages';
 
-export function formatClock(milliseconds: number): string {
-  const total = Math.max(0, Math.floor(milliseconds / 1000));
-  const hours = Math.floor(total / 3600);
-  const minutes = Math.floor((total % 3600) / 60);
-  const seconds = total % 60;
-  const mmss = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
-  return hours > 0 ? `${hours}:${mmss}` : mmss;
-}
+export const formatClock = (milliseconds: number): string => formatDuration(milliseconds / 1000, 'countdown');
 
 export function formatDurationShort(seconds: number | undefined): string {
-  if (seconds == null) return 'LAP';
-  if (seconds < 60) return `${seconds} s`;
-  const hours = Math.floor(seconds / 3600);
-  const minutes = Math.round((seconds % 3600) / 60);
-  return hours > 0 ? `${hours} h ${minutes} min` : `${minutes} min`;
+  return seconds == null ? 'LAP' : formatDuration(seconds, 'long');
 }
 
 export function stepLabel(step: WorkoutStep | undefined, index: number): string {

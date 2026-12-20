@@ -2,14 +2,14 @@ import RouteOutlinedIcon from '@mui/icons-material/RouteOutlined';
 
 import { noop } from '@/storybook/fixtures/ui';
 
-import Surface from '../Surface';
+import Panel from '../Panel';
 import EmptyState from './EmptyState';
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 /**
  * Centred "nothing here yet" state with an icon or illustration and an optional call to action (e.g.
- * `components/route/SavedRoutesList`, `components/profile/ProfileGallery`). `ChartFrame` uses it for `empty`.
+ * `features/routes/RoutePlannerView` (saved routes), `features/profile/components/ProfileGallery`). `ChartFrame` uses it for `empty`.
  *
  * - Do: say what is missing and how to get it ("Sync a ride with a power meter").
  * - Do: use an illustration from `public/illustrations/empty-*.png` on full screens; the icon in small cards.
@@ -21,7 +21,7 @@ const meta = {
   component: EmptyState,
   args: { title: 'No rides yet', description: 'Connect Strava and sync your activities to see them here.' },
   argTypes: { icon: { control: false }, illustration: { control: 'text' }, action: { control: 'object' } },
-  decorators: [(Story) => <Surface><Story /></Surface>],
+  decorators: [(Story) => <Panel sx={{ pt: 2.5 }}><Story /></Panel>],
 } satisfies Meta<typeof EmptyState>;
 
 export default meta;

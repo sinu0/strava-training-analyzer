@@ -2,7 +2,7 @@ import TimelineOutlinedIcon from '@mui/icons-material/TimelineOutlined';
 import { Box, Typography } from '@mui/material';
 
 import { getLocale } from '@/i18n';
-import { EmptyValue, Metric, StatusList, StatusPill, StatusRow, Widget } from '@/ui';
+import { EmptyValue, Metric, Panel, StatusList, StatusPill, StatusRow } from '@/ui';
 
 import { fitnessMessages } from './messages';
 import { useForecast } from './useFitness';
@@ -24,15 +24,15 @@ export default function ForecastCard() {
   if (!data) return null;
   const date = data.nextDate ? new Date(`${data.nextDate}T12:00:00Z`).toLocaleDateString(getLocale()) : '';
   return (
-    <Widget title={t('forecast.title')} icon={<TimelineOutlinedIcon />}>
+    <Panel title={t('forecast.title')} icon={<TimelineOutlinedIcon />}>
       {data.trusted && data.nextValue != null ? (
         <Box sx={{ mb: 2 }}>
           <Metric variant="stat" size="md" label={t('forecast.nextHint')} value={t('forecast.next', { date, value: format(data.nextValue, 1, true) })} />
         </Box>
       ) : (
-        <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>{t('forecast.notTrusted')}</Typography>
+        <Typography color="text.secondary" variant="body2" sx={{ mb: 2 }}>{t('forecast.notTrusted')}</Typography>
       )}
-      <Typography variant="subtitle2" component="h3" sx={{ color: 'text.secondary' }}>{t('forecast.mae')}</Typography>
+      <Typography color="text.secondary" variant="subtitle2" component="h3">{t('forecast.mae')}</Typography>
       <StatusList ariaLabel={t('forecast.mae')}>
         {(data.algorithms ?? []).map(algorithm => {
           const name = NAMES.find(value => value === algorithm.name) as Name | undefined;
@@ -46,7 +46,7 @@ export default function ForecastCard() {
           );
         })}
       </StatusList>
-      <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 1.5 }}>{t('forecast.subtitle')}</Typography>
-    </Widget>
+      <Typography color="text.secondary" variant="caption" sx={{ display: 'block', mt: 1.5 }}>{t('forecast.subtitle')}</Typography>
+    </Panel>
   );
 }

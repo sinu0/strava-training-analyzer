@@ -1,52 +1,37 @@
 import type { components } from '@/api/generated/schema';
-export interface PredictionRequest {
+import type { ApiShape, Schemas } from '@/types/schema';
+export type PredictionRequest = ApiShape<Schemas['PredictionRequestDto'], {
   predictionType: PredictionType;
   modelId?: string;
   extraParameters?: Record<string, string>;
-}
+}>;
 
-export interface PredictionResponse {
-  id: string;
-  predictionType: string;
-  modelId: string;
-  providerName: string;
-  summary: string;
-  detail: string;
+export type PredictionResponse = ApiShape<Schemas['PredictionResponseDto'], {
   structuredData: Record<string, unknown>;
-  confidence: number;
-  createdAt: string;
-}
+  accuracyScore?: Schemas['PredictionResponseDto']['accuracyScore'];
+  actualData?: Schemas['PredictionResponseDto']['actualData'];
+  verifiedAt?: Schemas['PredictionResponseDto']['verifiedAt'];
+}>;
 
-export interface AiModuleStatus {
-  enabled: boolean;
+export type AiModuleStatus = ApiShape<Schemas['AiModuleStatusDto'], {
   batchEnabled?: boolean;
   batchCron?: string;
   todayTipsReady?: boolean;
-  activeProvider: string;
-  activeModel: string;
-  modelAvailable: boolean;
   providerStatus: 'DISABLED' | 'NOT_CONFIGURED' | 'UNAVAILABLE' | 'AVAILABLE';
   knowledgeStatus: 'DISABLED' | 'UNAVAILABLE' | 'EMPTY' | 'AVAILABLE';
-  knowledgeDocuments: number;
   knowledgeCorpusVersion?: string | null;
   noteQueueStatus: 'DISABLED' | 'UNAVAILABLE' | 'PAUSED_PROVIDER_UNAVAILABLE' | 'READY';
   noteQueueSuspendedUntil?: string | null;
-  availableProviders: string[];
-  availablePredictionTypes: string[];
-}
+}>;
 
-export interface AiValidationReport {
+export type AiValidationReport = ApiShape<Schemas['AiValidationReportDto'], {
   status: 'UNAVAILABLE' | 'INSUFFICIENT_DATA' | 'AVAILABLE';
-  validSamples: number;
-  rejectedSamples: number;
-  minimumSamples: number;
   meanAccuracy: number | null;
   meanConfidence: number | null;
   calibrationGap: number | null;
   samplesByType: Record<string, number>;
   provenance: 'POST_PREDICTION_VERIFICATION';
-  generatedAt: string;
-}
+}>;
 
 export type PredictionType =
   | 'FTP_PREDICTION'
@@ -56,16 +41,6 @@ export type PredictionType =
   | 'OVERTRAINING_RISK'
   | 'RACE_READINESS'
   | 'TRAINING_COACH_SUMMARY';
-
-export interface AiNoteAskRequest {
-  question: string;
-}
-
-export interface AiNoteAskResponse {
-  answer: string;
-  modelId: string;
-  providerName: string;
-}
 
 /** Preferred language of AI-generated text (`/v2/ai/settings`). */
 export type AiSettings = components['schemas']['AiSettingsDto'];

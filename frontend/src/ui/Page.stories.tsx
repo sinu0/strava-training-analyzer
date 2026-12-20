@@ -2,8 +2,8 @@ import SyncIcon from '@mui/icons-material/Sync';
 import { Button } from '@mui/material';
 
 import Page from './Page';
+import Panel from './Panel';
 import StatusPill from './StatusPill';
-import Widget from './Widget';
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
@@ -14,7 +14,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  * - Do: give every route one `Page` so the h1, spacing and entry animation are the same everywhere.
  * - Do: use `maxWidth` (`sm`/`md`/`lg`/`xl` or px) for forms and reading pages; leave it unset for dashboards.
  * - Do: add `breadcrumbs` for detail pages (activity, segment) so the way back is visible.
- * - Don't: add a second h1 inside — use `SectionHeader` for groups of widgets.
+ * - Don't: add a second h1 inside — use `SectionHeader` for groups of panels.
  */
 const meta = {
   title: 'UI/Page',
@@ -24,7 +24,7 @@ const meta = {
     title: 'Matched rides',
     subtitle: 'Rides on the same route, compared by time, power and conditions.',
     eyebrow: 'Analysis',
-    children: <Widget title="Col de la Madone · 12 efforts">Best effort 38:12 at 286 W.</Widget>,
+    children: <Panel title="Col de la Madone · 12 efforts">Best effort 38:12 at 286 W.</Panel>,
   },
   argTypes: {
     maxWidth: { control: 'select', options: [undefined, 'sm', 'md', 'lg', 'xl', 720] },

@@ -2,7 +2,7 @@ import { ThemeProvider } from '@mui/material/styles';
 import { render, screen } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-import RouteHeatmap from '../components/RouteHeatmap';
+import RouteHeatmap from '../features/history/map/RouteHeatmap';
 import theme from '../theme/theme';
 
 import type { ActivityHeatmapData } from '../types/activity';

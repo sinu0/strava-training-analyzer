@@ -1,9 +1,8 @@
-import { localized } from '@/i18n';
-import { TRAINING_ZONE_COLORS } from '@/utils/colors';
+import type { ApiShape, Schemas } from '@/types/schema';
 
 // --- Workout Templates ---
 
-export interface WorkoutStep {
+export type WorkoutStep = ApiShape<Schemas['WorkoutStep'], {
   type: 'warmup' | 'interval' | 'steady' | 'cooldown' | 'recovery' | 'freeRide' | 'ramp' | 'intervalOn';
   name?: string;
   instructions?: string;
@@ -30,7 +29,7 @@ export interface WorkoutStep {
   offHeartRateBpmHigh?: number;
   offCadenceRpmLow?: number;
   offCadenceRpmHigh?: number;
-}
+}>;
 
 export type WorkoutCategory =
   | 'RECOVERY'
@@ -42,56 +41,12 @@ export type WorkoutCategory =
   | 'ANAEROBIC'
   | 'SPRINT';
 
-export interface WorkoutTemplate {
-  id: string;
-  revisionId?: string | null;
+export type WorkoutTemplate = ApiShape<Schemas['WorkoutTemplateDto'], {
   revision?: number;
-  name: string;
   category: WorkoutCategory;
   description: string | null;
-  targetTss: number;
-  targetDurationMin: number;
-  relativeEffort: number;
-  intensityFactor: number;
   steps: WorkoutStep[];
-  createdBy: string;
-  createdAt: string;
-}
-
-export const ZONE_COLORS_TRAINING: Record<string, string> = TRAINING_ZONE_COLORS;
-
-export function getZoneForPower(pctFtp: number): string {
-  if (pctFtp < 56) return 'Z1';
-  if (pctFtp < 76) return 'Z2';
-  if (pctFtp < 91) return 'Z3';
-  if (pctFtp < 106) return 'Z4';
-  if (pctFtp < 121) return 'Z5';
-  if (pctFtp < 151) return 'Z6';
-  return 'Z7';
-}
-
-export const CATEGORY_LABELS: Record<WorkoutCategory, string> = localized<Record<WorkoutCategory, string>>({
-  pl: {
-    RECOVERY: 'Regeneracja',
-    ENDURANCE: 'Wytrzymałość',
-    TEMPO: 'Tempo',
-    SWEET_SPOT: 'Sweet Spot',
-    THRESHOLD: 'Próg',
-    VO2MAX: 'VO2max',
-    ANAEROBIC: 'Anaerobowy',
-    SPRINT: 'Sprint',
-  },
-  en: {
-    RECOVERY: 'Recovery',
-    ENDURANCE: 'Endurance',
-    TEMPO: 'Tempo',
-    SWEET_SPOT: 'Sweet Spot',
-    THRESHOLD: 'Threshold',
-    VO2MAX: 'VO2max',
-    ANAEROBIC: 'Anaerobic',
-    SPRINT: 'Sprint',
-  },
-});
+}>;
 
 // --- Training Plans ---
 
@@ -103,9 +58,7 @@ export type TrainingSessionRole =
   | 'RECOVERY'
   | 'ENDURANCE';
 
-export interface TrainingPlan {
-  id: string;
-  date: string;
+export type TrainingPlan = ApiShape<Schemas['TrainingPlanDto'], {
   plannedType: string | null;
   plannedTss: number | null;
   plannedDurationMin: number | null;
@@ -130,60 +83,42 @@ export interface TrainingPlan {
   sessionRole?: TrainingSessionRole | null;
   status: PlanStatus;
   notes: string | null;
-}
+  createdAt?: Schemas['TrainingPlanDto']['createdAt'];
+}>;
 
 export type WorkoutExecutionStatus = 'READY' | 'RUNNING' | 'PAUSED' | 'COMPLETED' | 'ABORTED';
 
-export interface WorkoutExecution {
-  id: string;
-  scheduledWorkoutId: string;
+export type WorkoutExecution = ApiShape<Schemas['WorkoutExecutionDto'], {
   workoutTemplateRevision?: number | null;
-  workoutNameSnapshot: string;
   stepsSnapshot: WorkoutStep[];
   ftpWatts: number | null;
   lthrBpm: number | null;
   maxHrBpm: number | null;
   restingHrBpm: number | null;
-  startedAt: string;
   finishedAt: string | null;
   status: WorkoutExecutionStatus;
-  currentStepIndex: number;
-  workoutElapsedMs: number;
-  stepElapsedMs: number;
   runningSince: string | null;
-  intensityAdjustmentPct: number;
-  skippedStepIndexes: number[];
-  repeatedStepIndexes: number[];
   rpe: number | null;
   feeling: string | null;
   notes: string | null;
   activityId: string | null;
-  activityMatchStatus: string;
   complianceStatus: 'UNKNOWN' | 'PARTIAL' | 'COMPLETE';
   complianceScore: number | null;
-  complianceAlgorithmVersion: string;
-  deliveryMethod: string;
-  stateVersion: number;
-  updatedAt: string;
-}
+}>;
 
-export interface WorkoutDeliveryCapability {
+export type WorkoutDeliveryCapability = ApiShape<Schemas['WorkoutDeliveryCapabilityDto'], {
   method: 'DOWNLOAD_FIT' | 'DOWNLOAD_ZWO' | 'ON_DEVICE' | 'GARMIN' | 'INTERVALS_ICU';
   status: 'AVAILABLE' | 'UNAVAILABLE';
   reason: string | null;
-}
+}>;
 
-export interface CalendarActivity {
-  id: string;
-  name: string;
-  sportType: string;
+export type CalendarActivity = ApiShape<Schemas['CalendarActivitySummaryDto'], {
   durationMin: number | null;
   distanceKm: number | null;
   tss: number | null;
-}
+}>;
 
-export interface CalendarDay {
-  date: string;
+export type CalendarDay = ApiShape<Schemas['CalendarDayDto'], {
   sessions?: CalendarSession[];
   activities?: CalendarActivity[];
   planned: TrainingPlan | null;
@@ -192,45 +127,29 @@ export interface CalendarDay {
   execution?: TrainingExecutionAssessment | null;
   projection?: TrainingDayProjection | null;
   adjustment?: TrainingAdjustmentSuggestion | null;
-}
+}>;
 
-export interface CalendarSession {
+export type CalendarSession = ApiShape<Schemas['CalendarSessionDto'], {
   planned: TrainingPlan;
   actual: CalendarActivity | null;
   compliance: number | null;
   execution?: TrainingExecutionAssessment | null;
-}
+}>;
 
-export interface TrainingDayProjection {
+export type TrainingDayProjection = ApiShape<Schemas['TrainingDayProjectionDto'], {
   plannedTss: number | null;
-  projectedCtl: number;
-  projectedAtl: number;
-  projectedTsb: number;
-  projectedReadiness: number;
-  dayType: string;
-  dayLabel: string;
-  taperDay: boolean;
-}
+}>;
 
-export interface TrainingAdjustmentSuggestion {
-  type: string;
-  title: string;
-  description: string;
+export type TrainingAdjustmentSuggestion = ApiShape<Schemas['TrainingAdjustmentSuggestionDto'], {
   memoryHint?: string | null;
-}
+}>;
 
-export interface RecordAdjustmentFeedbackRequest {
-  date: string;
+export type RecordAdjustmentFeedbackRequest = ApiShape<Schemas['RecordAdjustmentFeedbackRequest'], {
   planId: string | null;
-  suggestionType: string;
-  suggestionTitle: string;
   feedback: 'ACCEPTED' | 'REJECTED';
-}
+}>;
 
-export interface TrainingExecutionAssessment {
-  outcome: string;
-  label: string;
-  description: string;
+export type TrainingExecutionAssessment = ApiShape<Schemas['TrainingExecutionAssessmentDto'], {
   score: number | null;
   availability?: string;
   algorithmVersion?: string;
@@ -238,7 +157,6 @@ export interface TrainingExecutionAssessment {
   durationCompliance: number | null;
   intervalCompliance?: number | null;
   zoneCompliance?: number | null;
-  stimulusMatch: boolean;
   primaryLimiter?: string | null;
   nextDayAdvice?: string | null;
-}
+}>;

@@ -164,7 +164,7 @@ Constraints:
 
 | Screen | Data notes |
 |---|---|
-| Ride detail (`features/history/ActivityDetailV2Page` + its 14 page-only components) | load streams on the overview eagerly (`useHistory.ts:41`); zones from `metrics.time_in_zones`; matched rides: result % in the adapter, NP needs a backend addition to the matched-ride DTO (backend-endpoint skill, JDK 21, then `npm run api:generate`); top segments from `/activities/{id}/segments` |
+| Ride detail (`features/history/ActivityDetailPage` + its 14 page-only components) | load streams on the overview eagerly (`useHistory.ts:41`); zones from `metrics.time_in_zones`; matched rides: result % in the adapter, NP needs a backend addition to the matched-ride DTO (backend-endpoint skill, JDK 21, then `npm run api:generate`); top segments from `/activities/{id}/segments` |
 | History list (`v2/history.webp`) — **done solo 2026-11-13** (`HistoryView` + `historyModel` test, `Reference/Screens/History`) | — |
 | Analysis compare | a second `useLoadAnalytics` call for period A |
 | Plan calendar / library / scenario | missed day = past + `PLANNED` + no actual ride; rest = nothing planned; with a test |
@@ -173,9 +173,9 @@ Constraints:
 - [ ] Then the screens without a mockup, on the nearest pattern:
   - segments / matched rides → history list;
   - segment detail / routes → ride detail;
-  - weather / profile → Today hero + list;
-  - health / weight → analysis chart panel;
-  - settings / more / data → divided list.
+  - weather / profile → Today hero + list (done in `feat/redesign-batch-c`: `WeatherView`, `ProfileView` + `Reference/Screens/{Weather,Profile}`);
+  - health / weight → analysis chart panel (done in `feat/redesign-batch-c`: `HealthView`, `WeightView` on the new `TrendChart` + `Reference/Screens/{Health,Weight}`);
+  - settings / more / data → divided list (2026-12-20, `feat/redesign-batch-d`: `SettingsView`, `MoreView`, `DataJobsView` + `dataJobsModel`, 404, Plan context/review views; `Reference/Screens/{Settings,More,DataJobs,NotFound}`, `Reference/Screens/Plan` Context/Review).
 
 **Agent acceptance:**
 - `shot.mjs` overlay PNG reviewed by the lead, then by the user at the gate;

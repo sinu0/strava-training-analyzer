@@ -30,7 +30,7 @@ export default function FeedbackForm({ initial, saving, error, onSubmit, onCance
     <Stack spacing={2.25}>
       <Box>
         <Typography variant="subtitle2" id="rpe-label">{t('rpe.label')}</Typography>
-        <Typography variant="caption" sx={{ color: 'text.secondary' }}>{t('rpe.hint')}</Typography>
+        <Typography color="text.secondary" variant="caption">{t('rpe.hint')}</Typography>
         <Box
           role="radiogroup"
           aria-labelledby="rpe-label"
@@ -44,13 +44,13 @@ export default function FeedbackForm({ initial, saving, error, onSubmit, onCance
               aria-label={`${value} — ${t(`rpe.anchors.v${value}` as RpeKey)}`}
               variant={rpe === value ? 'contained' : 'outlined'}
               onClick={() => setRpe(value)}
-              sx={{ minWidth: 0, px: 0, fontWeight: 800 }}
+              sx={{ minWidth: 0, px: 0 }}
             >
               {value}
             </Button>
           ))}
         </Box>
-        <Typography variant="body2" sx={{ mt: 0.75, minHeight: 20, fontWeight: 600 }}>
+        <Typography variant="subtitle1" component="p" sx={{ mt: 0.75, minHeight: 20 }}>
           {rpe != null ? t(`rpe.anchors.v${rpe}` as RpeKey) : ''}
         </Typography>
       </Box>

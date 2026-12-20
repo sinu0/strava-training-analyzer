@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react';
+
 import type { WorkoutStep } from '@/types/training';
 import type { Tone } from '@/ui';
 
@@ -38,4 +40,16 @@ export function computeCue({ ergActive, compliance, target, powerWatts, cadenceR
     if (cadenceRpm > high + CADENCE_TOLERANCE_RPM) return { key: 'cadence-down', tone: 'warning', text: cockpitMessages.t('cues.cadence', { range }) };
   }
   return null;
+}
+
+const SUSTAIN_MS = 5_000;
+
+/** Shows a cue only after it has been true for 5 s, so short surges do not nag the rider. */
+export function useSustainedCue(cue: Cue | null, nowMs: number): Cue | null {
+  const [since, setSince] = useState<{ key: string; at: number } | null>(null);
+  const key = cue?.key ?? null;
+  useEffect(() => {
+    setSince((current) => (key == null ? null : current?.key === key ? current : { key, at: nowMs }));
+  }, [key, nowMs]);
+  return cue && since?.key === cue.key && nowMs - since.at >= SUSTAIN_MS ? cue : null;
 }

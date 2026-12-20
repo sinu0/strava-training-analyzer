@@ -54,7 +54,7 @@ export function decodePolyline(encoded: string): [number, number][] {
   return coordinates;
 }
 
-export function extractGeoJsonRoutePositions(geoJson?: GeoJsonFeature | null): [number, number][] {
+function extractGeoJsonRoutePositions(geoJson?: GeoJsonFeature | null): [number, number][] {
   if (!geoJson) {
     return [];
   }
@@ -72,7 +72,7 @@ export function extractGeoJsonRoutePositions(geoJson?: GeoJsonFeature | null): [
   return [];
 }
 
-export function extractStreamRoutePositions(
+function extractStreamRoutePositions(
   latStream?: number[] | null,
   lngStream?: number[] | null,
   maxPoints = 1800,
@@ -157,4 +157,49 @@ export function getRouteBounds(
     [Math.min(...latitudes), Math.min(...longitudes)],
     [Math.max(...latitudes), Math.max(...longitudes)],
   ];
+}
+
+export interface RouteGeometry {
+  /** SVG path in a 0–100 box. */
+  path: string;
+  start: [number, number];
+  end: [number, number];
+}
+
+/** Projects a polyline into a 0–100 SVG box (thinned to ~240 points); null under two points. */
+export function toRouteGeometry(points: [number, number][]): RouteGeometry | null {
+  if (points.length < 2) return null;
+  const latitudes = points.map(([lat]) => lat);
+  const longitudes = points.map(([, lng]) => lng);
+  const minLat = Math.min(...latitudes);
+  const maxLat = Math.max(...latitudes);
+  const minLng = Math.min(...longitudes);
+  const maxLng = Math.max(...longitudes);
+  const latRange = maxLat - minLat || 1;
+  const lngRange = maxLng - minLng || 1;
+  const projectedPoints = points
+    .filter((_, index) => index % Math.max(1, Math.floor(points.length / 240)) === 0)
+    .map(([lat, lng]) => {
+      const x = 8 + ((lng - minLng) / lngRange) * 84;
+      const y = 8 + (1 - (lat - minLat) / latRange) * 84;
+      return [x, y] as [number, number];
+    });
+  const [start] = projectedPoints;
+  const end = projectedPoints[projectedPoints.length - 1];
+  if (!start || !end) return null;
+  return {
+    path: projectedPoints.map(([x, y], index) => `${index === 0 ? 'M' : 'L'} ${x.toFixed(2)} ${y.toFixed(2)}`).join(' '),
+    start,
+    end,
+  };
+}
+
+/** Encoded summary polyline → trace geometry; null when empty or corrupt. */
+export function routeGeometryFromPolyline(polyline?: string | null): RouteGeometry | null {
+  if (!polyline?.trim()) return null;
+  try {
+    return toRouteGeometry(decodePolyline(polyline));
+  } catch {
+    return null;
+  }
 }

@@ -7,7 +7,7 @@ import type { WeatherLocation } from '@/types/analytics';
 import type { AthleteProfile } from '@/types/profile';
 import { DEFAULT_UI_PREFERENCES } from '@/utils/uiPreferences';
 
-/** Demo data for Settings tabs (`features/settings/tabs/*`, sections in `components/admin|settings`). */
+/** Demo data for Settings tabs (`features/settings/tabs/*`, sections in `features/settings/{admin,preferences}`). */
 export const athleteProfile: AthleteProfile = {
   id: 'athlete-1',
   name: 'Mariusz Kowalski',
@@ -36,7 +36,6 @@ export const stravaConfig: StravaConfig = {
 
 export const syncStatus: SyncStatus = {
   status: 'completed',
-  timestamp: '2026-11-11T06:01:47Z',
   lastSyncAt: '2026-11-11T06:01:47Z',
   imported: 3,
   skipped: 1281,
@@ -108,7 +107,7 @@ export const equipment: Equipment[] = [
   },
 ];
 
-/** Query seeds for every Settings tab (keys from hooks/useAnalytics, useAi, useEquipment, useUiPreferences). */
+/** Query seeds for every Settings tab (keys from settings/useSync, useStravaConfig, profile/useProfile, useAi, useEquipment, useUiPreferences). */
 export const settingsQueries = (): Array<[readonly unknown[], unknown]> => [
   [['v2', 'ui-preferences'], DEFAULT_UI_PREFERENCES],
   [['profile'], athleteProfile],

@@ -4,7 +4,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 
-import CalendarDayDialog from '@/components/training/CalendarDayDialog';
+import CalendarDayDialog from '@/features/plan/dialogs/CalendarDayDialog';
 import theme from '@/theme/theme';
 import type { CalendarDay, TrainingPlan } from '@/types/training';
 
@@ -36,6 +36,7 @@ describe('calendar sessions', () => {
     render(<QueryClientProvider client={new QueryClient()}><ThemeProvider theme={theme}><MemoryRouter>
       <CalendarDayDialog day={day} open onClose={vi.fn()} />
     </MemoryRouter></ThemeProvider></QueryClientProvider>);
+    expect(screen.getByText('sobota, 5 września 2026')).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: 'Sesja 2: Wieczór' }));
     expect(screen.getByText('Ocena niedostępna')).toBeDefined();
     expect(screen.getByText(/Dystans nieznany/)).toBeDefined();

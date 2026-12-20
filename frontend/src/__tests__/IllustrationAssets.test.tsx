@@ -2,7 +2,7 @@ import { ThemeProvider } from '@mui/material/styles';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import WeatherConditionIcon from '@/components/weather/WeatherConditionIcon';
+import WeatherConditionIcon from '@/features/weather/components/WeatherConditionIcon';
 import { getWeatherIllustrationPath, getWeatherUiIconPath } from '@/utils/illustrationAssets';
 
 import theme from '../theme/theme';

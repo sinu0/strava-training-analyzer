@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import MobileShortcutPinButton from '@/components/settings/MobileShortcutPinButton';
+import MobileShortcutPinButton from '@/features/routes/MobileShortcutPinButton';
 import { DEFAULT_UI_PREFERENCES } from '@/utils/uiPreferences';
 
 describe('MobileShortcutPinButton', () => {

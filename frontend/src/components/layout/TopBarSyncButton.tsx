@@ -4,8 +4,9 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useCreateImportJob, useProcessingJob } from '@/features/data/useDataJobs';
-import { invalidateAfterTrainingSync } from '@/hooks/queryInvalidation';
-import { useCheckNewActivities, useStravaConfig, useSyncStatus } from '@/hooks/useAnalytics';
+import { useStravaConfig } from '@/features/settings/useStravaConfig';
+import { useCheckNewActivities, useSyncStatus } from '@/features/settings/useSync';
+import { invalidateAfterDataChange } from '@/hooks/queryInvalidation';
 import { useI18n } from '@/i18n';
 import RoundAction from '@/ui/RoundAction';
 
@@ -53,7 +54,7 @@ export default function TopBarSyncButton({ onSyncComplete }: TopBarSyncButtonPro
     if (!job.data || handledTerminalJob.current === job.data.id) return;
     if (job.data.status === 'COMPLETED') {
       handledTerminalJob.current = job.data.id;
-      invalidateAfterTrainingSync(queryClient);
+      invalidateAfterDataChange(queryClient);
       onSyncComplete?.();
     } else if (job.data.status === 'FAILED' || job.data.status === 'RETRYABLE') {
       handledTerminalJob.current = job.data.id;

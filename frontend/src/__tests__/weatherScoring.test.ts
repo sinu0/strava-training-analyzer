@@ -1,23 +1,27 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
-import type { WeatherGradient } from '@/types/analytics';
+import { setRuntimeLanguage } from '@/i18n/runtime';
+import { toWeatherData, type WeatherData, type WeatherGradient } from '@/types/analytics';
 import {
   adaptWeatherGradientForProfile,
+  buildWeatherComparison,
   buildWeatherDecision,
   defaultWeatherScoringProfile,
 } from '@/utils/weatherScoring';
 
+const rawCurrent: WeatherData = {
+  temperature: 18,
+  windSpeed: 12,
+  precipitation: 0,
+  weatherCode: 1,
+  weatherDescription: 'Słonecznie',
+  outdoorScore: 80,
+  warnings: [],
+};
+
 const rawGradient: WeatherGradient = {
   locationName: 'Kliknięty punkt',
-  current: {
-    temperature: 18,
-    windSpeed: 12,
-    precipitation: 0,
-    weatherCode: 1,
-    weatherDescription: 'Słonecznie',
-    outdoorScore: 80,
-    warnings: [],
-  },
+  current: rawCurrent,
   days: [
     {
       date: '2026-04-27',
@@ -59,7 +63,7 @@ describe('weatherScoring', () => {
       {
         ...rawGradient,
         current: {
-          ...rawGradient.current,
+          ...rawCurrent,
           windSpeed: 18,
           weatherCode: 45,
           weatherDescription: 'Mgła',
@@ -76,5 +80,36 @@ describe('weatherScoring', () => {
 
     expect(decision.variant).toBe('wait');
     expect(decision.title).toContain('Poczekaj');
+  });
+});
+
+describe('weather without current numbers', () => {
+  it('a failed fetch is no weather, not 0 °C', () => {
+    expect(toWeatherData({ weatherDescription: 'Brak danych pogodowych', warnings: ['Nie udało się pobrać danych pogodowych'] })).toBeNull();
+    expect(toWeatherData(rawCurrent)).toBe(rawCurrent);
+  });
+
+  it('makes no "score 0" claim when neither a window nor current weather is known', () => {
+    const decision = buildWeatherDecision({ ...rawGradient, current: null, days: [] });
+    expect(decision.variant).toBe('indoor');
+    expect(decision.detail).not.toMatch(/0\/100/);
+  });
+
+  it('decides from the forecast and skips the comparison when current weather is missing', () => {
+    const noCurrent = { ...rawGradient, current: null };
+    expect(adaptWeatherGradientForProfile(noCurrent, defaultWeatherScoringProfile).current).toBeNull();
+    expect(buildWeatherDecision(noCurrent).variant).not.toBe('ride-now');
+    expect(buildWeatherComparison(noCurrent, rawGradient)).toBeNull();
+  });
+});
+
+describe('buildWeatherComparison', () => {
+  afterEach(() => setRuntimeLanguage('pl'));
+
+  it('uses the singular for a one-point gap in English', () => {
+    setRuntimeLanguage('en');
+    const at = (score: number, locationName: string) => ({ ...rawGradient, locationName, current: { ...rawCurrent, outdoorScore: score } });
+    expect(buildWeatherComparison(at(79, 'Here'), at(80, 'Kraków'))).toBe('It is harder here than in Kraków by 1 pt.');
+    expect(buildWeatherComparison(at(83, 'Here'), at(80, 'Kraków'))).toBe('It is better here than in Kraków by 3 pts.');
   });
 });

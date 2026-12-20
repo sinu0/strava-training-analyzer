@@ -8,7 +8,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  * Settings → Equipment: bikes and parts with mileage, replacement interval usage and an add form.
  *
  * Data: `useEquipment` → `GET /equipment` (key `['equipment']`), create / delete mutations in `hooks/useEquipment`.
- * Built from `@/ui` `Surface`; `components/admin/EquipmentSection`.
+ * Built from `@/ui` `Panel`; `features/settings/admin/EquipmentSection`.
  *
  * Do: warn above 100 % usage. Don't: delete without confirmation.
  */

@@ -27,7 +27,7 @@ function parsePolishDate(value: string) {
 }
 
 export default function PolishDateField({ value, onChange, slotProps, ...props }: PolishDateFieldProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [displayValue, setDisplayValue] = useState(() => formatIsoDate(value));
   const htmlInputSlotProps = slotProps?.htmlInput;
 
@@ -66,7 +66,7 @@ export default function PolishDateField({ value, onChange, slotProps, ...props }
           ...(typeof htmlInputSlotProps === 'function'
             ? htmlInputSlotProps(ownerState)
             : htmlInputSlotProps),
-          lang: 'pl-PL',
+          lang: locale,
           inputMode: 'numeric',
           maxLength: 10,
         }),

@@ -40,6 +40,7 @@
 | Frontend | `cd frontend && npx tsc --noEmit && npm run test -- <file>`; before commit `npm run lint && npm run test` |
 | Full CI gate | `cd frontend && npm run quality && npm run api:check` |
 | UI / design system | `npm run test:stories` (every story renders + a11y), `npm run storybook` to look |
+| Build config, chunks, lazy routes | `npm run test:e2e:prod` (critical flows on `vite preview` of the production build; dev mode has no chunks) |
 
 A failing test gets fixed right away, not later.
 

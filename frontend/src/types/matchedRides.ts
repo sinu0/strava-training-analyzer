@@ -1,53 +1,36 @@
-export interface MatchedRidePoint {
-  activityId: string;
-  activityName: string;
-  startedAt: string;
+import type { ApiShape, Schemas } from '@/types/schema';
+export type MatchedRidePoint = ApiShape<Schemas['MatchedRidePointDto'], {
   averageSpeedKmh?: number | null;
   movingTimeSec?: number | null;
   averagePowerW?: number | null;
   averageHeartrate?: number | null;
+  normalizedPowerW?: number | null;
+  intensityFactor?: number | null;
   relativeEffort?: number | null;
-  similarityPercent: number;
   smoothedSpeedKmh?: number | null;
-}
+}>;
 
-export interface MatchedRideSummary {
-  routeGroupId: string;
-  routeFamilyId: string;
-  rideCount: number;
-  currentRank: number;
-  similarityPercent: number;
+export type MatchedRideSummary = ApiShape<Schemas['MatchedRideSummaryDto'], {
   currentSpeedKmh?: number | null;
   changeFromPreviousKmh?: number | null;
   changeFromAverageKmh?: number | null;
   changeFromRecordKmh?: number | null;
   changeFromPreviousBestKmh?: number | null;
-  newRecord: boolean;
   directionVariant: 'SAME' | 'REVERSE';
   trend: MatchedRidePoint[];
-}
+}>;
 
-export interface RouteGroupDetail {
-  routeGroupId: string;
-  routeFamilyId: string;
-  algorithmVersion: number;
-  directionKey: string;
-  rideCount: number;
+export type RouteGroupDetail = ApiShape<Schemas['RouteGroupDetailDto'], {
   bestSpeedKmh?: number | null;
   averageSpeedKmh?: number | null;
   slowestSpeedKmh?: number | null;
   rides: MatchedRidePoint[];
-}
+}>;
 
-export interface BackfillStatus {
+export type BackfillStatus = ApiShape<Schemas['BackfillStatusDto'], {
   jobType: 'SEGMENTS' | 'ROUTES';
-  status: string;
-  processed: number;
-  total: number;
-  capability: string;
   rateLimitResetsAt?: string | null;
   retryAt?: string | null;
   attemptCount?: number;
   errorMessage?: string | null;
-  updatedAt: string;
-}
+}>;

@@ -1,3 +1,4 @@
+import { loadWindow, monthRange } from '@/features/plan/calendarModel';
 import type { LoadScenario } from '@/features/plan/useLoadScenario';
 import type { CalendarDay, TrainingPlan, WorkoutStep, WorkoutTemplate } from '@/types/training';
 import type { TrainingContext, WeeklyReview } from '@/types/trainingContext';
@@ -37,33 +38,45 @@ export const workoutTemplates: WorkoutTemplate[] = TEMPLATES.map(([name, categor
   createdAt: '2026-01-10T10:00:00Z',
 }));
 
-function plan(date: string, name: string, tss: number, minutes: number, status: TrainingPlan['status']): TrainingPlan {
-  return {
-    id: `plan-${date}`, date, plannedType: name, plannedTss: tss, plannedDurationMin: minutes, plannedDescription: null,
-    actualActivityId: status === 'COMPLETED' ? `ride-${date}` : null, compliancePct: status === 'COMPLETED' ? 96 : null,
-    programId: null, workoutTemplateId: 'template-4', workoutTemplateName: name, targetPowerLowW: 225, targetPowerHighW: 236,
-    status, notes: null,
-  };
-}
+const at = (date: string) => new Date(`${date}T12:00:00Z`);
+const shift = (date: string, days: number) => { const next = at(date); next.setUTCDate(next.getUTCDate() + days); return next.toISOString().slice(0, 10); };
+const steady = (minutes: number, pct: number): WorkoutStep => ({ type: 'steady', durationSec: minutes * 60, powerPctFtpLow: pct - 3, powerPctFtpHigh: pct + 3 });
 
-/** Calendar days for the month the Plan calendar opens on (it uses the real current month). */
-export function calendarMonth(now = new Date()): { from: string; to: string; days: CalendarDay[] } {
-  const year = now.getFullYear();
-  const month = now.getMonth();
-  const last = new Date(year, month + 1, 0).getDate();
+/** The weekly pattern of the plan mockup (Monday first): name, type, TSS, minutes, km; Sunday off. */
+const WEEK: Array<[string, WorkoutTemplate['category'], number, number, number] | null> = [
+  ['Endurance', 'ENDURANCE', 65, 90, 45],
+  ['Tempo 2×20', 'TEMPO', 80, 75, 38],
+  ['Regeneracja', 'RECOVERY', 18, 45, 20],
+  ['Endurance', 'ENDURANCE', 65, 90, 44],
+  ['Sweet Spot 3×12', 'SWEET_SPOT', 88, 95, 41],
+  ['VO2max 5×3', 'VO2MAX', 79, 75, 35],
+  null,
+];
+
+/**
+ * Plan days from `from` to `to` around `today`: the mockup week repeated, rides on the past days (the Tuesday two weeks
+ * back is missed), the plan ahead, today's session with its profile and a TSB forecast.
+ */
+export function calendarDays(from: string, to: string, today: string): CalendarDay[] {
+  const missed = shift(today, -((at(today).getUTCDay() + 6) % 7) - 13);
   const days: CalendarDay[] = [];
-  for (let d = 1; d <= last; d += 1) {
-    const date = localDate(new Date(year, month, d));
-    const weekday = new Date(year, month, d).getDay();
-    const past = d < now.getDate();
-    const session = weekday === 2 ? ['Sweet spot 3×12', 82, 75] as const
-      : weekday === 4 ? ['Threshold 4×8', 88, 70] as const
-        : weekday === 6 ? ['Endurance 2 h', 105, 120] as const : null;
-    const planned = session ? plan(date, session[0], session[1], session[2], past ? 'COMPLETED' : 'PLANNED') : null;
-    const actual = planned && past ? { id: `ride-${date}`, name: session?.[0] ?? '', sportType: 'Ride', durationMin: session?.[2] ?? 0, distanceKm: 38, tss: (session?.[1] ?? 0) - 3 } : null;
-    days.push({ date, planned, actual, compliance: actual ? 96 : null });
+  for (let date = from; date <= to; date = shift(date, 1)) {
+    const session = WEEK[(at(date).getUTCDay() + 6) % 7];
+    const rode = Boolean(session && date < today && date !== missed);
+    const planned: TrainingPlan | null = session ? {
+      id: `plan-${date}`, date, plannedType: session[1], plannedTss: session[2], plannedDurationMin: session[3],
+      plannedDescription: session[1] === 'RECOVERY' ? 'Bardzo spokojna jazda, niska intensywność. Celem jest pobudzenie regeneracji i utrzymanie rytmu.' : null,
+      actualActivityId: rode ? `ride-${date}` : null, compliancePct: rode ? 96 : null, programId: null, workoutTemplateId: null,
+      workoutTemplateName: session[0], workoutStepsSnapshot: date === today ? [steady(10, 50), steady(30, 55), steady(5, 45)] : undefined,
+      targetPowerLowW: null, targetPowerHighW: null, status: rode ? 'COMPLETED' : 'PLANNED', notes: null,
+    } : null;
+    days.push({
+      date, planned, compliance: rode ? 96 : null,
+      actual: rode && session ? { id: `ride-${date}`, name: session[0], sportType: 'Ride', durationMin: session[3], distanceKm: session[4], tss: session[2] - 3 } : null,
+      projection: date === today ? { plannedTss: 18, projectedCtl: 64, projectedAtl: 66, projectedTsb: -2, projectedReadiness: 72, dayType: 'EASY', dayLabel: '', taperDay: false } : null,
+    });
   }
-  return { from: localDate(new Date(year, month, 1)), to: localDate(new Date(year, month, last)), days };
+  return days;
 }
 
 export const loadScenario: LoadScenario = {
@@ -110,11 +123,18 @@ export const weeklyReview: WeeklyReview = {
   recommendation: 'Utrzymaj strukturę; wydłuż sobotnią jazdę wytrzymałościową o 10 minut.',
 };
 
-/** Seeds for every Plan tab. */
-export function planQueries(): Array<[readonly unknown[], unknown]> {
-  const month = calendarMonth();
+/** Review with no minutes, no RPE and no reasons: the view shows "no data", never 0. */
+export const weeklyReviewMissing: WeeklyReview = {
+  ...weeklyReview, plannedMinutes: undefined, actualMinutes: undefined, averageRpe: undefined, completionRatio: undefined, feedbackCount: 0, reasons: [],
+};
+
+/** Seeds for every Plan tab, with the calendar around `today` (the month grid and the load window). */
+export function planQueries(today = localDate()): Array<[readonly unknown[], unknown]> {
+  const grid = monthRange(`${today.slice(0, 7)}-01`);
+  const window = loadWindow(today);
   return [
-    [['training-calendar', month.from, month.to], month.days],
+    [['training-calendar', grid.from, grid.to], calendarDays(grid.from, grid.to, today)],
+    [['training-calendar', window.from, window.to], calendarDays(window.from, window.to, today)],
     [['workout-templates', undefined], workoutTemplates],
     [['v2', 'planning', 'load-scenario', PLAN_FROM, PLAN_TO], loadScenario],
     [['v2', 'training', 'context'], trainingContext],

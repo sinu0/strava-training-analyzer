@@ -11,7 +11,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 const TONES = ['neutral', 'primary', 'secondary', 'success', 'warning', 'error', 'info'] as const;
 
 /**
- * Circular icon holder. `WidgetHeader`, `StatRow` and `EmptyState` use it; screens use it directly for
+ * Circular icon holder. `Panel` and `EmptyState` use it; screens use it directly for
  * device/sensor rows (e.g. `features/workout/cockpit/DeviceSheet`).
  *
  * - Do: keep `neutral` for headers (the quiet reference look); use a `tone` only when the colour means something.

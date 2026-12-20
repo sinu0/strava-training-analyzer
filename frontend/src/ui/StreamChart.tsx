@@ -3,6 +3,9 @@ import { alpha } from '@mui/material/styles';
 import { useId, useMemo, useState, type ReactNode } from 'react';
 import { Area, ComposedChart, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
+import { getLocale } from '@/i18n';
+import { formatDuration } from '@/utils/formatters';
+
 import { useChartVisuals } from './ChartFrame';
 import Panel from './Panel';
 import { strideIndices } from './streamSample';
@@ -15,7 +18,7 @@ export interface StreamSeries {
   unit: string;
   icon?: ReactNode;
   values: Array<number | null>;
-  /** Defaults by position: accent, critical, information. */
+  /** Defaults by position: accent, critical, information, success, warning. */
   color?: string;
 }
 
@@ -45,8 +48,8 @@ export interface StreamChartProps {
   defaultHoverIndex?: number;
 }
 
-const clock = (seconds: number) => `${Math.floor(seconds / 3600)}:${String(Math.floor((seconds % 3600) / 60)).padStart(2, '0')}`;
-const clockLong = (seconds: number) => `${clock(seconds)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
+const clock = (seconds: number) => formatDuration(seconds, 'clockHm');
+const clockLong = (seconds: number) => formatDuration(seconds, 'clockHms');
 
 /** Ride streams over time (sheet 2 "Wykres strumieniowy"): one series as a glowing area, interval bands, a value card on hover. */
 export default function StreamChart({
@@ -57,7 +60,7 @@ export default function StreamChart({
   const visuals = useChartVisuals();
   const fillId = useId();
   const [activeKey, setActiveKey] = useState(series[0]?.key);
-  const colors = [tokens.chart.primary, tokens.tone.error.fill, tokens.tone.info.fill];
+  const colors = [tokens.chart.primary, tokens.tone.error.fill, tokens.tone.info.fill, tokens.tone.success.fill, tokens.tone.warning.fill];
   const colored = series.map((s, i) => ({ ...s, color: s.color ?? colors[i % colors.length] }));
   const active = colored.find((s) => s.key === activeKey) ?? colored[0];
   const data = useMemo(() => strideIndices(time.length, maxPoints).map((i) => {
@@ -90,7 +93,7 @@ export default function StreamChart({
             </defs>
             <XAxis dataKey="t" type="number" domain={[0, end]} ticks={ticks} tickFormatter={formatTime} {...visuals.axis} />
             <YAxis width={48} ticks={yTicks} domain={[0, step * 8]} interval={0}
-              tickFormatter={(v: number) => `${v} ${active?.unit ?? ''}`} {...visuals.axis} />
+              tickFormatter={(v: number) => (v === 0 ? `0 ${active?.unit ?? ''}` : v.toLocaleString(getLocale()))} {...visuals.axis} />
             {intervals.map((iv) => (
               <ReferenceArea key={iv.start} x1={iv.start} x2={iv.end} y1={0} y2={peakOf(iv.start, iv.end)} fill={alpha(tokens.tone.info.fill, 0.26)} stroke={alpha(tokens.tone.info.fill, 0.5)} ifOverflow="hidden" />
             ))}

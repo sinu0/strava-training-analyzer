@@ -8,7 +8,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  * Settings → Weather: weather cache job status and per-location / all-location refresh.
  *
  * Data: `useWeatherJobStatus` → `GET /admin/weather-job-status` (key `['weatherJobStatus']`), `useWeatherLocations` → `GET /weather/locations` (key `['weatherLocations']`); refresh mutations.
- * Built from `components/admin/WeatherJobSection`.
+ * Built from `features/settings/admin/WeatherJobSection`.
  *
  * Do: show failed locations. Don't: refresh inactive locations.
  */

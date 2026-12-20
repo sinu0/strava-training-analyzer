@@ -88,7 +88,10 @@ export default function PullToRefreshPanel({
       }}
       sx={{ position: 'relative' }}
     >
-      <Box
+      <Typography
+        component="div"
+        variant="subtitle2"
+        color="text.secondary"
         aria-hidden
         sx={{
           display: { xs: 'flex', md: 'none' },
@@ -98,7 +101,6 @@ export default function PullToRefreshPanel({
           height: pullDistance > 0 || isRefreshing ? pullDistance : 0,
           opacity: pullDistance > 0 || isRefreshing ? 1 : 0,
           overflow: 'hidden',
-          color: 'text.secondary',
           transition: 'height 0.2s ease, opacity 0.2s ease',
         }}
       >
@@ -113,14 +115,12 @@ export default function PullToRefreshPanel({
             }}
           />
         )}
-        <Typography variant="caption" sx={{ fontSize: '0.78rem' }}>
-          {isRefreshing
-            ? t('common.refreshing')
-            : progress >= 100
-              ? t('common.releaseToRefresh')
-              : t('common.pullToRefresh')}
-        </Typography>
-      </Box>
+        {isRefreshing
+          ? t('common.refreshing')
+          : progress >= 100
+            ? t('common.releaseToRefresh')
+            : t('common.pullToRefresh')}
+      </Typography>
       {children}
     </Box>
   );

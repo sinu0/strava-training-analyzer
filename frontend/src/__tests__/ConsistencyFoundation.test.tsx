@@ -12,9 +12,7 @@ import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useNotification } from '@/hooks/useNotification';
 import theme from '@/theme/theme';
 import { ChartFrame, ErrorState } from '@/ui';
-import { WEATHER_SCORE_COLORS } from '@/utils/colors';
 import { getApiErrorMessage } from '@/utils/errorHandling';
-import { getScoreColor } from '@/utils/scoreColor';
 
 import type { ReactNode } from 'react';
 
@@ -38,13 +36,6 @@ describe('consistency foundation', () => {
   beforeEach(() => {
     localStorage.clear();
     vi.useRealTimers();
-  });
-
-  it('maps default score colors consistently', () => {
-    expect(getScoreColor(90)).toBe(WEATHER_SCORE_COLORS.excellent);
-    expect(getScoreColor(60)).toBe(WEATHER_SCORE_COLORS.good);
-    expect(getScoreColor(40)).toBe(WEATHER_SCORE_COLORS.poor);
-    expect(getScoreColor(10)).toBe(WEATHER_SCORE_COLORS.severe);
   });
 
   it('extracts api message from axios errors', () => {

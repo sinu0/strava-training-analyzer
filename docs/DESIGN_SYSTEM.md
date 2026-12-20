@@ -32,15 +32,16 @@ npm run test:stories       # every story renders in headless Chromium and passes
 
 | Group | Components |
 |---|---|
-| Surfaces | `Panel` (default / hero / inset / band — the card of v2, header with icon, title, description, action), legacy `Surface`, `Widget`, `HeroCard`, `GlassStat` (replaced by `Panel` over time), `WidgetGrid` + `WidgetCell` |
-| Navigation | `AppTopBar` (brand, menu, search, actions), `IconRail` (desktop app nav, tooltip labels), `SegmentedTabs` (in-screen views) |
-| Headers | `PageHeader` (eyebrow + display-italic h1 + description + `meta`), `Page`, `SectionHeader`, `WidgetHeader`, `IconBubble`, `BrandMark` |
-| Values | `Metric` (readout / stat / hero / kpi), `KeyNumbersBand` (ride figures in an accent band), `PlayerReadout` (live player figure), `LegendStat`, `StatRow`, `GlassStat`, `EmptyValue` (calm dash for missing data) |
+| Surfaces | `Panel` (default / hero / inset / band — the card of v2, header with icon, title, description, action), `SelectableCard` (hover/click card in a list of comparable items, category stripe, `record`); screens lay panels out with a plain CSS grid (`Box sx={{ display: 'grid' }}`) |
+| Navigation | `AppTopBar` (brand, menu, search, actions), `IconRail` (desktop app nav, tooltip labels), `SegmentedTabs` (in-screen views), `SectionNav` (sections of a long screen: divided vertical list on desktop, tab strip on phones — Settings) |
+| Headers | `SettingsSection` + `SettingsStack` + `ActionRow` (a group of a settings-style screen: heading, description, quiet action; list row with an outlined action), `PageHeader` (eyebrow + display-italic h1 + description + `meta`; `headingComponent="h2"` for a tab's lead block), `Page`, `SectionHeader`, `IconBubble`, `BrandMark` |
+| Values | `Metric` (readout / stat / hero / kpi), `KeyNumbersBand` (ride figures in an accent band), `PlayerReadout` (live player figure), `LegendStat`, `EmptyValue` (calm dash for missing data) |
 | Tables | `DataTable` (hairline rows, one accent-framed row) + `Delta` (green better / red worse) |
-| Lists | `StatusList` + `StatusRow`: `divided` (hairline rows in a panel) or `cards` (each row a framed box with icon bubble, status chip, chevron) |
-| Inputs | `CheckInScale` (1–5 radio pills, `framed` row), `SearchField` (pill search), `FilterSelect` (icon + dropdown) |
-| Status and progress | `StatusPill` (chips: soft = status with icon/dot, solid = selected filter, outline = tag, glass; `tone` or `color`), `ProgressTrack` (bar / marker / segments), `ReadinessGauge` (270° arc, value or no score), `StepProgress` (current workout step), `CalendarDay` (today / done / planned / rest / missed) |
-| Charts | `StreamChart` (ride streams with series toggles, interval bands, value card), `ZoneBars` (time in zones), `DotMatrixRow`, `DotMatrixChart`, `Sparkline`, `ProfileBand` (elevation-style trend), `PowerProfileThumb` (zone-coloured workout profile), `WorkoutTile` (planned workout with its profile), `ChartFrame` + `useChartVisuals()` for Recharts |
+| Lists | `StatusList` + `StatusRow`: `divided` (hairline rows in a panel) or `cards` (each row a framed box with icon bubble, status chip, chevron); `ordered` renders an `ol`; `StatusItem` = free-form row (wrapping pills, several actions, `highlighted`) |
+| Inputs | `CheckInScale` (1–5 radio pills, `framed` row), `SearchField` (pill search), `FilterSelect` (icon + dropdown), `ToggleGroup` (pills / segmented; `multiple` for several chart series) |
+| Status and progress | `PageDots` (slide-show position), `StatusPill` (chips: soft = status with icon/dot, solid = selected filter, outline = tag, glass; `tone` or `color`), `ProgressTrack` (bar / marker / segments), `ReadinessGauge` (270° arc, value or no score), `StepProgress` (current workout step), `CalendarDay` (today / done / planned / rest / missed) |
+| Charts | `StreamChart` (ride streams with series toggles, interval bands, value card), `PmcChart` (CTL / ATL / form areas with a start marker), `ElevationProfile` (elevation over distance, hover index), `TrendChart` (one accent trend with a reference line, or stacked parts per day), `ZoneBars` (time in zones), `Sparkline`, `ProfileBand` (elevation-style trend), `PowerProfileThumb` (zone-coloured workout profile), `WorkoutTile` (planned workout with its profile), `ChartFrame` + `useChartVisuals()` for Recharts, `LegendDot` (series key), `ChartTooltipCard` (custom tooltip content) |
+| Maps | `LeafletMap` (the base of every Leaflet map: container, themed tiles + attribution, `fit` to bounds, teardown guard; import `@/ui/LeafletMap`, not in the index so Leaflet stays out of the initial chunk; layers go in as children), `RouteTrace` (map-less SVG route: `thumb` for lists, `panel` with road backdrop and start/finish; geometry from `utils/map` `routeGeometryFromPolyline`), `MapFrame` (box a Leaflet map or SVG route renders into: background, rounded Leaflet corners), `MapOverlay` (panel / pill over a map corner), `ColorRamp` (legend of a colour scale) |
 | Actions | `RoundAction` (media / accent / bubble / outline = icon action beside buttons / accentOutline = engaged control; `shape`) |
 | States | `LoadingState`, `ErrorState`, `EmptyState`, `SkeletonCard` |
 
@@ -93,7 +94,7 @@ The whole sheets are rebuilt as `Reference/Design system/Sheet 1` and `Sheet 2` 
 
 - One filled orange `Button` per screen (the primary action); other actions are `outlined` (neutral) or text.
 - Screens are composed of `@/ui` and plain MUI layout components (`Box`, `Stack`, `Grid`, `Typography`, `Button`). `Card` and `Paper` are reserved for `src/ui`.
-- The look lives only in `@/ui`: outside `src/ui` (and the `src/storybook` docs) `sx`/`style` set layout only — no colour, font, background, border or shadow (ESLint visual guard). A screen that needs a new look gets a new `@/ui` part with a crop story first. Legacy files are listed in `frontend/eslint.legacy-sx.json`; remove a file's entry when you clean it.
+- The look lives only in `@/ui`: outside `src/ui` (and the `src/storybook` docs) `sx`/`style` set layout only — no colour, font, background, border or shadow (ESLint visual guard). A screen that needs a new look gets a new `@/ui` part with a crop story first.
 - No color literals (`#hex`, `rgba(`) outside `src/theme`. Take colors from the palette (`'primary.main'`, `'text.secondary'`) or from tokens.
 - Always read tokens via `getAppThemeTokens(theme)` or `useTokens()`, never `theme.tokens.x` — tests may render with a bare MUI theme.
 - Data category colors (zones, training effect, map series) live in `tokens.chart.*` and `tokens.map.*`. Do not define them locally in a component.

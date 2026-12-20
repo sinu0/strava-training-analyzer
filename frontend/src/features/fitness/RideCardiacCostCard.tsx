@@ -1,7 +1,7 @@
 import { Box, Stack, Typography } from '@mui/material';
 
 import { getLocale } from '@/i18n';
-import { Metric, SectionHeader, StatusList, StatusPill, StatusRow, type Tone } from '@/ui';
+import { Metric, Panel, StatusList, StatusPill, StatusRow, type Tone } from '@/ui';
 
 import { fitnessMessages } from './messages';
 import { useRideCardiacCost } from './useFitness';
@@ -27,29 +27,28 @@ export default function RideCardiacCostCard({ activityId }: { activityId: string
   const label = value <= -USUAL_BPM ? t('ride.cheaper') : value >= USUAL_BPM ? t('ride.costlier') : t('ride.usual');
   const bins = data.durability ?? [];
   return (
-    <Box component="section">
-      <SectionHeader title={t('ride.title')} description={t('ride.explanation')} />
-      <Stack direction="row" spacing={2} sx={{ alignItems: 'center', px: 1 }}>
+    <Panel title={t('ride.title')} description={t('ride.explanation')}>
+      <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
         <Metric variant="stat" size="lg" label={t('ride.title')} value={t('ride.value', { value: signed(value) })} />
         <StatusPill tone={tone(value)} variant="outline" label={label} />
       </Stack>
       {bins.length > 1 ? (
         <Box sx={{ mt: 2 }}>
-          <Typography variant="subtitle2" component="h3" sx={{ px: 1 }}>{t('ride.durability')}</Typography>
-          <Typography variant="body2" sx={{ color: 'text.secondary', px: 1 }}>{t('ride.durabilityHint')}</Typography>
+          <Typography variant="subtitle2" component="h3">{t('ride.durability')}</Typography>
+          <Typography variant="body2">{t('ride.durabilityHint')}</Typography>
           <StatusList ariaLabel={t('ride.durability')}>
             {bins.map(bin => (
               <StatusRow
                 key={bin.fromKj}
                 label={bin.toKj == null ? t('ride.binOpen', { from: bin.fromKj ?? 0 }) : t('ride.bin', { from: bin.fromKj ?? 0, to: bin.toKj })}
-                description={t('ride.minutes', { minutes: Math.round(bin.minutes ?? 0) })}
+                description={bin.minutes != null ? t('ride.minutes', { minutes: Math.round(bin.minutes) }) : undefined}
               >
-                <StatusPill size="sm" variant="outline" tone={tone(bin.residualBpm ?? 0)} label={`${signed(bin.residualBpm ?? 0)} bpm`} />
+                <StatusPill size="sm" variant="outline" tone={bin.residualBpm == null ? 'neutral' : tone(bin.residualBpm)} label={bin.residualBpm == null ? '—' : `${signed(bin.residualBpm)} bpm`} />
               </StatusRow>
             ))}
           </StatusList>
         </Box>
       ) : null}
-    </Box>
+    </Panel>
   );
 }

@@ -11,21 +11,18 @@ const base = `/analytics?${range(ANALYSIS_RANGE.from, ANALYSIS_RANGE.to)}`;
 const phone = { viewport: { value: 'mobile1', isRotated: false } };
 
 /**
- * Analysis `/analytics` — title with the date range on the right, `SegmentedTabs`
- * (`?tab=` compare | load | power | form | fitness) and a range kept in the URL (`from`, `to`; default the last 84 days).
- * Compare (Showcase `Analysis`): A/B period pills in the header, CTL of period B (`Sparkline` + `LegendStat`),
- * key differences "A → B" with a relative-change pill (no baseline → `EmptyValue`), power curve A vs B, key durations
- * and rule-based takeaways (`buildConclusions`). Load shows the PMC chart, power the key durations + mean-maximal
- * power curve (both in `ChartFrame`), form and fitness the ML panels.
+ * Analysis `/analytics` — the hooks adapter around `AnalysisView` (title, period selects, `SegmentedTabs`
+ * `?tab=` compare | load | power | form | fitness) and `AnalysisCompareView` (template: `Reference/Screens/Analysis`).
+ * Periods live in the URL: B = `from`/`to` (presets 4/6/12 weeks or `range=custom` with date fields; default the last
+ * 84 days), A = the previous period of the same length or `base=custom` + `aFrom`/`aTo`; the swap button exchanges them.
+ * Compare: load of A and B (`CompareChart`), key differences A → B, power curves A vs B with the 20 min callout,
+ * key durations (`DataTable`) and rule-based takeaways — all from `buildCompareModel`. Load shows the PMC chart,
+ * power the key durations + mean-maximal power curve, form and fitness the ML panels.
  *
  * Data: `usePeriodComparison` → `GET /v2/analytics/compare` (`['v2','analytics','compare',params]`),
- * `useLoadAnalytics` → `/v2/analytics/load` (`['v2','analytics','load',from,to]`), `usePowerAnalytics` →
+ * `useLoadAnalytics` → `/v2/analytics/load` (`['v2','analytics','load',from,to]`, for A and B), `usePowerAnalytics` →
  * `/v2/analytics/power` (`['v2','analytics','power',from,to,includeUnverified]`); form tab `useForm`, fitness tab `useFitness`.
- * Compare also reads load (B) and verified power for A and B (`['v2','analytics','power',from,to,false]`).
- * Built from `@/ui` `Page`, `SegmentedTabs`, `WidgetGrid`, `Widget`, `StatusList`/`StatusRow`, `StatusPill`, `Sparkline`,
- * `LegendStat`, `Metric`, `EmptyValue`, `ChartFrame`, `LoadingState`/`ErrorState`/`EmptyState`; `./ComparisonParts`,
- * `components/PMChart`, `components/PowerCurveChart`, `components/common/PolishDateField`,
- * `features/form/FormAnalysisPanel`, `features/fitness/FitnessPanel`.
+ * Compare reads verified power only for A and B (`['v2','analytics','power',from,to,false]`).
  *
  * Do: fetch only the active tab; show partial data as a calm note. Don't: mix estimated power into the curve
  * unless the user opts in (that view keeps its warning).

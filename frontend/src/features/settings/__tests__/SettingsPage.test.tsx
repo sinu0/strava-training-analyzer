@@ -12,6 +12,7 @@ import type { AiModuleStatus } from '@/types/ai';
 const mutateConnect = vi.fn();
 const mutateSyncRecent = vi.fn();
 const mutateSyncPhotos = vi.fn();
+const mutateRecalculate = vi.fn();
 const mutateUpdateProfile = vi.fn();
 const rebuildHeatmapState = { mutate: vi.fn(), isPending: false, isSuccess: false };
 const mutateAiSettings = vi.fn();
@@ -124,27 +125,44 @@ vi.mock('@/hooks/useAi', () => ({
   useRunAiBatch: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
-vi.mock('@/hooks/useAnalytics', () => ({
+vi.mock('@/features/data/useDataJobs', () => ({
+  // The same mock serves both create hooks: `useCreateImportJob` is the one the Sync tab's recent button uses.
+  useCreateImportJob: () => ({ mutate: mutateSyncRecent, ...syncRecentState }),
+  useCreateRecalculationJob: () => ({ mutate: mutateRecalculate, isPending: false, isError: false, error: null }),
+  useProcessingJob: () => ({ data: undefined }),
+}));
+vi.mock('@/features/settings/useSync', () => ({
   useSyncStatus: () => ({
     data: { status: 'idle', timestamp: null, imported: 0, skipped: 0 },
     isLoading: false,
   }),
-  useSyncFull: () => ({ mutate: vi.fn(), isPending: false }),
-  useSyncRecent: () => ({ mutate: mutateSyncRecent, ...syncRecentState }),
   useSyncActivityPhotos: () => ({
     mutate: mutateSyncPhotos,
     isPending: false,
     isError: false,
     error: null,
   }),
-  useClearSyncData: () => ({ mutate: vi.fn(), isPending: false }),
-  useRecalculateMetrics: () => ({ mutate: vi.fn(), isPending: false }),
-  useRecalculateAllActivityMetrics: () => ({ mutate: vi.fn(), isPending: false }),
-  useRecalculateAllTrainingEffects: () => ({ mutate: vi.fn(), isPending: false, data: undefined, error: null }),
   useResyncStreams: () => ({ mutate: vi.fn(), isPending: false, isError: false, error: null }),
+  useRebuildHeatmap: () => rebuildHeatmapState,
+  useRebuildFtpHistory: () => ({ mutate: vi.fn(), isPending: false, isSuccess: false }),
+  useAutoSyncConfig: () => ({ data: { intervalMinutes: 30 }, isLoading: false }),
+  useUpdateAutoSyncConfig: () => ({ mutate: vi.fn(), isPending: false }),
+}));
+vi.mock('@/features/weather/useWeather', () => ({
   useWeatherLocations: () => ({ data: [], isLoading: false }),
   useRefreshAllWeatherCache: () => ({ mutate: vi.fn(), isPending: false }),
   useRefreshWeatherCache: () => ({ mutate: vi.fn(), isPending: false }),
+  useWeatherJobStatus: () => ({
+    data: {
+      status: 'idle',
+      lastRunAt: null,
+      locationsProcessed: 0,
+      locationsFailed: 0,
+      errorMessage: null,
+    },
+  }),
+}));
+vi.mock('@/features/profile/useProfile', () => ({
   useProfile: () => ({
     data: {
       id: 'profile-1',
@@ -164,6 +182,9 @@ vi.mock('@/hooks/useAnalytics', () => ({
     },
     isLoading: false,
   }),
+  useUpdateProfile: () => ({ mutate: mutateUpdateProfile, isPending: false, isError: false }),
+}));
+vi.mock('@/features/settings/useStravaConfig', () => ({
   useStravaConfig: () => ({
     data: mockStravaConfig,
     isLoading: false,
@@ -171,20 +192,6 @@ vi.mock('@/hooks/useAnalytics', () => ({
   useStravaConnect: () => ({ mutate: mutateConnect, isPending: false }),
   useUpdateStravaConfig: () => ({ mutate: vi.fn(), isPending: false }),
   useResetStravaConfig: () => ({ mutate: vi.fn(), isPending: false }),
-  useWeatherJobStatus: () => ({
-    data: {
-      status: 'idle',
-      lastRunAt: null,
-      locationsProcessed: 0,
-      locationsFailed: 0,
-      errorMessage: null,
-    },
-  }),
-  useRebuildHeatmap: () => rebuildHeatmapState,
-  useRebuildFtpHistory: () => ({ mutate: vi.fn(), isPending: false, isSuccess: false }),
-  useAutoSyncConfig: () => ({ data: { intervalMinutes: 30 }, isLoading: false }),
-  useUpdateAutoSyncConfig: () => ({ mutate: vi.fn(), isPending: false }),
-  useUpdateProfile: () => ({ mutate: mutateUpdateProfile, isPending: false, isError: false }),
 }));
 
 vi.mock('@/hooks/useUiPreferences', () => ({
@@ -192,7 +199,7 @@ vi.mock('@/hooks/useUiPreferences', () => ({
   useSaveUiPreferences: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
-vi.mock('@/components/admin/EquipmentSection', () => ({ default: () => <div>equipment-section</div> }));
+vi.mock('@/features/settings/admin/EquipmentSection', () => ({ default: () => <div>equipment-section</div> }));
 
 function renderSettings(tab?: string) {
   return renderWithProviders(<SettingsPage />, tab ? `/settings?tab=${tab}` : '/settings');
@@ -291,6 +298,14 @@ describe('SettingsPage', () => {
     renderSettings('sync');
 
     expect(screen.getByText('No athlete profile found. Connect Strava first.')).toBeDefined();
+  });
+
+  it('starts a recalculation job from the sync tab', () => {
+    renderSettings('sync');
+
+    fireEvent.click(screen.getByRole('button', { name: /Przelicz wszystko/i }));
+
+    expect(mutateRecalculate).toHaveBeenCalled();
   });
 
   it('starts photo backfill from the admin panel', () => {

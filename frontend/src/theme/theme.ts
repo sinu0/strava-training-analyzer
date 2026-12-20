@@ -395,6 +395,8 @@ export function createAppTheme(mode: AppColorMode = 'dark', loadingLabel = 'Load
           },
           'button, input, textarea, select': { font: 'inherit' },
           ':focus-visible': { outline: `2px solid ${tokens.chart.primary}`, outlineOffset: 3 },
+          // recharts makes the chart svg focusable; a mouse drag left the browser's grey ring around it
+          '.recharts-surface:focus:not(:focus-visible)': { outline: 'none' },
           '::selection': { backgroundColor: 'rgba(252,76,2,0.28)', color: '#FFFFFF' },
           '.leaflet-tile': {
             width: '257px !important',

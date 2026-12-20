@@ -11,7 +11,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  *
  * Data: `useActivityFeedback(id)` → `GET /v2/activities/{id}/feedback` (key `['v2','activity-feedback',id]`),
  * `useSaveFeedback` → `PUT /v2/activities/{id}/feedback`.
- * Built from `@/ui` `Widget`, `StatusPill` + `FeedbackForm`.
+ * Built from `@/ui` `Panel`, `StatusPill` + `FeedbackForm`.
  *
  * Do: keep RPE as the primary pill. Don't: block the page here — the blocking flow is `RpeRequiredDialog`.
  */

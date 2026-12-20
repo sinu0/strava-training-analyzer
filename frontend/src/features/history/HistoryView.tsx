@@ -5,7 +5,7 @@ import PedalBikeOutlinedIcon from '@mui/icons-material/PedalBikeOutlined';
 import { Box, Pagination, Stack, Typography } from '@mui/material';
 import { visuallyHidden } from '@mui/utils';
 
-import { activityMessages } from '@/components/activity/messages';
+import { activityMessages } from '@/features/history/activityMessages';
 import { DataTable, EmptyValue, PageHeader, Panel, RouteTrace, StatusPill } from '@/ui';
 
 import { historyMessages } from './messages';

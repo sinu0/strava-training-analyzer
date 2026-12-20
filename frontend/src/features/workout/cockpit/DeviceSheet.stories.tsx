@@ -12,7 +12,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  *
  * Data: `TrainerSessionApi` from `useTrainerSession` (Web Bluetooth or `?sim` simulation, no REST);
  * here a fake api from `@/storybook/fixtures/workout`.
- * Built from `@/ui` `Surface`, `IconBubble`, `StatusPill` and MUI `Drawer`/`Switch`.
+ * Built from `@/ui` `Panel` (inset), `IconBubble`, `StatusPill` and MUI `Drawer`/`Switch`.
  *
  * Do: explain why Bluetooth is unavailable. Don't: allow turning recording off once samples were sent (`recordingLocked`).
  */

@@ -18,13 +18,15 @@ export interface PanelProps {
   action?: ReactNode;
   /** Heading level of the title; panels on a page default to h2. */
   headingComponent?: 'h2' | 'h3' | 'h4';
+  /** The item the screen is about (the target week of a scenario): accent frame. */
+  highlight?: boolean;
   children?: ReactNode;
   /** Layout only (grid placement, size, margins); the look comes from `variant`. */
   sx?: SxProps<Theme>;
 }
 
 /** The card of the application (sheet 2 "Panel (karta) – warianty"): surface, optional header, content. */
-export default function Panel({ variant = 'default', title, description, icon, iconTone, action, headingComponent = 'h2', children, sx }: PanelProps) {
+export default function Panel({ variant = 'default', title, description, icon, iconTone, action, headingComponent = 'h2', highlight = false, children, sx }: PanelProps) {
   const tokens = useTokens();
   const titleId = useId();
   const { panel } = tokens;
@@ -45,7 +47,7 @@ export default function Panel({ variant = 'default', title, description, icon, i
           position: 'relative',
           minWidth: 0,
           background: look.background,
-          border: `1px solid ${look.border}`,
+          border: `1px solid ${highlight ? tokens.action.primary : look.border}`,
           borderRadius: `${inset ? tokens.radius.inset : tokens.radius.panel}px`,
           boxShadow: look.shadow,
           px: inset ? 1.75 : 2.5,
@@ -56,9 +58,10 @@ export default function Panel({ variant = 'default', title, description, icon, i
       ]}
     >
       {hasHeader ? (
-        <Stack direction="row" spacing={1.5} sx={{ alignItems: 'flex-start', minWidth: 0 }}>
+        <Stack direction="row" spacing={1.5} useFlexGap sx={{ alignItems: 'flex-start', flexWrap: 'wrap', minWidth: 0 }}>
           {icon ? <IconBubble tone={iconTone} sx={{ alignSelf: 'center' }}>{icon}</IconBubble> : null}
-          <Box sx={{ minWidth: 0, flex: 1 }}>
+          {/* 10rem basis + wrap: a wide action moves under the title instead of squeezing it */}
+          <Box sx={{ minWidth: 0, flex: '1 1 10rem' }}>
             {title ? <Typography id={titleId} variant="h4" component={headingComponent}>{title}</Typography> : null}
             {description ? <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.25 }}>{description}</Typography> : null}
           </Box>

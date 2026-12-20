@@ -1,8 +1,9 @@
-import { toRouteGeometry } from '@/components/activity/LightweightRoutePreview';
 import type { ActivitySummary } from '@/types/activity';
-import { CATEGORY_LABELS } from '@/types/training';
 import type { Tone } from '@/ui';
-import { decodePolyline } from '@/utils/map';
+import { formatDuration } from '@/utils/formatters';
+import { parseLocalDate } from '@/utils/localDate';
+import { routeGeometryFromPolyline } from '@/utils/map';
+import { CATEGORY_LABELS } from '@/utils/workoutCategory';
 
 /** One ride of the history table, display-ready (`HistoryView` turns it into cells). */
 export interface HistoryRow {
@@ -27,21 +28,11 @@ export interface HistoryRow {
 /** Training-effect codes the list shows; endurance and recovery read as calm blue, the rest in the accent. */
 const BENEFIT_TONE: Record<string, Tone> = { RECOVERY: 'info', ENDURANCE: 'info' };
 
-const clock = (seconds: number) => {
-  const h = Math.floor(seconds / 3600);
-  const m = Math.floor((seconds % 3600) / 60);
-  const s = Math.floor(seconds % 60);
-  return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-};
+const clock = (seconds: number) => formatDuration(seconds, 'clockHms');
 
 function route(polyline?: string | null): HistoryRow['route'] {
-  if (!polyline?.trim()) return null;
-  try {
-    const geometry = toRouteGeometry(decodePolyline(polyline));
-    return geometry ? { path: geometry.path, start: geometry.start } : null;
-  } catch {
-    return null;
-  }
+  const geometry = routeGeometryFromPolyline(polyline);
+  return geometry ? { path: geometry.path, start: geometry.start } : null;
 }
 
 /** Maps API rides onto table rows; `virtualLabel` names trainer rides in the meta line. */
@@ -89,4 +80,24 @@ export function rangePreset(from: string, to: string, today: string): RangePrese
     if (range.from === from && range.to === to) return preset;
   }
   return 'custom';
+}
+
+/** Rows of one calendar day, labelled ("poniedziałek, 9 listopada"); days keep the order of first appearance. */
+export interface HistoryDayGroup { date: string; label: string; rows: HistoryRow[] }
+
+export function groupRowsByDay(items: ActivitySummary[], rows: HistoryRow[], locale: string): HistoryDayGroup[] {
+  const grouped = new Map<string, HistoryRow[]>();
+  for (const [index, item] of items.entries()) {
+    const date = item.startedAt.slice(0, 10);
+    grouped.set(date, [...(grouped.get(date) ?? []), rows[index]!]);
+  }
+  return [...grouped.entries()].map(([date, dayRows]) => ({
+    date, rows: dayRows, label: parseLocalDate(date).toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' }),
+  }));
+}
+
+/** URL date → API instant (start or end of that day); undefined when empty. */
+export function dateBoundary(value: string | null, end = false): string | undefined {
+  if (!value) return undefined;
+  return `${value}T${end ? '23:59:59' : '00:00:00'}Z`;
 }

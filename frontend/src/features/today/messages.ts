@@ -2,6 +2,8 @@ import { defineMessages } from '@/i18n';
 
 export const todayMessages = defineMessages({
   pl: {
+    noRoute: 'Brak zapisu trasy',
+    routeTraceAriaLabel: 'Ślad trasy: {name}',
     verdict: {
       good: 'Dobra gotowość — możesz trenować zgodnie z planem.',
       moderate: 'Umiarkowana gotowość — trzymaj intensywność w ryzach.',
@@ -42,6 +44,7 @@ export const todayMessages = defineMessages({
       MEDIUM: 'Podstawa danych: częściowa',
       HIGH: 'Podstawa danych: pełna',
     },
+    forecast: { label: 'Prognoza na {date}' },
     widgetTitles: {
       decision: 'Dlaczego ta rekomendacja',
       recovery: 'Regeneracja',
@@ -109,6 +112,8 @@ export const todayMessages = defineMessages({
     },
   },
   en: {
+    noRoute: 'No recorded route',
+    routeTraceAriaLabel: 'Route trace: {name}',
     verdict: {
       good: 'Good readiness — you can train as planned.',
       moderate: 'Moderate readiness — keep the intensity in check.',
@@ -147,6 +152,7 @@ export const todayMessages = defineMessages({
       MEDIUM: 'Data basis: partial',
       HIGH: 'Data basis: full',
     },
+    forecast: { label: 'Forecast for {date}' },
     widgetTitles: {
       decision: 'Why this recommendation',
       recovery: 'Recovery',

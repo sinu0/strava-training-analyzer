@@ -1,39 +1,25 @@
-export interface SyncStatus {
-  status: string;
-  timestamp: string | null;
+import type { ApiShape, Schemas } from '@/types/schema';
+export type SyncStatus = ApiShape<Schemas['SyncStatus'], {
   lastSyncAt?: string | null;
-  imported: number;
-  skipped: number;
   rateLimitResetsAt?: string | null;
-}
+}> & {
+  // shortcut: `failed` comes with the backend integration branch; drop this once the merged schema is regenerated
+  failed?: number;
+};
 
-export interface NewActivitiesCheck {
-  hasNew: boolean;
-  count: number;
+export type NewActivitiesCheck = ApiShape<Schemas['NewActivitiesCheck'], {
   lastSyncedAt: string | null;
-}
+}>;
 
-export interface AutoSyncConfig {
-  intervalMinutes: number;
-}
+export type AutoSyncConfig = ApiShape<Schemas['AutoSyncConfig']>;
 
-export interface StravaConfig {
-  clientId: string;
-  clientIdSource: string;
-  hasClientSecret: boolean;
-  clientSecretSource: string;
-  hasWebhookToken: boolean;
-  webhookTokenSource: string;
-}
+export type StravaConfig = ApiShape<Schemas['StravaConfigDto']>;
 
 export interface StravaConnectResponse {
   url: string;
 }
 
-export interface WeatherJobStatus {
-  status: string;
+export type WeatherJobStatus = ApiShape<Schemas['JobStatus'], {
   lastRunAt: string | null;
-  locationsProcessed: number;
-  locationsFailed: number;
   errorMessage: string | null;
-}
+}>;

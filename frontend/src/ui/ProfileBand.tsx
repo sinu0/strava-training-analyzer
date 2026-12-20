@@ -1,9 +1,15 @@
-import { Box } from '@mui/material';
+import { Box, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import { useId } from 'react';
 
 import { smoothPath, sparkPoints } from './sparkPath';
 import { useTokens } from './tokens';
+
+/** A caption under the band ("10 lis" over "Tydz. 5"). */
+export interface ProfileTick {
+  label: string;
+  sub?: string;
+}
 
 export interface ProfileBandProps {
   values: number[];
@@ -12,12 +18,16 @@ export interface ProfileBandProps {
   markerIndex?: number;
   /** Describe the trend; without it the band is decorative and hidden from assistive tech. */
   ariaLabel?: string;
+  /** Captions spread evenly under the band (weeks); opt-in. */
+  ticks?: ProfileTick[];
+  /** Index of the tick that is now: bold, with an accent rule under it. */
+  currentTick?: number;
 }
 
 const WIDTH = 300;
 
 /** Elevation-profile band (sheet 1 "Pasmo wysokości"): a glowing line over a fading fill, both fading out at the ends. */
-export default function ProfileBand({ values, height = 72, markerIndex, ariaLabel }: ProfileBandProps) {
+export default function ProfileBand({ values, height = 72, markerIndex, ariaLabel, ticks, currentTick }: ProfileBandProps) {
   const tokens = useTokens();
   const fillId = useId();
   const fadeId = useId();
@@ -29,7 +39,7 @@ export default function ProfileBand({ values, height = 72, markerIndex, ariaLabe
   const marker = markerIndex == null ? undefined : points[markerIndex];
   const a11y = ariaLabel ? { role: 'img', 'aria-label': ariaLabel } : { 'aria-hidden': true };
 
-  return (
+  const band = (
     <Box {...a11y} sx={{ position: 'relative', width: '100%', height }}>
       <svg viewBox={`0 0 ${WIDTH} ${height}`} width="100%" height={height} preserveAspectRatio="none" aria-hidden="true">
         <defs>
@@ -58,6 +68,24 @@ export default function ProfileBand({ values, height = 72, markerIndex, ariaLabe
           <Box sx={{ flex: 1, width: '1px', bgcolor: stroke, opacity: 0.6 }} />
         </Box>
       ) : null}
+    </Box>
+  );
+  if (!ticks?.length) return band;
+  return (
+    <Box sx={{ width: '100%' }}>
+      {band}
+      <Box aria-hidden sx={{ display: 'grid', gridTemplateColumns: `repeat(${ticks.length}, minmax(0, 1fr))`, mt: 1.5 }}>
+        {ticks.map((tick, index) => {
+          const now = index === currentTick;
+          return (
+            <Box key={`${tick.label}-${tick.sub ?? ''}`} sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: 0 }}>
+              <Typography variant="body2" noWrap sx={{ fontWeight: now ? tokens.type.weight.display : tokens.type.weight.regular, color: now ? 'text.primary' : 'text.secondary' }}>{tick.label}</Typography>
+              {tick.sub ? <Typography variant="caption" noWrap sx={{ fontWeight: now ? tokens.type.weight.label : tokens.type.weight.regular, color: now ? 'text.primary' : 'text.secondary' }}>{tick.sub}</Typography> : null}
+              <Box sx={{ width: 84, maxWidth: '80%', height: 3, mt: 1, borderRadius: '2px', background: now ? tokens.gradients.action : 'transparent' }} />
+            </Box>
+          );
+        })}
+      </Box>
     </Box>
   );
 }

@@ -2,20 +2,17 @@ import MapIcon from '@mui/icons-material/MapOutlined';
 import TimelineIcon from '@mui/icons-material/TimelineOutlined';
 import { Typography } from '@mui/material';
 
-import { adminMessages } from '@/components/admin/messages';
-import TrainingEffectsSection from '@/components/admin/TrainingEffectsSection';
-import { ActionRow } from '@/components/settings/SettingsSection';
-import { useRebuildFtpHistory, useRebuildHeatmap, useRecalculateAllTrainingEffects } from '@/hooks/useAnalytics';
-import { StatusList } from '@/ui';
+import { adminMessages } from '@/features/settings/admin/messages';
+import { useRebuildFtpHistory, useRebuildHeatmap } from '@/features/settings/useSync';
+import { ActionRow, StatusList } from '@/ui';
 
-const done = (text: string) => <Typography variant="body2" sx={{ color: 'text.secondary' }}>{text}</Typography>;
+const done = (text: string) => <Typography variant="body2" color="text.secondary">{text}</Typography>;
 
 /** History rebuilds as one divided list of rows, each with a quiet action and its result note. */
 export default function MaintenanceTab() {
   const t = adminMessages.useT();
   const rebuildHeatmap = useRebuildHeatmap();
   const rebuildFtpHistory = useRebuildFtpHistory();
-  const recalculateAllTe = useRecalculateAllTrainingEffects();
 
   return (
     <StatusList ariaLabel={t('page.listLabel')}>
@@ -30,12 +27,6 @@ export default function MaintenanceTab() {
         actionLabel={rebuildFtpHistory.isPending ? t('page.ftpHistory.pending') : t('page.ftpHistory.idle')} nameWithLabel={false}
         pending={rebuildFtpHistory.isPending} value={rebuildFtpHistory.isSuccess ? done(t('page.ftpHistory.success')) : null}
         onClick={() => rebuildFtpHistory.mutate()}
-      />
-      <TrainingEffectsSection
-        pending={recalculateAllTe.isPending}
-        data={recalculateAllTe.data}
-        error={recalculateAllTe.error}
-        onRecalculate={() => recalculateAllTe.mutate()}
       />
     </StatusList>
   );

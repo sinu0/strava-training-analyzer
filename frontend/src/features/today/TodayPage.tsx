@@ -1,13 +1,15 @@
 import { useMemo } from 'react';
 
-import LightweightRoutePreview from '@/components/activity/LightweightRoutePreview';
-import PwaCapabilityBanner from '@/components/PwaCapabilityBanner';
 import MorningCheckInCard from '@/features/checkin/MorningCheckInCard';
+import { useReadiness } from '@/features/checkin/useReadiness';
 import { fitnessMessages } from '@/features/fitness/messages';
-import { useLatestTrainingState } from '@/features/fitness/useFitness';
-import { useReadiness, useWeatherGradient, useWeatherLocations, useWeeklySummaries } from '@/hooks/useAnalytics';
+import { useForecast, useLatestTrainingState } from '@/features/fitness/useFitness';
+import { useWeatherGradient, useWeatherLocations } from '@/features/weather/useWeather';
+import { useWeeklySummaries } from '@/hooks/useSummaries';
 import { getLocale, useI18n } from '@/i18n';
-import { ErrorState, LoadingState, Page } from '@/ui';
+import PwaCapabilityBanner from '@/pwa/PwaCapabilityBanner';
+import { ErrorState, LoadingState, Page, RouteTrace } from '@/ui';
+import { routeGeometryFromPolyline } from '@/utils/map';
 
 import { todayMessages } from './messages';
 import { buildTodayModel } from './todayModel';
@@ -23,6 +25,7 @@ export default function TodayPage() {
   const readiness = useReadiness();
   const nextProfile = useNextWorkoutProfile(today.data?.nextTraining?.id);
   const trainingState = useLatestTrainingState();
+  const forecast = useForecast();
   const weekly = useWeeklySummaries(WEEKS);
   const locations = useWeatherLocations();
   const activeLocation = locations.data?.find((location) => location.active) ?? locations.data?.[0];
@@ -43,12 +46,15 @@ export default function TodayPage() {
     trainingState: trainingState.data,
     weeklyLoad: [...(weekly.data ?? [])].sort((a, b) => a.weekStart.localeCompare(b.weekStart)).map((week) => Math.round(week.totalTss)),
     weather: weather.data,
-  }) : null), [data, t, f, common, readiness.data?.score, nextProfile, trainingState.data, weekly.data, weather.data]);
+    forecast: forecast.data,
+  }) : null), [data, t, f, common, readiness.data?.score, nextProfile, trainingState.data, weekly.data, weather.data, forecast.data]);
 
   if (today.isLoading) return <LoadingState message={t('buildingCockpit')} />;
   if (today.isError || !model || !data) {
     return <ErrorState title={t('todayErrorTitle')} message={t('todayErrorMessage')} onRetry={() => void today.refetch()} />;
   }
+
+  const last = routeGeometryFromPolyline(data.lastActivity?.summaryPolyline);
 
   return (
     <Page maxWidth={1480}>
@@ -56,7 +62,7 @@ export default function TodayPage() {
       <TodayView
         model={model}
         checkIn={<MorningCheckInCard />}
-        route={data.lastActivity ? <LightweightRoutePreview activityName={data.lastActivity.name} summaryPolyline={data.lastActivity.summaryPolyline} height={200} /> : undefined}
+        route={data.lastActivity ? <RouteTrace variant="panel" path={last?.path ?? null} start={last?.start} end={last?.end} height={200} data-testid="lightweight-route-preview" ariaLabel={t('routeTraceAriaLabel', { name: data.lastActivity?.name ?? '' })} emptyLabel={t('noRoute')} /> : undefined}
       />
     </Page>
   );

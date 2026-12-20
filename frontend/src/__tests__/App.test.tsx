@@ -33,7 +33,7 @@ function mockStaticPages(importedPages: string[] = [], options?: { skipToday?: b
       return { default: () => <div>Today page</div> };
     });
   }
-  vi.doMock('../pages/ProfilePage', () => {
+  vi.doMock('../features/profile/ProfilePage', () => {
     importedPages.push('profile');
     return { default: () => <div>Profile page</div> };
   });
@@ -41,7 +41,7 @@ function mockStaticPages(importedPages: string[] = [], options?: { skipToday?: b
     importedPages.push('activities');
     return { default: () => <div>Activities page</div> };
   });
-  vi.doMock('../features/history/ActivityDetailV2Page', () => {
+  vi.doMock('../features/history/ActivityDetailPage', () => {
     importedPages.push('activity-detail');
     return { default: () => <div>Activity detail page</div> };
   });
@@ -53,15 +53,15 @@ function mockStaticPages(importedPages: string[] = [], options?: { skipToday?: b
     importedPages.push('training');
     return { default: () => <div>Training page</div> };
   });
-  vi.doMock('../pages/HealthPage', () => {
+  vi.doMock('../features/health/HealthPage', () => {
     importedPages.push('health');
     return { default: () => <div>Health page</div> };
   });
-  vi.doMock('../pages/RoutePlannerPage', () => {
+  vi.doMock('../features/routes/RoutePlannerPage', () => {
     importedPages.push('route-planner');
     return { default: () => <div>Route planner page</div> };
   });
-  vi.doMock('../pages/WeightPage', () => {
+  vi.doMock('../features/weight/WeightPage', () => {
     importedPages.push('weight');
     return { default: () => <div>Weight page</div> };
   });

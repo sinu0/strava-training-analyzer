@@ -11,7 +11,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  *
  * Data: `useFormModel` → `GET /v2/form/model`, `useFormHistory(from,to)` → `GET /v2/form/history`
  * (keys `['v2','form','model']`, `['v2','form','history',from,to]`), `useTrainFormModel` → `POST /v2/form/jobs`.
- * Built from `@/ui` `ChartFrame`, `Widget`, `StatusPill`, `Surface`, `EmptyState`, `LoadingState`, `ErrorState`
+ * Built from `@/ui` `ChartFrame`, `Panel`, `StatusPill`, `EmptyState`, `LoadingState`, `ErrorState`
  * + `FormHistoryChart`, `FormModelCard`, `FormValidationCard`.
  *
  * Do: keep the model card visible in every state. Don't: fetch history before the model is enabled or trained.

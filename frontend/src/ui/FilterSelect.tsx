@@ -19,10 +19,12 @@ export interface FilterSelectProps {
   icon?: ReactNode;
   /** Small caption above the value (history filters: "Sport", "Zakres dat"). */
   label?: string;
+  /** Shown closed instead of the chosen option's label (a preset that reads as its dates: "20.08.2026 – 11.11.2026"). */
+  valueLabel?: string;
 }
 
 /** Single-choice dropdown for filters and periods (sheet 1 "Lista rozwijana"). */
-export default function FilterSelect({ value, options, onChange, ariaLabel, icon, label }: FilterSelectProps) {
+export default function FilterSelect({ value, options, onChange, ariaLabel, icon, label, valueLabel }: FilterSelectProps) {
   const tokens = useTokens();
   return (
     <Select
@@ -30,14 +32,16 @@ export default function FilterSelect({ value, options, onChange, ariaLabel, icon
       onChange={(event) => onChange(event.target.value)}
       inputProps={{ 'aria-label': ariaLabel }}
       input={<InputBase />}
+      // the outlined default adds `notched` for displayEmpty, which InputBase leaks to the DOM
+      variant="standard"
       displayEmpty
       IconComponent={KeyboardArrowDownRoundedIcon}
       renderValue={label ? (selected) => (
         <Box component="span" sx={{ display: 'flex', flexDirection: 'column', lineHeight: 1.25 }}>
           <Box component="span" sx={{ fontSize: '0.75rem', fontWeight: tokens.type.weight.regular }}>{label}</Box>
-          <Box component="span" sx={{ fontWeight: tokens.type.weight.label }}>{options.find((o) => o.value === selected)?.label}</Box>
+          <Box component="span" sx={{ fontWeight: tokens.type.weight.label }}>{valueLabel ?? options.find((o) => o.value === selected)?.label}</Box>
         </Box>
-      ) : undefined}
+      ) : valueLabel ? () => valueLabel : undefined}
       startAdornment={icon ? <Box aria-hidden sx={{ display: 'flex', mr: 2, color: 'text.primary', '& svg': { fontSize: tokens.icon.md + 2 } }}>{icon}</Box> : undefined}
       sx={{
         width: '100%', height: label ? 54 : tokens.control.input, pl: 2,

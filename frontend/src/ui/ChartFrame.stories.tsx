@@ -11,13 +11,13 @@ import StatusPill from './StatusPill';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 /**
- * A `Widget` that owns the shared loading, error and empty states of a chart, so every chart in the
- * app fails and waits the same way (e.g. `features/sensors/CalibrationChart`, `components/weight/WeightChart`).
+ * A `Panel` that owns the shared loading, error and empty states of a chart, so every chart in the
+ * app fails and waits the same way (e.g. `features/sensors/CalibrationChart`).
  * Pair it with `useChartVisuals()` to style Recharts grids, axes and tooltips from the theme.
  *
  * - Do: pass the query state straight in (`loading`, `error`, `empty`, `onRetry`) instead of branching around it.
  * - Do: use `empty` when the data loaded but has nothing to plot — never draw a flat line of zeros.
- * - Don't: nest it in another `Widget`/`Surface`; it already is one.
+ * - Don't: nest it in another `Panel`; it already is one.
  * - Don't: hard-code chart colours — take them from `tokens.chart.*`.
  */
 const meta = {

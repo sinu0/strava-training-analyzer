@@ -6,12 +6,14 @@ import PlanPage from './PlanPage';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 /**
- * Plan `/training` — `SegmentedTabs` (`?tab=` calendar | library | scenario | context | review), each tab read top-down:
- * Calendar = week-load headline, month grid with one status bar per day, this week as a `StatusList`, the chosen day
- * (opens `CalendarDayDialog`) and the month's TSS `ProfileBand`; Library = type list with counts, search, tiles with
- * `PowerProfileThumb`, the chosen workout beside it (phone: tile opens `WorkoutDetailDialog`); Scenario = range in the
- * URL, verdict + final CTL/ATL/TSB, chart, week-by-week list, assumptions. Without a CTL/ATL start point (long break)
- * the scenario is simulated in the browser from zero or a typed CTL over the plans of `/training/calendar`.
+ * Plan `/training` — `SegmentedTabs` (`?tab=` calendar | library | scenario | context | review) over props-only views
+ * (`PlanCalendarView`, `PlanLibraryView`, `PlanScenarioView`; models in `calendarModel`, `libraryModel`, `scenarioModel`;
+ * 1:1 against the mockups in `Reference/Screens/Plan`). Calendar = week load + season, month grid with day states, the
+ * week, the chosen day (mark done, `CalendarDayDialog`), the rhythm; Library = type list + band filters, search + sort,
+ * session rows, the chosen session (add to plan, start on the trainer, details dialog with delete); Scenario = range
+ * preset (URL) and target event, final CTL/ATL/TSB, `PmcChart`, week tiles, takeaways. Without a CTL/ATL start point
+ * (long break) the scenario is simulated in the browser from zero or a typed CTL over the plans of `/training/calendar`.
+ * Context and review are props-only views too (`PlanContextView`, `PlanReviewView`).
  *
  * Data: `useCalendarView` → `GET /training/calendar` (`['training-calendar',from,to]`), `useWorkoutTemplates` →
  * `/training/templates` (`['workout-templates',undefined]`, filtered in the browser), `useLoadScenario` →

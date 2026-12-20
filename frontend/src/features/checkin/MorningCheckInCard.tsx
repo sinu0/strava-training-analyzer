@@ -4,7 +4,7 @@ import TaskAltRoundedIcon from '@mui/icons-material/TaskAltRounded';
 import { Alert, Box, Button, Divider, Stack, Typography } from '@mui/material';
 import { useState } from 'react';
 
-import { useReadiness, useSaveReadinessCheckIn } from '@/hooks/useAnalytics';
+import { useReadiness, useSaveReadinessCheckIn } from '@/features/checkin/useReadiness';
 import type { SaveReadinessCheckInInput } from '@/types/analytics';
 import { CheckInScale, Panel, ProgressTrack, RoundAction, StatusPill, type Tone } from '@/ui';
 import { localDate } from '@/utils/localDate';

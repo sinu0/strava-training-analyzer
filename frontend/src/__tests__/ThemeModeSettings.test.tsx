@@ -1,8 +1,8 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import ThemeModeSettings from '@/components/settings/ThemeModeSettings';
 import { ThemeModeProvider } from '@/context/ThemeModeContext';
+import ThemeModeSettings from '@/features/settings/preferences/ThemeModeSettings';
 
 function renderSettings() {
   return render(

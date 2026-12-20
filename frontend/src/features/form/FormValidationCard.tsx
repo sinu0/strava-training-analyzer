@@ -2,7 +2,7 @@ import FactCheckOutlinedIcon from '@mui/icons-material/FactCheckOutlined';
 import { Box, Typography } from '@mui/material';
 
 import { getLocale } from '@/i18n';
-import { EmptyValue, StatusList, StatusPill, StatusRow, Widget, WidgetCell, WidgetGrid, type Tone } from '@/ui';
+import { EmptyValue, Panel, StatusList, StatusPill, StatusRow, type Tone } from '@/ui';
 
 import { formMessages } from './messages';
 
@@ -28,9 +28,9 @@ export default function FormValidationCard({ validation }: { validation: FormVal
     { key: 'tsb', label: t('validation.tsb'), hint: t('validation.tsbHint'), value: validation.tsb?.correlation, good: 0.1 },
   ];
   return (
-    <Widget title={t('validation.title')} subtitle={t('validation.subtitle')} icon={<FactCheckOutlinedIcon />}>
-      <WidgetGrid>
-        <WidgetCell span={7} tablet={12}>
+    <Panel title={t('validation.title')} description={t('validation.subtitle')} icon={<FactCheckOutlinedIcon />}>
+      <Box sx={{ display: 'grid', gap: { xs: 2, md: 3 }, gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'minmax(0, 7fr) minmax(0, 5fr)' } }}>
+        <Box>
           <StatusList ariaLabel={t('validation.title')}>
             {checks.map(check => (
               <StatusRow key={check.key} label={check.label} description={check.hint}>
@@ -40,9 +40,9 @@ export default function FormValidationCard({ validation }: { validation: FormVal
               </StatusRow>
             ))}
           </StatusList>
-        </WidgetCell>
-        <WidgetCell span={5} tablet={12}>
-          <Typography variant="subtitle2" component="h3" sx={{ color: 'text.secondary', mt: 1 }}>{t('validation.restDays')}</Typography>
+        </Box>
+        <Box>
+          <Typography color="text.secondary" variant="subtitle2" component="h3" sx={{ mt: 1 }}>{t('validation.restDays')}</Typography>
           <StatusList ariaLabel={t('validation.restDays')}>
             {(validation.restDays ?? []).map(rest => (
               <StatusRow key={rest.fromDays}
@@ -58,15 +58,15 @@ export default function FormValidationCard({ validation }: { validation: FormVal
               </StatusRow>
             ))}
           </StatusList>
-        </WidgetCell>
-      </WidgetGrid>
+        </Box>
+      </Box>
       <Box sx={{ mt: 2 }}>
-        <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+        <Typography color="text.secondary" variant="caption">
           {t('validation.classes', {
             good: classes.GOOD ?? 0, normal: classes.NORMAL ?? 0, bad: classes.BAD ?? 0, unknown: classes.UNKNOWN ?? 0,
           })}
         </Typography>
       </Box>
-    </Widget>
+    </Panel>
   );
 }

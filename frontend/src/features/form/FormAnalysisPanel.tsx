@@ -5,8 +5,7 @@ import { Link as RouterLink } from 'react-router-dom';
 
 import { getLocale } from '@/i18n';
 import {
-  ChartFrame, EmptyState, ErrorState, LoadingState, Metric, StatusList, StatusPill, StatusRow, Surface, Widget, WidgetCell,
-  WidgetGrid, useTokens,
+  ChartFrame, EmptyState, ErrorState, LoadingState, Metric, PageHeader, Panel, StatusList, StatusPill, StatusRow,
 } from '@/ui';
 
 import { formatSignedPct, formTone, toFormClass } from './formFormat';
@@ -18,6 +17,9 @@ import { useFormHistory, useFormModel, useTrainFormModel } from './useForm';
 
 import type { ActivityFormSummary } from './types';
 
+const GRID = { display: 'grid', gap: { xs: 2, md: 3 }, gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'minmax(0, 7fr) minmax(0, 5fr)' } };
+const FULL = { gridColumn: '1 / -1' };
+
 function day(value?: string | null) {
   return value ? new Date(`${value}T12:00:00Z`).toLocaleDateString(getLocale()) : undefined;
 }
@@ -26,9 +28,9 @@ function RideRows({ title, rides }: { title: string; rides: ActivityFormSummary[
   const t = formMessages.useT();
   return (
     <Box>
-      <Typography variant="subtitle2" component="h3" sx={{ color: 'text.secondary', mt: 1 }}>{title}</Typography>
+      <Typography color="text.secondary" variant="subtitle2" component="h3" sx={{ mt: 1 }}>{title}</Typography>
       {rides.length === 0 ? (
-        <Typography variant="body2" sx={{ color: 'text.secondary', py: 1.5 }}>{t('panel.noHighlights')}</Typography>
+        <Typography color="text.secondary" variant="body2" sx={{ py: 1.5 }}>{t('panel.noHighlights')}</Typography>
       ) : (
         <StatusList ariaLabel={title}>
           {rides.map(ride => (
@@ -52,7 +54,6 @@ function RideRows({ title, rides }: { title: string; rides: ActivityFormSummary[
 /** Analysis → Form tab: the latest day as the verdict, daily form chart, best/worst rides, the model and its validity. */
 export default function FormAnalysisPanel({ from, to }: { from: string; to: string }) {
   const t = formMessages.useT();
-  const tokens = useTokens();
   const model = useFormModel();
   const train = useTrainFormModel();
   const trained = Boolean(model.data?.trainedAt);
@@ -73,16 +74,14 @@ export default function FormAnalysisPanel({ from, to }: { from: string; to: stri
 
   if (!trained) {
     return (
-      <WidgetGrid>
-        <WidgetCell span={7} tablet={12}>
-          <Surface padding="none" sx={{ height: '100%' }}>
-            {model.data.enabled
-              ? <EmptyState icon={<InsightsOutlinedIcon />} title={t('panel.notTrainedTitle')} description={t('panel.notTrainedDescription')} />
-              : <EmptyState icon={<InsightsOutlinedIcon />} title={t('panel.disabledTitle')} description={t('panel.disabledDescription')} />}
-          </Surface>
-        </WidgetCell>
-        <WidgetCell span={5} tablet={12}>{card}</WidgetCell>
-      </WidgetGrid>
+      <Box sx={GRID}>
+        <Panel sx={{ pt: 2.5 }}>
+          {model.data.enabled
+            ? <EmptyState icon={<InsightsOutlinedIcon />} title={t('panel.notTrainedTitle')} description={t('panel.notTrainedDescription')} />
+            : <EmptyState icon={<InsightsOutlinedIcon />} title={t('panel.disabledTitle')} description={t('panel.disabledDescription')} />}
+        </Panel>
+        {card}
+      </Box>
     );
   }
 
@@ -93,28 +92,23 @@ export default function FormAnalysisPanel({ from, to }: { from: string; to: stri
   const latestClass = toFormClass(latest?.formClass);
 
   return (
-    <WidgetGrid>
+    <Box sx={GRID}>
       {latest ? (
-        <WidgetCell span={12}>
-          <Stack direction={{ xs: 'column', md: 'row' }} sx={{ gap: { xs: 2, md: 5 }, alignItems: { md: 'flex-end' } }}>
-            <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Typography variant="overline" sx={{ color: tokens.action.primaryInk, display: 'block' }}>
-                {t('panel.latestEyebrow', { date: day(latest.date) ?? '' })}
-              </Typography>
-              <Typography component="h2" variant="h4" sx={tokens.type.display}>{t(`classes.${latestClass}`)}</Typography>
-              <Typography variant="body1" sx={{ color: 'text.secondary', mt: 0.5 }}>
-                {t('panel.latestVerdict', { value: formatSignedPct(latest.deviationPct) })}
-              </Typography>
-            </Box>
-            <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: { xs: 3, sm: 5 } }}>
-              <Metric variant="stat" size="lg" label={t('panel.scoredLabel')} value={days.length} />
-              <Metric variant="stat" size="lg" label={t('panel.goodLabel')} value={good} />
-              <Metric variant="stat" size="lg" label={t('panel.badLabel')} value={bad} />
-            </Stack>
-          </Stack>
-        </WidgetCell>
+        <Box sx={FULL}>
+          <PageHeader headingComponent="h2"
+            eyebrow={t('panel.latestEyebrow', { date: day(latest.date) ?? '' })}
+            title={t(`classes.${latestClass}`)}
+            description={t('panel.latestVerdict', { value: formatSignedPct(latest.deviationPct) })}
+            meta={(
+              <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: { xs: 3, sm: 5 } }}>
+                <Metric variant="stat" size="lg" label={t('panel.scoredLabel')} value={days.length} />
+                <Metric variant="stat" size="lg" label={t('panel.goodLabel')} value={good} />
+                <Metric variant="stat" size="lg" label={t('panel.badLabel')} value={bad} />
+              </Stack>
+            )} />
+        </Box>
       ) : null}
-      <WidgetCell span={12}>
+      <Box sx={FULL}>
         <ChartFrame
           title={t('panel.chartTitle')}
           subtitle={t('panel.chartSubtitle')}
@@ -129,17 +123,15 @@ export default function FormAnalysisPanel({ from, to }: { from: string; to: stri
         >
           <FormHistoryChart days={days} />
         </ChartFrame>
-      </WidgetCell>
-      <WidgetCell span={7} tablet={12}>
-        <Widget title={t('panel.ridesTitle')} icon={<SwapVertOutlinedIcon />}>
-          <RideRows title={t('panel.best')} rides={history.data?.best ?? []} />
-          <Box sx={{ mt: 2 }}><RideRows title={t('panel.worst')} rides={history.data?.worst ?? []} /></Box>
-        </Widget>
-      </WidgetCell>
-      <WidgetCell span={5} tablet={12}>{card}</WidgetCell>
+      </Box>
+      <Panel title={t('panel.ridesTitle')} icon={<SwapVertOutlinedIcon />}>
+        <RideRows title={t('panel.best')} rides={history.data?.best ?? []} />
+        <Box sx={{ mt: 2 }}><RideRows title={t('panel.worst')} rides={history.data?.worst ?? []} /></Box>
+      </Panel>
+      {card}
       {model.data.validation ? (
-        <WidgetCell span={12}><FormValidationCard validation={model.data.validation} /></WidgetCell>
+        <Box sx={FULL}><FormValidationCard validation={model.data.validation} /></Box>
       ) : null}
-    </WidgetGrid>
+    </Box>
   );
 }

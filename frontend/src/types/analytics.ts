@@ -1,90 +1,57 @@
-export interface PmcData {
-  date: string;
+import type { ApiShape, Schemas } from '@/types/schema';
+export type PmcData = ApiShape<Schemas['PmcDataDto'], {
   ctl: number | null;
   atl: number | null;
   tsb: number | null;
   ctlDelta: number | null;
   atlDelta: number | null;
   tsbDelta: number | null;
-}
+}>;
 
-export interface PowerCurve {
+export type PowerCurve = ApiShape<Schemas['PowerCurveDto'], {
   efforts: Record<number, number>;
   source?: string;
   measuredActivities?: number;
   estimatedActivities?: number;
   unknownSourceActivities?: number;
+}>;
+
+export type WeeklySummary = ApiShape<Schemas['WeeklySummaryDto']>;
+
+export type PeriodSummary = ApiShape<Schemas['PeriodSummaryDto']>;
+
+export type WeatherData = ApiShape<Schemas['WeatherDto']>;
+
+/** The API answers a failed fetch with a description and warnings but no numbers: that is no weather, not 0 °C. */
+export function toWeatherData(raw: Partial<WeatherData> | null | undefined): WeatherData | null {
+  return raw?.temperature == null ? null : (raw as WeatherData);
 }
 
-export interface WeeklySummary {
-  weekStart: string;
-  activityCount: number;
-  totalDistanceM: number;
-  totalTimeSec: number;
-  totalElevationM: number;
-  totalTss: number;
-}
+export type WeatherLocation = ApiShape<Schemas['WeatherLocationDto']>;
 
-export interface PeriodSummary {
-  period?: string;
-  from: string;
-  to: string;
-  activityCount: number;
-  totalDistanceM: number;
-  totalTimeSec: number;
-  totalElevationM: number;
-}
-
-export interface WeatherData {
-  temperature: number;
-  windSpeed: number;
-  precipitation: number;
-  weatherCode: number;
-  weatherDescription: string;
-  outdoorScore: number;
-  warnings: string[];
-}
-
-export interface WeatherLocation {
-  id: string;
-  name: string;
-  latitude: number;
-  longitude: number;
-  active: boolean;
-}
-
-export interface HourScore {
-  hour: string;
-  score: number;
-  temperature: number;
-  windSpeed: number;
-  precipitation: number;
-  weatherCode: number;
-  humidity?: number;
+export type HourScore = ApiShape<Schemas['HourScore'], {
   sunrise?: string;
   sunset?: string;
-}
+}>;
 
-export interface GradientDay {
-  date: string;
-  dailyScore: number;
-  bestWindowStart: string;
-  bestWindowEnd: string;
-  bestWindowScore: number;
-  tempMin: number;
-  tempMax: number;
-  precipitationSum: number;
-  windSpeedMax: number;
-  weatherCode: number;
-  weatherDescription: string;
+export type GradientDay = ApiShape<Schemas['GradientDay'], {
+  /** absent when the provider had no value for the day */
+  tempMin?: number;
+  tempMax?: number;
+  precipitationSum?: number;
+  windSpeedMax?: number;
+  weatherCode?: number;
+  weatherDescription?: string;
+  /** absent when no two-hour window could be scored */
+  bestWindowScore?: number | null;
   hourlyScores: HourScore[];
-}
+}>;
 
-export interface WeatherGradient {
-  locationName: string;
-  current: WeatherData;
+export type WeatherGradient = ApiShape<Schemas['WeatherGradientDto'], {
+  /** null when current weather could not be fetched (see `toWeatherData`) */
+  current: WeatherData | null;
   days: GradientDay[];
-}
+}>;
 
 export interface WeatherScoringProfile {
   rideWindowStartHour: number;
@@ -103,14 +70,13 @@ export interface WeatherScoringProfile {
   conditionWeight: number;
 }
 
-export interface FtpProgress {
+export type FtpProgress = ApiShape<Schemas['FtpProgressDto'], {
   currentFtp: number | null;
   trend: 'up' | 'down' | 'stagnant';
-  changePercent: number;
   history: { date: string; value: number }[];
-}
+}>;
 
-export interface ReadinessData {
+export type ReadinessData = ApiShape<Schemas['ReadinessDto'], {
   availability?: 'AVAILABLE' | 'PARTIAL' | 'UNKNOWN';
   score?: number | null;
   level?: string | null;
@@ -128,78 +94,36 @@ export interface ReadinessData {
   qualityWindows?: ReadinessQualityWindow[];
   healthSignals?: ReadinessHealthSignals;
   checkIn?: ReadinessCheckIn;
-}
+}>;
 
-export interface ReadinessQualityWindow {
-  date: string;
-  label: string;
-  score: number;
-  recommendation: string;
-  focus: string;
-}
+export type ReadinessQualityWindow = ApiShape<Schemas['ReadinessWindowDto']>;
 
-export interface ReadinessSessionVariant {
-  title: string;
-  durationMinutes: number;
-  targetPower: string;
-  targetTss: number;
-  fuelingHint: string;
-  recoveryHint: string;
-}
+export type ReadinessSessionVariant = ApiShape<Schemas['ReadinessSessionVariantDto']>;
 
-export interface ReadinessHealthSignals {
-  sourceDate: string;
+export type ReadinessHealthSignals = ApiShape<Schemas['ReadinessHealthSignalsDto'], {
   sleepScore?: number | null;
   bodyBattery?: number | null;
   restingHrBpm?: number | null;
   restingHrDelta?: number | null;
-  scoreAdjustment: number;
-}
+}>;
 
-export interface ReadinessCheckIn {
-  date: string;
-  sleepQuality: number;
-  legFreshness: number;
-  motivation: number;
-  soreness: number;
-  scoreAdjustment: number;
+export type ReadinessCheckIn = ApiShape<Schemas['ReadinessCheckInDto'], {
   updatedAt?: string | null;
-}
+}>;
 
-export interface SaveReadinessCheckInInput {
-  sleepQuality: number;
-  legFreshness: number;
-  motivation: number;
-  soreness: number;
-}
+export type SaveReadinessCheckInInput = ApiShape<Schemas['SaveReadinessCheckInRequest']>;
 
-export interface DurabilityWorkout {
-  activityId: string;
-  date: string;
-  name: string;
-  durationMin: number;
+export type DurabilityWorkout = ApiShape<Schemas['DurabilityWorkoutDto'], {
   tss?: number | null;
   aerobicDecoupling?: number | null;
   powerFade?: number | null;
   durabilityScore?: number | null;
-}
+}>;
 
-export interface DurabilityInsight {
-  trend: string;
-  label: string;
-  description: string;
-  avgAerobicDecoupling: number;
-  avgPowerFade: number;
-  avgDurabilityScore: number;
+export type DurabilityInsight = ApiShape<Schemas['DurabilityInsightDto'], {
   workouts: DurabilityWorkout[];
-}
+}>;
 
-export interface Achievement {
-  id: string;
-  name: string;
-  description: string;
-  icon: string;
-  type: string;
-  unlocked: boolean;
+export type Achievement = ApiShape<Schemas['AchievementDto'], {
   unlockedAt?: string;
-}
+}>;

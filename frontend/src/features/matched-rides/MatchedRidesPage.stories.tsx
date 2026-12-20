@@ -12,8 +12,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  * the ride table.
  *
  * Data: `useMatchedRideGroup` → `GET /v2/matched-rides/{id}` (`['v2','matched-ride','group',id]`).
- * Built from `@/ui` `Page`, `Surface`, `Metric`, `LoadingState`, `ErrorState`; Recharts with
- * `speedChartDomain` (`chartScale.ts`) and theme tokens; MUI `Table`.
+ * Adapter → `MatchedRidesView` (props only, `Reference/Screens/Matched rides`) from `buildMatchedRidesModel`; built from
+ * `@/ui` `PageHeader`, `Panel`, `Metric`, `StatusPill`, `DataTable`; Recharts with `speedChartDomain` (`chartScale.ts`) and theme tokens.
  *
  * Do: compare like with like (same direction variant). Don't: start the speed axis at zero (`speedChartDomain`).
  */

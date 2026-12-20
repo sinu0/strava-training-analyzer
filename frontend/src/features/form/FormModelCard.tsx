@@ -2,7 +2,7 @@ import ModelTrainingOutlinedIcon from '@mui/icons-material/ModelTrainingOutlined
 import { Alert, Box, Button, LinearProgress, Typography } from '@mui/material';
 
 import { getLocale } from '@/i18n';
-import { EmptyValue, StatusList, StatusPill, StatusRow, Widget, type Tone } from '@/ui';
+import { EmptyValue, Panel, StatusList, StatusPill, StatusRow, type Tone } from '@/ui';
 
 import { formatMae } from './formFormat';
 import { formMessages } from './messages';
@@ -57,9 +57,9 @@ export function FormModelCard({ model, training, onTrain, trainPending = false, 
   const pill = statusPill(model, training, t);
   const trained = model.status === 'COMPLETED' || Boolean(model.trainedAt);
   return (
-    <Widget
+    <Panel
       title={t('model.title')}
-      subtitle={t('model.description')}
+      description={t('model.description')}
       icon={<ModelTrainingOutlinedIcon />}
       action={<StatusPill label={pill.label} tone={pill.tone} size="sm" variant="outline" dot={training} />}
     >
@@ -67,7 +67,7 @@ export function FormModelCard({ model, training, onTrain, trainPending = false, 
         <Box sx={{ mb: 2 }}>
           <LinearProgress />
           {model.activeJob?.stage ? (
-            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.75 }}>
+            <Typography color="text.secondary" variant="caption" sx={{ display: 'block', mt: 0.75 }}>
               {t('model.stage', { stage: model.activeJob.stage })}
             </Typography>
           ) : null}
@@ -106,7 +106,7 @@ export function FormModelCard({ model, training, onTrain, trainPending = false, 
           {trained ? t('model.retrain') : t('model.train')}
         </Button>
       ) : null}
-    </Widget>
+    </Panel>
   );
 }
 

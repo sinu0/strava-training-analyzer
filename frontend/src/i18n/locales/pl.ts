@@ -10,6 +10,7 @@ export const pl = {
     loading: 'Ładowanie…',
     loadingPage: 'Ładowanie strony…',
     loadingChart: 'Ładowanie wykresu…',
+    breadcrumbs: 'Ścieżka nawigacji',
     noData: 'Brak danych',
     confirm: 'Potwierdź',
     cancel: 'Anuluj',
@@ -73,20 +74,6 @@ export const pl = {
     recent: 'Sync ostatnich treningów',
     connectAction: 'Połącz Stravę, aby synchronizować treningi',
     syncAction: 'Synchronizuj ostatnie treningi',
-  },
-  more: {
-    title: 'Więcej',
-    subtitle: 'Pełna pogoda, profil sportowy, zdrowie oraz kontrola danych w jednym miejscu.',
-    items: {
-      weather: { label: 'Pogoda', description: 'Prognoza, lokalizacje i ustawienia' },
-      profile: { label: 'Profil', description: 'FTP, tętno i ustawienia sportowe' },
-      health: { label: 'Zdrowie', description: 'Ręczny check-in i dostępność danych' },
-      weight: { label: 'Masa ciała', description: 'Historia oraz cel masy' },
-      data: { label: 'Dane', description: 'Synchronizacja, przeliczenia i diagnostyka' },
-      settings: { label: 'Ustawienia', description: 'Integracje i konfiguracja aplikacji' },
-    },
-    shortcutsError: 'Nie udało się wczytać ustawień skrótów mobilnych.',
-    shortcutsLoading: 'Wczytywanie skrótów mobilnych…',
   },
   mobileShortcuts: {
     title: 'Skróty mobilne',

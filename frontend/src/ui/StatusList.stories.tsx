@@ -1,11 +1,15 @@
 import DirectionsBikeIcon from '@mui/icons-material/DirectionsBikeOutlined';
 import HotelIcon from '@mui/icons-material/HotelOutlined';
+import LayersOutlinedIcon from '@mui/icons-material/LayersOutlined';
 import MonitorHeartIcon from '@mui/icons-material/MonitorHeartOutlined';
-import { Box } from '@mui/material';
+import TimerOutlinedIcon from '@mui/icons-material/TimerOutlined';
+import { Box, Button, Typography } from '@mui/material';
+
+import type { MockupCrop } from '@/storybook/reference/crops';
 
 import EmptyValue from './EmptyValue';
 import ProgressTrack from './ProgressTrack';
-import { StatusList, StatusRow } from './StatusList';
+import { StatusItem, StatusList, StatusRow } from './StatusList';
 import StatusPill from './StatusPill';
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
@@ -55,3 +59,34 @@ export const AllEmpty: Story = {
 };
 
 export const Mobile: Story = { ...Playground, globals: { viewport: { value: 'mobile1', isRotated: false } } };
+
+/** `plain`: compact rows without lines and quiet labels — the session totals of the trainer cockpit (mockup `workout-player`). */
+export const Plain: Story = {
+  parameters: { mockup: { src: 'redesign/workout-player.webp', rect: [1222, 92, 300, 150] } satisfies MockupCrop },
+  decorators: [(Story) => <Box sx={{ width: 300 }}><Story /></Box>],
+  render: () => (
+    <StatusList variant="plain" ariaLabel="Podsumowanie sesji">
+      <StatusRow icon={<TimerOutlinedIcon />} label="Czas treningu">
+        <Typography variant="h4" component="span">14:12</Typography>
+        <Typography variant="h4" component="span" color="text.secondary" sx={{ ml: 0.75 }}>/ 45:00</Typography>
+      </StatusRow>
+      <StatusRow icon={<DirectionsBikeIcon />} label="Dystans"><Typography variant="h4" component="span">7,4 km</Typography></StatusRow>
+      <StatusRow icon={<MonitorHeartIcon />} label="Energia"><Typography variant="h4" component="span">182 kJ</Typography></StatusRow>
+      <StatusRow icon={<LayersOutlinedIcon />} label="TSS"><Typography variant="h4" component="span">16</Typography></StatusRow>
+    </StatusList>
+  ),
+};
+
+/** `ordered` + `StatusItem`: free-form numbered rows (ride segments); `highlighted` tints the row whose route the map shows. */
+export const OrderedItems: Story = {
+  render: () => (
+    <StatusList ordered ariaLabel="Segmenty przejazdu">
+      {['Podjazd pod Kocierz', 'Zjazd do Żywca'].map((name, index) => (
+        <StatusItem key={name} highlighted={index === 0} sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+          <Typography variant="subtitle1" component="p" sx={{ flex: 1 }}>{index + 1}. {name}</Typography>
+          <Button size="small">Analizuj</Button>
+        </StatusItem>
+      ))}
+    </StatusList>
+  ),
+};

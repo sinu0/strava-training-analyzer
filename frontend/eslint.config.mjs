@@ -1,4 +1,3 @@
-import { existsSync, readFileSync } from 'node:fs';
 
 import importPlugin from 'eslint-plugin-import';
 import jsxA11yPlugin from 'eslint-plugin-jsx-a11y';
@@ -23,11 +22,6 @@ const visualSxRule = {
   selector: 'JSXAttribute[name.name=/^(sx|style)$/] Property[key.name=/^(fontSize|fontWeight|fontStyle|letterSpacing|color|bgcolor|background.*|border.*|boxShadow)$/]',
   message: 'Wygląd tylko w @/ui — poza src/ui sx/style ustawia układ, nie kolor, typografię, tło, ramkę ani cień.',
 };
-// Files that still style locally; each screen task removes its own entries until the list is empty.
-const legacySx = JSON.parse(readFileSync(new URL('./eslint.legacy-sx.json', import.meta.url), 'utf8'));
-for (const file of legacySx) {
-  if (!existsSync(new URL(file, import.meta.url))) throw new Error(`eslint.legacy-sx.json lists a missing file: ${file} — remove the entry`);
-}
 
 export default [
   {
@@ -101,11 +95,13 @@ export default [
       'no-restricted-syntax': [designSystemGuard, ...colorRules, visualSxRule],
       'no-restricted-imports': [designSystemGuard, {
         paths: [
-          { name: '@mui/material', importNames: ['Card', 'CardContent', 'CardHeader', 'Paper'], message: 'Użyj Surface / Widget z @/ui.' },
-          { name: '@mui/material/Card', message: 'Użyj Surface / Widget z @/ui.' },
-          { name: '@mui/material/Paper', message: 'Użyj Surface / Widget z @/ui.' },
+          { name: '@mui/material', importNames: ['Card', 'CardContent', 'CardHeader', 'Paper'], message: 'Użyj Panel z @/ui.' },
+          { name: '@mui/material/Card', message: 'Użyj Panel z @/ui.' },
+          { name: '@mui/material/Paper', message: 'Użyj Panel z @/ui.' },
+          { name: '@/theme/theme', importNames: ['tokens'], message: 'Static tokens are dark-only: use useTokens() or getAppThemeTokens(theme).' },
         ],
         patterns: [
+          { group: ['@/utils/colors', '@/utils/chartStyles'], message: 'Removed: use useTokens() / getAppThemeTokens(theme) (chart styling: useChartVisuals from @/ui/ChartFrame).' },
           { group: ['@/components/v2/*', '@/components/common/DataCard', '@/components/common/MetricTile', '@/components/common/Section', '@/components/common/StatDisplay', '@/components/common/ScoreBadge', '@/components/common/EditorialHero', '@/components/common/ChartWrapper'], message: 'Komponent zastąpiony przez @/ui.' },
         ],
       }],
@@ -122,8 +118,6 @@ export default [
     files: ['src/storybook/**/*.{ts,tsx}'],
     rules: { 'no-restricted-syntax': [designSystemGuard, ...colorRules] },
   },
-  // overrides replace rule arrays, so the legacy block repeats the colour rules without the visual one
-  ...(legacySx.length ? [{ files: legacySx, rules: { 'no-restricted-syntax': [designSystemGuard, ...colorRules] } }] : []),
   // Story files: Storybook's own rules (CSF structure, no default-export mistakes)
   ...storybook.configs['flat/recommended'],
 ];

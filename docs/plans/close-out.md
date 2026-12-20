@@ -55,8 +55,8 @@ Each screen: `*View.tsx` (props only) + `*Model.ts` with a test + story in `stor
 - [x] Batch A (list like History): segments, matched rides — `feat/redesign-batch-a` (4 commits; 544 tests, 724 story tests, budget ok; shots `reference-screens-segments--*`, `matched-rides--*`); also fixes `DataTable` widening phone pages (History was 1231 px wide at 390 px). Merges after the gate
 - [ ] Batch B (like ride detail): segment detail, routes (`pages/RoutePlannerPage`), `ScheduledWorkoutPage`
 - [ ] Batch C (hero + list / chart panel): weather, profile, health, weight
-- [ ] Batch D (split list, in progress on `feat/redesign-batch-d`): settings, more, data, `NotFoundPage`, Plan tabs `context`/`review`
-- [ ] Open v2 items: hero illustration (`TODAY_BACKDROP` in `features/today/todayModel.tsx:23`, also imported by a story), Manrope text face (`theme/theme.ts:6`, `components/route/RouteDrawingMap.tsx:80,112`)
+- [ ] Batch D (split list): settings, more, data, `NotFoundPage`, Plan tabs `context`/`review`
+- [ ] Open v2 items: hero illustration (`TODAY_BACKDROP` in `features/today/todayModel.tsx:23`, also imported by a story), Manrope text face (`theme/theme.ts:6`, `features/routes/map/RouteDrawingMap.tsx:80,112`)
 - [ ] Legacy list = 0 → delete `eslint.legacy-sx.json` and its handling in `eslint.config.mjs`; retire `Surface`/`Widget`/`WidgetGrid` (84 uses)
 
 ## Phase 3 — dead frontend code (`chore/close-out`, after phase 1; rest after phase 2)

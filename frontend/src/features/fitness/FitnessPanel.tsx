@@ -7,7 +7,7 @@ import {
 
 import { getLocale } from '@/i18n';
 import {
-  ChartFrame, EmptyValue, ErrorState, LoadingState, StatusList, StatusPill, StatusRow, Widget, WidgetCell, WidgetGrid, useChartVisuals, useTokens,
+  ChartFrame, EmptyValue, ErrorState, LegendDot, LoadingState, Panel, StatusList, StatusPill, StatusRow, useChartVisuals, useTokens,
 } from '@/ui';
 
 import ForecastCard from './ForecastCard';
@@ -17,6 +17,8 @@ import TrainingStateCard from './TrainingStateCard';
 import { useForecast, useHrModelHistory } from './useFitness';
 
 import type { HrModelDay } from './types';
+
+const FULL = { gridColumn: '1 / -1' };
 
 function formatNumber(value: number | null | undefined, digits = 0) {
   return value == null ? '–' : new Intl.NumberFormat(getLocale(), { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(value);
@@ -30,15 +32,6 @@ function signedPct(value: number | null) {
 function LatestValue({ value, unit, emptyLabel }: { value: number | null | undefined; unit: string; emptyLabel: string }) {
   if (value == null) return <EmptyValue label={emptyLabel} />;
   return <Typography variant="h6" component="span">{`${formatNumber(value)} ${unit}`}</Typography>;
-}
-
-function LegendDot({ color, label }: { color: string; label: string }) {
-  return (
-    <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
-      <Box aria-hidden sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: color }} />
-      <Typography variant="caption" sx={{ color: 'text.secondary' }}>{label}</Typography>
-    </Stack>
-  );
 }
 
 /** Analysis → Fitness: heart-rate model markers against a fixed reference period. */
@@ -76,55 +69,52 @@ export default function FitnessPanel({ from, to }: { from: string; to: string })
 
   const hasForecast = Boolean(forecast.data);
   return (
-    <WidgetGrid>
-      <WidgetCell span={12}><TrainingStateCard /></WidgetCell>
-      <WidgetCell span={8} tablet={12}>
-        <ChartFrame title={t('panel.title')} subtitle={t('panel.subtitle')} icon={<MonitorHeartOutlinedIcon />}
-          legend={<Stack direction="row" spacing={2}>
-            <LegendDot color={tokens.chart.primary} label={t('panel.trusted')} />
-            <LegendDot color={tokens.chart.tick} label={t('panel.suspect')} />
-          </Stack>}>
-          <ResponsiveContainer width="100%" height={260}>
-            <ComposedChart data={points} margin={{ top: 10, right: 12, left: -6, bottom: 0 }}>
-              <CartesianGrid {...chart.grid} />
-              <XAxis dataKey="time" type="number" domain={['dataMin', 'dataMax']} tickFormatter={formatDate} {...chart.axis} />
-              <YAxis domain={['auto', 'auto']} width={46} tickFormatter={(value: number) => `${value}`} {...chart.axis} />
-              {reference?.powerAt80HrMax != null ? (
-                <ReferenceLine y={reference.powerAt80HrMax} stroke={tokens.chart.tick} strokeDasharray="4 4" />
-              ) : null}
-              <Tooltip {...chart.tooltip} labelFormatter={value => new Date(Number(value)).toLocaleDateString(locale)}
-                formatter={value => [`${formatNumber(Number(value))} W`, t('panel.series.power')]} />
-              <Line dataKey="power" type="monotone" connectNulls dot={false} stroke={tokens.chart.primary} strokeWidth={2} />
-              <Scatter dataKey="power" fill={tokens.chart.tick}
-                data={points.filter(point => !point.trusted)} />
-            </ComposedChart>
-          </ResponsiveContainer>
-        </ChartFrame>
-      </WidgetCell>
-      <WidgetCell span={4} tablet={12}>
-        <Widget title={t('panel.latest')} icon={<FavoriteBorderOutlinedIcon />}
-          action={history.data.hrMax != null ? <StatusPill size="sm" variant="outline" label={t('panel.hrMax', { value: formatNumber(history.data.hrMax) })} /> : undefined}>
-          <StatusList ariaLabel={t('panel.latest')}>
-            <StatusRow label={t('panel.title')}
-              description={reference ? t('panel.vsReference', { value: signedPct(powerChange) }) : undefined}>
-              <LatestValue value={latest?.powerAt80HrMax} unit="W" emptyLabel={t('panel.noValue')} />
-            </StatusRow>
-            <StatusRow label={t('panel.tau')} description={t('panel.tauHint')}>
-              <LatestValue value={latest?.tauSec} unit="s" emptyLabel={t('panel.noValue')} />
-            </StatusRow>
-            <StatusRow label={t('panel.lt1')}>
-              <LatestValue value={latest?.powerLt1} unit="W" emptyLabel={t('panel.noValue')} />
-            </StatusRow>
-            <StatusRow label={t('panel.lt2')}>
-              <LatestValue value={latest?.powerLt2} unit="W" emptyLabel={t('panel.noValue')} />
-            </StatusRow>
-          </StatusList>
-          <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 1.5 }}>
-            {reference ? t('panel.reference', { from: formatDay(reference.from), to: formatDay(reference.to) }) : t('panel.noReference')}
-          </Typography>
-        </Widget>
-      </WidgetCell>
-      <WidgetCell span={hasForecast ? 8 : 12} tablet={12}>
+    <Box sx={{ display: 'grid', gap: { xs: 2, md: 3 }, gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'minmax(0, 2fr) minmax(0, 1fr)' } }}>
+      <Box sx={FULL}><TrainingStateCard /></Box>
+      <ChartFrame title={t('panel.title')} subtitle={t('panel.subtitle')} icon={<MonitorHeartOutlinedIcon />}
+        legend={<Stack direction="row" spacing={2}>
+          <LegendDot color={tokens.chart.primary} label={t('panel.trusted')} />
+          <LegendDot color={tokens.chart.tick} label={t('panel.suspect')} />
+        </Stack>}>
+        <ResponsiveContainer width="100%" height={260}>
+          <ComposedChart data={points} margin={{ top: 10, right: 12, left: -6, bottom: 0 }}>
+            <CartesianGrid {...chart.grid} />
+            <XAxis dataKey="time" type="number" domain={['dataMin', 'dataMax']} tickFormatter={formatDate} {...chart.axis} />
+            <YAxis domain={['auto', 'auto']} width={46} tickFormatter={(value: number) => `${value}`} {...chart.axis} />
+            {reference?.powerAt80HrMax != null ? (
+              <ReferenceLine y={reference.powerAt80HrMax} stroke={tokens.chart.tick} strokeDasharray="4 4" />
+            ) : null}
+            <Tooltip {...chart.tooltip} labelFormatter={value => new Date(Number(value)).toLocaleDateString(locale)}
+              formatter={value => [`${formatNumber(Number(value))} W`, t('panel.series.power')]} />
+            <Line dataKey="power" type="monotone" connectNulls dot={false} stroke={tokens.chart.primary} strokeWidth={2} />
+            <Scatter dataKey="power" fill={tokens.chart.tick}
+              data={points.filter(point => !point.trusted)} />
+          </ComposedChart>
+        </ResponsiveContainer>
+      </ChartFrame>
+      <Panel title={t('panel.latest')} icon={<FavoriteBorderOutlinedIcon />}
+        action={history.data.hrMax != null ? <StatusPill size="sm" variant="outline" label={t('panel.hrMax', { value: formatNumber(history.data.hrMax) })} /> : undefined}>
+        <StatusList ariaLabel={t('panel.latest')}>
+          <StatusRow label={t('panel.title')}
+            description={reference ? t('panel.vsReference', { value: signedPct(powerChange) }) : undefined}>
+            <LatestValue value={latest?.powerAt80HrMax} unit="W" emptyLabel={t('panel.noValue')} />
+          </StatusRow>
+          <StatusRow label={t('panel.tau')} description={t('panel.tauHint')}>
+            <LatestValue value={latest?.tauSec} unit="s" emptyLabel={t('panel.noValue')} />
+          </StatusRow>
+          <StatusRow label={t('panel.lt1')}>
+            <LatestValue value={latest?.powerLt1} unit="W" emptyLabel={t('panel.noValue')} />
+          </StatusRow>
+          <StatusRow label={t('panel.lt2')}>
+            <LatestValue value={latest?.powerLt2} unit="W" emptyLabel={t('panel.noValue')} />
+          </StatusRow>
+        </StatusList>
+        <Typography color="text.secondary" variant="caption" sx={{ display: 'block', mt: 1.5 }}>
+          {reference ? t('panel.reference', { from: formatDay(reference.from), to: formatDay(reference.to) }) : t('panel.noReference')}
+        </Typography>
+      </Panel>
+      {/* grid, so the chart panel stretches to the forecast card's height */}
+      <Box sx={{ display: 'grid', gridColumn: hasForecast ? undefined : '1 / -1' }}>
         <ChartFrame title={t('panel.hrTitle')} subtitle={t('panel.hrSubtitle')} icon={<FavoriteBorderOutlinedIcon />}>
           <ResponsiveContainer width="100%" height={hasForecast ? 400 : 260}>
             <LineChart data={points} margin={{ top: 10, right: 12, left: -6, bottom: 0 }}>
@@ -139,11 +129,11 @@ export default function FitnessPanel({ from, to }: { from: string; to: string })
               <Line dataKey="hr" type="monotone" connectNulls dot={false} stroke={tokens.chart.tertiary} strokeWidth={2} />
             </LineChart>
           </ResponsiveContainer>
-          <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 1.5 }}>{t('panel.interpretation')}</Typography>
+          <Typography color="text.secondary" variant="caption" sx={{ display: 'block', mt: 1.5 }}>{t('panel.interpretation')}</Typography>
         </ChartFrame>
-      </WidgetCell>
-      {hasForecast ? <WidgetCell span={4} tablet={12}><ForecastCard /></WidgetCell> : null}
-      <WidgetCell span={12}><TrainingBlocksCard /></WidgetCell>
-    </WidgetGrid>
+      </Box>
+      {hasForecast ? <ForecastCard /> : null}
+      <Box sx={FULL}><TrainingBlocksCard /></Box>
+    </Box>
   );
 }

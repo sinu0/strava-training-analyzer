@@ -11,7 +11,8 @@ public record RouteGenerationRequestDto(
         String style,
         Integer variationLevel,
         Long seed,
-        RoutePlanningPreferences routePlanningPreferences
+        RoutePlanningPreferences routePlanningPreferences,
+        Integer targetElevationM
 ) {
     public double[] startPointCoordinates() {
         return startPoint == null ? null : startPoint.toArray();

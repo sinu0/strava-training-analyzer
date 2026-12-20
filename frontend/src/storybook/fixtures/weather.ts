@@ -15,7 +15,7 @@ const hours = (peak: number): HourScore[] => Array.from({ length: 24 }, (_, h) =
   hour: `${String(h).padStart(2, '0')}:00`,
   score: Math.max(5, Math.round(peak - Math.abs(h - 14) * 6)),
   temperature: 8 + Math.round(10 * Math.sin((Math.PI * Math.max(0, h - 5)) / 18)),
-  windSpeed: 8 + (h % 5), precipitation: 0, weatherCode: h > 6 && h < 19 ? 1 : 0, humidity: 60,
+  windSpeed: 8 + (h % 5), precipitation: 0, weatherCode: h > 6 && h < 19 ? 1 : 0,
   sunrise: '06:41', sunset: '16:12',
 }));
 

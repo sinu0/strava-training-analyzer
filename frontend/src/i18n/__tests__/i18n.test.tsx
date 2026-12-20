@@ -72,7 +72,8 @@ describe('I18nProvider', () => {
     render(<I18nProvider><Probe /></I18nProvider>);
     fireEvent.click(screen.getByRole('button', { name: 'toggle' }));
     await waitFor(() => expect(screen.getByTestId('probe').textContent).toBe('en:en-GB:Today'), SWITCH_TIMEOUT);
-    expect(document.documentElement.lang).toBe('en');
+    // `lang` is set by a passive effect that can run just after the text commit
+    await waitFor(() => expect(document.documentElement.lang).toBe('en'), SWITCH_TIMEOUT);
     expect(window.localStorage.getItem('strava-analizator.language')).toBe('en');
   });
 

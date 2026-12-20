@@ -35,6 +35,10 @@ public class RouteGeneratorService {
     private static final int DEFAULT_VARIATION = 35;
     private static final int ATTEMPTS_PER_STYLE = 8;
     private static final double MAX_LOOP_REPEATED_FRACTION = 0.4d;
+    private static final int MAX_TARGET_ELEVATION_M = 5_000;
+    // 1 m of climb off target costs like this many metres of distance off target
+    private static final double TEMPLATE_CLIMB_WEIGHT = 50d;
+    private static final double PREVIEW_CLIMB_WEIGHT = 15d;
 
     private final ActivityRepository activityRepository;
     private final PlannedRouteRepository plannedRouteRepository;
@@ -94,6 +98,8 @@ public class RouteGeneratorService {
         int targetDistanceKm = clamp(request.targetDistanceKm(), 20, 220, DEFAULT_DISTANCE_KM);
         int variationLevel = clamp(request.variationLevel(), 5, 95, DEFAULT_VARIATION);
         long seed = request.seed() != null ? request.seed() : OffsetDateTime.now().toInstant().toEpochMilli();
+        Integer targetElevationM = request.targetElevationM() == null ? null
+                : Math.max(0, Math.min(MAX_TARGET_ELEVATION_M, request.targetElevationM()));
 
         List<RouteTemplate> templates = collectTemplates();
         if (templates.isEmpty()) {
@@ -114,7 +120,8 @@ public class RouteGeneratorService {
                 seed,
                 requestedStart,
                 candidateTemplates,
-                request.routePlanningPreferences());
+                request.routePlanningPreferences(),
+                targetElevationM);
     }
 
     private List<RouteTemplate> filterTemplatesByStart(List<RouteTemplate> templates, double[] requestedStart) {
@@ -144,16 +151,17 @@ public class RouteGeneratorService {
             double[] requestedStart,
             double targetDistanceM,
             String style,
+            Integer targetElevationM,
             long seed) {
         List<RouteTemplate> ranked = templates.stream()
                 .sorted(Comparator.comparingDouble(template ->
-                        templateScore(template, requestedStart, targetDistanceM, style)))
+                        templateScore(template, requestedStart, targetDistanceM, style, targetElevationM)))
                 .limit(5)
                 .toList();
-        double bestScore = templateScore(ranked.getFirst(), requestedStart, targetDistanceM, style);
+        double bestScore = templateScore(ranked.getFirst(), requestedStart, targetDistanceM, style, targetElevationM);
         double competitiveWindow = Math.max(12_000d, targetDistanceM * 0.25d);
         List<RouteTemplate> competitive = ranked.stream()
-                .filter(template -> templateScore(template, requestedStart, targetDistanceM, style) <= bestScore + competitiveWindow)
+                .filter(template -> templateScore(template, requestedStart, targetDistanceM, style, targetElevationM) <= bestScore + competitiveWindow)
                 .toList();
         List<RouteTemplate> pool = competitive.isEmpty() ? List.of(ranked.getFirst()) : competitive;
         return pool.get((int) Math.floorMod(seed, pool.size()));
@@ -165,6 +173,7 @@ public class RouteGeneratorService {
                 context.requestedStart(),
                 context.targetDistanceM(),
                 style,
+                context.targetElevationM(),
                 seed);
         RoutePlanningPreferences preferences = adaptPreferences(context.basePreferences(), style);
 
@@ -180,7 +189,7 @@ public class RouteGeneratorService {
                     style,
                     random);
             RoutePreview preview = routePlannerService.previewRoute(candidateWaypoints, preferences);
-            double score = scoreGeneratedPreview(preview, selectedTemplate, context.targetDistanceM(), style);
+            double score = scoreGeneratedPreview(preview, selectedTemplate, context.targetDistanceM(), style, context.targetElevationM());
             if (bestSuggestion == null || score < bestScore) {
                 bestSuggestion = GeneratedRouteSuggestion.builder()
                         .waypoints(candidateWaypoints)
@@ -239,17 +248,24 @@ public class RouteGeneratorService {
         return true;
     }
 
-    private double templateScore(RouteTemplate template, double[] requestedStart, double targetDistanceM, String style) {
+    private double templateScore(RouteTemplate template, double[] requestedStart, double targetDistanceM, String style, Integer targetElevationM) {
         double score = Math.abs(template.distanceM() - targetDistanceM);
         if (requestedStart != null && requestedStart.length >= 2) {
             score += template.minDistanceTo(requestedStart) * 2;
         }
 
         double climbPerKm = template.distanceM() > 0 ? (template.elevationGainM() / (template.distanceM() / 1000d)) : 0;
-        if ("harder".equals(style)) {
+        if (targetElevationM != null) {
+            // an explicit climb target replaces the style's "more / less climbing" pull
+            score += Math.abs(climbPerKm * targetDistanceM / 1000d - targetElevationM) * TEMPLATE_CLIMB_WEIGHT;
+        } else if ("harder".equals(style)) {
             score -= climbPerKm * 900d;
         } else if ("easier".equals(style)) {
             score += climbPerKm * 900d;
+        }
+        if ("easier".equals(style)) {
+            // an easier ride must not be bought with extra kilometres: templates are never shortened
+            score += Math.max(0d, template.distanceM() - targetDistanceM) * 3d;
         } else if ("longer".equals(style)) {
             score -= template.distanceM() * 0.25d;
         }
@@ -421,7 +437,7 @@ public class RouteGeneratorService {
         return builder.build();
     }
 
-    private double scoreGeneratedPreview(RoutePreview preview, RouteTemplate template, double targetDistanceM, String style) {
+    private double scoreGeneratedPreview(RoutePreview preview, RouteTemplate template, double targetDistanceM, String style, Integer targetElevationM) {
         double distance = preview.getDistanceM() == null ? 0 : preview.getDistanceM().doubleValue();
         double gain = preview.getElevationGainM() == null ? 0 : preview.getElevationGainM().doubleValue();
         double score = Math.abs(distance - targetDistanceM);
@@ -429,11 +445,15 @@ public class RouteGeneratorService {
         if ("longer".equals(style) && distance < template.distanceM()) {
             score += (template.distanceM() - distance) * 1.8d;
         }
-        if ("harder".equals(style)) {
+        if (targetElevationM != null) {
+            score += Math.abs(gain - targetElevationM) * PREVIEW_CLIMB_WEIGHT;
+        } else if ("harder".equals(style)) {
             score -= gain * 2.5d;
+        } else if ("easier".equals(style)) {
+            score += gain * 2.2d;
         }
         if ("easier".equals(style)) {
-            score += gain * 2.2d;
+            score += Math.max(0d, distance - targetDistanceM) * 1.5d;
         }
         if (preview.getPolyline() == null || preview.getPolyline().size() < 6) {
             score += 100_000d;
@@ -558,7 +578,8 @@ public class RouteGeneratorService {
             double[] requestedStart,
             List<RouteTemplate> candidateTemplates,
             RoutePlanningPreferences basePreferences
-    ) {
+    ,
+            Integer targetElevationM) {
         double targetDistanceM() {
             return targetDistanceKm * 1000d;
         }

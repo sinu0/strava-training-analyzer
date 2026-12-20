@@ -2,6 +2,8 @@ import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import { Breadcrumbs, Box, Link, Typography, type Breakpoint } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
 
+import { useI18n } from '@/i18n';
+
 import PageHeader from './PageHeader';
 
 import type { ReactNode } from 'react';
@@ -35,6 +37,7 @@ export default function Page({
   breadcrumbs,
   children,
 }: PageProps) {
+  const { t } = useI18n();
   const mw =
     typeof maxWidth === 'number'
       ? maxWidth
@@ -60,7 +63,7 @@ export default function Page({
       {!!breadcrumbs?.length && (
         <Breadcrumbs
           separator={<ChevronRightIcon fontSize="small" />}
-          aria-label="breadcrumbs"
+          aria-label={t('common.breadcrumbs')}
           sx={{ mb: 1.5, color: 'text.secondary' }}
         >
           {breadcrumbs.map((item) =>

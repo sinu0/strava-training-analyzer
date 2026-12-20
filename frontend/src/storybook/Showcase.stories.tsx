@@ -26,16 +26,20 @@ import { useState } from 'react';
 import { CTL_TREND, LOAD, RIDE, WORKOUT_PROFILE, noop } from '@/storybook/fixtures/ui';
 import {
   BrandMark, ChartFrame, CheckInScale, EmptyValue, IconRail, LegendStat, Metric, PageHeader, PowerProfileThumb,
-  ProfileBand, ProgressTrack, ReadinessGauge, RoundAction, SegmentedTabs, Sparkline, StatusList, StatusPill, StatusRow,
-  Surface, Widget, WidgetCell, WidgetGrid, useTokens,
+  Panel, ProfileBand, ProgressTrack, ReadinessGauge, RoundAction, SegmentedTabs, Sparkline, StatusList, StatusPill, StatusRow,
+  useTokens,
 } from '@/ui';
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { ReactNode } from 'react';
 
+/** 12-column screen grid (single column below lg); cells take `span(n)`. */
+const GRID = { display: 'grid', gap: { xs: 2, md: 3 }, gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'repeat(12, minmax(0, 1fr))' } };
+const span = (columns: number) => ({ minWidth: 0, gridColumn: { lg: `span ${columns}` } });
+
 /**
  * Presentation shots: whole screens composed only from `@/ui` parts and the demo fixtures, in the redesign look
- * (`docs/plans/ui-redesign.md`): display-italic titles, readiness gauge instead of a photo hero, status lists
+ * (`docs/plans/ui-redesign-v2.md`): display-italic titles, readiness gauge instead of a photo hero, status lists
  * instead of card mosaics, power profiles, and a calm dash (`EmptyValue`) wherever a value is missing.
  *
  * - Do: copy a composition into a feature and replace the fixtures with query data.
@@ -97,8 +101,8 @@ export const Dashboard: Story = {
     const [checkIn, setCheckIn] = useState<Record<string, number | null>>({ sleep: 4, legs: null, motivation: null, soreness: null });
     return (
       <Shot>
-        <WidgetGrid>
-          <WidgetCell span={8} tablet={12}>
+        <Box sx={GRID}>
+          <Box sx={span(8)}>
             <PageHeader eyebrow="Środa, 11 listopada" title="Dzisiaj" description="Sprawdź gotowość, uzupełnij check-in i zobacz rekomendację na dziś." />
             <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 3, alignItems: 'center' }}>
               <ReadinessGauge value={null} label="Gotowość" emptyLabel="Brak oceny" size={200} />
@@ -112,18 +116,18 @@ export const Dashboard: Story = {
                 <Button variant="contained" endIcon={<ArrowForwardIcon />} onClick={noop} sx={{ mt: 2.5 }}>Ustal czas jazdy</Button>
               </Box>
             </Stack>
-          </WidgetCell>
-          <WidgetCell span={4} tablet={12}>
-            <Widget title="Poranny check-in" subtitle="Jak się dziś czujesz? 1 – słabo … 5 – świetnie" icon={<MonitorHeartOutlinedIcon />} sx={{ height: '100%' }}>
+          </Box>
+          <Box sx={span(4)}>
+            <Panel title="Poranny check-in" description="Jak się dziś czujesz? 1 – słabo … 5 – świetnie" icon={<MonitorHeartOutlinedIcon />} sx={{ height: '100%' }}>
               <Stack spacing={1.25}>
                 {CHECK_IN.map(({ key, label }) => (
                   <CheckInScale key={key} label={label} value={checkIn[key] ?? null} onChange={value => setCheckIn(prev => ({ ...prev, [key]: value }))} />
                 ))}
               </Stack>
               <Button variant="outlined" onClick={noop} sx={{ mt: 2 }}>Zapisz check-in</Button>
-            </Widget>
-          </WidgetCell>
-        </WidgetGrid>
+            </Panel>
+          </Box>
+        </Box>
 
         <Box>
           <Stack direction={{ xs: 'column', md: 'row' }} sx={{ gap: { xs: 2, md: 4 }, alignItems: { md: 'center' } }}>
@@ -140,8 +144,8 @@ export const Dashboard: Story = {
           <ProfileBand values={CTL_TREND} markerIndex={9} height={64} ariaLabel={`CTL z ${CTL_TREND[0]} do ${LOAD.ctl} w 6 tygodni`} />
         </Box>
 
-        <WidgetGrid>
-          <WidgetCell span={6} tablet={12}>
+        <Box sx={GRID}>
+          <Box sx={span(6)}>
             <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', color: 'text.secondary' }}>
               <DirectionsBikeOutlinedIcon />
               <Typography component="h2" variant="h6" sx={tokens.type.display}>Ostatni trening</Typography>
@@ -153,8 +157,8 @@ export const Dashboard: Story = {
               <Metric variant="stat" label="Czas jazdy" value={RIDE.duration} unit="h" />
             </Stack>
             <Button endIcon={<ArrowForwardIcon />} onClick={noop} sx={{ mt: 2 }}>Zobacz szczegóły</Button>
-          </WidgetCell>
-          <WidgetCell span={6} tablet={12}>
+          </Box>
+          <Box sx={span(6)}>
             <StatusList ariaLabel="Stan na dziś">
               <StatusRow icon={<HotelOutlinedIcon />} label="Regeneracja"><EmptyValue label="Brak oceny" showLabel /></StatusRow>
               <StatusRow icon={<LayersOutlinedIcon />} label="Obciążenie" description="7/42 dni danych">
@@ -165,8 +169,8 @@ export const Dashboard: Story = {
               </StatusRow>
               <StatusRow icon={<CloudOutlinedIcon />} label="Pogoda treningowa" description="Sprawdź okno pogodowe, wiatr i opady." to="/weather" />
             </StatusList>
-          </WidgetCell>
-        </WidgetGrid>
+          </Box>
+        </Box>
       </Shot>
     );
   },
@@ -200,8 +204,8 @@ export const Analysis: Story = {
             { value: 'form', label: 'Forma dnia', icon: <MonitorHeartOutlinedIcon /> },
           ]} />
         </Box>
-        <WidgetGrid>
-          <WidgetCell span={8} tablet={12}>
+        <Box sx={GRID}>
+          <Box sx={span(8)}>
             <ChartFrame title="Obciążenie treningowe (CTL)" subtitle="Okres B" icon={<LayersOutlinedIcon />}
               legend={<StatusPill label={`CTL ${LOAD.ctl}`} tone="info" size="sm" />}>
               <Sparkline values={CTL_TREND} color={tokens.chart.pmc.CTL} height={200} grid ariaLabel={`CTL rośnie do ${LOAD.ctl}`} />
@@ -211,37 +215,37 @@ export const Analysis: Story = {
                 <LegendStat label="TSB · forma" value={LOAD.tsb} color={tokens.chart.pmc.TSB} />
               </Stack>
             </ChartFrame>
-          </WidgetCell>
-          <WidgetCell span={4} tablet={12}>
-            <Widget title="Kluczowe różnice (B vs A)" icon={<CompareArrowsIcon />} sx={{ height: '100%' }}>
+          </Box>
+          <Box sx={span(4)}>
+            <Panel title="Kluczowe różnice (B vs A)" icon={<CompareArrowsIcon />} sx={{ height: '100%' }}>
               <StatusList ariaLabel="Różnice między okresami">
                 <StatusRow label="Średnie CTL" description="67 → 73">{better('+6 (+9%)')}</StatusRow>
                 <StatusRow label="Obciążenie (TSS)" description="4 820 → 5 460">{better('+640 (+13%)')}</StatusRow>
                 <StatusRow label="Czas treningu" description="67 h → 76 h">{better('+9 h (+13%)')}</StatusRow>
                 <StatusRow label="Śr. RPE" description="Brak ocen w okresie A"><EmptyValue label="Brak danych" /></StatusRow>
               </StatusList>
-            </Widget>
-          </WidgetCell>
-          <WidgetCell span={6} tablet={12}>
-            <Widget title="Moc — kluczowe czasy" subtitle="Okres A → okres B" icon={<BoltIcon />}>
+            </Panel>
+          </Box>
+          <Box sx={span(6)}>
+            <Panel title="Moc — kluczowe czasy" description="Okres A → okres B" icon={<BoltIcon />} sx={{ height: '100%' }}>
               <StatusList ariaLabel="Porównanie mocy">
                 <StatusRow label="5 s" description="1 176 W → 1 270 W">{better('+94 W')}</StatusRow>
                 <StatusRow label="1 min" description="543 W → 582 W">{better('+39 W')}</StatusRow>
                 <StatusRow label="20 min (FTP)" description="258 W → 273 W">{better('+15 W (+5,8%)')}</StatusRow>
                 <StatusRow label="60 min" description="Brak wysiłku w okresie A"><EmptyValue label="Brak danych" /></StatusRow>
               </StatusList>
-            </Widget>
-          </WidgetCell>
-          <WidgetCell span={6} tablet={12}>
-            <Widget title="Wnioski" icon={<ShowChartIcon />} sx={{ height: '100%' }}>
+            </Panel>
+          </Box>
+          <Box sx={span(6)}>
+            <Panel title="Wnioski" icon={<ShowChartIcon />} sx={{ height: '100%' }}>
               <StatusList ariaLabel="Wnioski">
                 <StatusRow label="Wyższe obciążenie przełożyło się na FTP" description="+13% objętości, FTP +15 W (+5,8%)." />
                 <StatusRow label="Poprawa w całym zakresie czasów" description="Największa w krótkich wysiłkach (+8%)." />
                 <StatusRow label="Forma stabilna" description="ATL i CTL rosną w zdrowym tempie." to="/analytics" />
               </StatusList>
-            </Widget>
-          </WidgetCell>
-        </WidgetGrid>
+            </Panel>
+          </Box>
+        </Box>
       </Shot>
     );
   },
@@ -280,9 +284,9 @@ export const Workout: Story = {
           </Stack>
         </Stack>
 
-        <WidgetGrid>
-          <WidgetCell span={8} tablet={12}>
-            <Surface variant="accent" padding="md" sx={{ height: '100%' }}>
+        <Box sx={GRID}>
+          <Box sx={span(8)}>
+            <Panel variant="hero" sx={{ height: '100%', pt: 2.5 }}>
               <Stack direction="row" spacing={1}>
                 <StatusPill label="Krok 2 z 7" variant="outline" size="sm" />
                 <StatusPill label="Z4 · 88–94%" color={tokens.chart.zone.Z4} variant="outline" size="sm" />
@@ -301,10 +305,10 @@ export const Workout: Story = {
                 <ProgressTrack value={52} size="sm" scale={['06:12', '12:00']} ariaLabel="Postęp kroku 52%" />
               </Box>
               <Typography variant="body2" sx={{ color: 'text.secondary', mt: 1.5 }}>Następny: Przerwa · 5 min @ 133 W</Typography>
-            </Surface>
-          </WidgetCell>
-          <WidgetCell span={4} tablet={12}>
-            <Widget title="Plan treningu" action={<Typography variant="body2" sx={{ color: 'text.secondary' }}>zostało 1:15:48</Typography>} sx={{ height: '100%' }}>
+            </Panel>
+          </Box>
+          <Box sx={span(4)}>
+            <Panel title="Plan treningu" action={<Typography variant="body2" sx={{ color: 'text.secondary' }}>zostało 1:15:48</Typography>} sx={{ height: '100%' }}>
               <StatusList ariaLabel="Kroki treningu">
                 {plan.map(step => (
                   <StatusRow key={step.id} label={step.name} description={step.detail}>
@@ -315,9 +319,9 @@ export const Workout: Story = {
                   </StatusRow>
                 ))}
               </StatusList>
-            </Widget>
-          </WidgetCell>
-        </WidgetGrid>
+            </Panel>
+          </Box>
+        </Box>
 
         <Stack direction={{ xs: 'column', md: 'row' }} sx={{ gap: 2, alignItems: { md: 'center' } }}>
           <SegmentedTabs value={mode} onChange={setMode} ariaLabel="Sterowanie trenażerem" items={[

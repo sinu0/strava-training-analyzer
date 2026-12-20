@@ -1,21 +1,14 @@
-import BedOutlinedIcon from '@mui/icons-material/BedOutlined';
-import EastRoundedIcon from '@mui/icons-material/EastRounded';
-import EventNoteOutlinedIcon from '@mui/icons-material/EventNoteOutlined';
-import FilterDramaOutlinedIcon from '@mui/icons-material/FilterDramaOutlined';
-import LayersOutlinedIcon from '@mui/icons-material/LayersOutlined';
 import MonitorHeartOutlinedIcon from '@mui/icons-material/MonitorHeartOutlined';
-import WbCloudyOutlinedIcon from '@mui/icons-material/WbCloudyOutlined';
-import WbSunnyOutlinedIcon from '@mui/icons-material/WbSunnyOutlined';
 import { Box, Button, Divider, Stack, Typography } from '@mui/material';
 import { useState } from 'react';
 import { Route, Routes } from 'react-router-dom';
 
-import LightweightRoutePreview from '@/components/activity/LightweightRoutePreview';
 import AppLayout from '@/components/layout/AppLayout';
 import TodayView from '@/features/today/TodayView';
 import type { TodayViewModel } from '@/features/today/types';
 import { demoPolyline } from '@/storybook/fixtures/activity';
-import { CheckInScale, Panel, ProgressTrack, RoundAction, type PowerProfileSegment } from '@/ui';
+import { CheckInScale, Panel, RouteTrace, type PowerProfileSegment } from '@/ui';
+import { routeGeometryFromPolyline } from '@/utils/map';
 
 import type { MockupCrop } from './crops';
 import type { Meta, StoryObj } from '@storybook/react-vite';
@@ -33,6 +26,9 @@ const meta = {
 
 export default meta;
 type Story = StoryObj<typeof meta>;
+
+const trace = routeGeometryFromPolyline(demoPolyline);
+const demoTrace = { path: trace?.path ?? null, start: trace?.start, end: trace?.end };
 
 const MIX: MockupCrop = { src: 'redesign/today-mix-1-2.webp', rect: [0, 0, 1586, 992] };
 const FULL: MockupCrop = { src: 'redesign/today-full.webp', rect: [0, 0, 1586, 992] };
@@ -101,10 +97,10 @@ const GAPS: TodayViewModel = {
     primary: { label: 'Ustal czas jazdy', to: '/plan' },
   },
   list: [
-    { key: 'recovery', icon: <BedOutlinedIcon />, label: 'Regeneracja', value: <Box sx={{ width: 250 }}><Typography variant="body2">Brak oceny</Typography><ProgressTrack value={0} ariaLabel="Regeneracja" /></Box> },
-    { key: 'load', icon: <LayersOutlinedIcon />, label: 'Obciążenie', value: <Box sx={{ width: 250 }}><Typography variant="body2">7/42 dni</Typography><ProgressTrack value={17} ariaLabel="Obciążenie" /></Box> },
-    { key: 'next', icon: <EventNoteOutlinedIcon />, label: 'Następny trening', value: <Typography variant="body2">Brak zaplanowanej sesji.</Typography> },
-    { key: 'weather', icon: <FilterDramaOutlinedIcon />, label: 'Pogoda treningowa', description: 'Sprawdź okno pogodowe, wiatr i opady.', value: <RoundAction variant="outline" size="md" aria-label="Otwórz pogodę" icon={<EastRoundedIcon />} /> },
+    { key: 'recovery', icon: 'recovery', label: 'Regeneracja', value: 'Brak oceny', progress: 0 },
+    { key: 'load', icon: 'load', label: 'Obciążenie', value: '7/42 dni', progress: 17 },
+    { key: 'next', icon: 'next', label: 'Następny trening', value: 'Brak zaplanowanej sesji.' },
+    { key: 'weather', icon: 'weather', label: 'Pogoda treningowa', description: 'Sprawdź okno pogodowe, wiatr i opady.', to: '/weather' },
   ],
   load: null,
   nextWorkout: null,
@@ -146,11 +142,11 @@ const FULL_MODEL: TodayViewModel = {
     window: '10:00–14:00',
     summary: '12–15 °C · wiatr 9 km/h NW · bez opadów',
     hours: [
-      { hour: '08:00', icon: <WbCloudyOutlinedIcon />, value: '9°', ariaLabel: '08:00, pochmurno, 9°' },
-      { hour: '10:00', icon: <WbSunnyOutlinedIcon />, value: '12°', selected: true, ariaLabel: '10:00, słonecznie, 12°' },
-      { hour: '12:00', icon: <WbSunnyOutlinedIcon />, value: '14°', ariaLabel: '12:00, słonecznie, 14°' },
-      { hour: '14:00', icon: <WbCloudyOutlinedIcon />, value: '15°', ariaLabel: '14:00, pochmurno, 15°' },
-      { hour: '16:00', icon: <WbCloudyOutlinedIcon />, value: '13°', ariaLabel: '16:00, pochmurno, 13°' },
+      { hour: '08:00', icon: 'cloud', value: '9°', ariaLabel: '08:00, pochmurno, 9°' },
+      { hour: '10:00', icon: 'sunny', value: '12°', selected: true, ariaLabel: '10:00, słonecznie, 12°' },
+      { hour: '12:00', icon: 'sunny', value: '14°', ariaLabel: '12:00, słonecznie, 14°' },
+      { hour: '14:00', icon: 'cloud', value: '15°', ariaLabel: '14:00, pochmurno, 15°' },
+      { hour: '16:00', icon: 'cloud', value: '13°', ariaLabel: '16:00, pochmurno, 13°' },
     ],
   },
 };
@@ -161,7 +157,7 @@ function Screen({ model, filled }: { model: TodayViewModel; filled: boolean }) {
       <Route element={<AppLayout />}>
         <Route index element={(
           <TodayView model={model} checkIn={<CheckInPreview filled={filled} />}
-            route={<LightweightRoutePreview activityName="Morning Ride" summaryPolyline={demoPolyline} height={200} />} />
+            route={<RouteTrace variant="panel" ariaLabel="Route trace: Morning Ride" height={200} {...demoTrace} />} />
         )} />
       </Route>
     </Routes>
