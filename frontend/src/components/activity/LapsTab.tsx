@@ -7,7 +7,7 @@ import {
 import { useState, useMemo, useCallback } from 'react';
 
 import type { ActivityLap } from '@/types/activity';
-import { Surface } from '@/ui';
+import { Panel } from '@/ui';
 import { formatDuration, formatDistance, formatPower } from '@/utils/formatters';
 
 import LapCard from './LapCard';
@@ -163,7 +163,7 @@ export default function LapsTab({
 
       {/* Comparison mode header */}
       {!!compareMode && compareLaps.length > 0 && (
-        <Surface variant="muted" padding="sm" radius="panel" sx={{ mb: 2 }}>
+        <Panel variant="inset" sx={{ mb: 2 }}>
           <Typography color="text.secondary" variant="caption" sx={{ mb: 1, display: 'block' }}>
             {t('lapsTab.comparisonTitle')} {compareLaps.map((i) => `#${i + 1}`).join(' vs ')}
           </Typography>
@@ -172,7 +172,7 @@ export default function LapsTab({
               const lap = resolvedLaps[idx];
               if (!lap) return null;
               return (
-                <Surface key={idx} padding="none" radius="panel" sx={{ p: 1.5 }}>
+                <Panel key={idx} sx={{ p: 1.5 }}>
                   <Typography color="text.secondary" variant="caption" sx={{ mb: 0.5, display: 'block' }}>
                     {t('lapsTab.lapShort', { index: idx + 1 })}
                   </Typography>
@@ -187,11 +187,11 @@ export default function LapsTab({
                     {formatDistance(lap.distanceM)}
                     {lap.powerDropPct != null && ` · ${lap.powerDropPct > 0 ? '-' : '+'}${Math.abs(lap.powerDropPct).toFixed(1)}%`}
                   </Typography>
-                </Surface>
+                </Panel>
               );
             })}
           </Box>
-        </Surface>
+        </Panel>
       )}
 
       {/* Lap cards */}

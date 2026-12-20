@@ -3,7 +3,7 @@ import { Alert, Box, Button, Container, Slider, Stack, TextField, ToggleButton, 
 import { useState } from 'react';
 
 import type { WorkoutExecution } from '@/types/training';
-import { Metric, Surface } from '@/ui';
+import { Metric, Panel } from '@/ui';
 
 import { formatClock } from './cockpit/format';
 import { workoutMessages } from './messages';
@@ -39,7 +39,7 @@ export default function WorkoutSummary({ execution, ride, fitDownloadUrl, record
 
   return (
     <Container maxWidth="sm" sx={{ py: { xs: 3, sm: 6 } }}>
-      <Surface variant="accent" radius="hero">
+      <Panel variant="hero" sx={{ p: { xs: 2.5, sm: 3, md: 3.5 } }}>
         <Typography color="text.secondary" variant="overline">{execution.status === 'COMPLETED' ? t('summary.completed') : t('summary.aborted')}</Typography>
         <Typography variant="h3" component="h1" sx={{ mt: 0.5 }}>{execution.workoutNameSnapshot}</Typography>
         <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 3, my: 3 }}>
@@ -48,8 +48,8 @@ export default function WorkoutSummary({ execution, ride, fitDownloadUrl, record
           <Metric label={t('summary.compliance')} value={execution.complianceScore ?? '—'} unit={execution.complianceScore != null ? '%' : undefined} hint={execution.complianceStatus} />
         </Stack>
         {hasRide ? (
-          <Surface variant="muted" padding="sm" radius="panel" sx={{ mb: 3 }} aria-label={t('summary.trainerDataAria')}>
-            <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 3 }}>
+          <Panel variant="inset" sx={{ mb: 3 }}>
+            <Stack role="group" aria-label={t('summary.trainerDataAria')} direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 3 }}>
               <Metric variant="stat" label={t('summary.avgPower')} value={ride.avgPower ?? '—'} unit="W" />
               <Metric variant="stat" label="NP" value={ride.normalizedPower ?? '—'} unit="W" />
               <Metric variant="stat" label="IF" value={ride.intensityFactor != null ? ride.intensityFactor.toFixed(2) : '—'} />
@@ -58,7 +58,7 @@ export default function WorkoutSummary({ execution, ride, fitDownloadUrl, record
               <Metric variant="stat" label={t('summary.avgCadence')} value={ride.avgCadence ?? '—'} unit="rpm" />
               <Metric variant="stat" label={t('summary.work')} value={Math.round(ride.kilojoules)} unit="kJ" />
             </Stack>
-          </Surface>
+          </Panel>
         ) : null}
         {recordingState === 'ready' && fitDownloadUrl ? (
           <Button component="a" href={fitDownloadUrl} download variant="outlined" startIcon={<DownloadIcon />} fullWidth sx={{ mb: 2 }}>
@@ -80,7 +80,7 @@ export default function WorkoutSummary({ execution, ride, fitDownloadUrl, record
         <Box sx={{ mt: 2 }}>
           <Button variant="contained" fullWidth disabled={saving} onClick={() => void save()} sx={{ minHeight: 48 }}>{t('summary.save')}</Button>
         </Box>
-      </Surface>
+      </Panel>
     </Container>
   );
 }
