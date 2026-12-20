@@ -74,6 +74,15 @@ describe('RideCardiacCostCard', () => {
     expect(screen.getByText('40 min')).toBeDefined();
   });
 
+  it('shows a dash for a bin without residual or minutes, not +0 bpm / 0 min', () => {
+    hooks.ride.data = {
+      activityId: 'a1', residualBpm: 2,
+      durability: [{ fromKj: 0, toKj: 1000, residualBpm: undefined, minutes: undefined }, { fromKj: 1000, toKj: 2000, residualBpm: 1.2, minutes: 40 }],
+    };
+    const { container } = renderUi(<RideCardiacCostCard activityId="a1" />);
+    expect(container.textContent).not.toMatch(/0,0 bpm|(?<![\d,])0 min/);
+  });
+
   it('renders nothing without a result', () => {
     hooks.ride.data = null;
     const { container } = renderUi(<RideCardiacCostCard activityId="a1" />);

@@ -41,9 +41,9 @@ export default function RideCardiacCostCard({ activityId }: { activityId: string
               <StatusRow
                 key={bin.fromKj}
                 label={bin.toKj == null ? t('ride.binOpen', { from: bin.fromKj ?? 0 }) : t('ride.bin', { from: bin.fromKj ?? 0, to: bin.toKj })}
-                description={t('ride.minutes', { minutes: Math.round(bin.minutes ?? 0) })}
+                description={bin.minutes != null ? t('ride.minutes', { minutes: Math.round(bin.minutes) }) : undefined}
               >
-                <StatusPill size="sm" variant="outline" tone={tone(bin.residualBpm ?? 0)} label={`${signed(bin.residualBpm ?? 0)} bpm`} />
+                <StatusPill size="sm" variant="outline" tone={bin.residualBpm == null ? 'neutral' : tone(bin.residualBpm)} label={bin.residualBpm == null ? '—' : `${signed(bin.residualBpm)} bpm`} />
               </StatusRow>
             ))}
           </StatusList>
