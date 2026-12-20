@@ -15,11 +15,19 @@ import lombok.Setter;
 @AllArgsConstructor
 public class WeatherDto {
 
-    private double temperature;
-    private double windSpeed;
-    private double precipitation;
-    private int weatherCode;
+    // null when the provider could not be reached: no fabricated numbers, only the warning
+    private Double temperature;
+    private Double windSpeed;
+    private Double precipitation;
+    private Integer weatherCode;
     private String weatherDescription;
-    private int outdoorScore;
+    private Integer outdoorScore;
     private List<String> warnings;
+
+    public static WeatherDto unavailable() {
+        return WeatherDto.builder()
+                .weatherDescription("Brak danych pogodowych")
+                .warnings(List.of("Nie udało się pobrać danych pogodowych"))
+                .build();
+    }
 }

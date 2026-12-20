@@ -19,7 +19,7 @@ import pl.strava.analizator.application.StravaConfigPort;
 import pl.strava.analizator.application.TrainingEffectRecalculationService;
 import pl.strava.analizator.application.dto.StravaConfigDto;
 import pl.strava.analizator.application.heatmap.HeatmapService;
-import pl.strava.analizator.infrastructure.weather.WeatherCacheScheduler;
+import pl.strava.analizator.application.weather.WeatherCacheService;
 
 @RestController
 @RequestMapping("/api/admin")
@@ -29,7 +29,7 @@ public class AdminController {
     private static final Logger log = LoggerFactory.getLogger(AdminController.class);
 
     private final StravaConfigPort stravaConfigProvider;
-    private final WeatherCacheScheduler weatherCacheScheduler;
+    private final WeatherCacheService weatherCacheService;
     private final HeatmapService heatmapService;
     private final DailyMetricsService dailyMetricsService;
     private final TrainingEffectRecalculationService trainingEffectRecalculationService;
@@ -57,8 +57,8 @@ public class AdminController {
     }
 
     @GetMapping("/weather-job-status")
-    public ResponseEntity<WeatherCacheScheduler.JobStatus> getWeatherJobStatus() {
-        return ResponseEntity.ok(weatherCacheScheduler.getLastJobStatus());
+    public ResponseEntity<WeatherCacheService.JobStatus> getWeatherJobStatus() {
+        return ResponseEntity.ok(weatherCacheService.getLastJobStatus());
     }
 
     @PostMapping("/heatmap/rebuild")

@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.application.dto.WeatherGradientDto;
 import pl.strava.analizator.application.dto.WeatherLocationDto;
+import pl.strava.analizator.application.weather.WeatherService;
 import pl.strava.analizator.domain.model.TrainingDayEnvironment;
 import pl.strava.analizator.domain.port.TrainingDayEnvironmentPort;
 

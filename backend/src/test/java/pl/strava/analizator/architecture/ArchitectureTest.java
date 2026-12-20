@@ -77,6 +77,14 @@ class ArchitectureTest {
     }
 
     @Test
+    void infrastructure_web_should_not_depend_on_weather_infrastructure() {
+        noClasses().that().resideInAPackage("..infrastructure.web..")
+                .should().dependOnClassesThat().resideInAPackage("..infrastructure.weather..")
+                .allowEmptyShould(true)
+                .check(classes);
+    }
+
+    @Test
     void controllers_should_go_through_services_not_ports() {
         // repositories and other ports belong to application services; a controller holding one grows logic
         noClasses().that().resideInAPackage("..infrastructure.web..")
