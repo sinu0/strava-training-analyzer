@@ -3,9 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import apiClient from '@/api/client';
 import { POLL_FAST, STALE_REALTIME, STALE_STATIC } from '@/constants/queryConfig';
 import {
-  invalidateActivityQueries,
-  invalidateAfterPhotoSync,
-  invalidateAfterTrainingSync,
+  invalidateAfterDataChange,
 } from '@/hooks/queryInvalidation';
 import type { ActivitySummary, ActivitySummaryPage } from '@/types/activity';
 import type {
@@ -212,7 +210,7 @@ export function useSyncFull() {
       return data;
     },
     onSuccess: () => {
-      invalidateAfterTrainingSync(queryClient);
+      invalidateAfterDataChange(queryClient);
     },
   });
 }
@@ -225,7 +223,7 @@ export function useSyncRecent() {
       return data;
     },
     onSuccess: () => {
-      invalidateAfterTrainingSync(queryClient);
+      invalidateAfterDataChange(queryClient);
     },
   });
 }
@@ -238,7 +236,7 @@ export function useSyncActivityPhotos() {
       return data;
     },
     onSuccess: () => {
-      invalidateAfterPhotoSync(queryClient);
+      invalidateAfterDataChange(queryClient);
     },
   });
 }
@@ -251,7 +249,7 @@ export function useResyncStreams() {
       return data;
     },
     onSuccess: () => {
-      invalidateAfterTrainingSync(queryClient);
+      invalidateAfterDataChange(queryClient);
     },
   });
 }
@@ -263,7 +261,7 @@ export function useClearSyncData() {
       await apiClient.delete('/sync/data');
     },
     onSuccess: () => {
-      invalidateAfterTrainingSync(queryClient);
+      invalidateAfterDataChange(queryClient);
     },
   });
 }
@@ -323,7 +321,7 @@ export function useRecalculateMetrics() {
       await apiClient.post('/sync/recalculate-metrics');
     },
     onSuccess: () => {
-      invalidateAfterTrainingSync(queryClient);
+      invalidateAfterDataChange(queryClient);
     },
   });
 }
@@ -335,7 +333,7 @@ export function useRecalculateAllActivityMetrics() {
       await apiClient.post('/sync/recalculate-activity-metrics');
     },
     onSuccess: () => {
-      invalidateAfterTrainingSync(queryClient);
+      invalidateAfterDataChange(queryClient);
     },
   });
 }
@@ -472,7 +470,7 @@ export function useRecalculateAllTrainingEffects() {
       return data;
     },
     onSuccess: () => {
-      invalidateActivityQueries(queryClient);
+      invalidateAfterDataChange(queryClient);
     },
   });
 }
