@@ -16,7 +16,7 @@ import {
 } from '@mui/material';
 import { useState, useMemo } from 'react';
 
-import WorkoutPowerChart from '@/components/training/WorkoutPowerChart';
+import WorkoutPowerChart from '@/features/workout/chart/WorkoutPowerChart';
 import { useCreateWorkoutEntry } from '@/hooks/useTrainingPlan';
 import { useI18n } from '@/i18n';
 import type { WorkoutTemplate, WorkoutStep } from '@/types/training';

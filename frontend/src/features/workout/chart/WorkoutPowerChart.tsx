@@ -3,12 +3,12 @@ import { useTheme } from '@mui/material/styles';
 import { useRef, useEffect, useState } from 'react';
 
 import { getAppThemeTokens } from '@/theme/theme';
+import type { WorkoutStep } from '@/types/training';
 import ChartTooltipCard from '@/ui/ChartTooltipCard';
 import { getZoneForPower } from '@/utils/workoutCategory';
 
 import { stepsToSegments, formatTime, getTypeLabel } from './workoutChartUtils';
 
-import type { WorkoutStep } from '../../types/training';
 
 
 export interface ActualPowerPoint {

@@ -1,5 +1,5 @@
-import { stepsToSegments } from '@/components/training/workoutChartUtils';
-import type { ActualPowerPoint } from '@/components/training/WorkoutPowerChart';
+import { stepsToSegments } from '@/features/workout/chart/workoutChartUtils';
+import type { ActualPowerPoint } from '@/features/workout/chart/WorkoutPowerChart';
 import { type WorkoutExecution, type WorkoutStep } from '@/types/training';
 import type { PowerProfileSegment, PowerZone, StepListItem, Tone } from '@/ui';
 import { getZoneForPower } from '@/utils/workoutCategory';

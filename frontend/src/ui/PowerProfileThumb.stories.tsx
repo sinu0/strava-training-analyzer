@@ -24,7 +24,7 @@ const SWEET_SPOT_3X15: PowerProfileSegment[] = [
  * Compact workout power profile — bar width is duration, height is intensity, colour is the power zone.
  * Zone colours appear only here (and in other power profiles), never as UI accents.
  *
- * - Do: map `WorkoutStep`s to segments in the feature (`components/training`), not here.
+ * - Do: map `WorkoutStep`s to segments in the feature (`features/workout/chart`), not here.
  * - Do: name the workout in `ariaLabel`.
  */
 const meta = {

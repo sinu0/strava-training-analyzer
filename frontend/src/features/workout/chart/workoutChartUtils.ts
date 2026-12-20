@@ -1,9 +1,9 @@
 import { localized } from '@/i18n';
+import type { WorkoutStep } from '@/types/training';
 import type { PowerProfileSegment, PowerZone } from '@/ui';
 import { formatDuration } from '@/utils/formatters';
 import { getZoneForPower } from '@/utils/workoutCategory';
 
-import type { WorkoutStep } from '../../types/training';
 
 export interface ChartSegment {
   startSec: number;

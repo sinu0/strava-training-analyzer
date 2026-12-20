@@ -2,7 +2,7 @@ import { Alert, Box, CircularProgress, Container } from '@mui/material';
 import { useCallback, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 
-import type { ActualPowerPoint } from '@/components/training/WorkoutPowerChart';
+import type { ActualPowerPoint } from '@/features/workout/chart/WorkoutPowerChart';
 
 import TrainerCockpit from './cockpit/TrainerCockpit';
 import { useTrainerSession } from './devices/useTrainerSession';
