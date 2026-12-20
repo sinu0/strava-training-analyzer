@@ -10,6 +10,7 @@ public record RoutePreviewDto(
         BigDecimal distanceM,
         BigDecimal elevationGainM,
         Integer estimatedTimeSec,
+        /** Estimate from duration and climbing only (assumed intensity, not FTP-based). */
         Integer estimatedTss,
         String provider,
         String profile,

@@ -15,7 +15,6 @@ import pl.strava.analizator.domain.model.PlannedRoute;
 import pl.strava.analizator.domain.model.RoutePlanningPreferences;
 import pl.strava.analizator.domain.model.RoutePreview;
 import pl.strava.analizator.domain.model.RouteWaypoint;
-import pl.strava.analizator.domain.port.AthleteProfileRepository;
 import pl.strava.analizator.domain.port.PlannedRouteRepository;
 import pl.strava.analizator.domain.port.RouteRoutingPort;
 
@@ -27,7 +26,6 @@ public class RoutePlannerService {
     private static final double GRADIENT_PENALTY_FACTOR = 0.8;
 
     private final PlannedRouteRepository routeRepository;
-    private final AthleteProfileRepository profileRepository;
     private final RouteRoutingPort routeRoutingPort;
 
     public PlannedRoute createRoute(CreateRouteRequest request) {
@@ -152,16 +150,13 @@ public class RoutePlannerService {
         return (int) totalSeconds;
     }
 
+    /** Rough TSS guess from duration and climbing alone (assumed intensity, no FTP): an estimate, not a measurement. */
     int estimateTss(int timeSec, List<Double> elevations) {
         BigDecimal totalGain = calculateElevation(elevations)[0];
         return estimateTss(timeSec, totalGain);
     }
 
     int estimateTss(int timeSec, BigDecimal totalGain) {
-        int ftp = profileRepository.findFirst()
-                .map(p -> p.getFtpWatts() != null && p.getFtpWatts() > 0 ? (int) p.getFtpWatts() : 200)
-                .orElse(200);
-
         double hoursRiding = timeSec / 3600.0;
         double gainPerHour = hoursRiding > 0
                 ? (totalGain == null ? 0 : totalGain.doubleValue()) / hoursRiding
