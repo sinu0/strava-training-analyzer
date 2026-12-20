@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { createAppTheme, getThemeTokens, type AppColorMode } from '@/theme/theme';
 import {
-  CalendarDay, ChartFrame, ChartTooltipCard, ColorRamp, HourTile, TrendChart, CheckInScale, CompareChart, DataTable, Delta, DotMatrixChart, DotMatrixRow, EmptyValue, FilterSelect, HeroCard, KeyNumbersBand, IconRail, LegendDot, LegendStat, MapFrame, MapOverlay, Metric, PageHeader, Panel,
+  CalendarDay, ChartFrame, ChartTooltipCard, ColorRamp, HourTile, TrendChart, CheckInScale, CompareChart, DataTable, Delta, DotMatrixChart, DotMatrixRow, EmptyValue, FilterSelect, HeroCard, KeyNumbersBand, IconRail, LegendDot, LegendStat, MapFrame, MapOverlay, Metric, PageDots, PageHeader, Panel,
   PlayerReadout, PlayerStep, PowerProfileThumb, ProfileBand, ProgressTrack, RankTrophy, ReadinessGauge, RoundAction, SearchField, SectionNav, SegmentedTabs, StepList, StepProgress, ToggleGroup,
   WorkoutTile, ZoneBars, Sparkline, StatRow, StatusList,
   StatusItem, StatusPill, StatusRow, Surface, Widget, WidgetGrid, WidgetCell,
@@ -420,6 +420,12 @@ describe.each<AppColorMode>(['light', 'dark'])('@/ui in %s mode', (mode) => {
     ));
     expect(screen.getByRole('region', { name: 'Mapa' })).toBeInTheDocument();
     for (const text of ['Intensywność', 'Rzadziej', 'Częściej']) expect(screen.getByText(text)).toBeInTheDocument();
+  });
+
+  it('PageDots draws one hidden dot per page', () => {
+    const { container } = renderIn(mode, <PageDots count={4} current={1} />);
+    const root = container.querySelector('[aria-hidden="true"]');
+    expect(root?.children).toHaveLength(4);
   });
 
   it('ChartTooltipCard shows the title, figures with notes and note-only lines', () => {

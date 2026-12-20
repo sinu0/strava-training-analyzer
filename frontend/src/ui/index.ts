@@ -56,6 +56,8 @@ export type { MapOverlayProps } from './MapOverlay';
 export { default as Metric } from './Metric';
 export type { MetricProps } from './Metric';
 export { default as Page } from './Page';
+export { default as PageDots } from './PageDots';
+export type { PageDotsProps } from './PageDots';
 export type { PageProps } from './Page';
 export { default as PageHeader } from './PageHeader';
 export type { PageHeaderProps } from './PageHeader';
