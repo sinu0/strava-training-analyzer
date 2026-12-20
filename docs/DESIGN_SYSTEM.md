@@ -94,7 +94,7 @@ The whole sheets are rebuilt as `Reference/Design system/Sheet 1` and `Sheet 2` 
 
 - One filled orange `Button` per screen (the primary action); other actions are `outlined` (neutral) or text.
 - Screens are composed of `@/ui` and plain MUI layout components (`Box`, `Stack`, `Grid`, `Typography`, `Button`). `Card` and `Paper` are reserved for `src/ui`.
-- The look lives only in `@/ui`: outside `src/ui` (and the `src/storybook` docs) `sx`/`style` set layout only — no colour, font, background, border or shadow (ESLint visual guard). A screen that needs a new look gets a new `@/ui` part with a crop story first. Legacy files are listed in `frontend/eslint.legacy-sx.json`; remove a file's entry when you clean it.
+- The look lives only in `@/ui`: outside `src/ui` (and the `src/storybook` docs) `sx`/`style` set layout only — no colour, font, background, border or shadow (ESLint visual guard). A screen that needs a new look gets a new `@/ui` part with a crop story first.
 - No color literals (`#hex`, `rgba(`) outside `src/theme`. Take colors from the palette (`'primary.main'`, `'text.secondary'`) or from tokens.
 - Always read tokens via `getAppThemeTokens(theme)` or `useTokens()`, never `theme.tokens.x` — tests may render with a bare MUI theme.
 - Data category colors (zones, training effect, map series) live in `tokens.chart.*` and `tokens.map.*`. Do not define them locally in a component.
