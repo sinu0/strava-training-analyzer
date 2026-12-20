@@ -1,6 +1,8 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef } from 'react';
 
 import apiClient from '@/api/client';
+import { invalidateAfterDataChange } from '@/hooks/queryInvalidation';
 
 export interface DataQualitySummary {
   totalActivities: number;
@@ -36,24 +38,42 @@ export function useDataQualitySummary() {
   });
 }
 
+/** Refreshes every cache when a polled job turns COMPLETED (a job first seen already completed is not news). */
+function useRefreshOnJobCompleted(job?: ProcessingJob | null) {
+  const queryClient = useQueryClient();
+  const lastStatus = useRef<Map<string, string>>(new Map());
+  useEffect(() => {
+    if (!job) return;
+    const previous = lastStatus.current.get(job.id);
+    lastStatus.current.set(job.id, job.status);
+    if (job.status === 'COMPLETED' && previous !== undefined && previous !== 'COMPLETED') {
+      invalidateAfterDataChange(queryClient);
+    }
+  }, [job, queryClient]);
+}
+
 export function useProcessingJob(id?: string) {
-  return useQuery({
+  const query = useQuery({
     queryKey: ['v2', 'jobs', id],
     enabled: Boolean(id),
     queryFn: async () => (await apiClient.get<ProcessingJob>(`/v2/jobs/${id}`)).data,
-    refetchInterval: query => jobRefetchInterval(query.state.data),
+    refetchInterval: q => jobRefetchInterval(q.state.data),
   });
+  useRefreshOnJobCompleted(query.data);
+  return query;
 }
 
 export function useLatestProcessingJob() {
-  return useQuery({
+  const query = useQuery({
     queryKey: ['v2', 'jobs', 'latest'],
     queryFn: async () => {
       const response = await apiClient.get<ProcessingJob>('/v2/jobs/latest');
       return response.status === 204 ? null : response.data;
     },
-    refetchInterval: query => jobRefetchInterval(query.state.data),
+    refetchInterval: q => jobRefetchInterval(q.state.data),
   });
+  useRefreshOnJobCompleted(query.data);
+  return query;
 }
 
 function jobRefetchInterval(job?: ProcessingJob | null) {

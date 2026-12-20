@@ -134,16 +134,3 @@ export function moveDashboardWidget(
 export function resizeDashboardWidget(widgetToResize: DashboardWidget, span: number): DashboardWidget {
   return { ...widgetToResize, span: Math.min(12, Math.max(1, span)) };
 }
-
-export function createDashboardWidget(
-  type: DashboardWidgetType,
-  order: number,
-): DashboardWidget {
-  return {
-    id: `${type}-${crypto.randomUUID()}`,
-    type,
-    order,
-    span: type === 'decision' ? 12 : 6,
-    settings: {},
-  };
-}

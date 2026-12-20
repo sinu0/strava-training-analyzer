@@ -28,7 +28,7 @@ function renderButton(onSyncComplete = vi.fn()) {
       </ThemeProvider>
     </QueryClientProvider>,
   );
-  return { onSyncComplete };
+  return { onSyncComplete, queryClient };
 }
 
 describe('TopBarSyncButton', () => {
@@ -62,6 +62,19 @@ describe('TopBarSyncButton', () => {
     await waitFor(() => expect(mockedGet).toHaveBeenCalledWith('/v2/jobs/job-1'));
     await waitFor(() => expect(onSyncComplete).toHaveBeenCalledTimes(1));
     expect(mockedPost).not.toHaveBeenCalledWith('/sync/strava/recent');
+  });
+
+  it('invalidates every cache entry, including v2 screens, when the import completes', async () => {
+    const { onSyncComplete, queryClient } = renderButton();
+    queryClient.setQueryData(['v2', 'activities'], { items: [] });
+    expect(queryClient.getQueryState(['v2', 'activities'])?.isInvalidated).toBe(false);
+
+    const button = await screen.findByRole('button', { name: 'Synchronizuj ostatnie treningi' });
+    await waitFor(() => expect(button.hasAttribute('disabled')).toBe(false));
+    fireEvent.click(button);
+
+    await waitFor(() => expect(onSyncComplete).toHaveBeenCalledTimes(1));
+    expect(queryClient.getQueryState(['v2', 'activities'])?.isInvalidated).toBe(true);
   });
 
   it('does not poll or start an import when Strava is not configured', async () => {

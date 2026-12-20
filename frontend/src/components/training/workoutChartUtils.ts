@@ -1,8 +1,7 @@
 import { localized } from '@/i18n';
 import type { PowerProfileSegment, PowerZone } from '@/ui';
-import { STATUS_COLORS } from '@/utils/colors';
 
-import { getZoneForPower, ZONE_COLORS_TRAINING } from '../../types/training';
+import { getZoneForPower } from '../../types/training';
 
 import type { WorkoutStep } from '../../types/training';
 
@@ -12,13 +11,6 @@ export interface ChartSegment {
   powerLow: number;
   powerHigh: number;
   type: string;
-}
-
-export interface ChartDataPoint {
-  timeSec: number;
-  power: number;
-  fill: string;
-  label: string;
 }
 
 export function stepsToSegments(steps: WorkoutStep[]): ChartSegment[] {
@@ -68,46 +60,6 @@ export function toProfileSegments(steps: WorkoutStep[]): PowerProfileSegment[] {
       const level = (segment.powerLow + segment.powerHigh) / 2;
       return { durationSec: segment.endSec - segment.startSec, level, zone: getZoneForPower(level) as PowerZone };
     });
-}
-
-export function segmentsToDataPoints(segments: ChartSegment[]): ChartDataPoint[] {
-  if (segments.length === 0) return [];
-
-  const last = segments[segments.length - 1];
-  if (!last) return [];
-  const totalSec = last.endSec;
-  const resolution = Math.max(1, Math.floor(totalSec / 300));
-  const points: ChartDataPoint[] = [];
-
-  for (const seg of segments) {
-    const duration = seg.endSec - seg.startSec;
-    const steps = Math.max(1, Math.ceil(duration / resolution));
-
-    for (let i = 0; i < steps; i++) {
-      const t = seg.startSec + i * resolution;
-      if (t >= seg.endSec) break;
-      const fraction = duration > 0 ? (t - seg.startSec) / duration : 0;
-
-      let power: number;
-      if (seg.type === 'warmup') {
-        power = seg.powerLow + (seg.powerHigh - seg.powerLow) * fraction;
-      } else if (seg.type === 'cooldown') {
-        power = seg.powerHigh - (seg.powerHigh - seg.powerLow) * fraction;
-      } else {
-        power = (seg.powerLow + seg.powerHigh) / 2;
-      }
-
-      const zone = getZoneForPower(power);
-      points.push({
-        timeSec: t,
-        power: Math.round(power),
-        fill: ZONE_COLORS_TRAINING[zone] ?? STATUS_COLORS.neutral,
-        label: seg.type,
-      });
-    }
-  }
-
-  return points;
 }
 
 export function formatTime(sec: number): string {

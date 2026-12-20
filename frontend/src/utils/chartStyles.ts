@@ -1,15 +1,8 @@
 import { getAppThemeTokens } from '@/theme/theme';
-import { CHART_COLORS } from '@/utils/colors';
 
 import type { Theme } from '@mui/material/styles';
 
-export const CHART_ACTIVE_DOT = {
-  r: 5,
-  strokeWidth: 2,
-  fill: CHART_COLORS.tooltip,
-} as const;
-
-export const CHART_BAR_RADIUS: [number, number, number, number] = [8, 8, 2, 2];
+const CHART_BAR_RADIUS: [number, number, number, number] = [8, 8, 2, 2];
 
 /**
  * Recharts does not inherit MUI palette values. This adapter keeps every chart
