@@ -87,3 +87,7 @@ node scripts/check-agent-docs.mjs  # dead-path lint of agent docs (CI)
 - never push or merge without the user's consent
 
 CLAUDE.md imports this file + STATUS.md; `.github/copilot-instructions.md` and `opencode.json` point here. Edit `AGENTS.md` only; Claude-only hooks live in `.claude/settings.json`.
+
+## Task lists
+
+Open and finished work in `docs/plans/` and `STATUS.md` is written as markdown task lists (`- [ ]` open, `- [x]` done), so progress can be read and counted by tools. Use checkboxes only for tasks.
