@@ -25,5 +25,5 @@ public interface AiPredictionRepository {
 
     AiPrediction findById(UUID id);
 
-    AiPrediction updateAccuracy(UUID id, Map<String, Object> actualData, double accuracyScore);
+    AiPrediction updateAccuracy(UUID id, Map<String, Object> actualData, Double accuracyScore);
 }

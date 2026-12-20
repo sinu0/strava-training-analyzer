@@ -470,4 +470,17 @@ class AiPredictionServiceTest {
                 .powerCurve(Map.of())
                 .build();
     }
+
+    @Test
+    void verifyPrediction_whenAccuracyCannotBeComputed_storesNoScore() {
+        UUID id = UUID.randomUUID();
+        AiPrediction prediction = AiPrediction.builder().id(id).type(PredictionType.FTP_PREDICTION)
+                .structuredData(Map.of("currentFtpEstimate", "not a number")).build();
+        when(predictionRepository.findById(id)).thenReturn(prediction);
+        when(predictionRepository.updateAccuracy(eq(id), any(), isNull())).thenReturn(prediction);
+
+        enabledService.verifyPrediction(id, Map.of("currentFtpEstimate", 250));
+
+        verify(predictionRepository).updateAccuracy(eq(id), any(), isNull());
+    }
 }
