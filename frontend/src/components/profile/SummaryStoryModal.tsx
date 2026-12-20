@@ -1,17 +1,16 @@
 import ArrowBackIosNewIcon from '@mui/icons-material/ArrowBackIosNew';
 import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
 import CloseIcon from '@mui/icons-material/Close';
-import { Box, Dialog, Fade, IconButton } from '@mui/material';
+import { Box, Dialog, Fade } from '@mui/material';
 import { useCallback, useEffect, useState } from 'react';
 
 import { profileMessages } from '@/features/profile/messages';
 import { getAppThemeTokens } from '@/theme/theme';
+import { RoundAction, StoryProgress } from '@/ui';
 
-import StoryProgressBar from './StoryProgressBar';
 import SummaryStoryContent from './SummaryStoryContent';
 
 import type { WeeklySummary, ReadinessData } from '../../types/analytics';
-import type { Theme } from '@mui/material/styles';
 
 const TOTAL_SLIDES = 4;
 const TICK_INTERVAL_MS = 100;
@@ -74,16 +73,6 @@ export default function SummaryStoryModal({ open, onClose, weeklySummaries, read
     return () => window.removeEventListener('keydown', onKey);
   }, [open, goNext, goPrev]);
 
-  const btnSx = {
-    position: 'absolute' as const,
-    top: '50%',
-    transform: 'translateY(-50%)',
-    zIndex: 20,
-    color: 'white',
-    bgcolor: (t: Theme) => getAppThemeTokens(t).media.control,
-    '&:hover': { bgcolor: (t: Theme) => getAppThemeTokens(t).media.controlHover },
-  };
-
   return (
     <Dialog
       open={open}
@@ -110,16 +99,14 @@ export default function SummaryStoryModal({ open, onClose, weeklySummaries, read
         onMouseLeave={() => setPaused(false)}
       >
         <Box sx={{ position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10 }}>
-          <StoryProgressBar
+          <StoryProgress
             total={TOTAL_SLIDES}
             current={currentSlide}
             progress={(progress / TICKS_PER_SLIDE) * 100}
           />
         </Box>
 
-        <IconButton aria-label={t('story.close')} onClick={onClose} size="small" sx={{ position: 'absolute', top: 10, right: 10, zIndex: 20, color: 'white', bgcolor: (t) => getAppThemeTokens(t).media.control, '&:hover': { bgcolor: (t) => getAppThemeTokens(t).media.controlHover } }}>
-          <CloseIcon fontSize="small" />
-        </IconButton>
+        <RoundAction aria-label={t('story.close')} onClick={onClose} variant="overlay" size="sm" icon={<CloseIcon />} sx={{ position: 'absolute', top: 10, right: 10, zIndex: 20 }} />
 
         <Fade key={currentSlide} in timeout={300}>
           <Box sx={{ height: '100%' }}>
@@ -132,12 +119,8 @@ export default function SummaryStoryModal({ open, onClose, weeklySummaries, read
           </Box>
         </Fade>
 
-        <IconButton aria-label={t('story.back')} onClick={goPrev} size="small" sx={{ ...btnSx, left: 8 }}>
-          <ArrowBackIosNewIcon fontSize="small" />
-        </IconButton>
-        <IconButton aria-label={t('story.next')} onClick={goNext} size="small" sx={{ ...btnSx, right: 8 }}>
-          <ArrowForwardIosIcon fontSize="small" />
-        </IconButton>
+        <RoundAction aria-label={t('story.back')} onClick={goPrev} variant="overlay" size="sm" icon={<ArrowBackIosNewIcon />} sx={{ position: 'absolute', top: '50%', transform: 'translateY(-50%)', zIndex: 20, left: 8 }} />
+        <RoundAction aria-label={t('story.next')} onClick={goNext} variant="overlay" size="sm" icon={<ArrowForwardIosIcon />} sx={{ position: 'absolute', top: '50%', transform: 'translateY(-50%)', zIndex: 20, right: 8 }} />
       </Box>
     </Dialog>
   );

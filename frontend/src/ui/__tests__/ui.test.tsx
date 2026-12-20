@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { createAppTheme, getThemeTokens, type AppColorMode } from '@/theme/theme';
 import {
-  CalendarDay, ChartFrame, HourTile, TrendChart, CheckInScale, CompareChart, DataTable, Delta, DotMatrixChart, DotMatrixRow, EmptyValue, FilterSelect, HeroCard, KeyNumbersBand, IconRail, LegendStat, Metric, PageHeader, Panel,
+  CalendarDay, ChartFrame, DayDot, MediaCaption, PageDots, PhotoTile, StoryProgress, StorySlide, HourTile, TrendChart, CheckInScale, CompareChart, DataTable, Delta, DotMatrixChart, DotMatrixRow, EmptyValue, FilterSelect, HeroCard, KeyNumbersBand, IconRail, LegendStat, Metric, PageHeader, Panel,
   PlayerReadout, PlayerStep, PowerProfileThumb, ProfileBand, ProgressTrack, RankTrophy, ReadinessGauge, RoundAction, SearchField, SectionNav, SegmentedTabs, StepList, StepProgress, ToggleGroup,
   WorkoutTile, ZoneBars, Sparkline, StatRow, StatusList,
   StatusPill, StatusRow, Surface, Widget, WidgetGrid, WidgetCell,
@@ -329,6 +329,29 @@ describe.each<AppColorMode>(['light', 'dark'])('@/ui in %s mode', (mode) => {
     expect(screen.getByText('05:48')).toBeInTheDocument();
     expect(screen.getByRole('progressbar', { name: 'Postęp kroku' })).toHaveAttribute('aria-valuenow', '42');
     expect(screen.getByText('Równo')).toBeInTheDocument();
+  });
+
+  it('StorySlide shows eyebrow, big figure and stats; PhotoTile is a named button; MediaCaption titles the photo', () => {
+    const onOpen = vi.fn();
+    renderIn(mode, (
+      <>
+        <StorySlide gradient={5} icon={<BoltIcon />} eyebrow="Twój tydzień" value="182 km" stats={[{ label: 'Czas', value: '6:40' }]} note="Dalej tak" />
+        <StoryProgress total={4} current={1} progress={40} />
+        <PhotoTile src="/p.jpg" caption="Poranna jazda" aria-label="Otwórz zdjęcie" onClick={onOpen} />
+        <MediaCaption title="Poranna jazda" subtitle="14.12.2026" action={<button type="button">Otwórz</button>} />
+        <PageDots count={3} current={1} />
+        <DayDot radius={8} filled />
+        <RoundAction aria-label="Zamknij" variant="overlay" size="sm" disabled />
+      </>
+    ));
+    expect(screen.getByText('Twój tydzień')).toBeInTheDocument();
+    expect(screen.getByText('182 km')).toBeInTheDocument();
+    expect(screen.getByText('6:40')).toBeInTheDocument();
+    expect(screen.getByText('Dalej tak')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Otwórz zdjęcie' }));
+    expect(onOpen).toHaveBeenCalledTimes(1);
+    expect(screen.getAllByText('Poranna jazda')).toHaveLength(2);
+    expect(screen.getByRole('button', { name: 'Zamknij' })).toBeDisabled();
   });
 
   it('StepList is a named ordered list that marks the current step', () => {

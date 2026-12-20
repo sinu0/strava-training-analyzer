@@ -2,43 +2,20 @@ import DirectionsBikeIcon from '@mui/icons-material/DirectionsBike';
 import EmojiEventsIcon from '@mui/icons-material/EmojiEvents';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import WhatshotIcon from '@mui/icons-material/Whatshot';
-import { Box, Typography } from '@mui/material';
 
 import { profileMessages } from '@/features/profile/messages';
 import { getLocale } from '@/i18n';
-import { getAppThemeTokens, tokens } from '@/theme/theme';
+import { StorySlide } from '@/ui';
 
 import { formatDistance, formatDuration } from '../../utils/formatters';
 
 import type { WeeklySummary, ReadinessData } from '../../types/analytics';
-
-
-const GRADIENTS: readonly string[] = tokens.media.storyGradients;
 
 interface Props {
   slideIndex: number;
   weeklySummaries: WeeklySummary[];
   readiness: ReadinessData | undefined;
   streak: number;
-}
-
-function StatBlock({ label, value }: { label: string; value: string | number }) {
-  return (
-    <Box sx={{ textAlign: 'center', px: 1.5 }}>
-      <Typography sx={{ fontSize: '2rem', fontWeight: 800, color: 'white', lineHeight: 1 }}>{value}</Typography>
-      <Typography sx={{ fontSize: '0.62rem', color: (t) => getAppThemeTokens(t).media.inkQuiet, mt: 0.5, textTransform: 'uppercase', letterSpacing: 1 }}>
-        {label}
-      </Typography>
-    </Box>
-  );
-}
-
-function SlideWrapper({ gradient, children }: { gradient: string; children: React.ReactNode }) {
-  return (
-    <Box sx={{ height: '100%', background: gradient, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', px: 4, gap: 2.5, pt: 4 }}>
-      {children}
-    </Box>
-  );
 }
 
 function formatWeekRange(weekStart: string): string {
@@ -55,55 +32,37 @@ function formatWeekRange(weekStart: string): string {
 function Slide1({ week }: { week: WeeklySummary | undefined }) {
   const t = profileMessages.useT();
   return (
-    <SlideWrapper gradient={GRADIENTS[0] ?? ''}>
-      <DirectionsBikeIcon sx={{ fontSize: 52, color: (t) => getAppThemeTokens(t).media.inkMuted }} />
-      <Typography variant="overline" sx={{ color: (t) => getAppThemeTokens(t).media.inkMuted, letterSpacing: 4, fontSize: '0.78rem' }}>
-        {t('story.yourWeek')}
-      </Typography>
-      {!!week && (
-        <Typography sx={{ color: (t) => getAppThemeTokens(t).media.inkQuiet, fontSize: '0.85rem', mt: -1 }}>
-          {formatWeekRange(week.weekStart)}
-        </Typography>
-      )}
-      <Typography sx={{ fontSize: '4rem', fontWeight: 900, color: 'white', lineHeight: 1 }}>
-        {week ? formatDistance(week.totalDistanceM) : '—'}
-      </Typography>
-      <Box sx={{ display: 'flex', gap: 1, mt: 0.5 }}>
-        <StatBlock label={t('story.time')} value={week ? formatDuration(week.totalTimeSec) : '—'} />
-        <StatBlock label={t('story.elevation')} value={week ? `${Math.round(week.totalElevationM)} m` : '—'} />
-        <StatBlock label={t('story.activities')} value={week?.activityCount ?? '—'} />
-      </Box>
-    </SlideWrapper>
+    <StorySlide
+      gradient={0}
+      icon={<DirectionsBikeIcon />}
+      eyebrow={t('story.yourWeek')}
+      caption={week ? formatWeekRange(week.weekStart) : undefined}
+      value={week ? formatDistance(week.totalDistanceM) : '—'}
+      stats={[
+        { label: t('story.time'), value: week ? formatDuration(week.totalTimeSec) : '—' },
+        { label: t('story.elevation'), value: week ? `${Math.round(week.totalElevationM)} m` : '—' },
+        { label: t('story.activities'), value: week?.activityCount ?? '—' },
+      ]}
+    />
   );
 }
 
 function Slide2({ week, readiness }: { week: WeeklySummary | undefined; readiness: ReadinessData | undefined }) {
   const t = profileMessages.useT();
   return (
-    <SlideWrapper gradient={GRADIENTS[1] ?? ''}>
-      <TrendingUpIcon sx={{ fontSize: 52, color: (t) => getAppThemeTokens(t).media.inkMuted }} />
-      <Typography variant="overline" sx={{ color: (t) => getAppThemeTokens(t).media.inkMuted, letterSpacing: 4, fontSize: '0.78rem' }}>
-        {t('story.effort')}
-      </Typography>
-      {!!week && (
-        <Box sx={{ textAlign: 'center' }}>
-          <Typography sx={{ fontSize: '4rem', fontWeight: 900, color: 'white', lineHeight: 1 }}>
-            {Math.round(week.totalTss)}
-          </Typography>
-          <Typography sx={{ color: (t) => getAppThemeTokens(t).media.inkQuiet, fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: 1 }}>
-            {t('story.weekTss')}
-          </Typography>
-        </Box>
-      )}
-      {!!readiness && (
-        <Box sx={{ display: 'flex', gap: 1.5, mt: 1 }}>
-          <StatBlock label="CTL" value={readiness.ctl == null ? '—' : Math.round(readiness.ctl)} />
-          <StatBlock label="ATL" value={readiness.atl == null ? '—' : Math.round(readiness.atl)} />
-          <StatBlock label="TSB" value={readiness.tsb == null ? '—' : Math.round(readiness.tsb)} />
-          <StatBlock label={t('story.readiness')} value={readiness.score == null ? '—' : `${readiness.score}%`} />
-        </Box>
-      )}
-    </SlideWrapper>
+    <StorySlide
+      gradient={1}
+      icon={<TrendingUpIcon />}
+      eyebrow={t('story.effort')}
+      value={week ? Math.round(week.totalTss) : undefined}
+      valueCaption={week ? t('story.weekTss') : undefined}
+      stats={readiness ? [
+        { label: 'CTL', value: readiness.ctl == null ? '—' : Math.round(readiness.ctl) },
+        { label: 'ATL', value: readiness.atl == null ? '—' : Math.round(readiness.atl) },
+        { label: 'TSB', value: readiness.tsb == null ? '—' : Math.round(readiness.tsb) },
+        { label: t('story.readiness'), value: readiness.score == null ? '—' : `${readiness.score}%` },
+      ] : undefined}
+    />
   );
 }
 
@@ -111,22 +70,17 @@ function Slide3({ weeklySummaries }: { weeklySummaries: WeeklySummary[] }) {
   const t = profileMessages.useT();
   const best = [...weeklySummaries].sort((a, b) => b.totalTss - a.totalTss)[0];
   return (
-    <SlideWrapper gradient={GRADIENTS[2] ?? ''}>
-      <EmojiEventsIcon sx={{ fontSize: 52, color: (t) => getAppThemeTokens(t).media.inkMuted }} />
-      <Typography variant="overline" sx={{ color: (t) => getAppThemeTokens(t).media.inkMuted, letterSpacing: 4, fontSize: '0.78rem' }}>
-        {t('story.bestAchievement')}
-      </Typography>
-      {!!best && <>
-          <Typography sx={{ color: (t) => getAppThemeTokens(t).media.inkQuiet, fontSize: '0.85rem', mt: -1 }}>
-            {formatWeekRange(best.weekStart)}
-          </Typography>
-          <Box sx={{ display: 'flex', gap: 1.5, mt: 0.5 }}>
-            <StatBlock label={t('story.distance')} value={formatDistance(best.totalDistanceM)} />
-            <StatBlock label="TSS" value={Math.round(best.totalTss)} />
-            <StatBlock label={t('story.activities')} value={best.activityCount} />
-          </Box>
-        </>}
-    </SlideWrapper>
+    <StorySlide
+      gradient={2}
+      icon={<EmojiEventsIcon />}
+      eyebrow={t('story.bestAchievement')}
+      caption={best ? formatWeekRange(best.weekStart) : undefined}
+      stats={best ? [
+        { label: t('story.distance'), value: formatDistance(best.totalDistanceM) },
+        { label: 'TSS', value: Math.round(best.totalTss) },
+        { label: t('story.activities'), value: best.activityCount },
+      ] : undefined}
+    />
   );
 }
 
@@ -139,19 +93,15 @@ function Slide4({ streak }: { streak: number }) {
         ? t('story.streakGood')
         : t('story.streakStart');
   return (
-    <SlideWrapper gradient={GRADIENTS[3] ?? ''}>
-      <WhatshotIcon sx={{ fontSize: 68, color: (t) => getAppThemeTokens(t).status.sunny }} />
-      <Typography variant="overline" sx={{ color: (t) => getAppThemeTokens(t).media.inkMuted, letterSpacing: 4, fontSize: '0.78rem' }}>
-        {t('story.keepItUp')}
-      </Typography>
-      <Typography sx={{ fontSize: '3.5rem', fontWeight: 900, color: 'white', lineHeight: 1 }}>
-        {t('story.weeks', { count: streak })}
-      </Typography>
-      <Typography sx={{ color: (t) => getAppThemeTokens(t).media.inkMuted, fontSize: '1rem', mt: -1 }}>{t('story.inARow')}</Typography>
-      <Typography sx={{ color: (t) => getAppThemeTokens(t).media.inkQuiet, fontSize: '0.9rem', textAlign: 'center', mt: 1, maxWidth: 260 }}>
-        {msg}
-      </Typography>
-    </SlideWrapper>
+    <StorySlide
+      gradient={3}
+      icon={<WhatshotIcon />}
+      highlightIcon
+      eyebrow={t('story.keepItUp')}
+      value={t('story.weeks', { count: streak })}
+      valueCaption={t('story.inARow')}
+      note={msg}
+    />
   );
 }
 
