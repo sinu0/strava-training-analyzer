@@ -39,8 +39,8 @@ public class RoutePlannerService {
         int estimatedTime = estimateTime(polyline, request.elevations());
         int estimatedTss = estimateTss(estimatedTime, request.elevations());
 
+        // no id: the entity's UUID is generated on insert; an id set here made save() merge a missing row
         PlannedRoute route = PlannedRoute.builder()
-                .id(UUID.randomUUID())
                 .name(request.name())
                 .description(request.description())
                 .waypoints(waypoints)

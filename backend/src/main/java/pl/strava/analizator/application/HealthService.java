@@ -8,7 +8,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 
@@ -30,7 +29,7 @@ public class HealthService {
         DailySummary existing = dailySummaryRepository.findByDate(today).orElse(null);
         DailySummary.DailySummaryBuilder builder = existing != null
                 ? existing.toBuilder()
-                : DailySummary.builder().id(UUID.randomUUID()).date(today);
+                : DailySummary.builder().date(today); // id generated on insert
 
         if (body.containsKey("hrvRmssd")) builder.hrvRmssd(new BigDecimal(String.valueOf(body.get("hrvRmssd"))));
         if (body.containsKey("restingHrBpm")) builder.restingHrBpm(Short.valueOf(String.valueOf(body.get("restingHrBpm"))));
