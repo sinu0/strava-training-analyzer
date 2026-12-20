@@ -368,11 +368,11 @@ describe('SettingsPage', () => {
     expect((screen.getByRole('button', { name: 'Zapisz profil' }) as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it('groups rebuild actions under data maintenance', () => {
+  it('offers the heatmap rebuild under data maintenance and no FTP-history rebuild', () => {
     renderSettings('maintenance');
 
     expect(screen.getByRole('button', { name: 'Przebuduj heatmapę' })).toBeDefined();
-    expect(screen.getByRole('button', { name: 'Odbuduj historię FTP' })).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Odbuduj historię FTP' })).toBeNull();
   });
 
   it('says the asynchronous heatmap rebuild was started, not finished', () => {
