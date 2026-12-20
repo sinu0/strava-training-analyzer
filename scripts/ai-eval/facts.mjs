@@ -9,6 +9,24 @@ const median = (xs) => {
   return s.length ? s[Math.floor(s.length / 2)] : null;
 };
 
+// Thresholds for the pre-computed Polish judgements: the model only words them, it never compares numbers itself.
+export const TSB_BANDS = [[5, 'świeżość'], [-10, 'równowaga'], [-25, 'zmęczenie'], [-Infinity, 'duże zmęczenie']]; // TSB >= 5 fresh, -10..5 balance, -25..-10 tired, < -25 very tired
+export const RATIO_BAND = 0.2; // within ±20 % of the usual value = typical
+export const MIN_DAY_FORM_CONFIDENCE_PCT = 50;
+export const MAX_STATE_AGE_DAYS = 7; // training state / day form older than this relative to the case date is dropped
+export const DECOUPLING_BANDS = [[5, 'dobra'], [10, 'umiarkowana'], [Infinity, 'słaba']]; // % drift: <= 5 good, 5-10 moderate, > 10 poor
+export const UNEVEN_VI = 1.3; // decoupling is meaningless on uneven (VI > 1.3) or recovery (IF < 0.65) rides
+export const RECOVERY_IF = 0.65;
+
+export const tsbLabel = (tsb) => (tsb == null ? null : TSB_BANDS.find(([min]) => tsb >= min)[1]);
+export const ratioLabel = (v, typical) => {
+  if (v == null || !typical) return null;
+  const ratio = v / typical;
+  return ratio > 1 + RATIO_BAND ? 'wyższe niż zwykle' : ratio < 1 - RATIO_BAND ? 'niższe niż zwykle' : 'typowe';
+};
+export const decouplingLabel = (pct) => (pct == null ? null : DECOUPLING_BANDS.find(([max]) => pct <= max)[1]);
+export const intensityLabel = (iff) => (iff == null ? null : iff < RECOVERY_IF ? 'lekka' : iff < 0.85 ? 'umiarkowana' : iff < 1 ? 'ciężka' : 'bardzo ciężka');
+
 export function makeApi(base) {
   return async function get(path) {
     const res = await fetch(base + path, { signal: AbortSignal.timeout(60_000) });
@@ -63,8 +81,11 @@ export function dayFacts(ctx, date) {
   const before = rides(ctx).filter((a) => a.startedAt.slice(0, 10) < date);
   const last = before[0];
   const lastDate = last?.startedAt.slice(0, 10);
-  const state = latestBefore(ctx.states, date);
-  const form = latestBefore(ctx.formDays, date);
+  const latestState = latestBefore(ctx.states, date);
+  const latestForm = latestBefore(ctx.formDays, date);
+  const fresh = (x) => (x && daysBetween(x.date, date) <= MAX_STATE_AGE_DAYS ? x : null);
+  const state = fresh(latestState);
+  const form = fresh(latestForm)?.confidence * 100 >= MIN_DAY_FORM_CONFIDENCE_PCT ? latestForm : null;
   const planned = ctx.calendar.find((d) => d.date === date)?.sessions?.[0]?.planned;
   return {
     case_type: 'day',
@@ -74,9 +95,11 @@ export function dayFacts(ctx, date) {
       ctl: r(end?.ctl),
       atl: r(end?.atl),
       tsb: r(end ? end.ctl - end.atl : null),
+      ocena_tsb: tsbLabel(end ? end.ctl - end.atl : null),
       tss_yesterday: r(window(1)[0]),
       tss_last_7d: r(window(7).reduce((s, x) => s + x, 0)),
       tss_weekly_avg_last_28d: r(window(28).reduce((s, x) => s + x, 0) / 4),
+      ocena_obciazenia_7d: ratioLabel(window(7).reduce((s, x) => s + x, 0), window(28).reduce((s, x) => s + x, 0) / 4),
       rides_last_7d: before.filter((a) => daysBetween(a.startedAt.slice(0, 10), date) <= 7).length,
     },
     last_ride: last && {
@@ -124,6 +147,15 @@ export async function rideFacts(ctx, get, id) {
     const gap = daysBetween(a.startedAt.slice(0, 10), date);
     return gap > 0 && gap <= 60;
   });
+  const iff = d.deviceWatts ? num(d, 'intensity_factor') : null;
+  const vi = d.deviceWatts ? num(d, 'variability_index') : null;
+  const rawDec = num(d, 'aerobic_decoupling');
+  const decoupling = rawDec == null || rawDec < 0 || vi > UNEVEN_VI || iff < RECOVERY_IF ? null : rawDec;
+  const typical = {
+    duration_min: median(prior.map((a) => a.movingTimeSec / 60)),
+    tss: median(prior.map((a) => ctx.tssByActivity.get(a.id))),
+  };
+  const fc = form?.summary?.confidence;
   return {
     case_type: 'ride',
     date,
@@ -151,14 +183,20 @@ export async function rideFacts(ctx, get, id) {
       : null,
     hr_zone_min: minutes(zones.hrZoneSeconds),
     power_zone_min: d.deviceWatts ? minutes(zones.powerZoneSeconds) : null,
-    aerobic_decoupling_pct: r(num(d, 'aerobic_decoupling'), 1),
+    aerobic_decoupling_pct: r(decoupling, 1),
+    oceny: {
+      tss_vs_typical: ratioLabel(num(d, 'training_stress_score'), typical.tss),
+      duration_vs_typical: ratioLabel(d.movingTimeSec / 60, typical.duration_min),
+      intensity: intensityLabel(iff),
+      decoupling: decouplingLabel(decoupling),
+    },
     power_fade_pct: r(num(d, 'power_fade'), 1),
     efficiency_factor: r(num(d, 'efficiency_factor'), 2),
     aerobic_te: te.aerobicTe ?? null,
     anaerobic_te: te.anaerobicTe ?? null,
     recovery_time_h: te.recoveryTimeHours ?? null,
     cardiac_cost_residual_bpm: cost?.residualBpm ?? null,
-    day_form: form?.summary ? { form_class: form.summary.formClass, form_index_pct: form.summary.formIndexPct } : null,
+    day_form: form?.summary && !(fc != null && fc * 100 < MIN_DAY_FORM_CONFIDENCE_PCT) ? { form_class: form.summary.formClass, form_index_pct: form.summary.formIndexPct } : null,
     typical_last_60d: {
       rides: prior.length,
       duration_min: r(median(prior.map((a) => a.movingTimeSec / 60))),
@@ -195,6 +233,7 @@ export async function selectCases(ctx, get) {
       tss: num(d, 'training_stress_score') ?? 0,
       hardShare: ((pz.Z5 ?? 0) + (pz.Z6 ?? 0) + (pz.Z7 ?? 0)) / total,
       decoupling: num(d, 'aerobic_decoupling') ?? 0,
+      vi: d.deviceWatts ? num(d, 'variability_index') : null,
     };
   });
   const hrOnly = all.find((a) => !a.deviceWatts && a.avgHeartrate);
@@ -214,7 +253,7 @@ export async function selectCases(ctx, get) {
   pick('outdoor recovery', info.filter((x) => x.benefit === 'RECOVERY' && !x.indoor), recent);
   pick('highest TSS', info, (x) => x.tss);
   pick('tempo', info.filter((x) => x.benefit === 'TEMPO'), recent);
-  pick('high decoupling (>= 60 min)', info.filter((x) => x.min >= 60), (x) => x.decoupling);
+  pick('high decoupling (steady, >= 60 min)', info.filter((x) => x.min >= 60 && x.vi != null && x.vi <= 1.15), (x) => x.decoupling);
   pick('threshold', info.filter((x) => x.benefit === 'THRESHOLD'), recent);
   pick('short ride (>= 20 min)', info.filter((x) => x.min >= 20), (x) => -x.min);
 

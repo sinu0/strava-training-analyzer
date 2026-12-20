@@ -51,14 +51,14 @@ const quantile = (xs, q) => {
 };
 
 function gradingMarkdown(stamp, models, cases, rows) {
-  const out = [`# AI eval ${stamp}`, '', 'Grade each answer: tick one box in its `ocena:` line (good / acceptable / bad). Threshold to keep the feature: >= 80 % good or acceptable.', ''];
-  out.push('| model | answers | valid JSON | latency median / p90 (s) | answers with flags | flagged numbers |', '|---|---|---|---|---|---|');
+  const out = [`# AI eval ${stamp}`, '', 'Prompt v2 (Polish labels, pre-computed judgements, example answers)', '', 'Grade each answer: tick one box in its `ocena:` line (good / acceptable / bad). Threshold to keep the feature: >= 80 % good or acceptable.', ''];
+  out.push('| model | answers | valid JSON | latency median / p90 (s) | answers with flags | flagged numbers | leaked keys | non-Latin | contradictions |', '|---|---|---|---|---|---|---|---|---|');
   for (const m of models) {
     const mine = rows.filter((x) => x.model === m);
     const lat = mine.map((x) => x.latencyMs / 1000);
     const nums = mine.reduce((s, x) => s + x.validator.numbers.length, 0);
     const flags = mine.reduce((s, x) => s + x.validator.flags.length, 0);
-    out.push(`| ${m} | ${mine.length} | ${mine.filter((x) => x.parsed).length} | ${quantile(lat, 0.5).toFixed(1)} / ${quantile(lat, 0.9).toFixed(1)} | ${pct(mine.filter((x) => x.validator.flags.length).length, mine.length)} | ${flags} / ${nums} (${pct(flags, nums)}) |`);
+    out.push(`| ${m} | ${mine.length} | ${mine.filter((x) => x.parsed).length} | ${quantile(lat, 0.5).toFixed(1)} / ${quantile(lat, 0.9).toFixed(1)} | ${pct(mine.filter((x) => x.validator.flags.length).length, mine.length)} | ${flags} / ${nums} (${pct(flags, nums)}) | ${pct(mine.filter((x) => x.validator.leaks.length).length, mine.length)} | ${pct(mine.filter((x) => x.validator.nonLatin.length).length, mine.length)} | ${pct(mine.filter((x) => x.validator.contradictions.length).length, mine.length)} |`);
   }
   cases.forEach((c, i) => {
     const facts = rows.find((x) => x.caseId === c.id)?.facts;
@@ -71,7 +71,11 @@ function gradingMarkdown(stamp, models, cases, rows) {
       } else {
         out.push('Invalid answer:', '', '```', row.raw, '```');
       }
-      out.push('', row.validator.flags.length ? `Unsupported numbers: ${row.validator.flags.join(', ')}` : 'Unsupported numbers: none');
+      const v = row.validator;
+      out.push('', v.flags.length ? `Unsupported numbers: ${v.flags.join(', ')}` : 'Unsupported numbers: none');
+      if (v.leaks.length) out.push(`Leaked keys: ${v.leaks.join(', ')}`);
+      if (v.nonLatin.length) out.push(`Non-Latin letters: ${v.nonLatin.join('')}`);
+      for (const c of v.contradictions) out.push(`Contradiction: ${c}`);
       out.push('', 'ocena: [ ] dobra [ ] akceptowalna [ ] zła', '', 'uwagi:');
     }
   });

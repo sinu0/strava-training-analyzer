@@ -21,10 +21,10 @@ Output per run in `ai-eval-out/<timestamp>/`: `answers.jsonl` (facts, raw and pa
 
 ## Grade
 
-Open `grading.md`. For each case read the facts table, then each model's answer and its unsupported numbers, and tick one box in the `ocena:` line (`dobra` = good, `akceptowalna` = acceptable, `zła` = bad); add notes under `uwagi:`. Bad means wrong, invented or useless; a flagged number that is in fact correct does not make an answer bad.
+Open `grading.md` (header "Prompt v2"). For each case read the facts table, then each model's answer and its unsupported numbers, and tick one box in the `ocena:` line (`dobra` = good, `akceptowalna` = acceptable, `zła` = bad); add notes under `uwagi:`. Bad means wrong, invented or useless; a flagged number that is in fact correct does not make an answer bad.
 
 Keep the AI feature only if **at least 80 % of the answers** of the chosen model are good or acceptable (16 of 20).
 
 ## Validator
 
-Every number in the answer must come from the facts: rounding to the precision shown, fraction ↔ percent, minutes ↔ hours (`1,5 h`, `1:30 h`), rounding to tens and date parts are accepted. The sign is not checked. `grading.md` reports per model the share of answers with a flag and of flagged numbers.
+Every number in the answer must come from the facts: rounding to the precision shown, fraction ↔ percent, minutes ↔ hours (`1,5 h`, `1:30 h`), rounding to tens and date parts are accepted. The sign is not checked. It also flags leaked key names (snake_case, lowercase `tsb`…), non-Latin letters, and text that contradicts the TSB label in the facts (e.g. "świeży" while the label is `zmęczenie`). The facts carry pre-computed Polish judgements (`ocena_*`, `oceny`; thresholds are constants at the top of `facts.mjs`) and the prompt shows them with Polish labels. `grading.md` reports per model the share of answers with a flag and of flagged numbers.

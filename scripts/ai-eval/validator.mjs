@@ -59,9 +59,34 @@ function supported(num, allowed) {
   });
 }
 
-/** Returns the numbers found in the text and the ones the facts do not support. */
+const KNOWN_KEYS = /\b(?:ctl|atl|tsb|tss)\b/g; // lowercase only: "TSB" as an abbreviation is allowed
+const FRESH = /świeży|świeża|dobra forma|dobrej formie|wypoczęt/i; // not "świeżości": the noun is used neutrally ("wpływa na świeżość")
+const TIRED = /(?:jesteś|czujesz się|jest)\s+(?:\S+\s+)?(?:zmęczon|przemęczon)/i;
+
+/** Key names (snake_case or known abbreviations in lowercase) that leaked into the text. */
+export const leakedKeys = (text) => [...text.matchAll(/\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b/g), ...text.matchAll(KNOWN_KEYS)].map((m) => m[0]);
+
+/** Letters outside the Latin script (Cyrillic, CJK …); Polish diacritics are Latin. */
+export const nonLatin = (text) => [...text.matchAll(/(?!\p{Script=Latin})\p{L}/gu)].map((m) => m[0]);
+
+/** Judgements that contradict the TSB label in the facts (cheap regex checks, negations are not handled). */
+export function contradictions(text, facts) {
+  const band = facts?.load?.ocena_tsb;
+  const out = [];
+  if ((band === 'zmęczenie' || band === 'duże zmęczenie') && FRESH.test(text)) out.push(`text says fresh/good form, TSB label is "${band}"`);
+  if (band === 'świeżość' && TIRED.test(text)) out.push('text says tired, TSB label is "świeżość"');
+  return out;
+}
+
+/** Returns the numbers found in the text, the ones the facts do not support, and the other flags. */
 export function validate(text, facts) {
   const allowed = factNumbers(facts);
   const numbers = textNumbers(text);
-  return { numbers: numbers.map((n) => n.raw), flags: numbers.filter((n) => !supported(n, allowed)).map((n) => n.raw) };
+  return {
+    numbers: numbers.map((n) => n.raw),
+    flags: numbers.filter((n) => !supported(n, allowed)).map((n) => n.raw),
+    leaks: leakedKeys(text),
+    nonLatin: nonLatin(text),
+    contradictions: contradictions(text, facts),
+  };
 }
