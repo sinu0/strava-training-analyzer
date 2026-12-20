@@ -35,7 +35,7 @@ Integration branch: `integration/backend-cleanup` (master + all backend fix/refa
 - [ ] `refactor/format-utils` — ~10 duration formatters with untranslated units → one `formatDuration`; `new Date(\`${d}T12:00:00\`)` in 21 files → `utils/localDate.ts`
 - [ ] `refactor/generated-types` — ~80 hand-written interfaces duplicate `api/generated/schema.ts` DTOs; `PeriodSummary` twice; runtime code in `types/training.ts:61-73`
 - [ ] `refactor/theme-access` — `useTokens()` everywhere; static `tokens` in `RouteDrawingMap:19`, `WeatherStudioMap` ignore light mode; delete `utils/colors.ts`, `utils/chartStyles.ts`
-- [ ] Settings → Sync shows a "clear sync data" button that always fails: `DELETE /api/sync/data` returns 410 by design. Remove button (`SyncStatusSection`), `useClearSyncData` and the endpoint (after `chore/frontend-dead-code`)
+- [x] (`0ec8d81` phase 2, endpoint removed on `integration/backend-cleanup`) Settings → Sync showed a "clear sync data" button that always fails: `DELETE /api/sync/data` returns 410 by design. Remove button (`SyncStatusSection`), `useClearSyncData` and the endpoint (after `chore/frontend-dead-code`)
 - [ ] Small data fixes — `HealthPage:41-60` direct `apiClient.put` → mutation; `WeatherLocationMenu:98` geocode effect → `useQuery`; `useRecentActivities`/`useActivities` still on `/activities`; hard-coded cache timings
 - [ ] `refactor/thin-pages` — `PlanPage` (date maths), `HistoryPage:108-145`, `AnalysisPage:139-150` → models; `todayModel.tsx` → `.ts` (icon keys); `LapCard` has no test
 - [ ] `refactor/route-planner-queries` (L, after planner work) — `useRoutePlannerState` fetches inside a reducer, last-response-wins races
