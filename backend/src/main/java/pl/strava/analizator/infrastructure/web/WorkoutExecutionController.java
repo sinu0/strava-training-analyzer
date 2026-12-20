@@ -16,7 +16,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.application.RideRecordingService;
-import pl.strava.analizator.application.NotFoundException;
 import pl.strava.analizator.application.WorkoutExecutionService;
 import pl.strava.analizator.application.WorkoutExportService;
 import pl.strava.analizator.application.dto.FinishWorkoutExecutionRequest;
@@ -27,8 +26,6 @@ import pl.strava.analizator.application.dto.WorkoutDeliveryCapabilityDto;
 import pl.strava.analizator.application.dto.WorkoutExecutionDto;
 import pl.strava.analizator.application.dto.WorkoutExecutionEventRequest;
 import pl.strava.analizator.application.dto.WorkoutFeedbackRequest;
-import pl.strava.analizator.domain.port.TrainingPlanRepository;
-import pl.strava.analizator.domain.port.WorkoutDeliveryPort;
 
 @RestController
 @RequestMapping("/api/v2/workouts")
@@ -37,13 +34,10 @@ public class WorkoutExecutionController {
     private final WorkoutExecutionService executionService;
     private final WorkoutExportService exportService;
     private final RideRecordingService recordingService;
-    private final TrainingPlanRepository trainingPlanRepository;
-    private final WorkoutDeliveryPort deliveryPort;
 
     @GetMapping("/scheduled/{id}")
     public TrainingPlanDto scheduled(@PathVariable UUID id) {
-        var plan = trainingPlanRepository.findById(id)
-                .orElseThrow(() -> new NotFoundException("Scheduled workout not found: " + id));
+        var plan = exportService.findScheduled(id);
         return TrainingPlanDto.fromDomain(plan, plan.getWorkoutNameSnapshot(), null);
     }
 
@@ -120,6 +114,6 @@ public class WorkoutExecutionController {
 
     @GetMapping("/delivery-capabilities")
     public List<WorkoutDeliveryCapabilityDto> capabilities() {
-        return deliveryPort.capabilities().stream().map(WorkoutDeliveryCapabilityDto::fromDomain).toList();
+        return exportService.deliveryCapabilities().stream().map(WorkoutDeliveryCapabilityDto::fromDomain).toList();
     }
 }

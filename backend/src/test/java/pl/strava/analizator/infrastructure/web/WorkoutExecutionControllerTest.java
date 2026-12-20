@@ -32,8 +32,6 @@ import pl.strava.analizator.domain.model.WorkoutDeliveryCapability;
 import pl.strava.analizator.domain.model.WorkoutExecution;
 import pl.strava.analizator.domain.model.WorkoutExecutionStatus;
 import pl.strava.analizator.domain.model.WorkoutStep;
-import pl.strava.analizator.domain.port.TrainingPlanRepository;
-import pl.strava.analizator.domain.port.WorkoutDeliveryPort;
 import pl.strava.analizator.infrastructure.config.SecurityConfig;
 
 @WebMvcTest(WorkoutExecutionController.class)
@@ -44,8 +42,6 @@ class WorkoutExecutionControllerTest {
     @MockitoBean WorkoutActivityMatchingService matchingService;
     @MockitoBean WorkoutExportService exportService;
     @MockitoBean RideRecordingService recordingService;
-    @MockitoBean TrainingPlanRepository trainingPlanRepository;
-    @MockitoBean WorkoutDeliveryPort deliveryPort;
     @MockitoBean Clock clock;
 
     @Test
@@ -123,7 +119,7 @@ class WorkoutExecutionControllerTest {
 
     @Test
     void capabilitiesExplicitlyExposeUnavailableGarmin() throws Exception {
-        when(deliveryPort.capabilities()).thenReturn(List.of(
+        when(exportService.deliveryCapabilities()).thenReturn(List.of(
                 new WorkoutDeliveryCapability("DOWNLOAD_FIT", "AVAILABLE", null),
                 new WorkoutDeliveryCapability("GARMIN", "UNAVAILABLE", "Wymaga programu")));
         mockMvc.perform(get("/api/v2/workouts/delivery-capabilities"))
