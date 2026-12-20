@@ -58,7 +58,7 @@ Each screen: `*View.tsx` (props only) + `*Model.ts` with a test + story in `stor
 - [x] Batch D (split list, `feat/redesign-batch-d`; `StatusRow` wraps on phones): settings, more, data, `NotFoundPage`, Plan tabs `context`/`review`
 - [ ] Open v2 items: hero illustration (`TODAY_BACKDROP` in `features/today/todayModel.tsx:23`, also imported by a story), Manrope text face (`theme/theme.ts:6`, `components/route/RouteDrawingMap.tsx:80,112`)
 - [x] Legacy list = 0 → delete `eslint.legacy-sx.json` and its handling in `eslint.config.mjs` (`a29248e` on `feat/redesign-phase2`, after merging `feat/redesign-legacy-{1,2}`; duplicated MapFrame/MapOverlay/PageDots/ToggleGroup-multiple unified in the merge)
-- [ ] Retire `Surface`/`Widget`/`WidgetGrid` — down to 8 files; running on `feat/redesign-retire-widget` (from phase 2)
+- [x] Retire `Surface`/`Widget`/`WidgetGrid` (+ `WidgetHeader`, `HeroCard`) — `feat/redesign-retire-widget`, merged into phase 2; `Panel` header now wraps a wide action under the title on phones
 
 ## Phase 3 — dead frontend code (`chore/close-out`, after phase 1; rest after phase 2)
 
@@ -137,7 +137,7 @@ Redesign gates (5 approvals), grading the 20 AI cases, Suito hardware test, conf
 Trial integration on 2026-12-20 (throwaway branch, deleted): all green — tsc, lint, 531 frontend tests, 674 story tests, bundle budget, OpenAPI contract, docs lint (21 files), backend unit + integration tests. Order:
 1. `feat/ui-redesign-v2` → master, after the G6 gate (contains master + 4 G6 screens + chunk/Today fixes)
 2. `chore/close-out` (config, docs, tests, streak fix, docs lint, v2 mockups)
-3. `chore/close-out-frontend` (based on the redesign branch) — one trivial conflict in `docs/agents/FEATURE_MAP.md` (Today/History/Analysis rows: keep the forecast text, apply the renames)
+3. ~~`chore/close-out-frontend`~~ — merged into `feat/redesign-phase2` (`d09af20`, conflicts resolved; GlassStat/StatRow/DotMatrix gone)
 4. `fix/route-planner`, `fix/pmc-chain` (then rebuild daily metrics), `feat/today-forecast`
 5. `feat/ai-explain` only after the 8.1 decision
 6. `chore/deps-patch` (from master): npm audit fix (prod advisories 3 → 0) + Spring Boot 3.5.16 / springdoc 2.8.17; regenerates `schema.ts` — after merging it, rerun `integrationTest` + `npm run api:generate` on the merged tree (the elevation branch also touches `schema.ts`)
@@ -155,6 +155,8 @@ Independent review (Opus agent, 2026-12-20) of the fix branches, all findings fi
 - `feat/today-forecast` `1f5a088`: a forecast from an old model run is hidden instead of shown as current
 - `fix/route-planner` `09b8023`: one failing BRouter alternative no longer aborts the call; busy metres null without rows
 - `feat/route-planner-elevation` is based on `fix/route-planner` before `09b8023`: merge `fix/route-planner` first
+
+Dry run (2026-12-20, throw-away branch `integration/dry-run` from phase 2): `fix/route-planner`, `fix/pmc-chain`, `feat/today-forecast`, `chore/deps-patch`, `fix/generated-id-save`, `fix/strava-rate-limit-guard`, `fix/today-reason-labels` merge cleanly together; backend unit + integration green, `npm run quality` green (605 tests), `api:check` OK. `chore/close-out` and `perf/streak-start-dates` conflict only in agent docs (`DECISIONS`, `FEATURE_MAP`, `STATUS`).
 
 ## Decisions to review
 
