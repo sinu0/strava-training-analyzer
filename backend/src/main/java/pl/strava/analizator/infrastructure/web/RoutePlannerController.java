@@ -49,38 +49,6 @@ public class RoutePlannerController {
                 .toList());
     }
 
-    @PostMapping("/generate/persist")
-    public ResponseEntity<PlannedRoute> generateAndPersist(@RequestBody RouteGenerationRequestDto request) {
-        var suggestion = routeGeneratorService.generateHistoricalRoute(request);
-        var preview = suggestion.getPreview();
-
-        List<pl.strava.analizator.domain.model.RouteWaypoint> waypoints = new java.util.ArrayList<>();
-        int idx = 0;
-        if (suggestion.getWaypoints() != null) {
-            for (double[] wp : suggestion.getWaypoints()) {
-                pl.strava.analizator.domain.model.RouteWaypoint rw = pl.strava.analizator.domain.model.RouteWaypoint.builder()
-                        .index(idx)
-                        .lat(wp[0])
-                        .lng(wp[1])
-                        .elevationM(null)
-                        .label(null)
-                        .build();
-                waypoints.add(rw);
-                idx++;
-            }
-        }
-
-        var createReq = new pl.strava.analizator.application.RoutePlannerService.CreateRouteRequest(
-                "Sugestia trasy: " + (suggestion.getSourceName() == null ? "generowana" : suggestion.getSourceName()),
-                suggestion.getStrategy(),
-                waypoints,
-                preview == null ? List.of() : preview.getPolyline(),
-                List.of());
-
-        PlannedRoute saved = routePlannerService.createRoute(createReq);
-        return ResponseEntity.ok(saved);
-    }
-
     @GetMapping
     public ResponseEntity<List<PlannedRoute>> listRoutes() {
         return ResponseEntity.ok(routePlannerService.listRoutes());
