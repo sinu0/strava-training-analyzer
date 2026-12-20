@@ -30,7 +30,7 @@ interface WeatherAlgorithmPanelProps {
 function GroupCard({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <FormControl component="fieldset" fullWidth>
-      <Typography component="legend" variant="overline" color="text.secondary" sx={{ display: 'block', mb: 1, p: 0 }}>
+      <Typography component="legend" variant="overline" color="text.secondary" sx={{ display: 'block', mb: 1.5, p: 0 }}>
         {title}
       </Typography>
       {children}

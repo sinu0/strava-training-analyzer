@@ -46,15 +46,15 @@ export default function StorySlide({ gradient, icon, highlightIcon = false, eyeb
       {caption ? <Typography variant="body2" sx={(theme) => ({ color: getAppThemeTokens(theme).media.inkQuiet, mt: -1 })}>{caption}</Typography> : null}
       {value != null || valueCaption ? (
         <Box>
-          {value != null ? <Typography variant="hero" component="p" sx={{ fontSize: { xs: '3rem', sm: '4rem' }, color: 'inherit' }}>{value}</Typography> : null}
-          {valueCaption ? <Typography variant="eyebrow" sx={(theme) => ({ color: getAppThemeTokens(theme).media.inkQuiet, letterSpacing: '0.08em' })}>{valueCaption}</Typography> : null}
+          {value != null ? <Typography variant="hero" component="p" sx={{ fontSize: { xs: '2.5rem', sm: '3.25rem' }, color: 'inherit' }}>{value}</Typography> : null}
+          {valueCaption ? <Typography variant="eyebrow" sx={(theme) => ({ color: getAppThemeTokens(theme).media.inkQuiet, letterSpacing: '0.08em', mt: 1 })}>{valueCaption}</Typography> : null}
         </Box>
       ) : null}
       {stats?.length ? (
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 1.5, mt: 0.5 }}>
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', columnGap: 1, rowGap: 1.5, mt: 0.5 }}>
           {stats.map((stat) => (
             <Box key={stat.label} sx={{ px: 1 }}>
-              <Typography variant="h2" component="p" sx={{ color: 'inherit', lineHeight: 1 }}>{stat.value}</Typography>
+              <Typography variant="h3" component="p" sx={{ color: 'inherit', lineHeight: 1, whiteSpace: 'nowrap' }}>{stat.value}</Typography>
               <Typography variant="overline" sx={(theme) => ({ display: 'block', color: getAppThemeTokens(theme).media.inkQuiet, mt: 0.5 })}>{stat.label}</Typography>
             </Box>
           ))}
