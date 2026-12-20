@@ -80,6 +80,6 @@ class SyncControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(content().json("""
                         {"status":"rate_limited","lastSyncAt":"2026-12-20T10:00:00Z","imported":3,"skipped":1,
-                         "rateLimitResetsAt":"2026-12-20T10:15:00Z"}""", true));
+                         "rateLimitResetsAt":"2026-12-20T10:15:00Z","failed":0}""", true));
     }
 }

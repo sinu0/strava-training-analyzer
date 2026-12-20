@@ -3647,6 +3647,8 @@ export interface components {
         };
         SyncStatus: {
             /** Format: int32 */
+            failed?: number;
+            /** Format: int32 */
             imported?: number;
             /** Format: date-time */
             lastSyncAt?: string;
