@@ -12,6 +12,7 @@ import type { AiModuleStatus } from '@/types/ai';
 const mutateConnect = vi.fn();
 const mutateSyncRecent = vi.fn();
 const mutateSyncPhotos = vi.fn();
+const mutateRecalculate = vi.fn();
 const mutateUpdateProfile = vi.fn();
 const rebuildHeatmapState = { mutate: vi.fn(), isPending: false, isSuccess: false };
 const mutateAiSettings = vi.fn();
@@ -124,22 +125,23 @@ vi.mock('@/hooks/useAi', () => ({
   useRunAiBatch: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
+vi.mock('@/features/data/useDataJobs', () => ({
+  // The same mock serves both create hooks: `useCreateImportJob` is the one the Sync tab's recent button uses.
+  useCreateImportJob: () => ({ mutate: mutateSyncRecent, ...syncRecentState }),
+  useCreateRecalculationJob: () => ({ mutate: mutateRecalculate, isPending: false, isError: false, error: null }),
+  useProcessingJob: () => ({ data: undefined }),
+}));
 vi.mock('@/features/settings/useSync', () => ({
   useSyncStatus: () => ({
     data: { status: 'idle', timestamp: null, imported: 0, skipped: 0 },
     isLoading: false,
   }),
-  useSyncFull: () => ({ mutate: vi.fn(), isPending: false }),
-  useSyncRecent: () => ({ mutate: mutateSyncRecent, ...syncRecentState }),
   useSyncActivityPhotos: () => ({
     mutate: mutateSyncPhotos,
     isPending: false,
     isError: false,
     error: null,
   }),
-  useRecalculateMetrics: () => ({ mutate: vi.fn(), isPending: false }),
-  useRecalculateAllActivityMetrics: () => ({ mutate: vi.fn(), isPending: false }),
-  useRecalculateAllTrainingEffects: () => ({ mutate: vi.fn(), isPending: false, data: undefined, error: null }),
   useResyncStreams: () => ({ mutate: vi.fn(), isPending: false, isError: false, error: null }),
   useRebuildHeatmap: () => rebuildHeatmapState,
   useRebuildFtpHistory: () => ({ mutate: vi.fn(), isPending: false, isSuccess: false }),
@@ -296,6 +298,14 @@ describe('SettingsPage', () => {
     renderSettings('sync');
 
     expect(screen.getByText('No athlete profile found. Connect Strava first.')).toBeDefined();
+  });
+
+  it('starts a recalculation job from the sync tab', () => {
+    renderSettings('sync');
+
+    fireEvent.click(screen.getByRole('button', { name: /Przelicz wszystko/i }));
+
+    expect(mutateRecalculate).toHaveBeenCalled();
   });
 
   it('starts photo backfill from the admin panel', () => {

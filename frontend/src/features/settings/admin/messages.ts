@@ -23,7 +23,6 @@ export const adminMessages = defineMessages({
     },
     dashboard: {
       aiTitle: 'Predykcje AI',
-      teTitle: 'Training Effects',
       infoTitle: 'Informacje',
       batch: {
         label: 'Batch prognoz AI (6 typów)',
@@ -65,15 +64,6 @@ export const adminMessages = defineMessages({
       runAllPending: 'Generowanie...',
       runAll: 'Generuj wszystkie predykcje',
       runMissing: 'Generuj brakujące (pomiń dzisiejsze)',
-      te: {
-        description: 'Przelicz scoring (Training Score, Aerobic/Anaerobic TE, Recovery Time) dla wszystkich aktywności',
-        done: 'Zakończono przeliczanie',
-        total: 'Łącznie: {total}',
-        failedCount: '✗ {count} błędów',
-        error: 'Błąd: {message}',
-        pending: 'Przeliczanie...',
-        action: 'Przelicz wszystkie Training Effects',
-      },
       info: {
         syncTitle: 'Sync Strava',
         syncBody: 'Pobiera aktywności z API Strava, oblicza metryki (NP, TSS, IF, strefy) i zapisuje do bazy. „Ostatnie 30 dni" jest szybsze, „Pełny sync" importuje całą historię.',
@@ -150,8 +140,8 @@ export const adminMessages = defineMessages({
       syncFull: 'Pełny sync (cała historia)',
       syncPhotos: 'Pobierz zdjęcia z istniejących aktywności',
       resyncStreams: 'Resync strumieni (GPS, prędkość, dystans)',
-      recalculateMetrics: 'Przelicz metryki dzienne (CTL/ATL/TSB)',
-      recalculateActivityMetrics: 'Przelicz metryki aktywności (TSS, strefy)',
+      recalculateAll: 'Przelicz wszystko (metryki, Training Effect, CTL/ATL/TSB)',
+      openJobs: 'Szczegóły zadań',
       actions: {
         importTitle: 'Import ze Stravy',
         importDescription: 'Zadania korzystają z limitu API Strava — uruchamiaj je, gdy brakuje danych.',
@@ -162,8 +152,7 @@ export const adminMessages = defineMessages({
           syncFull: 'Importuje całą historię; trwa długo.',
           syncPhotos: 'Uzupełnia zdjęcia aktywności zapisanych w bazie.',
           resyncStreams: 'Pobiera ponownie strumienie GPS, prędkości i dystansu.',
-          recalculateMetrics: 'Dzienne CTL, ATL i TSB.',
-          recalculateActivityMetrics: 'TSS i strefy każdej aktywności.',
+          recalculateAll: 'TSS, strefy i Training Effect każdej aktywności oraz dzienne CTL, ATL i TSB; zadanie w tle z postępem.',
         },
       },
       autoSync: {
@@ -223,7 +212,6 @@ export const adminMessages = defineMessages({
     },
     dashboard: {
       aiTitle: 'AI predictions',
-      teTitle: 'Training Effects',
       infoTitle: 'Information',
       batch: {
         label: 'AI forecast batch (6 types)',
@@ -265,15 +253,6 @@ export const adminMessages = defineMessages({
       runAllPending: 'Generating...',
       runAll: 'Generate all predictions',
       runMissing: 'Generate missing (skip today)',
-      te: {
-        description: 'Recalculate scoring (Training Score, Aerobic/Anaerobic TE, Recovery Time) for all activities',
-        done: 'Recalculation complete',
-        total: 'Total: {total}',
-        failedCount: '✗ {count} failed',
-        error: 'Error: {message}',
-        pending: 'Recalculating...',
-        action: 'Recalculate all Training Effects',
-      },
       info: {
         syncTitle: 'Strava sync',
         syncBody: 'Fetches activities from the Strava API, computes metrics (NP, TSS, IF, zones) and saves them to the database. "Last 30 days" is faster, "Full sync" imports the whole history.',
@@ -350,8 +329,8 @@ export const adminMessages = defineMessages({
       syncFull: 'Full sync (entire history)',
       syncPhotos: 'Fetch photos from existing activities',
       resyncStreams: 'Resync streams (GPS, speed, distance)',
-      recalculateMetrics: 'Recalculate daily metrics (CTL/ATL/TSB)',
-      recalculateActivityMetrics: 'Recalculate activity metrics (TSS, zones)',
+      recalculateAll: 'Recalculate everything (metrics, Training Effect, CTL/ATL/TSB)',
+      openJobs: 'Job details',
       actions: {
         importTitle: 'Import from Strava',
         importDescription: 'These jobs use the Strava API limit — run them when data is missing.',
@@ -362,8 +341,7 @@ export const adminMessages = defineMessages({
           syncFull: 'Imports the whole history; takes a while.',
           syncPhotos: 'Fills in photos of activities already stored.',
           resyncStreams: 'Downloads GPS, speed and distance streams again.',
-          recalculateMetrics: 'Daily CTL, ATL and TSB.',
-          recalculateActivityMetrics: 'TSS and zones of every activity.',
+          recalculateAll: 'TSS, zones and Training Effect of every activity plus daily CTL, ATL and TSB; runs as a background job with progress.',
         },
       },
       autoSync: {

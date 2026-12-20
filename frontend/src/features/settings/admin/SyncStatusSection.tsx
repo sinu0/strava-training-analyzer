@@ -5,11 +5,15 @@ import RouteIcon from '@mui/icons-material/RouteOutlined';
 import TimerIcon from '@mui/icons-material/TimerOutlined';
 import { Box, Button, CircularProgress, Divider, Stack, TextField, Typography } from '@mui/material';
 import { useState } from 'react';
+import { Link as RouterLink } from 'react-router-dom';
 
 import SettingsSection, { ActionRow, SettingsStack } from '@/components/settings/SettingsSection';
+import { buildJobModel } from '@/features/data/dataJobsModel';
+import { dataJobsMessages } from '@/features/data/messages';
+import type { ProcessingJob } from '@/features/data/useDataJobs';
 import { formatTimestamp, StatusChip } from '@/features/settings/admin/adminUtils';
 import { adminMessages } from '@/features/settings/admin/messages';
-import { Metric, StatusList, StatusPill, StatusRow } from '@/ui';
+import { Metric, ProgressTrack, StatusList, StatusPill, StatusRow } from '@/ui';
 
 export interface SyncStatus {
   status: string;
@@ -30,16 +34,16 @@ export interface SyncStatusSectionProps {
   syncErrorMessage: string | null;
   syncPhotosPending: boolean;
   resyncStreamsPending: boolean;
-  recalculateMetricsPending: boolean;
-  recalculateActivityMetricsPending: boolean;
+  recalculatePending: boolean;
+  /** The import or recalculation job started from this screen (polled by the parent). */
+  job?: ProcessingJob;
   autoSyncIntervalMinutes: number | undefined;
   updateAutoSyncPending: boolean;
   onSyncRecent: () => void;
   onSyncFull: () => void;
   onSyncPhotos: () => void;
   onResyncStreams: () => void;
-  onRecalculateMetrics: () => void;
-  onRecalculateActivityMetrics: () => void;
+  onRecalculate: () => void;
   onUpdateAutoSyncInterval: (minutes: number) => void;
 }
 
@@ -54,21 +58,23 @@ export default function SyncStatusSection({
   syncErrorMessage,
   syncPhotosPending,
   resyncStreamsPending,
-  recalculateMetricsPending,
-  recalculateActivityMetricsPending,
+  recalculatePending,
+  job,
   autoSyncIntervalMinutes,
   updateAutoSyncPending,
   onSyncRecent,
   onSyncFull,
   onSyncPhotos,
   onResyncStreams,
-  onRecalculateMetrics,
-  onRecalculateActivityMetrics,
+  onRecalculate,
   onUpdateAutoSyncInterval,
 }: SyncStatusSectionProps) {
   const t = adminMessages.useT();
   const [intervalInput, setIntervalInput] = useState(String(autoSyncIntervalMinutes ?? 30));
   const run = t('syncStatus.actions.run');
+  const jobT = dataJobsMessages.useT();
+  const jobActive = job?.status === 'QUEUED' || job?.status === 'RUNNING';
+  const jobModel = buildJobModel(job, { pending: false, retryPending: false, now: Date.now() });
 
   return (
     <>
@@ -114,6 +120,19 @@ export default function SyncStatusSection({
           </Stack>
         </Box>
 
+        {job ? (
+          <Box>
+            <StatusList ariaLabel={jobT('job.title')}>
+              <StatusRow icon={<CloudSyncIcon />} label={jobT('job.attempt', { jobType: job.jobType, attempt: job.attempt })} description={jobT('job.stage', { stage: job.stage })}>
+                <StatusPill label={jobT(`job.status.${job.status}`)} tone={jobModel.tone} variant="outline" size="sm" dot />
+              </StatusRow>
+            </StatusList>
+            {jobModel.progress !== null ? <Box sx={{ mt: 1.5 }}><ProgressTrack value={jobModel.progress} size="xs" tone={jobModel.tone} ariaLabel={job.stage} /></Box> : null}
+            {job.errorMessage ? <Typography role="alert" variant="body2" color="error.main" sx={{ mt: 1.5 }}>{job.errorMessage}</Typography> : null}
+            <Button component={RouterLink} to="/data" size="small" sx={{ mt: 1 }}>{t('syncStatus.openJobs')}</Button>
+          </Box>
+        ) : null}
+
         <SettingsSection title={t('syncStatus.actions.importTitle')} description={t('syncStatus.actions.importDescription')}>
           <StatusList ariaLabel={t('syncStatus.actions.importTitle')}>
             <ActionRow icon={<CloudSyncIcon />}
@@ -129,11 +148,8 @@ export default function SyncStatusSection({
 
         <SettingsSection title={t('syncStatus.actions.recalcTitle')} description={t('syncStatus.actions.recalcDescription')}>
           <StatusList ariaLabel={t('syncStatus.actions.recalcTitle')}>
-            <ActionRow icon={<CalculateIcon />} label={t('syncStatus.recalculateMetrics')} description={t('syncStatus.actions.hints.recalculateMetrics')}
-              actionLabel={run} onClick={onRecalculateMetrics} pending={recalculateMetricsPending} />
-            <ActionRow icon={<CalculateIcon />} label={t('syncStatus.recalculateActivityMetrics')}
-              description={t('syncStatus.actions.hints.recalculateActivityMetrics')}
-              actionLabel={run} onClick={onRecalculateActivityMetrics} pending={recalculateActivityMetricsPending} />
+            <ActionRow icon={<CalculateIcon />} label={t('syncStatus.recalculateAll')} description={t('syncStatus.actions.hints.recalculateAll')}
+              actionLabel={run} onClick={onRecalculate} disabled={jobActive} pending={recalculatePending || (jobActive && job?.jobType === 'RECALCULATION')} />
           </StatusList>
         </SettingsSection>
 

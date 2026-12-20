@@ -21,32 +21,6 @@ export function useSyncStatus() {
   });
 }
 
-export function useSyncFull() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async () => {
-      const { data } = await apiClient.post<SyncStatus>('/sync/strava/full');
-      return data;
-    },
-    onSuccess: () => {
-      invalidateAfterDataChange(queryClient);
-    },
-  });
-}
-
-export function useSyncRecent() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async () => {
-      const { data } = await apiClient.post<SyncStatus>('/sync/strava/recent');
-      return data;
-    },
-    onSuccess: () => {
-      invalidateAfterDataChange(queryClient);
-    },
-  });
-}
-
 export function useSyncActivityPhotos() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -108,30 +82,6 @@ export function useUpdateAutoSyncConfig() {
   });
 }
 
-export function useRecalculateMetrics() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async () => {
-      await apiClient.post('/sync/recalculate-metrics');
-    },
-    onSuccess: () => {
-      invalidateAfterDataChange(queryClient);
-    },
-  });
-}
-
-export function useRecalculateAllActivityMetrics() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async () => {
-      await apiClient.post('/sync/recalculate-activity-metrics');
-    },
-    onSuccess: () => {
-      invalidateAfterDataChange(queryClient);
-    },
-  });
-}
-
 
 
 export function useRebuildHeatmap() {
@@ -156,20 +106,6 @@ export function useRebuildFtpHistory() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['ftpProgress'] });
       queryClient.invalidateQueries({ queryKey: ['trends'] });
-    },
-  });
-}
-
-export function useRecalculateAllTrainingEffects() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async () => {
-      const { data } = await apiClient.post<{ status: string; total: number; success: number; failed: number }>(
-        '/admin/recalculate-all-training-effects');
-      return data;
-    },
-    onSuccess: () => {
-      invalidateAfterDataChange(queryClient);
     },
   });
 }
