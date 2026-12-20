@@ -136,4 +136,7 @@ public interface ActivityJpaRepository extends JpaRepository<ActivityEntity, UUI
 
     @Query("SELECT a.id, a.name FROM ActivityEntity a WHERE a.id IN :ids")
     List<Object[]> findNamesByIds(@Param("ids") List<UUID> ids);
+
+    @Query("SELECT a.startedAt FROM ActivityEntity a WHERE a.startedAt IS NOT NULL")
+    List<java.time.OffsetDateTime> findAllStartTimes();
 }

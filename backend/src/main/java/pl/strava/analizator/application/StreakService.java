@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -71,11 +72,9 @@ public class StreakService {
 
     @Transactional(readOnly = true)
     public Map<String, Object> getStreakStats() {
-        List<Activity> activities = activityRepository.findAll();
-
-        Set<LocalDate> activeDays = activities.stream()
-                .filter(a -> a.getStartedAt() != null)
-                .map(a -> a.getStartedAt().toLocalDate())
+        Set<LocalDate> activeDays = activityRepository.findAllStartTimes().stream()
+                .filter(Objects::nonNull)
+                .map(OffsetDateTime::toLocalDate)
                 .collect(Collectors.toSet());
 
         List<LocalDate> sorted = new ArrayList<>(activeDays);

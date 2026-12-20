@@ -49,5 +49,8 @@ public interface ActivityRepository {
 
     Map<UUID, String> findNamesByIds(List<UUID> ids);
 
+    /** Start times of all activities, without loading the rows (streams are large). */
+    List<OffsetDateTime> findAllStartTimes();
+
     List<Activity> findByIds(List<UUID> ids);
 }

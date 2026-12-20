@@ -29,6 +29,10 @@ class StreakServiceTest {
         return new StreakService(activityRepository, Clock.fixed(Instant.parse(isoDate + "T12:00:00Z"), ZoneOffset.UTC));
     }
 
+    private static OffsetDateTime start(int y, int m, int d) {
+        return OffsetDateTime.of(y, m, d, 9, 0, 0, 0, ZoneOffset.UTC);
+    }
+
     private static Activity at(int y, int m, int d) {
         return Activity.builder().startedAt(OffsetDateTime.of(y, m, d, 9, 0, 0, 0, ZoneOffset.UTC)).build();
     }
@@ -36,9 +40,9 @@ class StreakServiceTest {
     @Test
     void streakStatsCountsLongestCurrentAndDistinctDays() {
         // Jan 1-3 (3 days, one day has two rides), gap, Jan 10-11 (2 days)
-        when(activityRepository.findAll()).thenReturn(List.of(
-                at(2024, 1, 1), at(2024, 1, 2), at(2024, 1, 2), at(2024, 1, 3),
-                at(2024, 1, 10), at(2024, 1, 11)));
+        when(activityRepository.findAllStartTimes()).thenReturn(List.of(
+                start(2024, 1, 1), start(2024, 1, 2), start(2024, 1, 2), start(2024, 1, 3),
+                start(2024, 1, 10), start(2024, 1, 11)));
 
         Map<String, Object> stats = serviceOn("2024-01-12").getStreakStats();
 
@@ -48,8 +52,8 @@ class StreakServiceTest {
     }
 
     @Test
-    void streakStatsEmptyAndNullStartedAtGiveZeros() {
-        when(activityRepository.findAll()).thenReturn(List.of(Activity.builder().build()));
+    void streakStatsEmptyGivesZeros() {
+        when(activityRepository.findAllStartTimes()).thenReturn(List.of());
 
         assertThat(serviceOn("2024-01-12").getStreakStats())
                 .containsEntry("totalActiveDays", 0)
@@ -59,7 +63,7 @@ class StreakServiceTest {
 
     @Test
     void streakCrossesMonthAndYearBoundary() {
-        when(activityRepository.findAll()).thenReturn(List.of(at(2023, 12, 31), at(2024, 1, 1)));
+        when(activityRepository.findAllStartTimes()).thenReturn(List.of(start(2023, 12, 31), start(2024, 1, 1)));
 
         assertThat(serviceOn("2024-01-01").getStreakStats())
                 .containsEntry("longestStreak", 2)
@@ -86,7 +90,7 @@ class StreakServiceTest {
 
     @Test
     void aStreakThatEndedLongAgoIsNotCurrent() {
-        when(activityRepository.findAll()).thenReturn(List.of(at(2020, 1, 1), at(2020, 1, 2)));
+        when(activityRepository.findAllStartTimes()).thenReturn(List.of(start(2020, 1, 1), start(2020, 1, 2)));
 
         assertThat(serviceOn("2025-06-01").getStreakStats())
                 .containsEntry("currentStreak", 0)
