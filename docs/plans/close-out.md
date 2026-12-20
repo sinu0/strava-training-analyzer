@@ -162,6 +162,8 @@ Independent review (Opus agent, 2026-12-20) of the fix branches, all findings fi
 
 Dry run (2026-12-20, throw-away branch `integration/dry-run` from phase 2): `fix/route-planner`, `fix/pmc-chain`, `feat/today-forecast`, `chore/deps-patch`, `fix/generated-id-save`, `fix/strava-rate-limit-guard`, `fix/today-reason-labels` merge cleanly together; backend unit + integration green, `npm run quality` green (605 tests), `api:check` OK. `chore/close-out` and `perf/streak-start-dates` conflict only in agent docs (`DECISIONS`, `FEATURE_MAP`, `STATUS`).
 
+Backend dry run 2 (2026-12-20, throw-away `integration/backend-cleanup` from master): `fix/streams-dirty-check`, `fix/sport-type`, `chore/backend-dead-code` (incl. `fix/not-found-404`), `refactor/shared-domain`, `fix/strava-rate-limit-guard`, `fix/generated-id-save`, `fix/today-reason-labels` merge cleanly; + `perf/streak-start-dates`: one conflict in `AnalyticsService` (take the deletion of `getSummary`), and `EquipmentServiceTest` (from `chore/close-out`) loses its `getById`/`update` cases. Then 1053+ backend tests, unit + integration, green.
+
 ## Decisions to review
 
 (plain list, newest last: what and where, alternatives, why, how to revert)
