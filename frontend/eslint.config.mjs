@@ -101,9 +101,9 @@ export default [
       'no-restricted-syntax': [designSystemGuard, ...colorRules, visualSxRule],
       'no-restricted-imports': [designSystemGuard, {
         paths: [
-          { name: '@mui/material', importNames: ['Card', 'CardContent', 'CardHeader', 'Paper'], message: 'Użyj Surface / Widget z @/ui.' },
-          { name: '@mui/material/Card', message: 'Użyj Surface / Widget z @/ui.' },
-          { name: '@mui/material/Paper', message: 'Użyj Surface / Widget z @/ui.' },
+          { name: '@mui/material', importNames: ['Card', 'CardContent', 'CardHeader', 'Paper'], message: 'Użyj Panel z @/ui.' },
+          { name: '@mui/material/Card', message: 'Użyj Panel z @/ui.' },
+          { name: '@mui/material/Paper', message: 'Użyj Panel z @/ui.' },
         ],
         patterns: [
           { group: ['@/components/v2/*', '@/components/common/DataCard', '@/components/common/MetricTile', '@/components/common/Section', '@/components/common/StatDisplay', '@/components/common/ScoreBadge', '@/components/common/EditorialHero', '@/components/common/ChartWrapper'], message: 'Komponent zastąpiony przez @/ui.' },

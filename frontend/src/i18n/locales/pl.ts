@@ -10,6 +10,7 @@ export const pl = {
     loading: 'Ładowanie…',
     loadingPage: 'Ładowanie strony…',
     loadingChart: 'Ładowanie wykresu…',
+    breadcrumbs: 'Ścieżka nawigacji',
     noData: 'Brak danych',
     confirm: 'Potwierdź',
     cancel: 'Anuluj',
