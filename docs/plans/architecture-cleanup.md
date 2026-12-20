@@ -24,8 +24,8 @@ Integration branch: `integration/backend-cleanup` (master + all backend fix/refa
 - [x] `refactor/sync-split` (`e4d17dc`..`b428d1e`, merged into integration/backend-cleanup; OpenAPI identical): `StravaSyncService` (871 → 364 lines), `StravaRepairService`, `ActivityImportPipeline` (8 ordered steps, one try/log/continue wrapper, used by import, resyncs and recalculation), `SyncStatusTracker` (shared run lock), `ActivityRecalculationService`, `dto/SyncStatus`. Behaviour: a failed daily-metrics rebuild ends the job FAILED (was COMPLETED with stale PMC); a data-quality step failure no longer skips the AI note / workout match.
 - [x] (phase 2 `dd81070` + backend `3cc4a23`, schema −178 lines) Settings buttons start the persistent jobs instead of synchronous calls (`useSync`: recalculate-metrics, recalculate-activity-metrics, recalculate-all-training-effects, strava/full, strava/recent → `/api/v2/recalculation-jobs` / import jobs), then delete those five endpoints
 - [x] `refactor/typed-status` (integration/backend-cleanup: `DataAvailability`, `GoalType` (label replaces the Polish map), `ActivitySource.STRAVA`, three `Map` bodies → `StravaConfigUpdateRequest` / `AutoSyncConfigRequest` / `HealthMetricsRequest`; wire + stored values unchanged, live `goalType` CONSISTENCY checked; left: persisted multi-value statuses (segments, backfill capability, data quality) need converters) — `AVAILABLE/PARTIAL/UNKNOWN` in 21 files, `goalType` strings, `source "strava"` ×9, untyped `Map` request bodies; keep wire strings, regenerate OpenAPI types
-- [ ] Rebuild personal records: stored history has 21 `LONGEST_DURATION` from strength sessions and 1 `MOST_ELEVATION_SINGLE` from a walk; `detectNewRecords` only writes when beating the stored best, so wrong bests block real ones. Needs an idempotent rebuild job (delete + recompute) — **user decision** (touches data)
-- [ ] Stop `DailyMetricsService.backfillFtpHistory` writing power-curve estimates into the FTP series (user 2026-12-20: profile FTP only; estimate shown as a suggestion)
+- [x] Rebuild personal records: stored history has 21 `LONGEST_DURATION` from strength sessions and 1 `MOST_ELEVATION_SINGLE` from a walk; `detectNewRecords` only writes when beating the stored best, so wrong bests block real ones. Needs an idempotent rebuild job (delete + recompute) — **user decision** (touches data)
+- [x] Stop `DailyMetricsService.backfillFtpHistory` writing power-curve estimates into the FTP series (user 2026-12-20: profile FTP only; estimate shown as a suggestion)
 
 ## Frontend
 
@@ -36,7 +36,7 @@ Integration branch: `integration/backend-cleanup` (master + all backend fix/refa
 - [x] `refactor/shared-components` (phase 2): `SettingsSection`/`ActionRow` → `@/ui`; `PwaCapabilityBanner` → `src/pwa/`; `SegmentRouteMap` → features/segments; WorkoutPowerChart + utils → `features/workout/chart/`; messages to their owners — `src/components` holds only `common/` and `layout/`
 - [x] `refactor/one-chart-one-map` (phase 2: `ui/LeafletMap` base for 5 maps (lazy chunk), `ui/RouteTrace` panel replaces LightweightRoutePreview, `ui/ElevationProfile`, SeasonWrapped on `StorySlide` (look changes — review); PMChart left: Analysis and Plan draw PMC differently → design decision) — `PMChart` → `ui/PmcChart`; `LightweightRoutePreview` → `RouteTrace` (`toRouteGeometry` → `utils/map.ts`); `ElevationProfile` into `@/ui`; one `ui/LeafletMap` for 5 map copies; `SeasonWrappedModal` on `StorySlide`
 - [x] `refactor/format-utils` (`0e316a5`, merged into phase 2: one `formatDuration` with 11 styles reproducing every copy, `parseLocalDate` at 9 sites) — ~10 duration formatters with untranslated units → one `formatDuration`; `new Date(\`${d}T12:00:00\`)` in 21 files → `utils/localDate.ts`
-- [ ] (user 2026-12-20: yes, 3 styles) the same duration shows as `1h 5m`, `1h 5min`, `1:05`, `65 min` on different screens — 11 styles now live in one `formatDuration`; pick ~3 (clock / `1 h 05 min` / compact) and migrate (changes Polish text on screens)
+- [x] (user 2026-12-20: yes, 3 styles) the same duration shows as `1h 5m`, `1h 5min`, `1:05`, `65 min` on different screens — 11 styles now live in one `formatDuration`; pick ~3 (clock / `1 h 05 min` / compact) and migrate (changes Polish text on screens)
 - [x] `refactor/generated-types` (phase 2: `types/schema.ts` `ApiShape`, 92 types derived from the schema, one PeriodSummary/SyncStatus, runtime code → `utils/workoutCategory`; mismatches fixed: `HourScore.humidity`, `SyncStatus.timestamp`, `WorkoutTemplate.revisionId` never sent; left: Today view types vs `TodayDto` not compared) — ~80 hand-written interfaces duplicate `api/generated/schema.ts` DTOs; `PeriodSummary` twice; runtime code in `types/training.ts:61-73`
 - [x] `refactor/theme-access` (`0968686`, phase 2: `utils/colors` deleted, `chartStyles` → `ui/chartVisuals`, ActivityMap / RouteHeatmap / WorkoutPowerChart on live tokens, ESLint forbids static `tokens` outside `src/ui`/`src/theme`) — `useTokens()` everywhere; static `tokens` in `RouteDrawingMap:19`, `WeatherStudioMap` ignore light mode; delete `utils/colors.ts`, `utils/chartStyles.ts`
 - [x] (`0ec8d81` phase 2, endpoint removed on `integration/backend-cleanup`) Settings → Sync showed a "clear sync data" button that always fails: `DELETE /api/sync/data` returns 410 by design. Remove button (`SyncStatusSection`), `useClearSyncData` and the endpoint (after `chore/frontend-dead-code`)
@@ -53,7 +53,7 @@ Integration branch: `integration/backend-cleanup` (master + all backend fix/refa
 - [x] Repairs count per-activity failures as `skipped` (`StravaRepairService` ×3, `StravaSyncService:93,161`) — add a failed count / partial status
 - [x] (`f335dce`, `fix/ai-pmc-unknown`) MCP tool failures now an explicit TOOL ERROR; unknown ATL/TSB/CTL no longer 0 in MCP, AI context and the activity-note prompt
 - [x] (`6a3ab15`) `AiPredictionService.LoadSnapshot.number()` turns a missing CTL/ATL/TSB into 0.0 for the productive-fatigue rule — make the snapshot nullable (after `fix/no-fabricated-values`, same file)
-- [ ] (user 2026-12-20: use the profile FTP, estimate never feeds TSS) `DailyMetricsService` uses power-curve FTP estimate as "effective FTP" for today's NP-estimate TSS and writes it to the FTP series (same as the FTP backfill decision)
+- [x] (user 2026-12-20: use the profile FTP, estimate never feeds TSS) `DailyMetricsService` uses power-curve FTP estimate as "effective FTP" for today's NP-estimate TSS and writes it to the FTP series (same as the FTP backfill decision)
 
 ## Audit 3 — frontend unknown values (2026-12-20)
 
@@ -65,13 +65,14 @@ Integration branch: `integration/backend-cleanup` (master + all backend fix/refa
 
 Do these only once both integration branches are in master — they move many files or need the merged schema.
 
-- [ ] Backend package by feature: `<feature>/{domain,application,adapters}` + shared core (`metrics`, `geo`, activity model); keep the hexagonal ArchUnit rules and add "no reaching into another feature's internals"; one feature at a time, tests before/after (start with weather — nearly there)
-- [ ] Regenerate `schema.ts` from the merged backend; drop the `failed?: number` shortcut in `frontend/src/types/admin.ts`
-- [ ] Backup, then "Przelicz wszystko" once (zones, lap NP, anaerobic TE, peak efforts, PMC chain all changed) — agent, after the merge (user 2026-12-20)
-- [ ] Rebuild personal records with an idempotent rides-only job, after a backup (user 2026-12-20: agent runs it)
-- [ ] `VACUUM FULL activities` after a fresh backup (4.7 GB TOAST bloat) — agent, after the merge (user 2026-12-20)
+- [x] (weather moved 2026-12-20) Backend package by feature: `<feature>/{domain,application,adapters}` + shared core (`metrics`, `geo`, activity model); keep the hexagonal ArchUnit rules and add "no reaching into another feature's internals"; one feature at a time, tests before/after (start with weather — nearly there)
+- [x] Regenerate `schema.ts` from the merged backend; drop the `failed?: number` shortcut in `frontend/src/types/admin.ts`
+- [x] Backup, then "Przelicz wszystko" once (zones, lap NP, anaerobic TE, peak efforts, PMC chain all changed) — agent, after the merge (user 2026-12-20)
+- [x] Rebuild personal records with an idempotent rides-only job, after a backup (user 2026-12-20: agent runs it)
+- [x] `VACUUM FULL activities` after a fresh backup (4.7 GB TOAST bloat) — agent, after the merge (user 2026-12-20)
 - [x] Analysis uses `ui/PmcChart` (areas) like the Plan (user 2026-12-20)
-- [ ] Migrate `formatDuration` to 3 styles: clock `1:05:30`, text `1 h 05 min`, compact `1h05` (user 2026-12-20)
+- [x] Migrate `formatDuration` to 3 styles: clock `1:05:30`, text `1 h 05 min`, compact `1h05` (user 2026-12-20)
 - [ ] Split `AnalyticsService` / `TrainingPlanService` (after AI phase 4)
 - [ ] Remove merged worktrees and branches (user's consent), `graphify update .`
+- [ ] Move the next features to `<feature>/{domain,application,adapters}` (weather done; candidates: routes, health, weight)
 
