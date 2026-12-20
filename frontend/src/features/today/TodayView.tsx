@@ -107,7 +107,7 @@ export default function TodayView({ model, checkIn, route }: TodayViewProps) {
               <Figures items={state.figures} />
               {state.verdict ? <StatusPill variant="outline" tone={state.verdict.tone} label={state.verdict.label} /> : null}
             </Box>
-            <Box sx={{ mt: 1 }}><ProfileBand values={state.trend} markerIndex={state.trend.length > 1 ? Math.round(state.trend.length * 0.62) : undefined} height={86} ariaLabel={state.trendLabel} /></Box>
+            {state.trendLabel ? <Box sx={{ mt: 1 }}><ProfileBand values={state.trend} markerIndex={state.trend.length > 1 ? Math.round(state.trend.length * 0.62) : undefined} height={86} ariaLabel={state.trendLabel} /></Box> : null}
           </Box>
         ) : null}
       </Box>

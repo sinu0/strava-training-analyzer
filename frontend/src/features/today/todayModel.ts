@@ -95,7 +95,7 @@ export function buildTodayModel(input: TodayModelInput): TodayViewModel {
     ],
     verdict: { label: f(`state.states.${stateKey}`), tone: STATE_TONE[stateKey] ?? 'neutral' },
     trend: weeklyLoad,
-    trendLabel: t('trainingState.weeklyLoad', { count: weeklyLoad.length, from: weeklyLoad[0] ?? 0, to: weeklyLoad[weeklyLoad.length - 1] ?? 0 }),
+    trendLabel: weeklyLoad.length ? t('trainingState.weeklyLoad', { count: weeklyLoad.length, from: weeklyLoad[0]!, to: weeklyLoad[weeklyLoad.length - 1]! }) : null,
   } : null;
 
   const ride = data.lastActivity;

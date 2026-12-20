@@ -114,7 +114,7 @@ export interface TodayViewModel {
     figures: TodayFigure[];
     verdict?: TodayVerdict;
     trend: number[];
-    trendLabel: string;
+    trendLabel: string | null;
   } | null;
   lastRide: { eyebrow: string; title: string; figures: TodayFigure[]; details: TodayAction } | null;
   /** `value`: text; `null` = no value (view shows the empty marker); omitted = nothing. */

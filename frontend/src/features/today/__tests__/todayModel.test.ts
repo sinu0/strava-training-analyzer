@@ -12,6 +12,11 @@ const base = { title: 'Dzisiaj', locale: 'pl-PL', t: todayMessages.t, f: fitness
 const profile = [{ durationSec: 600, level: 1, zone: 'Z3' as const }];
 
 describe('buildTodayModel', () => {
+  it('has no trend label for an empty weekly load', () => {
+    const model = buildTodayModel({ ...base, data: today, readinessScore: 78, trainingState, weather: weatherGradient });
+    expect(model.state?.trendLabel).toBeNull();
+  });
+
   it('maps a full day: readiness band, recommendation, last ride, load, next workout and weather', () => {
     const model = buildTodayModel({
       ...base, data: { ...today, nextTraining: { ...today.nextTraining!, date: today.asOf } }, readinessScore: 78, nextProfile: profile,
