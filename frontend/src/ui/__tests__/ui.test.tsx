@@ -134,7 +134,7 @@ describe.each<AppColorMode>(['light', 'dark'])('@/ui in %s mode', (mode) => {
     rerender(<ThemeProvider theme={createAppTheme(mode)}><ReadinessGauge value={null} label="Gotowość" emptyLabel="Brak oceny" /></ThemeProvider>);
     expect(screen.getByText('Brak oceny')).toBeInTheDocument();
     expect(screen.queryByText('78%')).not.toBeInTheDocument();
-    rerender(<ThemeProvider theme={createAppTheme(mode)}><ReadinessGauge value={74} label="Ocena" unit="" /></ThemeProvider>);
+    rerender(<ThemeProvider theme={createAppTheme(mode)}><ReadinessGauge value={74} label="Ocena" emptyLabel="Brak oceny" unit="" /></ThemeProvider>);
     expect(screen.getByText('74')).toBeInTheDocument();
   });
 
