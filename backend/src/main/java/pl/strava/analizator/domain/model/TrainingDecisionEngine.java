@@ -10,8 +10,6 @@ import java.util.Set;
 public class TrainingDecisionEngine {
     public static final String VERSION = "coaching-policy-1";
     // reasons are shown to the user; codes read as words, same wording as the training-context form
-    private static final Map<String, String> GOALS = Map.of("FTP", "rozwój FTP", "ENDURANCE", "wytrzymałość",
-            "CONSISTENCY", "regularność", "EVENT", "wydarzenie");
     private static final Map<String, String> ENVIRONMENTS = Map.of("MIXED", "dowolnie", "INDOOR", "trenażer",
             "OUTDOOR", "na zewnątrz");
     private static final DateTimeFormatter DEADLINE = DateTimeFormatter.ofPattern("d.MM.yyyy");
@@ -19,7 +17,7 @@ public class TrainingDecisionEngine {
 
     public TrainingDecision decide(AthleteSnapshot s) {
         List<String> reasons = new ArrayList<>(s.getDataGaps());
-        if (s.getGoalType() != null) reasons.add("Cel treningowy: " + GOALS.getOrDefault(s.getGoalType(), s.getGoalType()) + (s.getGoalDeadline() != null ? ", termin " + s.getGoalDeadline().format(DEADLINE) : "") + ".");
+        if (s.getGoalType() != null) reasons.add("Cel treningowy: " + s.getGoalType().label() + (s.getGoalDeadline() != null ? ", termin " + s.getGoalDeadline().format(DEADLINE) : "") + ".");
         if (s.getEnvironment() != null) reasons.add("Preferowane środowisko: " + ENVIRONMENTS.getOrDefault(s.getEnvironment(), s.getEnvironment()) + ".");
         var result = TrainingDecision.builder().asOf(s.getDate()).plannedWorkoutId(s.getPlannedWorkoutId());
         if (s.isBlocked() || Integer.valueOf(0).equals(s.getAvailableMinutes())) {

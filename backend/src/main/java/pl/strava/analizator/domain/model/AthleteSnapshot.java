@@ -18,7 +18,7 @@ public class AthleteSnapshot {
     private final Double form;
     private final LocalDate loadAsOf;
     private final Integer recoveryScore;
-    private final String goalType;
+    private final GoalType goalType;
     private final Double goalTarget;
     private final LocalDate goalDeadline;
     private final UUID plannedWorkoutId;

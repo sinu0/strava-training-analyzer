@@ -1,5 +1,7 @@
 package pl.strava.analizator.application.dto;
 
+import pl.strava.analizator.domain.model.GoalType;
+
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -10,7 +12,7 @@ public class TrainingContextDto {
     private String timezone;
     private LocalDate asOf;
     @io.swagger.v3.oas.annotations.media.Schema(nullable = true, allowableValues = {"FTP", "ENDURANCE", "CONSISTENCY", "EVENT"})
-    private String goalType;
+    private GoalType goalType;
     @io.swagger.v3.oas.annotations.media.Schema(nullable = true)
     private Double targetValue;
     @io.swagger.v3.oas.annotations.media.Schema(nullable = true)
