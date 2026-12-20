@@ -21,7 +21,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
 
-import pl.strava.analizator.domain.heatmap.GeoPoint;
+import pl.strava.analizator.domain.geo.GeoPoint;
 import pl.strava.analizator.domain.heatmap.HeatmapTrack;
 import pl.strava.analizator.domain.heatmap.HeatmapTrackSource;
 import pl.strava.analizator.domain.heatmap.TrackPart;

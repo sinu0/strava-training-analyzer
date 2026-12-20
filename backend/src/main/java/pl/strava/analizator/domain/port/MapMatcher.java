@@ -3,7 +3,7 @@ package pl.strava.analizator.domain.port;
 import java.util.List;
 import java.util.Optional;
 
-import pl.strava.analizator.domain.heatmap.GeoPoint;
+import pl.strava.analizator.domain.geo.GeoPoint;
 import pl.strava.analizator.domain.heatmap.MatchProfile;
 import pl.strava.analizator.domain.heatmap.MatchedTrace;
 

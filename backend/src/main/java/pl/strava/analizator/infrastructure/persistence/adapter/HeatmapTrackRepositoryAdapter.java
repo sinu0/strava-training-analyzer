@@ -13,7 +13,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.application.PolylineCodec;
-import pl.strava.analizator.domain.heatmap.GeoPoint;
+import pl.strava.analizator.domain.geo.GeoPoint;
 import pl.strava.analizator.domain.heatmap.HeatmapTrack;
 import pl.strava.analizator.domain.heatmap.HeatmapTrackSource;
 import pl.strava.analizator.domain.heatmap.TrackPart;

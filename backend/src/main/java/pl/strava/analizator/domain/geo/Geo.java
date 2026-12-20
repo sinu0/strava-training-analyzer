@@ -1,6 +1,6 @@
-package pl.strava.analizator.domain.heatmap;
+package pl.strava.analizator.domain.geo;
 
-/** Spherical helpers shared by the heatmap classes. */
+/** Spherical helpers: the one great-circle distance for the whole app. */
 public final class Geo {
 
     private static final double EARTH_RADIUS_M = 6_371_008.8;
@@ -36,7 +36,7 @@ public final class Geo {
     }
 
     /** Initial bearing a → b in degrees [0, 360); local flat approximation, fine for one road edge. */
-    static double bearingDegrees(double lat1, double lng1, double lat2, double lng2) {
+    public static double bearingDegrees(double lat1, double lng1, double lat2, double lng2) {
         double east = (lng2 - lng1) * Math.cos(Math.toRadians((lat1 + lat2) / 2));
         double degrees = Math.toDegrees(Math.atan2(east, lat2 - lat1));
         return degrees < 0 ? degrees + 360 : degrees;

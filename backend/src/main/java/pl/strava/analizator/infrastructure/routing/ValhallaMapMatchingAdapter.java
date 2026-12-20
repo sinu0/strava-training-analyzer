@@ -23,8 +23,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import lombok.extern.slf4j.Slf4j;
 import pl.strava.analizator.application.PolylineCodec;
-import pl.strava.analizator.domain.heatmap.Geo;
-import pl.strava.analizator.domain.heatmap.GeoPoint;
+import pl.strava.analizator.domain.geo.Geo;
+import pl.strava.analizator.domain.geo.GeoPoint;
 import pl.strava.analizator.domain.heatmap.MatchProfile;
 import pl.strava.analizator.domain.heatmap.MatchedTrace;
 import pl.strava.analizator.domain.heatmap.MatchedTrace.Edge;

@@ -12,7 +12,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 import pl.strava.analizator.application.dto.ActivityHeatmapDto;
-import pl.strava.analizator.domain.heatmap.GeoPoint;
+import pl.strava.analizator.domain.geo.GeoPoint;
 import pl.strava.analizator.domain.heatmap.HeatmapTrack;
 import pl.strava.analizator.domain.heatmap.HeatmapTrackAssembler;
 import pl.strava.analizator.domain.heatmap.MatchProfile;
