@@ -108,6 +108,18 @@ class BrouterRouteEngineTest {
     }
 
     @Test
+    void aFailedAlternativeKeepsTheMainRoute() {
+        server.expect(requestTo(allOf(containsString("profile=safety"), containsString("alternativeidx=0"))))
+                .andRespond(withSuccess(brouterResponse(1200, 60, 260, "safety", 0), MediaType.APPLICATION_JSON));
+        server.expect(requestTo(allOf(containsString("profile=safety"), containsString("alternativeidx=1"))))
+                .andRespond(withServerError());
+
+        assertThat(engine.candidates(sampleWaypoints(), RoutePlanningPreferences.defaults()))
+                .extracting(RoutePreview::getProfile).containsExactly("safety#0");
+        server.verify();
+    }
+
+    @Test
     void returnsEveryAlternativeWhenLongerIsRequested() {
         RoutePlanningPreferences preferences = RoutePlanningPreferences.defaults().toBuilder()
                 .distancePreference(RoutePlanningPreferences.DistancePreference.LONGER)
