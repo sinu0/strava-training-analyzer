@@ -6,6 +6,7 @@ import StraightenIcon from '@mui/icons-material/StraightenOutlined';
 import WhatshotIcon from '@mui/icons-material/WhatshotOutlined';
 import { Typography } from '@mui/material';
 
+import { recordLabel } from '@/features/profile/backendLabels';
 import { profileMessages, type ProfileMessageKey } from '@/features/profile/messages';
 import { usePersonalRecords, type PersonalRecord } from '@/hooks/usePersonalRecords';
 import { StatusList, StatusPill, StatusRow } from '@/ui';
@@ -53,14 +54,14 @@ export default function PersonalRecordWall() {
           <StatusRow
             key={r.id}
             icon={grouped?.icon ?? <EmojiEventsIcon />}
-            label={r.label}
+            label={recordLabel(r).label}
             description={groupLabel}
             to={r.activityId ? `/activities/${r.activityId}` : undefined}
           >
             {r.improvementPercent != null && r.improvementPercent > 0 ? (
               <StatusPill size="sm" variant="outline" tone="success" label={`+${r.improvementPercent.toFixed(0)}%`} />
             ) : null}
-            <Typography variant="h6" component="span" sx={{ ml: 1.5, whiteSpace: 'nowrap' }}>{r.recordValue} {r.unit}</Typography>
+            <Typography variant="h6" component="span" sx={{ ml: 1.5, whiteSpace: 'nowrap' }}>{r.recordValue} {recordLabel(r).unit}</Typography>
           </StatusRow>
         ));
       })}

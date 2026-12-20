@@ -5,6 +5,7 @@ import Grid from '@mui/material/Grid';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 
+import { achievementText } from '@/features/profile/backendLabels';
 import { profileMessages } from '@/features/profile/messages';
 
 import { useAchievements, useEvaluateAchievements } from '../../hooks/useGamification';
@@ -53,7 +54,7 @@ function AchievementBadge({ achievement }: { achievement: Achievement }) {
     <Tooltip
       title={
         <Box>
-          <Typography variant="body2">{achievement.description}</Typography>
+          <Typography variant="body2">{achievementText(achievement).description}</Typography>
           {!!unlocked && !!achievement.unlockedAt && (
             <Typography variant="caption" sx={{ opacity: 0.7 }}>
               {t('achievements.unlocked', { date: achievement.unlockedAt.slice(0, 10) })}
@@ -81,7 +82,7 @@ function AchievementBadge({ achievement }: { achievement: Achievement }) {
           <Box
             component="img"
             src={badgeSrc}
-            alt={achievement.name}
+            alt={achievementText(achievement).name}
             // locked: only the picture fades, the text keeps its contrast
             sx={{ width: 48, height: 48, objectFit: 'contain', filter: unlocked ? 'none' : 'grayscale(100%)', opacity: unlocked ? 1 : 0.45 }}
             onError={(e: React.SyntheticEvent<HTMLImageElement>) => {
@@ -104,7 +105,7 @@ function AchievementBadge({ achievement }: { achievement: Achievement }) {
           variant="caption"
           noWrap
           sx={{ maxWidth: 90 }}>
-          {achievement.name}
+          {achievementText(achievement).name}
         </Typography>
         <Typography variant="caption" color="text.secondary">
           {typeLabels[achievement.type] ?? achievement.type}
