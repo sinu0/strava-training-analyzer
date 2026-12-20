@@ -1,6 +1,7 @@
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import { Box, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
+import { visuallyHidden } from '@mui/utils';
 import { Link as RouterLink } from 'react-router-dom';
 
 import { toneSwatch, useTokens, type Tone } from './tokens';
@@ -30,17 +31,21 @@ export interface DataTableProps {
   ariaLabel: string;
   /** md — compact (sheet 2 tables); lg — list screens (history), larger figures and rows. */
   size?: 'md' | 'lg';
+  /** Keeps the column names for screen readers only (a list of labelled figures, Analysis "Kluczowe różnice"). */
+  hideHeader?: boolean;
 }
 
 /** Compact comparison table (sheet 2 "Porównanie przejazdów", "Segmenty"): hairline rows, one accent-framed row. */
-export default function DataTable({ columns, rows, ariaLabel, size = 'md' }: DataTableProps) {
+export default function DataTable({ columns, rows, ariaLabel, size = 'md', hideHeader = false }: DataTableProps) {
   const tokens = useTokens();
   const accent = tokens.action.primary;
   const frame = `1px solid ${accent}`;
   const lg = size === 'lg';
   const links = rows.some((row) => row.to);
   return (
-    <Box sx={{ overflowX: 'auto' }}>
+    // without row links nothing inside takes focus: the scroll region itself does, so keyboard users can scroll it (axe scrollable-region-focusable)
+    <Box sx={{ overflowX: 'auto', '&:focus-visible': { outline: `2px solid ${accent}`, outlineOffset: 2 } }}
+      tabIndex={links ? undefined : 0}>
       <Box component="table" aria-label={ariaLabel} sx={{
         width: '100%', borderCollapse: 'separate', borderSpacing: 0, fontVariantNumeric: 'tabular-nums',
         '& th': { textAlign: 'left', fontSize: lg ? '0.875rem' : '0.75rem', fontWeight: tokens.type.weight.regular, color: 'text.primary', pb: lg ? 2 : 1, px: lg ? 1.25 : 0.75, whiteSpace: 'nowrap' },
@@ -51,13 +56,14 @@ export default function DataTable({ columns, rows, ariaLabel, size = 'md' }: Dat
         '& tr[data-highlight] td:first-of-type': { borderLeft: frame, borderRadius: '10px 0 0 10px' },
         '& tr[data-highlight] td:last-of-type': { borderRight: frame, borderRadius: '0 10px 10px 0' },
         '& tr[data-highlight] + tr td': { borderTop: 0 },
+        ...(hideHeader && { '& tbody tr:first-of-type td': { borderTop: 0 } }),
       }}>
-        <thead>
+        <Box component="thead" sx={hideHeader ? visuallyHidden : undefined}>
           <tr>
             {columns.map((c) => <th key={c.key} scope="col" style={{ textAlign: c.align ?? 'left' }}>{c.label}</th>)}
             {links ? <th aria-hidden /> : null}
           </tr>
-        </thead>
+        </Box>
         <tbody>
           {rows.map((row) => (
             <tr key={row.id} data-highlight={row.highlight || undefined}>

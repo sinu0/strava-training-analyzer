@@ -59,7 +59,6 @@
   "src/components/weather/WeatherStudioMap.tsx",
   "src/components/weight/WeightHistoryTable.tsx",
   "src/components/weight/WeightOverview.tsx",
-  "src/features/analysis/AnalysisPage.tsx",
   "src/features/checkin/MorningCheckInCard.tsx",
   "src/features/data/DataJobsPage.tsx",
   "src/features/feedback/FeedbackForm.tsx",

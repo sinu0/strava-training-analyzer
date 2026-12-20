@@ -1,11 +1,14 @@
 import BoltOutlinedIcon from '@mui/icons-material/BoltOutlined';
 import CompareArrowsOutlinedIcon from '@mui/icons-material/CompareArrowsOutlined';
+import EventNoteOutlinedIcon from '@mui/icons-material/EventNoteOutlined';
+import FiberManualRecordIcon from '@mui/icons-material/FiberManualRecord';
 import InsightsOutlinedIcon from '@mui/icons-material/InsightsOutlined';
-import LayersOutlinedIcon from '@mui/icons-material/LayersOutlined';
 import MonitorHeartOutlinedIcon from '@mui/icons-material/MonitorHeartOutlined';
 import ShowChartOutlinedIcon from '@mui/icons-material/ShowChartOutlined';
+import SwapHorizRoundedIcon from '@mui/icons-material/SwapHorizRounded';
 import TimelineOutlinedIcon from '@mui/icons-material/TimelineOutlined';
 import { Alert, Box, Checkbox, FormControlLabel, Stack, Typography } from '@mui/material';
+import { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 import PolishDateField from '@/components/common/PolishDateField';
@@ -15,148 +18,86 @@ import FitnessPanel from '@/features/fitness/FitnessPanel';
 import FormAnalysisPanel from '@/features/form/FormAnalysisPanel';
 import { getLocale } from '@/i18n';
 import {
-  ChartFrame, EmptyState, EmptyValue, ErrorState, LegendStat, LoadingState, Metric, Page, SegmentedTabs, Sparkline,
-  StatusList, StatusPill, StatusRow, Widget, WidgetCell, WidgetGrid, useTokens,
+  ChartFrame, EmptyState, EmptyValue, ErrorState, FilterSelect, LoadingState, Metric, Page, RoundAction, SegmentedTabs,
 } from '@/ui';
 import { localDate } from '@/utils/localDate';
 
-import { buildConclusions, ChangePill, formatRange, powerRows, signed } from './ComparisonParts';
+import AnalysisCompareView from './AnalysisCompareView';
+import { baseUpdate, buildCompareModel, powerRows, rangeLabel, rangeUpdate, readPeriods, swapUpdate, type BasePreset, type RangePreset } from './analysisModel';
+import AnalysisView from './AnalysisView';
 import { analysisPageMessages } from './messages';
 import { useLoadAnalytics, usePeriodComparison, usePowerAnalytics } from './useV2Analytics';
 
 type AnalysisTab = 'compare' | 'load' | 'power' | 'form' | 'fitness';
+const POWER_PEAKS = [5, 60, 300, 1200];
 
-function dateOffset(value: string, days: number) {
-  const date = new Date(`${value}T12:00:00Z`);
-  date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString().slice(0, 10);
-}
-
-function defaultTo() {
-  return localDate();
-}
-
-function formatSummary(value: number, kind: 'distance' | 'time' | 'elevation') {
-  const number = (v: number) => new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 0 }).format(v);
-  if (kind === 'distance') return `${number(value / 1000)} km`;
-  if (kind === 'time') return `${Math.round(value / 3600)} h`;
-  return `${number(value)} m`;
-}
-
+/** Adapter of the analysis screen: URL params and `/v2/analytics/*` in, `AnalysisView` + `AnalysisCompareView` props out (`buildCompareModel`). */
 export default function AnalysisPage() {
   const t = analysisPageMessages.useT();
-  const tokens = useTokens();
   const [params, setParams] = useSearchParams();
   const rawTab = params.get('tab');
   const tab: AnalysisTab = rawTab === 'load' || rawTab === 'power' || rawTab === 'form' || rawTab === 'fitness' ? rawTab : 'compare';
-  const to = params.get('to') ?? defaultTo();
-  const from = params.get('from') ?? dateOffset(to, -83);
-  const period2To = dateOffset(from, -1);
-  const dayCount = Math.max(1, Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) + 1);
-  const period2From = dateOffset(period2To, -(dayCount - 1));
+  const today = localDate();
+  const periods = useMemo(() => readPeriods(params, today), [params, today]);
+  const { a, b: { from, to } } = periods;
   const compare = tab === 'compare';
+  const locale = getLocale();
 
-  const comparison = usePeriodComparison({
-    period1From: from,
-    period1To: to,
-    period2From,
-    period2To,
-  }, compare);
+  // backend: period1 = the selected range (B), period2 = the base (A)
+  const comparison = usePeriodComparison({ period1From: from, period1To: to, period2From: a.from, period2To: a.to }, compare);
   const load = useLoadAnalytics(from, to, compare || tab === 'load');
+  const loadA = useLoadAnalytics(a.from, a.to, compare);
   const includeUnverified = params.get('powerSources') === 'all';
   const power = usePowerAnalytics(from, to, tab === 'power', includeUnverified);
   // Compare always uses verified power only; B shares the power tab's cache entry.
   const powerB = usePowerAnalytics(from, to, compare);
-  const powerA = usePowerAnalytics(period2From, period2To, compare);
+  const powerA = usePowerAnalytics(a.from, a.to, compare);
 
-  const update = (key: string, value: string) => {
+  const model = useMemo(() => (comparison.data && comparison.data.availability !== 'UNKNOWN' ? buildCompareModel({
+    comparison: comparison.data, loadA: loadA.data, loadB: load.data, powerA: powerA.data, powerB: powerB.data, periods, t, locale,
+  }) : null), [comparison.data, loadA.data, load.data, powerA.data, powerB.data, periods, t, locale]);
+
+  const update = (changes: Record<string, string>) => {
     const next = new URLSearchParams(params);
-    if (key === 'tab' && value === 'compare') next.delete('tab'); else next.set(key, value);
+    for (const [key, value] of Object.entries(changes)) { if (value) next.set(key, value); else next.delete(key); }
     setParams(next);
   };
 
-  const renderCompare = () => {
-    if (!comparison.data) return null;
-    if (comparison.data.availability === 'UNKNOWN') return <EmptyState title={t('noComparablePeriods')} />;
-    const { period1: selected, period2: previous } = comparison.data;
-    const rows = [
-      { key: 'activities', label: t('metricActivities'), a: previous.activityCount, b: selected.activityCount, format: String },
-      { key: 'distance', label: t('metricDistance'), a: previous.totalDistanceM, b: selected.totalDistanceM, format: (v: number) => formatSummary(v, 'distance') },
-      { key: 'time', label: t('metricTime'), a: previous.totalTimeSec, b: selected.totalTimeSec, format: (v: number) => formatSummary(v, 'time') },
-      { key: 'elevation', label: t('metricElevation'), a: previous.totalElevationM, b: selected.totalElevationM, format: (v: number) => formatSummary(v, 'elevation') },
-    ];
-    const points = load.data?.availability === 'UNKNOWN' ? [] : (load.data?.points ?? []);
-    const ctl = points.map(point => point.ctl).filter((value): value is number => value != null);
-    const latest = points[points.length - 1];
-    const keyTimes = powerRows(powerA.data?.curve, powerB.data?.curve);
-    const curveB = powerB.data?.availability === 'UNKNOWN' ? undefined : powerB.data?.curve;
-    const curveA = powerA.data?.availability === 'UNKNOWN' ? undefined : powerA.data?.curve;
-    const conclusions = buildConclusions({ load: points, timeA: previous.totalTimeSec, timeB: selected.totalTimeSec, power: keyTimes }, t);
-    const one = (value: number) => new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 1 }).format(value);
-    const figure = (value: number | null | undefined) => (value == null ? <EmptyValue label={t('noEffort')} /> : one(value));
-
-    return (
-      <WidgetGrid>
-        <WidgetCell span={8} tablet={12}>
-          <ChartFrame title={t('compareLoadTitle')} subtitle={t('compareLoadSubtitle')} icon={<LayersOutlinedIcon />}
-            loading={load.isLoading} loadingMessage={t('loadingView')}
-            empty={!load.isLoading && ctl.length < 2} emptyTitle={t('noLoadTitle')} emptyDescription={t('noLoadDescription')}
-            legend={latest?.ctl != null ? <StatusPill size="sm" tone="info" label={`CTL ${one(latest.ctl)}`} /> : undefined}>
-            <Sparkline values={ctl} color={tokens.chart.pmc.CTL} height={200} grid
-              ariaLabel={t('compareLoadAria', { from: Math.round(ctl[0] ?? 0), to: Math.round(ctl[ctl.length - 1] ?? 0) })} />
-            <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: { xs: 2.5, sm: 4 }, mt: 2 }}>
-              <LegendStat label="CTL" value={figure(latest?.ctl)} color={tokens.chart.pmc.CTL} />
-              <LegendStat label="ATL" value={figure(latest?.atl)} color={tokens.chart.pmc.ATL} />
-              <LegendStat label="TSB" value={figure(latest?.tsb)} color={tokens.chart.pmc.TSB} />
-            </Stack>
-          </ChartFrame>
-        </WidgetCell>
-        <WidgetCell span={4} tablet={12}>
-          <Widget title={t('keyDifferences')} subtitle={t('keyDifferencesSubtitle')} icon={<CompareArrowsOutlinedIcon />}>
-            <StatusList ariaLabel={t('keyDifferences')}>
-              {rows.map(row => (
-                <StatusRow key={row.key} label={row.label} description={`${row.format(row.a)} → ${row.format(row.b)}`}>
-                  <ChangePill current={row.b} previous={row.a} noBaseLabel={t('noComparableBase')} />
-                </StatusRow>
-              ))}
-            </StatusList>
-          </Widget>
-        </WidgetCell>
-        <WidgetCell span={7} tablet={12}>
-          <ChartFrame title={t('comparePowerTitle')} subtitle={t('comparePowerSubtitle')} icon={<BoltOutlinedIcon />}
-            loading={powerB.isLoading} loadingMessage={t('loadingView')}
-            empty={!powerB.isLoading && !curveB} emptyTitle={t('noPowerCurveTitle')} emptyDescription={t('noPowerCurveDescription')}>
-            <PowerCurveChart data={curveB} label={t('periodBLegend')} height={330}
-              comparisonSeries={[{ key: 'previous', label: t('periodALegend'), data: curveA, color: tokens.chart.pmc.CTL }]} />
-          </ChartFrame>
-        </WidgetCell>
-        <WidgetCell span={5} tablet={12}>
-          <Widget title={t('keyTimesTitle')} subtitle={t('keyTimesSubtitle')} icon={<BoltOutlinedIcon />}>
-            <StatusList ariaLabel={t('keyTimesTitle')}>
-              {keyTimes.map(row => (
-                <StatusRow key={row.seconds} label={row.label}
-                  description={row.a != null && row.b != null ? `${row.a} W → ${row.b} W`
-                    : row.a == null ? t('noEffortA') : t('noEffortB')}>
-                  {row.a != null && row.b != null
-                    ? <StatusPill size="sm" variant="outline" tone={row.b > row.a ? 'success' : 'neutral'} label={signed(row.b - row.a, ' W')} />
-                    : <EmptyValue label={t('noEffort')} />}
-                </StatusRow>
-              ))}
-            </StatusList>
-          </Widget>
-        </WidgetCell>
-        {conclusions.length > 0 ? (
-          <WidgetCell span={12}>
-            <Widget title={t('conclusionsTitle')} icon={<InsightsOutlinedIcon />}>
-              <StatusList ariaLabel={t('conclusionsTitle')}>
-                {conclusions.map(item => <StatusRow key={item.key} label={item.label} description={item.description} />)}
-              </StatusList>
-            </Widget>
-          </WidgetCell>
+  const rangeSelect = (
+    <FilterSelect label={compare ? t('periodBLabel') : t('rangeLabel')} ariaLabel={compare ? t('periodBLabel') : t('rangeLabel')}
+      icon={compare ? <FiberManualRecordIcon color="primary" /> : <EventNoteOutlinedIcon />}
+      value={periods.preset} valueLabel={rangeLabel(periods.b, locale)} onChange={(value) => update(rangeUpdate(value as RangePreset, today))}
+      options={[
+        { value: '28', label: t('presetWeeks28') }, { value: '42', label: t('presetWeeks42') }, { value: '84', label: t('presetWeeks84') },
+        { value: 'custom', label: t('presetCustom') },
+      ]} />
+  );
+  const dates = (range: { from: string; to: string }, keys: [string, string]) => (
+    <Stack direction="row" spacing={1.5}>
+      <PolishDateField size="small" label={t('fromLabel')} value={range.from} onChange={(value) => update({ [keys[0]]: value })} slotProps={{ inputLabel: { shrink: true } }} sx={{ width: 150 }} />
+      <PolishDateField size="small" label={t('toLabel')} value={range.to} onChange={(value) => update({ [keys[1]]: value })} slotProps={{ inputLabel: { shrink: true } }} sx={{ width: 150 }} />
+    </Stack>
+  );
+  const periodControls = (
+    <Stack spacing={1.5} sx={{ width: { xs: '100%', md: 'auto' } }}>
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={3} sx={{ alignItems: { sm: 'center' } }}>
+        {compare ? (
+          <>
+            <Box sx={{ width: { xs: '100%', sm: 325 } }}>
+              <FilterSelect label={t('periodALabel')} ariaLabel={t('periodALabel')} icon={<FiberManualRecordIcon color="info" />}
+                value={periods.base} valueLabel={rangeLabel(a, locale)} onChange={(value) => update(baseUpdate(value as BasePreset, periods))}
+                options={[{ value: 'previous', label: t('basePrevious') }, { value: 'custom', label: t('baseCustom') }]} />
+            </Box>
+            <RoundAction variant="outline" shape="circle" size="md" aria-label={t('swapPeriods')} icon={<SwapHorizRoundedIcon />}
+              onClick={() => update(swapUpdate(periods))} />
+          </>
         ) : null}
-      </WidgetGrid>
-    );
-  };
+        <Box sx={{ width: { xs: '100%', sm: 340 } }}>{rangeSelect}</Box>
+      </Stack>
+      {compare && periods.base === 'custom' ? dates(a, ['aFrom', 'aTo']) : null}
+      {periods.preset === 'custom' ? dates(periods.b, ['from', 'to']) : null}
+    </Stack>
+  );
 
   const renderContent = () => {
     if (tab === 'form') return <FormAnalysisPanel from={from} to={to} />;
@@ -165,14 +106,18 @@ export default function AnalysisPage() {
     if (active.isLoading) return <LoadingState message={t('loadingView')} />;
     if (active.isError) return <ErrorState message={t('loadError')} onRetry={() => void active.refetch()} />;
 
-    if (compare) return renderCompare();
+    if (compare) {
+      if (!comparison.data) return null;
+      if (!model) return <EmptyState title={t('noComparablePeriods')} />;
+      return <AnalysisCompareView model={model} loading={{ load: load.isLoading || loadA.isLoading, power: powerA.isLoading || powerB.isLoading }} />;
+    }
 
     if (tab === 'load' && load.data) {
       return (
         <ChartFrame title={t('loadChartTitle')} subtitle={t('loadChartSubtitle')} icon={<TimelineOutlinedIcon />}
           empty={load.data.availability === 'UNKNOWN'} emptyTitle={t('noLoadTitle')} emptyDescription={t('noLoadDescription')}>
           {load.data.availability === 'PARTIAL' ? (
-            <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
               {t('partialDataAlert', {
                 coverage: load.data.coverage == null ? t('coverageUnknown') : `${Math.round(load.data.coverage * 100)}%`,
                 temporalDays: load.data.temporalCoverage == null ? t('temporalUnknown') : `${Math.round(load.data.temporalCoverage * 100)}%`,
@@ -191,10 +136,10 @@ export default function AnalysisPage() {
         estimated: power.data.curve.estimatedActivities ?? t('noInfo'),
         unknown: power.data.curve.unknownSourceActivities ?? t('noInfo'),
       });
-      const peaks = powerRows(undefined, power.data.curve).slice(0, 4);
+      const peaks = powerRows(undefined, power.data.curve).filter((row) => POWER_PEAKS.includes(row.seconds));
       return (
         <ChartFrame title={t('powerChartTitle')} subtitle={t('powerChartSubtitle')} icon={<ShowChartOutlinedIcon />}
-          action={<FormControlLabel control={<Checkbox checked={includeUnverified} onChange={(_, checked) => update('powerSources', checked ? 'all' : 'measured')} />} label={t('showUnverifiedSources')} />}>
+          action={<FormControlLabel control={<Checkbox checked={includeUnverified} onChange={(_, checked) => update({ powerSources: checked ? 'all' : 'measured' })} />} label={t('showUnverifiedSources')} />}>
           {/* Mixed sources stay a warning: the curve must not pass for a verified measurement. */}
           {includeUnverified ? <Alert severity="warning" sx={{ mb: 2 }}>{t('powerMixedWarning')} {sources}</Alert> : null}
           {power.data.availability === 'UNKNOWN'
@@ -211,7 +156,7 @@ export default function AnalysisPage() {
               </>
             )}
           {includeUnverified ? null : (
-            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 1.5 }}>{t('powerVerifiedInfo')} {sources}</Typography>
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.5 }}>{t('powerVerifiedInfo')} {sources}</Typography>
           )}
         </ChartFrame>
       );
@@ -219,38 +164,30 @@ export default function AnalysisPage() {
     return null;
   };
 
-  const rangeA = formatRange(period2From, period2To);
-  const rangeB = formatRange(from, to);
-
   return (
-    <Page eyebrow={t('eyebrow')} title={t('pageTitle')} subtitle={t('pageSubtitle')} maxWidth={1320}
-      meta={compare ? (
-        <>
-          <StatusPill variant="outline" dot color={tokens.chart.pmc.CTL} label={t('periodA', { range: rangeA })} title={t('periodATitle', { range: rangeA })} />
-          <StatusPill variant="outline" dot color={tokens.chart.primary} label={t('periodB', { range: rangeB })} title={t('periodBTitle', { range: rangeB })} />
-        </>
-      ) : undefined}
-      actions={
-        <Stack direction="row" spacing={1.5}>
-          <PolishDateField size="small" label={t('fromLabel')} value={from} onChange={value => update('from', value)} slotProps={{ inputLabel: { shrink: true } }} sx={{ width: 150 }} />
-          <PolishDateField size="small" label={t('toLabel')} value={to} onChange={value => update('to', value)} slotProps={{ inputLabel: { shrink: true } }} sx={{ width: 150 }} />
-        </Stack>
-      }>
-      <Box sx={{ mb: 3 }}>
-        <SegmentedTabs
-          ariaLabel={t('tabsAriaLabel')}
-          value={tab}
-          onChange={value => update('tab', value)}
-          items={[
-            { value: 'compare', icon: <CompareArrowsOutlinedIcon />, label: t('tabCompare') },
-            { value: 'load', icon: <TimelineOutlinedIcon />, label: t('tabLoad') },
-            { value: 'power', icon: <BoltOutlinedIcon />, label: t('tabPower') },
-            { value: 'form', icon: <InsightsOutlinedIcon />, label: t('tabForm') },
-            { value: 'fitness', icon: <MonitorHeartOutlinedIcon />, label: t('tabFitness') },
-          ]}
-        />
-      </Box>
-      {renderContent()}
+    <Page maxWidth={1480}>
+      <AnalysisView
+        eyebrow={t('eyebrow')}
+        title={t('pageTitle')}
+        description={t('pageSubtitle')}
+        periods={periodControls}
+        tabs={(
+          <SegmentedTabs
+            ariaLabel={t('tabsAriaLabel')}
+            value={tab}
+            onChange={value => update({ tab: value === 'compare' ? '' : value })}
+            items={[
+              { value: 'compare', icon: <CompareArrowsOutlinedIcon />, label: t('tabCompare') },
+              { value: 'load', icon: <TimelineOutlinedIcon />, label: t('tabLoad') },
+              { value: 'power', icon: <BoltOutlinedIcon />, label: t('tabPower') },
+              { value: 'form', icon: <InsightsOutlinedIcon />, label: t('tabForm') },
+              { value: 'fitness', icon: <MonitorHeartOutlinedIcon />, label: t('tabFitness') },
+            ]}
+          />
+        )}
+      >
+        {renderContent()}
+      </AnalysisView>
     </Page>
   );
 }

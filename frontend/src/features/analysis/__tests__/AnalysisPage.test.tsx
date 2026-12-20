@@ -46,20 +46,21 @@ function renderPage() {
 describe('AnalysisPage', () => {
   afterEach(() => window.localStorage.clear());
 
-  it('renders the Polish page by default', () => {
+  it('renders the Polish page with both period selects by default', () => {
     renderPage();
-    expect(screen.getByText('Laboratorium wydolności')).toBeDefined();
-    expect(screen.getByText(/^B · /)).toBeDefined();
-    expect(screen.getByText(/^A · /)).toBeDefined();
+    expect(screen.getByRole('heading', { name: 'Laboratorium wydolności' })).toBeDefined();
+    expect(screen.getByRole('combobox', { name: 'Okres A (bazowy)' })).toBeDefined();
+    expect(screen.getByRole('combobox', { name: 'Okres B (porównywany)' })).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Zamień okresy A i B' })).toBeDefined();
   });
 
-  it('lists each metric as previous → selected with the relative change', () => {
+  it('lists each metric as base → selected with the relative change', () => {
     renderPage();
-    const list = screen.getByRole('list', { name: 'Kluczowe różnice (B vs A)' });
-    expect(list.textContent).toContain('8 → 10');
-    expect(list.textContent).toContain('900 m → 1200 m');
-    expect(screen.getAllByText('+25%')).toHaveLength(2);
-    expect(screen.getByText('+33%')).toBeDefined();
+    const table = screen.getByRole('table', { name: 'Kluczowe różnice (B vs A)' });
+    expect(table.textContent).toContain('8 → 10');
+    expect(table.textContent).toContain('900 m → 1200 m');
+    expect(table.textContent).toContain('+2 (+25%)');
+    expect(table.textContent).toContain('+300 m (+33%)');
     expect(screen.getByRole('tab', { name: /Porównanie okresów/, selected: true })).toBeDefined();
   });
 
