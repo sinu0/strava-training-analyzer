@@ -273,12 +273,12 @@ class DailyMetricsServiceTest {
         // one ride without any TSS in 2023 used to leave every later day without CTL/ATL/TSB
         UUID unknownId = UUID.randomUUID();
         UUID knownId = UUID.randomUUID();
-        Activity unknown = Activity.builder().id(unknownId)
+        ActivityCoreView unknown = ActivityCoreView.builder().id(unknownId)
                 .startedAt(OffsetDateTime.of(2023, 6, 21, 8, 0, 0, 0, ZoneOffset.UTC)).build();
-        Activity known = Activity.builder().deviceWatts(true).id(knownId)
+        ActivityCoreView known = ActivityCoreView.builder().deviceWatts(true).id(knownId)
                 .startedAt(OffsetDateTime.of(2026, 9, 1, 8, 0, 0, 0, ZoneOffset.UTC)).build();
         List<UUID> ids = List.of(unknownId, knownId);
-        when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(List.of(unknown, known));
+        when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of(unknown, known));
         when(activityMetricRepository.findNumericValues(ids, "training_stress_score"))
                 .thenReturn(Map.of(knownId, BigDecimal.valueOf(80)));
 
@@ -297,14 +297,14 @@ class DailyMetricsServiceTest {
         UUID beforeId = UUID.randomUUID();
         UUID unknownId = UUID.randomUUID();
         UUID afterId = UUID.randomUUID();
-        Activity before = Activity.builder().deviceWatts(true).id(beforeId)
+        ActivityCoreView before = ActivityCoreView.builder().deviceWatts(true).id(beforeId)
                 .startedAt(OffsetDateTime.of(2023, 6, 1, 8, 0, 0, 0, ZoneOffset.UTC)).build();
-        Activity unknown = Activity.builder().id(unknownId)
+        ActivityCoreView unknown = ActivityCoreView.builder().id(unknownId)
                 .startedAt(OffsetDateTime.of(2023, 6, 21, 8, 0, 0, 0, ZoneOffset.UTC)).build();
-        Activity after = Activity.builder().deviceWatts(true).id(afterId)
+        ActivityCoreView after = ActivityCoreView.builder().deviceWatts(true).id(afterId)
                 .startedAt(OffsetDateTime.of(2026, 9, 1, 8, 0, 0, 0, ZoneOffset.UTC)).build();
         List<UUID> ids = List.of(beforeId, unknownId, afterId);
-        when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(List.of(before, unknown, after));
+        when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of(before, unknown, after));
         when(activityMetricRepository.findNumericValues(ids, "training_stress_score"))
                 .thenReturn(Map.of(beforeId, BigDecimal.valueOf(80), afterId, BigDecimal.valueOf(80)));
 
@@ -324,12 +324,12 @@ class DailyMetricsServiceTest {
     void recalculateAll_anUnknownRideTodayDoesNotEraseThePmcHistory() {
         UUID knownId = UUID.randomUUID();
         UUID unknownId = UUID.randomUUID();
-        Activity known = Activity.builder().deviceWatts(true).id(knownId)
+        ActivityCoreView known = ActivityCoreView.builder().deviceWatts(true).id(knownId)
                 .startedAt(OffsetDateTime.of(2026, 9, 1, 8, 0, 0, 0, ZoneOffset.UTC)).build();
-        Activity unknown = Activity.builder().id(unknownId)
+        ActivityCoreView unknown = ActivityCoreView.builder().id(unknownId)
                 .startedAt(CLOCK.instant().atOffset(ZoneOffset.UTC)).build();
         List<UUID> ids = List.of(knownId, unknownId);
-        when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(List.of(known, unknown));
+        when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of(known, unknown));
         when(activityMetricRepository.findNumericValues(ids, "training_stress_score"))
                 .thenReturn(Map.of(knownId, BigDecimal.valueOf(80)));
 
