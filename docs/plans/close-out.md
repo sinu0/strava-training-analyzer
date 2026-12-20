@@ -140,7 +140,10 @@ Trial integration on 2026-12-20 (throwaway branch, deleted): all green — tsc, 
 4. `fix/route-planner`, `fix/pmc-chain` (then rebuild daily metrics), `feat/today-forecast`
 5. `feat/ai-explain` only after the 8.1 decision
 6. `chore/deps-patch` (from master): npm audit fix (prod advisories 3 → 0) + Spring Boot 3.5.16 / springdoc 2.8.17; regenerates `schema.ts` — after merging it, rerun `integrationTest` + `npm run api:generate` on the merged tree (the elevation branch also touches `schema.ts`)
-7. Phase 2 batches `feat/redesign-batch-{a,b,c,d}` (from the redesign branch) after the G6 gate
+7. `fix/generated-id-save` (from master): planned routes and the day's first health entry were never saved — **user-facing, merge early**
+8. Phase 2 batches `feat/redesign-batch-{a,b,c,d}` (from the redesign branch) after the G6 gate
+
+Found in the live backend log (2026-12-20): the nightly route suggestions failed every run; root cause — services set ids on entities with generated UUIDs, so planned routes (0 in the DB) and the first health entry of a day never saved. Fixed on `fix/generated-id-save` `d90d3a7` with a PostgreSQL integration test; rule in DECISIONS.
 
 Independent review (Opus agent, 2026-12-20) of the fix branches, all findings fixed with tests:
 - `fix/pmc-chain` `400ddae`: the restart kept only the last chain segment, so CTL/ATL/TSB + monotony before the latest unknown day were lost, and an unknown ride today erased everything — now every segment is saved
