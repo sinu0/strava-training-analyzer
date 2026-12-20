@@ -35,7 +35,7 @@ import type { ReactNode } from 'react';
 
 /**
  * Presentation shots: whole screens composed only from `@/ui` parts and the demo fixtures, in the redesign look
- * (`docs/plans/ui-redesign.md`): display-italic titles, readiness gauge instead of a photo hero, status lists
+ * (`docs/plans/ui-redesign-v2.md`): display-italic titles, readiness gauge instead of a photo hero, status lists
  * instead of card mosaics, power profiles, and a calm dash (`EmptyValue`) wherever a value is missing.
  *
  * - Do: copy a composition into a feature and replace the fixtures with query data.
