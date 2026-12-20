@@ -41,11 +41,11 @@ User decisions (2026-12-20, do not ask again): AI → evaluate first (8.1), then
 
 Merge order into `feat/ui-redesign-v2`; each: rebase on master → `tsc`, `lint`, `test`, `test:stories` → overlay screenshot.
 
-- [ ] Ride detail (`agent-a7affa…`): has a backend change (`MatchedRidePointDto`, `RouteMatchingService`) — after rebase `./gradlew integrationTest` → `npm run api:generate` instead of hand-merging `schema.ts`
-- [ ] Analysis compare (`agent-a55c…`): hand-merge `FEATURE_MAP.md`
-- [ ] Player cockpit (`agent-a120…`): BLE/runner/recording unchanged — check the diff for that
-- [ ] Plan (`agent-ac33…`): **finish** — `PlanPage` as adapter over `PlanCalendarView` + `calendarModel`/`libraryModel`/`scenarioModel`, library and scenario views, delete replaced `PlanCalendar`/`PlanLibrary`, fix `PlanPage.test.tsx`
-- [ ] G6 gate: screenshots of the 4 screens next to mockups → user's OK
+- [x] Ride detail (`agent-a7affa…`): has a backend change (`MatchedRidePointDto`, `RouteMatchingService`) — after rebase `./gradlew integrationTest` → `npm run api:generate` instead of hand-merging `schema.ts` — merged without conflicts; integrationTest green, regenerated `schema.ts` identical
+- [x] Analysis compare (`agent-a55c…`): hand-merge `FEATURE_MAP.md` — merged without conflicts
+- [x] Player cockpit (`agent-a120…`): BLE/runner/recording unchanged — check the diff for that — diff touches no BLE/runner/recording file; all control callbacks kept
+- [x] Plan (`agent-ac33…`): **finish** — `PlanPage` as adapter over `PlanCalendarView` + `calendarModel`/`libraryModel`/`scenarioModel`, library and scenario views, delete replaced `PlanCalendar`/`PlanLibrary`, fix `PlanPage.test.tsx` — `feat/g6-plan` → merged `2fbfec3`; tsc 0, 536 unit + 719 story tests green
+- [ ] G6 gate: screenshots of the 4 screens next to mockups → user's OK (shots ready in `frontend/.shots/reference-screens-{activity-detail,analysis,player,plan}--*-overlay.png`)
 - [ ] `npm run test:e2e:critical`; remove worktrees and `worktree-agent-*` branches
 
 ## Phase 2 — remaining screens on the View + adapter pattern
@@ -135,6 +135,9 @@ Redesign gates (5 approvals), grading the 20 AI cases, Suito hardware test, conf
 - **G6 merged with `--no-ff` merges, not rebases** (`feat/ui-redesign-v2`). The plan said rebase each worktree on master; merging kept the agents' WIP commits intact and resolved the same conflicts once. Revert one screen with `git revert -m 1 <merge>`.
 - **`PowerProfileThumb` has two axes** (`feat/g6-plan` `deb7752`): `ticks` stays the cockpit's left level axis, the Plan's time axis became `timeTicks`. Alternative: one `ticks` union type — rejected as two meanings behind one prop name.
 - **Plan screen on its own branch `feat/g6-plan`** until it is green; it merges into `feat/ui-redesign-v2` after review, so the three finished screens are not blocked by it.
+- **Plan library "Uruchom na trenażerze" creates a plan entry for today** (`feat/g6-plan` `3004933`), then opens the workout. New behaviour (the mockup and messages had the button); the player only runs scheduled workouts. Alternative: hide the button. Revert: remove the action in `PlanPage`.
+- **Plan: mockup elements left out** because nothing supports them: calendar Month/Week/List toggle, week-panel arrow, favourite stars, "Strefy i cele" accordion, dropdown on the start button. On phones a library tap no longer opens the details dialog; the detail panel stacks under the list and the dialog is behind "…".
+- **Plan: new from the mockup** — library filters by duration/TSS/IF + sorting, scenario "Start docelowy" (defaults to the training-context deadline), "Oznacz jako wykonaną" on the calendar day card.
 - **Checklist ticks live on `chore/close-out`**, not master: master only got the step 0.3 commits and the plan itself.
 - **`STRAVA_WEBHOOK_TOKEN` kept** (`chore/close-out` `1ac3745`): the plan assumed nothing reads it, but `StravaConfigProvider` and Settings do; removing it means a backend + Settings UI change for a feature that may come back (Strava push). Docs now mark it optional. Revert: nothing to revert; removal is a backlog item.
 - **`easier` route style pays for overshoot** (`fix/route-planner` `f2d64c2`): 3× template overshoot, 1.5× preview overshoot. Alternative: drop templates longer than the target — rejected, it can leave no candidate. Revert the commit to restore the old ranking.
