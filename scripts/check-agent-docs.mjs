@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Dead-path lint for agent docs: every backticked path in AGENTS.md and docs/agents/*.md must exist in git.
+// Dead-path lint for docs: every backticked path in AGENTS.md, docs/*.md, docs/agents/*.md and the skills must exist in git.
 // Usage: node scripts/check-agent-docs.mjs [--self-test]
 import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -11,7 +11,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const BE = 'backend/src/main/java/pl/strava/analizator/';
 const SHORTHANDS = { 'app/': `${BE}application/`, 'web/': `${BE}infrastructure/web/` };
 // Listed on purpose (git-ignored or local-only dirs), never tracked; matched as any path segment.
-const IGNORED = ['node_modules', 'build', 'dist', 'test-results', 'do_usuniecia', 'graphify-out', '.opencode', 'backups', 'llm-svg-studio'];
+const IGNORED = ['node_modules', 'build', 'dist', 'test-results', 'do_usuniecia', 'graphify-out', '.opencode', 'backups', 'llm-svg-studio', 'ai-eval-out', 'certs'];
 const FILE_EXT = /\.(md|mdx|ts|tsx|js|mjs|cjs|java|kts|py|sh|sql|ya?ml|json|toml|conf|html|css|txt)$/;
 const CLASS_EXT = ['.java', '.ts', '.tsx', '.py'];
 const BRANCH = /^(feat|fix|chore|refactor)\//;
@@ -57,7 +57,9 @@ function main() {
   const files = new Set(execFileSync('git', ['-C', ROOT, 'ls-files'], { encoding: 'utf8' }).split('\n').filter(Boolean));
   const dirs = new Set();
   for (const f of files) for (let i = f.indexOf('/'); i > 0; i = f.indexOf('/', i + 1)) dirs.add(f.slice(0, i));
-  const docs = ['AGENTS.md', ...readdirSync(join(ROOT, 'docs/agents')).filter((f) => f.endsWith('.md')).map((f) => `docs/agents/${f}`)];
+  const md = (dir) => readdirSync(join(ROOT, dir)).filter((f) => f.endsWith('.md')).map((f) => `${dir}/${f}`);
+  const skills = readdirSync(join(ROOT, '.claude/skills')).map((d) => `.claude/skills/${d}/SKILL.md`).filter((f) => files.has(f));
+  const docs = ['AGENTS.md', ...md('docs/agents'), ...md('docs'), ...skills];
   const dead = [];
   for (const doc of docs) {
     for (const span of new Set(codeSpans(readFileSync(join(ROOT, doc), 'utf8')))) {
