@@ -155,6 +155,9 @@ Trial integration on 2026-12-20 (throwaway branch, deleted): all green — tsc, 
 - **`STRAVA_WEBHOOK_TOKEN` kept** (`chore/close-out` `1ac3745`): the plan assumed nothing reads it, but `StravaConfigProvider` and Settings do; removing it means a backend + Settings UI change for a feature that may come back (Strava push). Docs now mark it optional. Revert: nothing to revert; removal is a backlog item.
 - **`easier` route style pays for overshoot** (`fix/route-planner` `f2d64c2`): 3× template overshoot, 1.5× preview overshoot. Alternative: drop templates longer than the target — rejected, it can leave no candidate. Revert the commit to restore the old ranking.
 - **BRouter fetches alternatives for QUIETER** (`fix/route-planner` `9829b74`): with QUIETER being the default, every BRouter fallback call now asks brouter.de for 2 routes instead of 1 (opt-in engine only). Without it the busy-road score had nothing to choose from.
+- **Lazy `charts` chunk** (`feat/ui-redesign-v2` `94a9b2b`, `frontend/vite.config.ts`): recharts + the `@/ui` chart parts (StreamChart, CompareChart, PmcChart) in one chunk with `includeDependenciesRecursively: false`. Alternative: move the chart parts out of `@/ui` — more churn. Revert: drop the group (budget then fails, ui chunk 139 kB).
+- **Today hero: four columns only from xl (1536 px)** (`a57298a`): below that the check-in goes under the hero row. Alternative: narrower check-in column (488 → ~360 px) — the 4 rating rows would wrap. Revert: the two `gridTemplateColumns`/`gridColumn` values in `TodayView.tsx:52,77`.
+- **v2 mockups tracked in git** (`chore/close-out` `c1aa35a`, 300 KB, `.gitignore` exception): reference stories use them. Revert: delete the exception + files.
 
 ## Found during work
 
