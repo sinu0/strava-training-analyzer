@@ -735,22 +735,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/sync/data": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete: operations["clearData"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/sync/recalculate-activity-metrics": {
         parameters: {
             query?: never;
@@ -5422,24 +5406,6 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["AutoSyncConfig"];
                 };
-            };
-        };
-    };
-    clearData: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
         };
     };

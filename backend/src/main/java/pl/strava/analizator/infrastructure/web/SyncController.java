@@ -4,7 +4,6 @@ import java.util.Map;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -70,14 +69,6 @@ public class SyncController {
             return ResponseEntity.badRequest().build();
         }
         return ResponseEntity.ok(syncService.updateAutoSyncConfig(minutes));
-    }
-
-    @DeleteMapping("/data")
-    public ResponseEntity<Void> clearData() {
-        // The legacy implementation removed only a subset of related records and could
-        // fail mid-operation on foreign keys. Data removal is deliberately unavailable
-        // until it is implemented as an explicit, backed-up processing job.
-        return ResponseEntity.status(HttpStatus.GONE).build();
     }
 
     @PostMapping("/recalculate-metrics")
