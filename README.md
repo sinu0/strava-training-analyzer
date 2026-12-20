@@ -18,7 +18,7 @@ Runs locally (bound to `127.0.0.1`), dark theme, mobile-first. The UI is in Poli
 Requires Docker 24+ with Compose and a Strava API application ([how to](docs/INSTALLATION.md#1-strava-api-application)).
 
 ```bash
-cp .env.example .env        # fill in DB_PASSWORD, STRAVA_*, JWT_SECRET, ENCRYPTION_KEY
+cp .env.example .env        # fill in DB_PASSWORD, STRAVA_*, ENCRYPTION_KEY
 docker compose up -d --build
 ```
 

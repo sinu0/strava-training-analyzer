@@ -14,7 +14,6 @@ The backend uses the callback URL `http://localhost:8080/api/auth/strava/callbac
 
 ```bash
 cp .env.example .env
-openssl rand -base64 32   # → JWT_SECRET
 openssl rand -hex 32      # → ENCRYPTION_KEY (encrypts Strava tokens — keep it safe)
 ```
 
@@ -22,8 +21,8 @@ openssl rand -hex 32      # → ENCRYPTION_KEY (encrypts Strava tokens — keep 
 |---|---|---|
 | `DB_PASSWORD` | yes | database password |
 | `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET` | yes* | Strava app credentials (*or set in Settings) |
-| `STRAVA_WEBHOOK_TOKEN` | yes | any random string |
-| `JWT_SECRET`, `ENCRYPTION_KEY` | yes | secrets from the commands above |
+| `STRAVA_WEBHOOK_TOKEN` | no | stored for a Strava webhook (also editable in Settings); no webhook endpoint exists yet |
+| `ENCRYPTION_KEY` | yes | secret from the command above |
 | `ENCRYPTION_KEY_PREVIOUS` | no | key rotation: the old key for one start — stored secrets are re-encrypted, then remove it. The backend refuses to start with a missing, malformed or the old public default key |
 | `APP_TIMEZONE` | no | default `Europe/Warsaw` |
 | `APP_FRONTEND_URL` | no | CORS origin and return address after Strava authorization (default in Compose `http://localhost`) |
