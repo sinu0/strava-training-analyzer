@@ -119,7 +119,7 @@ public class TrainingPlanService {
 
         if (request.getWorkoutTemplateId() != null) {
             template = workoutTemplateRepository.findById(request.getWorkoutTemplateId())
-                    .orElseThrow(() -> new IllegalArgumentException(
+                    .orElseThrow(() -> new NotFoundException(
                             "Workout template not found: " + request.getWorkoutTemplateId()));
             if (plannedType == null) {
                 plannedType = template.getCategory().name();

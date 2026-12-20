@@ -37,7 +37,7 @@ public class WorkoutTemplateService {
 
     public WorkoutTemplateDto getById(UUID id) {
         WorkoutTemplate template = repository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Workout template not found: " + id));
+                .orElseThrow(() -> new NotFoundException("Workout template not found: " + id));
         return WorkoutTemplateDto.fromDomain(template);
     }
 
@@ -75,7 +75,7 @@ public class WorkoutTemplateService {
                                      BigDecimal intensityFactor, List<Map<String, Object>> steps,
                                      String createdBy) {
         WorkoutTemplate current = repository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Workout template not found: " + id));
+                .orElseThrow(() -> new NotFoundException("Workout template not found: " + id));
         WorkoutTemplate updated = WorkoutTemplate.builder()
                 .id(id)
                 .revision(current.getRevision() + 1)

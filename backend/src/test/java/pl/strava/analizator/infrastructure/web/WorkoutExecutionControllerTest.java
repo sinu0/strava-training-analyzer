@@ -22,6 +22,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import pl.strava.analizator.application.NotFoundException;
 import pl.strava.analizator.application.WorkoutActivityMatchingService;
 import pl.strava.analizator.application.WorkoutExecutionService;
 import pl.strava.analizator.application.RideRecordingNotFoundException;
@@ -109,6 +110,15 @@ class WorkoutExecutionControllerTest {
         when(recordingService.exportActivityFit(missing)).thenThrow(new RideRecordingNotFoundException("Ten trening nie ma nagrania z aplikacji"));
         mockMvc.perform(get("/api/v2/workouts/executions/{id}/export/activity.fit", missing))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void missingExecutionIsNotFound() throws Exception {
+        UUID missing = UUID.randomUUID();
+        when(executionService.get(missing)).thenThrow(new NotFoundException("Workout execution not found: " + missing));
+        mockMvc.perform(get("/api/v2/workouts/executions/{id}", missing))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404));
     }
 
     @Test

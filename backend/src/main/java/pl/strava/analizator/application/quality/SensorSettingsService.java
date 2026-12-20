@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 
 import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.application.ActivityNotFoundException;
+import pl.strava.analizator.application.NotFoundException;
 import pl.strava.analizator.application.dto.ActivitySensorQualityDto;
 import pl.strava.analizator.application.dto.PowerCalibrationPointDto;
 import pl.strava.analizator.application.dto.SensorOverrideRequest;
@@ -58,7 +59,7 @@ public class SensorSettingsService {
         if (parsed == PeriodStatus.PROPOSED) {
             throw new IllegalArgumentException("A period can only be confirmed (ACTIVE) or rejected (REJECTED)");
         }
-        repository.findPeriod(id).orElseThrow(() -> new IllegalArgumentException("Unknown sensor period " + id));
+        repository.findPeriod(id).orElseThrow(() -> new NotFoundException("Unknown sensor period " + id));
         repository.updatePeriodStatus(id, parsed);
         return repository.findPeriod(id).map(SensorSettingsService::toDto).orElseThrow();
     }

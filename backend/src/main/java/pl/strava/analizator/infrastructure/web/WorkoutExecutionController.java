@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.application.RideRecordingService;
+import pl.strava.analizator.application.NotFoundException;
 import pl.strava.analizator.application.WorkoutExecutionService;
 import pl.strava.analizator.application.WorkoutExportService;
 import pl.strava.analizator.application.dto.FinishWorkoutExecutionRequest;
@@ -42,7 +43,7 @@ public class WorkoutExecutionController {
     @GetMapping("/scheduled/{id}")
     public TrainingPlanDto scheduled(@PathVariable UUID id) {
         var plan = trainingPlanRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Scheduled workout not found: " + id));
+                .orElseThrow(() -> new NotFoundException("Scheduled workout not found: " + id));
         return TrainingPlanDto.fromDomain(plan, plan.getWorkoutNameSnapshot(), null);
     }
 

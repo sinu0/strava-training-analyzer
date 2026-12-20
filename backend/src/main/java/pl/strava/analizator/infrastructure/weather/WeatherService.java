@@ -21,6 +21,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import pl.strava.analizator.application.dto.WeatherDto;
+import pl.strava.analizator.application.NotFoundException;
 import pl.strava.analizator.application.dto.WeatherGradientDto;
 import pl.strava.analizator.application.dto.WeatherLocationDto;
 import pl.strava.analizator.infrastructure.persistence.entity.WeatherCacheEntity;
@@ -195,7 +196,7 @@ public class WeatherService {
      */
     public WeatherGradientDto getWeatherGradient(String locationName) {
         WeatherLocationEntity loc = locationRepository.findByName(locationName)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown location: " + locationName));
+                .orElseThrow(() -> new NotFoundException("Unknown location: " + locationName));
 
         double lat = loc.getLatitude().doubleValue();
         double lon = loc.getLongitude().doubleValue();
@@ -418,7 +419,7 @@ public class WeatherService {
     @Transactional
     public WeatherLocationDto setActiveLocation(String name) {
         WeatherLocationEntity loc = locationRepository.findByName(name)
-                .orElseThrow(() -> new IllegalArgumentException("Unknown location: " + name));
+                .orElseThrow(() -> new NotFoundException("Unknown location: " + name));
         locationRepository.deactivateAll();
         loc.setActive(true);
         return toLocationDto(locationRepository.save(loc));
