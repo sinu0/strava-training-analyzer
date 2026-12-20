@@ -20,7 +20,7 @@ Java 21/Spring Boot 3 (hexagonal) + React 19/TypeScript/MUI + PostgreSQL/PostGIS
 | `docs/WORKOUT_EXECUTION_PWA.md`, `docs/LAN_ACCESS.md`, `docs/BACKUP_AND_RECOVERY.md` | only for those areas |
 
 Context-saving rules (the only copy):
-- Codebase questions → when `graphify-out/graph.json` exists, `graphify query/explain/path/affected` before the first grep or source read (also tell sub-agents); then read only the lines it located. `graphify-out/GRAPH_REPORT.md` only for broad architecture review. After code edits: `graphify update .`.
+- Codebase questions → `rg -n`/`rg -l "<symbol>"` first, then read only the lines found; `graphify explain/path` (below) when you need relations across many files.
 - Do not read README, whole directories or files "just in case"; search with `rg -n "<symbol>" <dir>` instead of listing trees.
 - Read large files in ranges (list in `ARCHITECTURE.md`); `api/generated/schema.ts` — grep only; `backend/src/main/resources/ai/prompts/` only for prompt tasks.
 - Delegate broad research (> ~5 files) to a sub-agent if supported.
@@ -30,31 +30,30 @@ Context-saving rules (the only copy):
 
 ```bash
 # backend (Gradle needs JDK 21: the sdkman default 25 breaks the Kotlin DSL)
-export JAVA_HOME=/usr/lib/jvm/java-21-openjdk
-cd backend && ./gradlew compileJava  # compile
-./gradlew test  # unit (no Docker)
-./gradlew test --tests '*NameTest'  # single test
-./gradlew integrationTest  # PostgreSQL + OpenAPI contract (Docker) → build/openapi.json
-./gradlew bootRun  # dev :8080
+# run from the repo root in a subshell, so the working directory does not change: (cd backend && …)
+export JAVA_HOME=/usr/lib/jvm/java-21-openjdk  # in the same shell command as gradle (each call is a new shell)
+(cd backend && ./gradlew compileJava)  # compile
+(cd backend && ./gradlew test)  # unit (no Docker); single test: test --tests '*NameTest'
+(cd backend && ./gradlew integrationTest)  # PostgreSQL + OpenAPI contract (Docker) → build/openapi.json
+(cd backend && ./gradlew bootRun)  # dev :8080
 
 # frontend
-cd frontend && npx tsc --noEmit  # typecheck
-npm run test -- <path>  # vitest (all: npm run test)
-npm run lint  # ESLint + design-system guard
-npm run api:generate  # TS types from openapi.json
-npm run quality  # lint+typecheck+test+build+budget (as CI)
-npm run dev  # :5173, proxy /api → :8080
-npm run storybook  # component catalogue :6006; test:stories = story tests (docs/DESIGN_SYSTEM.md)
+(cd frontend && npx tsc --noEmit)  # typecheck
+(cd frontend && npm run test -- <path>)  # vitest (all: npm run test)
+(cd frontend && npm run lint)  # ESLint + design-system guard
+(cd frontend && npm run api:generate)  # TS types from openapi.json
+(cd frontend && npm run quality)  # lint+typecheck+test+build+budget (as CI)
+(cd frontend && npm run dev)  # :5173, proxy /api → :8080
+(cd frontend && npm run storybook)  # component catalogue :6006; test:stories = story tests (docs/DESIGN_SYSTEM.md)
 
 # stack
-docker compose up -d --build  # :80 frontend, :8080 backend, :5432 db (loopback)
+docker compose up -d --build backend frontend  # :80 frontend, :8080 backend (db :5432 loopback; rebuild db only on purpose)
 docker compose --profile ai up -d  # + Ollama
 docker compose --profile ml up -d --build  # + ML sidecar (day-form model; ML_ENABLED=true)
 node scripts/valhalla-regions.mjs --write .env  # OSM regions for map matching: Poland + where you rode
 
-# code graph (graphify-out/, local; details in ARCHITECTURE.md)
-graphify explain "X"  # node + neighbours (file:line); also affected "X", path "A" "B", query "<q>"
-graphify update .  # refresh after edits (no LLM)
+# code graph (graphify-out/, local, refreshed by git hooks; details in ARCHITECTURE.md)
+graphify explain "X"  # node + neighbours (file:line); also affected "X", path "A" "B"
 
 node scripts/check-agent-docs.mjs  # dead-path lint of agent docs (CI)
 ```
@@ -81,13 +80,14 @@ node scripts/check-agent-docs.mjs  # dead-path lint of agent docs (CI)
 - new feature (not a fix to previous work) → propose a new branch `feat/<name>`
 - design for reuse: isolated, clean and easy to extend (port/adapter, `features/<name>`, component in `@/ui`)
 - need images → consider generating them (`image-gen/`, needs a running GPU — tell the user)
-- when work is finished always run `docker compose up -d --build` so the whole stack reloads
+- when work is finished run `docker compose up -d --build backend frontend` so the stack reloads
 - **after every feature update the knowledge** per the table in `docs/agents/WORKFLOW.md` (FEATURE_MAP / DECISIONS / STATUS); never create AUDIT/PROGRESS/HANDOFF files in the root
 - **session end** with unfinished work → update `STATUS.md ## Now` (branch, done, next step, blockers)
 - **multi-session plan** → copy the approved plan to `docs/plans/<name>.md` with a checklist, link it in `## Now`; delete when done
 - never push or merge without the user's consent
+- **sub-agents**: one task = one screen or service (~40 tool calls, ~8 files); split bulk work across agents on disjoint files. Model: `haiku` for mechanical, fully specified edits; `sonnet` for well-defined implementation and bulk migrations; `opus` only when judgement is the task (design, audit, risky refactor), at most 2 at once. They already have AGENTS.md + STATUS.md — never tell them to read these; name only the extra doc sections. Brief = goal, known facts with `file:line`, out of scope, report in ≤ 15 lines. Verify the result (diff + checks) before merging.
 
-CLAUDE.md imports this file + STATUS.md; `.github/copilot-instructions.md` and `opencode.json` point here. Edit `AGENTS.md` only; Claude-only hooks live in `.claude/settings.json`.
+CLAUDE.md imports this file + STATUS.md; `.github/copilot-instructions.md` and `opencode.json` point here. Edit `AGENTS.md` only; Claude-only settings live in `.claude/settings.json`.
 
 ## Task lists
 
