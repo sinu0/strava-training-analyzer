@@ -5,9 +5,9 @@ Auto-loaded every Claude session — keep ≤ 25 lines. History is in `git log`.
 ## Now
 
 - **Close-out in progress** (from 2026-12-20): checklist, decisions to review and findings in `docs/plans/close-out.md` (on `chore/close-out`). Nothing merged into master; branches below wait for review.
-- `feat/ui-redesign-v2`: all four G6 screens landed (ride detail, analysis compare, cockpit, plan); **G6 gate waits for the user** (overlay shots in `frontend/.shots/reference-screens-*-overlay.png`), then `test:e2e:critical` and worktree removal. Phase 2 starts after the gate.
-- Ready for review: `chore/close-out` (config cleanup, docs sync, tests, streak fix), `chore/close-out-frontend` (dead UI parts, 3.7 MB images, @dnd-kit; based on the redesign branch), `fix/route-planner` (easier overshoot, BRouter busy roads), `fix/pmc-chain` (**CTL/ATL/TSB were null everywhere**; needs a daily-metrics rebuild after merge), `feat/today-forecast`, `feat/ai-explain` (8.1 harness; qwen2.5:7b looks below the 80 % bar).
-- Blockers: disk 99 % full (no more models for 8.1); G6 gate; grading 8.1 (`ai-eval-out/` in the `ai-eval` worktree).
+- `feat/ui-redesign-v2`: all four G6 screens landed (ride detail, analysis compare, cockpit, plan); **G6 gate waits for the user** (overlay shots in `frontend/.shots/reference-screens-*-overlay.png`); critical e2e 5/5 green (Today layout fix `a57298a`); worktree removal after the gate. Phase 2 starts after the gate.
+- Ready for review: `chore/close-out` (config cleanup, docs sync, tests, streak fix), `chore/close-out-frontend` (dead UI parts, 3.7 MB images, @dnd-kit; based on the redesign branch), `fix/route-planner` (easier overshoot, BRouter busy roads), `fix/pmc-chain` (**CTL/ATL/TSB were null everywhere**; needs a daily-metrics rebuild after merge), `feat/today-forecast`, `feat/ai-explain` (8.1 harness, prompt v2: directions right, Polish still weak). Trial merge of all of them is green; order in close-out.md `## Merge plan`.
+- Blockers: disk 99 % full (no more models for 8.1); G6 gate; grading 8.1 (`ai-eval-out/2026-12-20T02-58-25/grading.md` in the `ai-eval` worktree).
 - DB is at Flyway v73. Valhalla: compose profile `maps`, Poland, SRTM elevation; `MAP_MATCHING_ENABLED=true` in `.env`. Ollama + GPU work (CDI visible).
 
 ## Recently finished (newest first)
