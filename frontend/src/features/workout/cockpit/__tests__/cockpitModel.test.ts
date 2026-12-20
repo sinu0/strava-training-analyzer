@@ -13,6 +13,12 @@ const base: CockpitModelInput = {
 };
 
 describe('buildCockpitModel', () => {
+  it('flashes the step block during the 3-2-1 countdown', () => {
+    const ending = { ...workoutExecution, stepElapsedMs: 598_000 };
+    expect(buildCockpitModel({ ...base, execution: ending }).step.flash).toBe(true);
+    expect(buildCockpitModel({ ...base, execution: { ...ending, status: 'PAUSED' } }).step.flash).toBe(false);
+  });
+
   it('maps a ride in ERG on target: live figures, session totals, current step, plan, control and profile', () => {
     const model = buildCockpitModel(base);
 
@@ -35,7 +41,7 @@ describe('buildCockpitModel', () => {
       count: 'KROK 2 z 6', zone: 'Z4 · 95–100%', title: 'Próg 1', duration: '10 min', watts: '266–280',
       countdown: '5:48', countdownLabel: 'do końca kroku', progress: 0.42, scale: ['4:12', '10:00'],
       next: 'Następny: Przerwa · 5 min @ 140–154 W', summary: 'krok śr. 268 · maks 289 · NP 231',
-      note: 'Równo, bez szarpania. Oddech pod kontrolą.',
+      note: 'Równo, bez szarpania. Oddech pod kontrolą.', flash: false,
     });
 
     expect(model.plan.remaining).toBe('zostało 30:48');

@@ -10,6 +10,7 @@ import { useTrainerSession } from './devices/useTrainerSession';
 import { workoutMessages } from './messages';
 import { clearActiveExecution } from './offlineStore';
 import { usePedalClock } from './pedalClock';
+import { useStepCues } from './stepCues';
 import { useRideRecording } from './recording/useRideRecording';
 import { useWorkoutExecution } from './useWorkoutExecution';
 import { sendExecutionMutation } from './workoutApi';
@@ -39,6 +40,8 @@ export default function WorkoutPlayerPage() {
 
   const trainer = useTrainerSession(execution, { onSample });
   const [autoPause, setAutoPause] = useLocalStorage('workout-auto-pause', true);
+  const [cueVolume, setCueVolume] = useLocalStorage('workout-cue-volume', 0.6);
+  useStepCues(execution, cueVolume);
   const onAction = usePedalClock(execution, {
     powerWatts: trainer.snapshot.live.powerWatts,
     trainerAttached: trainer.snapshot.devices.trainer != null,
@@ -94,6 +97,8 @@ export default function WorkoutPlayerPage() {
       onRecordingChange={recording.setEnabled}
       autoPause={autoPause}
       onAutoPauseChange={setAutoPause}
+      cueVolume={cueVolume}
+      onCueVolumeChange={setCueVolume}
       onAction={onAction}
       onAbort={() => {
         if (finishCompletes(execution)) player.complete();

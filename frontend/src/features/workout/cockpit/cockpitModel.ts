@@ -6,6 +6,7 @@ import { getZoneForPower } from '@/utils/workoutCategory';
 
 import { deviceStateText, deviceTone } from './deviceLabels';
 import { formatClock, formatDurationShort, stepLabel, stepTargetText } from './format';
+import { countdownBeat } from '../stepCues';
 import { totalWorkoutDurationMs } from '../workoutRunner';
 
 import type { Cue } from './cues';
@@ -69,6 +70,8 @@ export interface CockpitViewModel {
     next: string;
     summary: string;
     note: string | null;
+    /** The 3-2-1 countdown before the step ends runs: the block flashes with the beeps. */
+    flash: boolean;
   };
   plan: { remaining: string; steps: StepListItem[] };
   control: {
@@ -199,6 +202,7 @@ export function buildCockpitModel(input: CockpitModelInput): CockpitViewModel {
       next: t('stepCard.next', { label: `${stepLabel(next, index + 1)}${next ? ` · ${formatDurationShort(next.durationSec)}${nextTarget.watts !== '—' ? ` @ ${nextTarget.watts} W` : ''}` : ''}` }),
       summary: t('liveMetrics.stepSummary', { summary: avgMax(metrics.step.avgPower, metrics.step.maxPower), np: dash(session.normalizedPower) }),
       note: step?.instructions ?? null,
+      flash: countdownBeat(execution) != null,
     },
     plan: {
       remaining: t('intervalList.remaining', { time: formatClock(Math.max(0, remainingMs)) }),

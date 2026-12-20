@@ -16,7 +16,7 @@ Approved by the user 2026-12-20 (plan by Fable; full assessment below). Branch `
 - [x] F0.3 "Zakończ" completes when the step is open-ended or ≥ 90 % done
 - [x] F0.4 Free ride ("Jazda swobodna") without a migration — Plan → Library button, plan entry with one open step, no template
 - [ ] F0.5 Measure hidden-tab throttling; drive ticks from BLE notifications if confirmed
-- [ ] F0.6 Audible 3-2-1 cues with volume setting and a visual flash
+- [x] F0.6 Audible 3-2-1 cues with volume setting and a visual flash
 - [ ] F0.7 Extend the hardware checklist (Android over LAN HTTPS, Chromium flags, readability from the saddle)
 - [ ] Set up LAN HTTPS for the Android device (user + docs/LAN_ACCESS.md)
 - [ ] F1 Media mode: YouTube / local file / page next to a compact band; pause with the ride; Android portrait + split screen
