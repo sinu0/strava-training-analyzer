@@ -184,7 +184,7 @@ export function buildTodayModel(input: TodayModelInput): TodayViewModel {
     ...(load ? [] : [{ key: 'load', icon: <LayersOutlinedIcon />, label: t('widgetTitles.load'), description: t('load.noHistory'), value: missing }]),
     ...(nextWorkout ? [] : [{ key: 'next', icon: <EventOutlinedIcon />, label: t('widgetTitles.nextWorkout'), description: t('nextWorkout.noSession') }]),
     ...(weatherModel ? [] : [{ key: 'weather', icon: <CloudOutlinedIcon />, label: t('widgetTitles.weather'), description: t('weather.description'), to: '/weather' }]),
-    ...(forecast?.trusted && forecast.nextValue != null && forecast.nextDate ? [{
+    ...(forecast?.trusted && forecast.nextValue != null && forecast.nextDate && forecast.nextDate >= data.asOf ? [{
       key: 'forecast', icon: <TimelineOutlinedIcon />,
       label: t('forecast.label', { date: new Date(`${forecast.nextDate}T12:00:00Z`).toLocaleDateString(locale) }),
       description: f('forecast.title'),

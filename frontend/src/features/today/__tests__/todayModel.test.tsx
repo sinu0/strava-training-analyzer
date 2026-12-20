@@ -60,6 +60,8 @@ describe('buildTodayModel', () => {
 
     expect(buildTodayModel({ ...base, data: today, forecast: untrustedForecast }).list.map((item) => item.key)).not.toContain('forecast');
     expect(buildTodayModel({ ...base, data: today }).list.map((item) => item.key)).not.toContain('forecast');
+    // a forecast from an old model run is not shown as today's
+    expect(buildTodayModel({ ...base, data: { ...today, asOf: '2026-12-20' }, forecast }).list.map((item) => item.key)).not.toContain('forecast');
   });
 
   it('speaks of a break after two weeks without a ride', () => {
