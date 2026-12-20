@@ -1,19 +1,20 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect, useMemo, useReducer } from 'react';
 
 import { routePlannerControlsMessages } from '@/features/routes/messages';
 import {
-  fetchElevation,
-  fetchRoute,
-  generateRouteAlternativesFromHistory,
+  routePreviewKey,
   useCreateRoute,
   useDeleteRoute,
   useExportGpx,
+  useGenerateRouteAlternatives,
+  useRouteElevation,
+  useRoutePreview,
   useRouteWeather,
   useRoutes,
 } from '@/hooks/useRoutePlanner';
 import type { WeatherData } from '@/types/analytics';
 import type {
-  ElevationPoint,
   GeneratedRouteSuggestion,
   PlannedRoute,
   RoutePreview,
@@ -29,101 +30,29 @@ import {
   type RoutePoint,
 } from './routePlannerReducer';
 
+/** Add/drag wait this long after the last change before the route is recalculated. */
+const ROUTE_DEBOUNCE_MS = 220;
+
 type RouteWeatherStopWithStatus = ReturnType<typeof buildRouteWeatherStops>[number] & {
   weather: WeatherData | null;
   isLoading: boolean;
 };
 
-function haversineDistance(lat1: number, lon1: number, lat2: number, lon2: number): number {
-  const earthRadiusM = 6_371_000;
-  const deltaLat = ((lat2 - lat1) * Math.PI) / 180;
-  const deltaLon = ((lon2 - lon1) * Math.PI) / 180;
-  const a =
-    Math.sin(deltaLat / 2) ** 2 +
-    Math.cos((lat1 * Math.PI) / 180) *
-      Math.cos((lat2 * Math.PI) / 180) *
-      Math.sin(deltaLon / 2) ** 2;
-
-  return earthRadiusM * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-}
-
-function buildElevationPoints(polyline: RoutePoint[], elevations: number[]): ElevationPoint[] {
-  if (polyline.length < 2 || elevations.length < 2) {
-    return [];
-  }
-
-  const points: ElevationPoint[] = [];
-  let cumulativeDistance = 0;
-
-  for (let index = 0; index < polyline.length && index < elevations.length; index += 1) {
-    const currentPoint = polyline[index];
-    const currentElevation = elevations[index];
-
-    if (!currentPoint || currentElevation == null) {
-      continue;
-    }
-
-    if (index > 0) {
-      const previousPoint = polyline[index - 1];
-      if (!previousPoint) {
-        continue;
-      }
-
-      cumulativeDistance += haversineDistance(
-        previousPoint[0],
-        previousPoint[1],
-        currentPoint[0],
-        currentPoint[1],
-      );
-    }
-
-    const gradient =
-      index > 0
-        ? (() => {
-            const previousPoint = polyline[index - 1];
-            const previousElevation = elevations[index - 1];
-
-            if (!previousPoint || previousElevation == null) {
-              return 0;
-            }
-
-            const distance = haversineDistance(
-              previousPoint[0],
-              previousPoint[1],
-              currentPoint[0],
-              currentPoint[1],
-            );
-
-            return distance > 0 ? ((currentElevation - previousElevation) / distance) * 100 : 0;
-          })()
-        : 0;
-
-    points.push({
-      distance: cumulativeDistance,
-      elevation: currentElevation,
-      gradient,
-    });
-  }
-
-  return points;
-}
-
-function samplePoints(points: RoutePoint[], maxCount: number): RoutePoint[] {
-  if (points.length <= maxCount) {
-    return points;
-  }
-
-  const step = (points.length - 1) / (maxCount - 1);
-  const sampled: RoutePoint[] = [];
-
-  for (let index = 0; index < maxCount; index += 1) {
-    const point = points[Math.round(index * step)];
-    if (point) {
-      sampled.push(point);
-    }
-  }
-
-  return sampled;
+function buildSavedRoutePreview(route: PlannedRoute): RoutePreview {
+  return {
+    polyline: route.polyline || [],
+    distanceM: route.totalDistanceM,
+    elevationGainM: route.totalElevationGainM,
+    estimatedTimeSec: route.estimatedTimeSec,
+    estimatedTss: route.estimatedTss,
+    provider: 'saved',
+    profile: 'saved-route',
+    pavedDistanceM: null,
+    unpavedDistanceM: null,
+    cyclewayDistanceM: null,
+    quietDistanceM: null,
+    notices: [],
+  };
 }
 
 function getDefaultShowWeather(): boolean {
@@ -154,45 +83,48 @@ export function useRoutePlannerState() {
   );
   const {
     waypoints,
-    polyline,
-    elevations,
-    elevationPoints,
+    routedWaypoints,
     routeName,
     routeDesc,
-    isRouting,
     highlightIdx,
     selectedRouteId,
-    totalDistance,
-    totalGain,
-    estimatedTimeSec,
-    estimatedTss,
     mapVariant,
     showWeather,
     showCycleRoutes,
     routingPreferences,
-    routePreview,
     generatorDistanceKm,
     generatorStyle,
     generatorVariationLevel,
     generatorElevationM,
-    isGenerating,
     generationInfo,
-    generatedAlternatives,
     selectedAlternativeIndex,
-    generationError,
   } = state;
 
-  const routingTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const routingPreferenceKey = useMemo(
-    () => Object.values(routingPreferences).join(':'),
-    [routingPreferences],
-  );
-  const previousRoutingPreferenceKeyRef = useRef(routingPreferenceKey);
-
+  const queryClient = useQueryClient();
   const { data: savedRoutes = [], isLoading: routesLoading } = useRoutes();
   const createRoute = useCreateRoute();
   const deleteRoute = useDeleteRoute();
   const exportGpx = useExportGpx();
+  const generate = useGenerateRouteAlternatives();
+
+  useEffect(() => {
+    if (waypoints === routedWaypoints) {
+      return undefined;
+    }
+    const timeout = setTimeout(() => dispatch({ type: 'commit-waypoints' }), ROUTE_DEBOUNCE_MS);
+    return () => clearTimeout(timeout);
+  }, [routedWaypoints, waypoints]);
+
+  const route = useRoutePreview(routedWaypoints, routingPreferences);
+  const routePreview = routedWaypoints.length < 2 ? null : route.data ?? null;
+  const polyline = useMemo(() => route.data?.polyline ?? [], [route.data]);
+  const elevation = useRouteElevation(polyline);
+  const totalGain = routePreview && routePreview.elevationGainM > 0 ? routePreview.elevationGainM : elevation.gain;
+
+  const generatedAlternatives = useMemo(() => generate.data ?? [], [generate.data]);
+  const generationError = generate.isError
+    ? generate.error instanceof Error ? generate.error.message : routePlannerControlsMessages.t('state.generationFailed')
+    : generate.data?.length === 0 ? routePlannerControlsMessages.t('state.noSuggestions') : null;
 
   const weatherStops = useMemo(
     () => buildRouteWeatherStops(waypoints, polyline),
@@ -211,14 +143,6 @@ export function useRoutePlannerState() {
       })),
     [weatherQueries, weatherStops],
   );
-
-  const resetGeneratedAlternatives = useCallback(() => {
-    dispatch({ type: 'reset-generated-alternatives' });
-  }, []);
-
-  const resetRouteMetrics = useCallback((nextPolyline: RoutePoint[]) => {
-    dispatch({ type: 'reset-route-metrics', polyline: nextPolyline });
-  }, []);
 
   const setRouteName = useCallback((value: string) => {
     dispatch({ type: 'set-route-name', routeName: value });
@@ -241,22 +165,14 @@ export function useRoutePlannerState() {
   }, []);
 
   const setRoutingPreferences = useCallback(
-    (
-      updater: (current: typeof routingPreferences) => typeof routingPreferences,
-    ) => {
-      dispatch({
-        type: 'set-routing-preferences',
-        routingPreferences: updater(routingPreferences),
-      });
+    (updater: (current: typeof routingPreferences) => typeof routingPreferences) => {
+      dispatch({ type: 'set-routing-preferences', routingPreferences: updater(routingPreferences) });
     },
     [routingPreferences],
   );
 
   const setGeneratorDistanceKm = useCallback((value: number) => {
-    dispatch({
-      type: 'set-generator-distance-km',
-      generatorDistanceKm: value,
-    });
+    dispatch({ type: 'set-generator-distance-km', generatorDistanceKm: value });
   }, []);
 
   const setGeneratorStyle = useCallback((value: typeof generatorStyle) => {
@@ -264,10 +180,7 @@ export function useRoutePlannerState() {
   }, []);
 
   const setGeneratorVariationLevel = useCallback((value: number) => {
-    dispatch({
-      type: 'set-generator-variation-level',
-      generatorVariationLevel: value,
-    });
+    dispatch({ type: 'set-generator-variation-level', generatorVariationLevel: value });
   }, []);
 
   const setGeneratorElevationM = useCallback((value: number | null) => {
@@ -282,166 +195,52 @@ export function useRoutePlannerState() {
     dispatch({ type: 'set-highlight-index', highlightIdx: value });
   }, []);
 
-  useEffect(
-    () => () => {
-      if (routingTimeout.current) {
-        clearTimeout(routingTimeout.current);
-      }
+  // Resetting the mutation also drops a generation still in flight, so it cannot overwrite the edit.
+  const { reset: resetGenerated } = generate;
+  const editWaypoints = useCallback(
+    (nextWaypoints: RoutePoint[], commit: boolean) => {
+      dispatch({ type: 'set-waypoints', waypoints: nextWaypoints, commit });
+      resetGenerated();
     },
-    [],
+    [resetGenerated],
   );
-
-  const loadElevationProfile = useCallback(
-    async (routeLine: RoutePoint[], previewElevationGain: number) => {
-      if (routeLine.length < 2) {
-        dispatch({
-          type: 'set-elevation-profile',
-          elevations: [],
-          elevationPoints: [],
-        });
-        return;
-      }
-
-      const sampled = samplePoints(routeLine, 100);
-      const sampledElevations = await fetchElevation(sampled);
-      const sampledElevationPoints = buildElevationPoints(sampled, sampledElevations);
-
-      let elevationGain = 0;
-      for (let index = 1; index < sampledElevations.length; index += 1) {
-        const currentElevation = sampledElevations[index];
-        const previousElevation = sampledElevations[index - 1];
-
-        if (currentElevation == null || previousElevation == null) {
-          continue;
-        }
-
-        const diff = currentElevation - previousElevation;
-        if (diff > 0) {
-          elevationGain += diff;
-        }
-      }
-
-      dispatch({
-        type: 'set-elevation-profile',
-        elevations: sampledElevations,
-        elevationPoints: sampledElevationPoints,
-        totalGain: previewElevationGain <= 0 ? elevationGain : undefined,
-      });
-    },
-    [],
-  );
-
-  const recalculateRoute = useCallback(
-    async (nextWaypoints: RoutePoint[]) => {
-      if (nextWaypoints.length < 2) {
-        resetRouteMetrics(nextWaypoints);
-        return;
-      }
-
-      dispatch({ type: 'set-routing', isRouting: true });
-      dispatch({ type: 'set-generation-error', generationError: null });
-
-      try {
-        const preview = await fetchRoute(nextWaypoints, routingPreferences);
-        const hasRoutedPolyline = preview.polyline.length > 1 && preview.provider !== 'MANUAL';
-
-        dispatch({
-          type: 'apply-route-preview',
-          preview,
-          ...(hasRoutedPolyline ? { routedLine: preview.polyline } : {}),
-        });
-        if (hasRoutedPolyline) {
-          await loadElevationProfile(preview.polyline, preview.elevationGainM);
-        }
-      } catch {
-        dispatch({ type: 'routing-failed' });
-      } finally {
-        dispatch({ type: 'set-routing', isRouting: false });
-      }
-    },
-    [loadElevationProfile, resetRouteMetrics, routingPreferences],
-  );
-
-  const scheduleRecalculation = useCallback(
-    (nextWaypoints: RoutePoint[]) => {
-      if (routingTimeout.current) {
-        clearTimeout(routingTimeout.current);
-      }
-
-      routingTimeout.current = setTimeout(() => {
-        void recalculateRoute(nextWaypoints);
-      }, 220);
-    },
-    [recalculateRoute],
-  );
-
-  useEffect(() => {
-    if (previousRoutingPreferenceKeyRef.current === routingPreferenceKey) {
-      return;
-    }
-
-    previousRoutingPreferenceKeyRef.current = routingPreferenceKey;
-    scheduleRecalculation(waypoints);
-  }, [routingPreferenceKey, scheduleRecalculation, waypoints]);
 
   const handleAddWaypoint = useCallback(
     (latlng: RoutePoint, afterIndex?: number) => {
       const insertAt =
         afterIndex == null ? waypoints.length : Math.min(waypoints.length, afterIndex + 1);
-      const nextWaypoints = [
-        ...waypoints.slice(0, insertAt),
-        latlng,
-        ...waypoints.slice(insertAt),
-      ];
-
-      dispatch({ type: 'set-waypoints', waypoints: nextWaypoints });
-      resetGeneratedAlternatives();
-      scheduleRecalculation(nextWaypoints);
+      editWaypoints([...waypoints.slice(0, insertAt), latlng, ...waypoints.slice(insertAt)], false);
     },
-    [resetGeneratedAlternatives, scheduleRecalculation, waypoints],
+    [editWaypoints, waypoints],
   );
 
   const handleRemoveWaypoint = useCallback(
     (index: number) => {
-      const nextWaypoints = waypoints.filter((_, waypointIndex) => waypointIndex !== index);
-      dispatch({ type: 'set-waypoints', waypoints: nextWaypoints });
-      resetGeneratedAlternatives();
-      void recalculateRoute(nextWaypoints);
+      editWaypoints(waypoints.filter((_, waypointIndex) => waypointIndex !== index), true);
     },
-    [recalculateRoute, resetGeneratedAlternatives, waypoints],
+    [editWaypoints, waypoints],
   );
 
   const handleMoveWaypoint = useCallback(
     (index: number, latlng: RoutePoint) => {
-      const nextWaypoints = waypoints.map((waypoint, waypointIndex) =>
-        waypointIndex === index ? latlng : waypoint,
+      editWaypoints(
+        waypoints.map((waypoint, waypointIndex) => (waypointIndex === index ? latlng : waypoint)),
+        false,
       );
-
-      dispatch({ type: 'set-waypoints', waypoints: nextWaypoints });
-      resetGeneratedAlternatives();
-      scheduleRecalculation(nextWaypoints);
     },
-    [resetGeneratedAlternatives, scheduleRecalculation, waypoints],
+    [editWaypoints, waypoints],
   );
 
   const handleUndo = useCallback(() => {
-    if (waypoints.length === 0) {
-      return;
+    if (waypoints.length > 0) {
+      editWaypoints(waypoints.slice(0, -1), true);
     }
-
-    const nextWaypoints = waypoints.slice(0, -1);
-    dispatch({ type: 'set-waypoints', waypoints: nextWaypoints });
-    resetGeneratedAlternatives();
-    void recalculateRoute(nextWaypoints);
-  }, [recalculateRoute, resetGeneratedAlternatives, waypoints]);
+  }, [editWaypoints, waypoints]);
 
   const handleClear = useCallback(() => {
-    if (routingTimeout.current) {
-      clearTimeout(routingTimeout.current);
-    }
-
     dispatch({ type: 'clear-route' });
-  }, []);
+    resetGenerated();
+  }, [resetGenerated]);
 
   const handleSave = useCallback(() => {
     if (!routeName.trim() || waypoints.length < 2) {
@@ -459,28 +258,26 @@ export function useRoutePlannerState() {
       description: routeDesc || undefined,
       waypoints: waypointModels,
       polyline,
-      elevations,
+      elevations: elevation.elevations,
     });
-  }, [createRoute, elevations, polyline, routeDesc, routeName, waypoints]);
+  }, [createRoute, elevation.elevations, polyline, routeDesc, routeName, waypoints]);
+
+  /** Shows a route that is already known (saved or generated) by seeding the preview cache for its waypoints. */
+  const showKnownRoute = useCallback(
+    (knownWaypoints: RoutePoint[], preview: RoutePreview) => {
+      queryClient.setQueryData(routePreviewKey(knownWaypoints, routingPreferences), preview);
+    },
+    [queryClient, routingPreferences],
+  );
 
   const handleSelectRoute = useCallback(
-    (route: PlannedRoute) => {
-      const nextWaypoints: RoutePoint[] = route.waypoints.map((waypoint) => [
-        waypoint.lat,
-        waypoint.lng,
-      ]);
-
-      dispatch({
-        type: 'load-saved-route',
-        route,
-        waypoints: nextWaypoints,
-      });
-
-      if (route.polyline && route.polyline.length > 0) {
-        void loadElevationProfile(route.polyline, route.totalElevationGainM);
-      }
+    (selected: PlannedRoute) => {
+      const nextWaypoints: RoutePoint[] = selected.waypoints.map((waypoint) => [waypoint.lat, waypoint.lng]);
+      showKnownRoute(nextWaypoints, buildSavedRoutePreview(selected));
+      dispatch({ type: 'load-saved-route', route: selected, waypoints: nextWaypoints });
+      resetGenerated();
     },
-    [loadElevationProfile],
+    [resetGenerated, showKnownRoute],
   );
 
   const handleDeleteRoute = useCallback(
@@ -510,32 +307,22 @@ export function useRoutePlannerState() {
     [exportGpx],
   );
 
-  const handleApplyGeneratedAlternative = useCallback(
-    async (suggestion: GeneratedRouteSuggestion, alternativeIndex?: number) => {
-      dispatch({ type: 'set-generation-error', generationError: null });
-
-      const suggestedWaypoints = suggestion.waypoints ?? [];
+  const applyAlternative = useCallback(
+    (suggestion: GeneratedRouteSuggestion, alternativeIndex: number) => {
       const preview = suggestion.preview;
       const hasRoutedPolyline = preview.polyline.length > 1 && preview.provider !== 'MANUAL';
-      const routedLine = hasRoutedPolyline ? preview.polyline : suggestedWaypoints;
-
-      dispatch({
-        type: 'apply-generated-alternative',
-        suggestion,
-        routedLine,
-        alternativeIndex,
+      showKnownRoute(suggestion.waypoints ?? [], {
+        ...preview,
+        polyline: hasRoutedPolyline ? preview.polyline : suggestion.waypoints ?? [],
       });
-      await loadElevationProfile(routedLine, preview.elevationGainM);
+      dispatch({ type: 'apply-generated-alternative', suggestion, alternativeIndex });
     },
-    [loadElevationProfile],
+    [showKnownRoute],
   );
 
-  const handleGenerateFromHistory = useCallback(async () => {
-    dispatch({ type: 'set-generating', isGenerating: true });
-    dispatch({ type: 'set-generation-error', generationError: null });
-
-    try {
-      const suggestions = await generateRouteAlternativesFromHistory({
+  const handleGenerateFromHistory = useCallback(() => {
+    generate.mutate(
+      {
         startPoint: waypoints[0] ?? null,
         targetDistanceKm: generatorDistanceKm,
         style: generatorStyle,
@@ -543,44 +330,23 @@ export function useRoutePlannerState() {
         ...(generatorElevationM != null ? { targetElevationM: generatorElevationM } : {}),
         seed: Date.now(),
         routePlanningPreferences: routingPreferences,
-      });
-
-      dispatch({
-        type: 'set-generated-alternatives',
-        suggestions,
-      });
-
-      const primarySuggestion = suggestions[0];
-      if (!primarySuggestion) {
-        dispatch({
-          type: 'set-generation-error',
-          generationError: routePlannerControlsMessages.t('state.noSuggestions'),
-        });
-        return;
-      }
-
-      await handleApplyGeneratedAlternative(primarySuggestion, 0);
-    } catch (error) {
-      dispatch({
-        type: 'set-generated-alternatives',
-        suggestions: [],
-      });
-      dispatch({
-        type: 'set-generation-error',
-        generationError:
-          error instanceof Error
-            ? error.message
-            : routePlannerControlsMessages.t('state.generationFailed'),
-      });
-    } finally {
-      dispatch({ type: 'set-generating', isGenerating: false });
-    }
+      },
+      {
+        // per-call callback: fires only for the latest generation that was not reset by an edit
+        onSuccess: (suggestions) => {
+          if (suggestions[0]) {
+            applyAlternative(suggestions[0], 0);
+          }
+        },
+      },
+    );
   }, [
+    applyAlternative,
+    generate,
     generatorDistanceKm,
     generatorElevationM,
     generatorStyle,
     generatorVariationLevel,
-    handleApplyGeneratedAlternative,
     routingPreferences,
     waypoints,
   ]);
@@ -595,21 +361,19 @@ export function useRoutePlannerState() {
         (selectedAlternativeIndex + direction + generatedAlternatives.length) %
         generatedAlternatives.length;
 
-      void handleApplyGeneratedAlternative(generatedAlternatives[nextIndex]!, nextIndex);
+      applyAlternative(generatedAlternatives[nextIndex]!, nextIndex);
     },
-    [generatedAlternatives, handleApplyGeneratedAlternative, selectedAlternativeIndex],
+    [applyAlternative, generatedAlternatives, selectedAlternativeIndex],
   );
 
   const handleSelectAlternative = useCallback(
     (index: number) => {
       const suggestion = generatedAlternatives[index];
-      if (!suggestion) {
-        return;
+      if (suggestion) {
+        applyAlternative(suggestion, index);
       }
-
-      void handleApplyGeneratedAlternative(suggestion, index);
     },
-    [generatedAlternatives, handleApplyGeneratedAlternative],
+    [applyAlternative, generatedAlternatives],
   );
 
   const handleSaveAlternative = useCallback(
@@ -636,16 +400,16 @@ export function useRoutePlannerState() {
   return {
     waypoints,
     polyline,
-    elevationPoints,
+    elevationPoints: elevation.points,
     routeName,
     routeDesc,
-    isRouting,
+    isRouting: route.isFetching,
     highlightIdx,
     selectedRouteId,
-    totalDistance,
+    totalDistance: route.data?.distanceM ?? 0,
     totalGain,
-    estimatedTimeSec,
-    estimatedTss,
+    estimatedTimeSec: route.data?.estimatedTimeSec ?? 0,
+    estimatedTss: route.data?.estimatedTss ?? 0,
     mapVariant,
     showWeather,
     showCycleRoutes,
@@ -655,7 +419,7 @@ export function useRoutePlannerState() {
     generatorStyle,
     generatorVariationLevel,
     generatorElevationM,
-    isGenerating,
+    isGenerating: generate.isPending,
     generationInfo,
     generatedAlternatives,
     selectedAlternativeIndex,

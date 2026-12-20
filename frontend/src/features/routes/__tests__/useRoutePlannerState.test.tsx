@@ -71,6 +71,10 @@ function calls(url: string) {
   return api.post.mock.calls.filter(([calledUrl]) => calledUrl === url);
 }
 
+function pendingFor(url: string) {
+  return pending.filter((call) => call.url === url);
+}
+
 const suggestion = (name: string, waypoints: Point[]): GeneratedRouteSuggestion => ({
   waypoints,
   preview: previewFor(waypoints, { provider: 'valhalla', distanceM: 40_000 }),
@@ -347,5 +351,108 @@ describe('useRoutePlannerState', () => {
       polyline: routedLine([A, B]),
       elevations: [200, 201, 202],
     });
+  });
+});
+
+describe('useRoutePlannerState — a slow older response never replaces a newer one', () => {
+  beforeEach(() => {
+    pending = [];
+    autoResolve = false;
+    api.get.mockReset().mockResolvedValue({ data: [] });
+    api.post.mockReset().mockImplementation((url: string, body: Record<string, unknown>, config?: { signal?: AbortSignal }) =>
+      new Promise((resolve, reject) => {
+        pending.push({ url, body, signal: config?.signal, resolve: (data) => resolve({ data }), reject });
+      }));
+  });
+
+  const answer = async (call: PendingCall, data: unknown = defaultResponse(call.url, call.body)) => {
+    await act(async () => {
+      call.resolve(data);
+      await Promise.resolve();
+    });
+  };
+
+  it('two quick waypoint changes: the first route resolving last does not win', async () => {
+    const { result } = renderPlanner();
+    act(() => result.current.handleAddWaypoint(A));
+    act(() => result.current.handleAddWaypoint(B));
+    await waitFor(() => expect(pendingFor('/routes/preview')).toHaveLength(1));
+
+    act(() => result.current.handleMoveWaypoint(1, C));
+    await waitFor(() => expect(pendingFor('/routes/preview')).toHaveLength(2));
+    const [older, newer] = pendingFor('/routes/preview');
+
+    await answer(newer!);
+    await waitFor(() => expect(result.current.polyline).toEqual(routedLine([A, C])));
+    await answer(older!);
+
+    expect(result.current.polyline).toEqual(routedLine([A, C]));
+    expect(older!.signal?.aborted).toBe(true);
+  });
+
+  it('a preference change while calculating: the old-preference route resolving last does not win', async () => {
+    const { result } = renderPlanner();
+    act(() => result.current.handleAddWaypoint(A));
+    act(() => result.current.handleAddWaypoint(B));
+    await waitFor(() => expect(pendingFor('/routes/preview')).toHaveLength(1));
+
+    act(() => result.current.setRoutingPreferences((current) => ({ ...current, surfacePreference: 'gravel' })));
+    await waitFor(() => expect(pendingFor('/routes/preview')).toHaveLength(2));
+    const [older, newer] = pendingFor('/routes/preview');
+
+    await answer(newer!, previewFor([A, B], { distanceM: 7777 }));
+    await waitFor(() => expect(result.current.totalDistance).toBe(7777));
+    await answer(older!, previewFor([A, B], { distanceM: 1111 }));
+
+    expect(result.current.totalDistance).toBe(7777);
+  });
+
+  it('the elevation of an older route resolving last does not replace the current profile', async () => {
+    const { result } = renderPlanner();
+    act(() => result.current.handleAddWaypoint(A));
+    act(() => result.current.handleAddWaypoint(B));
+    await waitFor(() => expect(pendingFor('/routes/preview')).toHaveLength(1));
+    await answer(pendingFor('/routes/preview')[0]!);
+    await waitFor(() => expect(pendingFor('/v2/elevation')).toHaveLength(1));
+
+    act(() => result.current.handleMoveWaypoint(1, C));
+    await waitFor(() => expect(pendingFor('/routes/preview')).toHaveLength(2));
+    await answer(pendingFor('/routes/preview')[1]!);
+    await waitFor(() => expect(pendingFor('/v2/elevation')).toHaveLength(2));
+    const [olderElevation, newerElevation] = pendingFor('/v2/elevation');
+
+    await answer(newerElevation!, { elevations: [300, 310, 320] });
+    await waitFor(() => expect(result.current.elevationPoints.map((point) => point.elevation)).toEqual([300, 310, 320]));
+    await answer(olderElevation!, { elevations: [200, 201, 202] });
+
+    expect(result.current.elevationPoints.map((point) => point.elevation)).toEqual([300, 310, 320]);
+  });
+
+  it('a route calculation resolving after a saved route was opened does not replace it', async () => {
+    const { result } = renderPlanner();
+    act(() => result.current.handleAddWaypoint(A));
+    act(() => result.current.handleAddWaypoint(B));
+    await waitFor(() => expect(pendingFor('/routes/preview')).toHaveLength(1));
+
+    act(() => result.current.handleSelectRoute(savedRoute));
+    await answer(pendingFor('/routes/preview')[0]!);
+
+    expect(result.current.polyline).toEqual(savedRoute.polyline);
+    expect(result.current.totalDistance).toBe(25_000);
+  });
+
+  it('loops generated after the user edited the route do not replace the edit', async () => {
+    const { result } = renderPlanner();
+    act(() => {
+      void result.current.handleGenerateFromHistory();
+    });
+    await waitFor(() => expect(pendingFor('/routes/generate/alternatives')).toHaveLength(1));
+
+    act(() => result.current.handleAddWaypoint(D));
+    await answer(pendingFor('/routes/generate/alternatives')[0]!, [suggestion('Weekend Loop', [A, B, A])]);
+
+    expect(result.current.waypoints).toEqual([D]);
+    expect(result.current.generatedAlternatives).toEqual([]);
+    expect(result.current.isGenerating).toBe(false);
   });
 });
