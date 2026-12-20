@@ -7,10 +7,9 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { createAppTheme, getThemeTokens, type AppColorMode } from '@/theme/theme';
 import {
-  CalendarDay, ChartFrame, DayDot, MediaCaption, PageDots, PhotoTile, StoryProgress, StorySlide, HourTile, TrendChart, CheckInScale, CompareChart, DataTable, Delta, DotMatrixChart, DotMatrixRow, EmptyValue, FilterSelect, HeroCard, KeyNumbersBand, IconRail, LegendStat, Metric, PageHeader, Panel,
-  PlayerReadout, PlayerStep, PowerProfileThumb, ProfileBand, ProgressTrack, RankTrophy, ReadinessGauge, RoundAction, SearchField, SectionNav, SegmentedTabs, StepList, StepProgress, ToggleGroup,
+  CalendarDay, ChartFrame, ChartTooltipCard, CheckInScale, ColorRamp, CompareChart, DataTable, DayDot, Delta, DotMatrixChart, DotMatrixRow, EmptyValue, FilterSelect, HeroCard, HourTile, IconRail, KeyNumbersBand, LegendDot, LegendStat, MapFrame, MapOverlay, MediaCaption, Metric, PageDots, PageHeader, Panel, PhotoTile, PlayerReadout, PlayerStep, PowerProfileThumb, ProfileBand, ProgressTrack, RankTrophy, ReadinessGauge, RoundAction, SearchField, SectionNav, SegmentedTabs, SelectableCard, StepList, StepProgress, StoryProgress, StorySlide, ToggleGroup, TrendChart,
   WorkoutTile, ZoneBars, Sparkline, StatRow, StatusList,
-  StatusPill, StatusRow, Surface, Widget, WidgetGrid, WidgetCell,
+  StatusItem, StatusPill, StatusRow, Surface, Widget, WidgetGrid, WidgetCell,
 } from '@/ui';
 
 function renderIn(mode: AppColorMode, ui: React.ReactElement) {
@@ -373,6 +372,19 @@ describe.each<AppColorMode>(['light', 'dark'])('@/ui in %s mode', (mode) => {
     expect(screen.getByText('Próg 1').closest('li')).toHaveAttribute('aria-current', 'step');
   });
 
+  it('ToggleGroup multiple adds and removes options from the set', () => {
+    const onChange = vi.fn();
+    renderIn(mode, (
+      <ToggleGroup multiple ariaLabel="Czasy" value={['5s']} onChange={onChange}
+        items={[{ value: '5s', label: '5s' }, { value: '1min', label: '1min' }]} />
+    ));
+    expect(screen.getByRole('button', { name: '5s' })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(screen.getByRole('button', { name: '1min' }));
+    expect(onChange).toHaveBeenLastCalledWith(['5s', '1min']);
+    fireEvent.click(screen.getByRole('button', { name: '5s' }));
+    expect(onChange).toHaveBeenLastCalledWith([]);
+  });
+
   it('ToggleGroup does not report a disabled option', () => {
     const onChange = vi.fn();
     renderIn(mode, (
@@ -416,6 +428,51 @@ describe.each<AppColorMode>(['light', 'dark'])('@/ui in %s mode', (mode) => {
     expect(screen.getByRole('tab', { name: 'Porównaj' })).toHaveAttribute('aria-selected', 'true');
     fireEvent.click(screen.getByRole('tab', { name: 'Obciążenie' }));
     expect(onChange).toHaveBeenCalledWith('load');
+  });
+
+  it('StatusList ordered renders a named numbered list of StatusItems', () => {
+    renderIn(mode, <StatusList ordered ariaLabel="Segmenty"><StatusItem highlighted>Kocierz</StatusItem><StatusItem>Żywiec</StatusItem></StatusList>);
+    const list = screen.getByRole('list', { name: 'Segmenty' });
+    expect(list.tagName).toBe('OL');
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+  });
+
+  it('MapFrame passes the role and name through; MapOverlay shows its title over the map with a ColorRamp', () => {
+    renderIn(mode, (
+      <MapFrame role="region" aria-label="Mapa" rounded surface="canvas">
+        <MapOverlay placement="top-right" title="Intensywność">
+          <ColorRamp colors={['currentColor', 'currentColor']} scale={['Rzadziej', 'Częściej']} />
+        </MapOverlay>
+      </MapFrame>
+    ));
+    expect(screen.getByRole('region', { name: 'Mapa' })).toBeInTheDocument();
+    for (const text of ['Intensywność', 'Rzadziej', 'Częściej']) expect(screen.getByText(text)).toBeInTheDocument();
+  });
+
+  it('PageDots draws one hidden dot per page', () => {
+    const { container } = renderIn(mode, <PageDots count={4} current={1} />);
+    const root = container.querySelector('[aria-hidden="true"]');
+    expect(root?.children).toHaveLength(4);
+  });
+
+  it('SelectableCard reports click and hover', () => {
+    const onClick = vi.fn();
+    const onMouseEnter = vi.fn();
+    renderIn(mode, <SelectableCard stripe="currentColor" record onClick={onClick} onMouseEnter={onMouseEnter}>Okrążenie 1</SelectableCard>);
+    fireEvent.mouseEnter(screen.getByText('Okrążenie 1'));
+    fireEvent.click(screen.getByText('Okrążenie 1'));
+    expect(onMouseEnter).toHaveBeenCalled();
+    expect(onClick).toHaveBeenCalled();
+  });
+
+  it('ChartTooltipCard shows the title, figures with notes and note-only lines', () => {
+    renderIn(mode, (
+      <ChartTooltipCard title="12.03" rows={[
+        { key: 'ctl', label: <LegendDot size="body" color="currentColor" label="Fitness" />, value: '61.4', note: '+0.8' },
+        { key: 'dur', label: '12:00' },
+      ]} />
+    ));
+    for (const text of ['12.03', 'Fitness', '61.4', '+0.8', '12:00']) expect(screen.getByText(text)).toBeInTheDocument();
   });
 
   it('EmptyValue hides the dash from assistive tech but keeps the label', () => {

@@ -2,8 +2,6 @@ import {
   Box,
   Typography,
   Stack,
-  ToggleButtonGroup,
-  ToggleButton,
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import { useMemo, useState } from 'react';
@@ -19,7 +17,7 @@ import {
 
 import { mmpTrendChartMessages } from '@/components/analytics/messages';
 import { useWeeklyMmp } from '@/hooks/usePowerAnalysis';
-import { useChartVisuals, useTokens } from '@/ui';
+import { ToggleGroup, useChartVisuals, useTokens } from '@/ui';
 
 const STANDARD_DURATIONS = ['5s', '1min', '5min', '20min', '60min'];
 
@@ -52,25 +50,17 @@ export default function MmpTrendChart({ from, to }: MmpTrendChartProps) {
     }));
   }, [weeklyMmp]);
 
-  const handleDurationToggle = (_: unknown, newDurations: string[]) => {
+  const handleDurationToggle = (newDurations: string[]) => {
     if (newDurations.length > 0) setSelectedDurations(newDurations);
   };
 
   const renderState = (message: string, detail?: string) => (
     <Box>
       <Stack spacing={0.75}>
-        <Typography variant="body2" sx={{ color: 'text.secondary' }}>{t('title')}</Typography>
-        <Typography sx={{
-          color: "text.secondary"
-        }}>{message}</Typography>
+        <Typography color="text.secondary" variant="body2">{t('title')}</Typography>
+        <Typography color="text.secondary">{message}</Typography>
         {detail ? (
-          <Typography
-            sx={{
-              color: "text.secondary",
-              fontSize: '0.8rem'
-            }}>
-            {detail}
-          </Typography>
+          <Typography color="text.secondary" variant="body2">{detail}</Typography>
         ) : null}
       </Stack>
     </Box>
@@ -92,24 +82,14 @@ export default function MmpTrendChart({ from, to }: MmpTrendChartProps) {
   return (
     <Box>
       <Stack spacing={1}>
-        <Typography variant="body2" sx={{ color: 'text.secondary' }}>{t('title')}</Typography>
-        <ToggleButtonGroup
-          size="small"
+        <Typography color="text.secondary" variant="body2">{t('title')}</Typography>
+        <ToggleGroup
+          multiple
+          ariaLabel={t('title')}
           value={selectedDurations}
           onChange={handleDurationToggle}
-          sx={{
-            flexWrap: 'wrap',
-            '& .MuiToggleButton-root.Mui-selected, & .MuiToggleButton-root.Mui-selected:hover': {
-              bgcolor: tokens.activeOverlay, color: 'text.primary', backgroundImage: 'none', boxShadow: 'none',
-            },
-          }}
-        >
-          {STANDARD_DURATIONS.map((d) => (
-            <ToggleButton key={d} value={d} sx={{ textTransform: 'none', px: 1.5 }}>
-              {d}
-            </ToggleButton>
-          ))}
-        </ToggleButtonGroup>
+          items={STANDARD_DURATIONS.map(d => ({ value: d, label: d }))}
+        />
 
         <Box sx={{ width: '100%', height: 300 }}>
           <ResponsiveContainer>

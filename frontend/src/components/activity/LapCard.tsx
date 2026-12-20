@@ -2,14 +2,8 @@ import EmojiEventsIcon from '@mui/icons-material/EmojiEvents';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import LocalFireDepartmentIcon from '@mui/icons-material/LocalFireDepartment';
-import {
-  Box,
-  Chip,
-  Collapse,
-  IconButton,
-  Typography,
-} from '@mui/material';
-import { alpha, useTheme } from '@mui/material/styles';
+import { Box, Collapse, Divider, IconButton, Typography } from '@mui/material';
+import { useTheme } from '@mui/material/styles';
 import { useMemo } from 'react';
 import {
   ComposedChart,
@@ -24,6 +18,7 @@ import {
 
 import { getAppThemeTokens } from '@/theme/theme';
 import type { ActivityLap } from '@/types/activity';
+import { LegendDot, Metric, SelectableCard, StatusPill } from '@/ui';
 import { getChartVisuals } from '@/utils/chartStyles';
 import { formatDuration, formatDistance } from '@/utils/formatters';
 
@@ -135,193 +130,67 @@ export default function LapCard({
 
   const isBest = isBestPower || isBestNP;
 
+  const powerDropTone = lap.powerDropPct == null || lap.powerDropPct === 0 ? undefined : lap.powerDropPct > 0 ? 'error' : 'success';
+
   return (
-    <Box
+    <SelectableCard
+      stripe={intensityColor}
+      record={isBest}
       onClick={onSelect}
       onMouseEnter={() => onHover?.(index)}
       onMouseLeave={() => onHover?.(null)}
-      sx={{
-        bgcolor: isBest ? alpha(theme.palette.warning.main, 0.08) : 'background.paper',
-        borderRadius: 2.5,
-        border: '1px solid',
-        borderColor: isBest ? alpha(theme.palette.warning.main, 0.42) : 'divider',
-        overflow: 'hidden',
-        cursor: 'pointer',
-        transition: theme.tokens?.transition ?? 'border-color 0.2s, background-color 0.2s',
-        '&:hover': {
-          borderColor: isBest ? alpha(theme.palette.warning.main, 0.7) : alpha(theme.palette.primary.main, 0.58),
-          bgcolor: isBest ? alpha(theme.palette.warning.main, 0.1) : theme.tokens?.surfaceSubtle,
-        },
-      }}
     >
-      {/* Intensity bar + Content row */}
-      <Box sx={{ display: 'flex', minHeight: 72 }}>
-        <Box
-          sx={{
-            width: 4,
-            minWidth: 4,
-            bgcolor: intensityColor,
-            flexShrink: 0,
-          }}
-        />
-
-        <Box sx={{ flex: 1, minWidth: 0, px: 2, py: 1.5 }}>
-          {/* Header row */}
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 0.5 }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Typography sx={{ color: 'text.secondary', fontSize: '0.8rem', fontWeight: 700 }}>
-                {lap.name || t('lapCard.lapFallbackName', { index: index + 1 })}
-              </Typography>
-              {!!intensityLabel && (
-                <Chip
-                  label={intensityLabel}
-                  size="small"
-                  sx={{
-                    height: 20,
-                    fontSize: '0.65rem',
-                    fontWeight: 600,
-                    bgcolor: `${intensityColor}22`,
-                    color: 'text.primary', // the zone colour on its own tint fails contrast; border + tint carry it
-                    border: `1px solid ${intensityColor}44`,
-                  }}
-                />
-              )}
-              {!!isBest && (
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.3 }}>
-                  {!!isBestPower && (
-                    <Chip
-                      icon={<LocalFireDepartmentIcon sx={{ fontSize: 14 }} />}
-                      label={t('lapCard.peakPower')}
-                      size="small"
-                      sx={{
-                        height: 20,
-                        fontSize: '0.6rem',
-                        fontWeight: 600,
-                        bgcolor: (currentTheme) => alpha(currentTheme.palette.error.main, 0.12),
-                        color: 'error.main',
-                      }}
-                    />
-                  )}
-                  {!!isBestNP && (
-                    <Chip
-                      icon={<EmojiEventsIcon sx={{ fontSize: 14 }} />}
-                      label="NP"
-                      size="small"
-                      sx={{
-                        height: 20,
-                        fontSize: '0.6rem',
-                        fontWeight: 600,
-                        bgcolor: (currentTheme) => alpha(currentTheme.palette.warning.main, 0.14),
-                        color: 'warning.main',
-                      }}
-                    />
-                  )}
-                </Box>
-              )}
-            </Box>
-            <IconButton
-              size="small"
-              aria-label={t(isExpanded ? 'lapCard.collapse' : 'lapCard.expand')}
-              aria-expanded={isExpanded}
-              onClick={(e) => { e.stopPropagation(); onToggleExpand(); }}
-              sx={{ color: 'text.secondary' }}
-            >
-              {isExpanded ? <ExpandLessIcon fontSize="small" /> : <ExpandMoreIcon fontSize="small" />}
-            </IconButton>
-          </Box>
-
-          {/* Primary metrics */}
-          <Box sx={{ display: 'flex', gap: 3, flexWrap: 'wrap', alignItems: 'baseline' }}>
-            <Box>
-              <Typography sx={{ fontSize: '1.1rem', fontWeight: 700, color: 'text.primary', lineHeight: 1.3 }}>
-                {formatDuration(lap.movingTimeSec)}
-              </Typography>
-              <Typography sx={{ fontSize: '0.65rem', color: 'text.secondary', textTransform: 'uppercase' }}>
-                {t('lapCard.time')}
-              </Typography>
-            </Box>
-            <Box>
-              <Typography sx={{ fontSize: '1.1rem', fontWeight: 700, color: 'text.primary', lineHeight: 1.3 }}>
-                {lap.avgPowerW != null ? `${lap.avgPowerW} W` : '-'}
-              </Typography>
-              <Typography sx={{ fontSize: '0.65rem', color: 'text.secondary', textTransform: 'uppercase' }}>
-                {t('lapCard.power')}
-              </Typography>
-            </Box>
-            <Box>
-              <Typography sx={{ fontSize: '1.1rem', fontWeight: 700, color: 'text.primary', lineHeight: 1.3 }}>
-                {lap.avgHeartrate != null ? `${lap.avgHeartrate}` : '-'}
-              </Typography>
-              <Typography sx={{ fontSize: '0.65rem', color: 'text.secondary', textTransform: 'uppercase' }}>
-                HR
-              </Typography>
-            </Box>
-          </Box>
-
-          {/* Secondary metrics */}
-          <Box sx={{ display: 'flex', gap: 2, mt: 1, flexWrap: 'wrap' }}>
-            <Typography sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-              {formatDistance(lap.distanceM)}
+      <Box sx={{ minHeight: 72, px: 2, py: 1.5 }}>
+        {/* Header row */}
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 0.5 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+            <Typography color="text.secondary" variant="subtitle2" component="p">
+              {lap.name || t('lapCard.lapFallbackName', { index: index + 1 })}
             </Typography>
-            {lap.avgCadence != null && (
-              <Typography sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                {lap.avgCadence} rpm
-              </Typography>
-            )}
-            {lap.totalElevationGain != null && lap.totalElevationGain > 0 && (
-              <Typography sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                +{Math.round(lap.totalElevationGain)} m
-              </Typography>
-            )}
+            {!!intensityLabel && <StatusPill size="sm" color={intensityColor} label={intensityLabel} />}
+            {!!isBestPower && <StatusPill size="sm" tone="error" icon={<LocalFireDepartmentIcon />} label={t('lapCard.peakPower')} />}
+            {!!isBestNP && <StatusPill size="sm" tone="warning" icon={<EmojiEventsIcon />} label="NP" />}
           </Box>
+          <IconButton
+            size="small"
+            aria-label={t(isExpanded ? 'lapCard.collapse' : 'lapCard.expand')}
+            aria-expanded={isExpanded}
+            onClick={(e) => { e.stopPropagation(); onToggleExpand(); }}
+          >
+            {isExpanded ? <ExpandLessIcon fontSize="small" /> : <ExpandMoreIcon fontSize="small" />}
+          </IconButton>
+        </Box>
+
+        {/* Primary metrics */}
+        <Box sx={{ display: 'flex', gap: 3, flexWrap: 'wrap', alignItems: 'baseline' }}>
+          <Metric variant="stat" label={t('lapCard.time')} value={formatDuration(lap.movingTimeSec)} />
+          <Metric variant="stat" label={t('lapCard.power')} value={lap.avgPowerW != null ? `${lap.avgPowerW} W` : '-'} />
+          <Metric variant="stat" label="HR" value={lap.avgHeartrate != null ? `${lap.avgHeartrate}` : '-'} />
+        </Box>
+
+        {/* Secondary metrics */}
+        <Box sx={{ display: 'flex', gap: 2, mt: 1, flexWrap: 'wrap' }}>
+          <Typography color="text.secondary" variant="caption">{formatDistance(lap.distanceM)}</Typography>
+          {lap.avgCadence != null && <Typography color="text.secondary" variant="caption">{lap.avgCadence} rpm</Typography>}
+          {lap.totalElevationGain != null && lap.totalElevationGain > 0 && (
+            <Typography color="text.secondary" variant="caption">+{Math.round(lap.totalElevationGain)} m</Typography>
+          )}
         </Box>
       </Box>
 
       {/* Expanded section */}
       <Collapse in={isExpanded} timeout={200}>
-        <Box sx={{ px: 2, pb: 2, pt: 0, borderTop: '1px solid', borderColor: 'divider' }}>
+        <Divider />
+        <Box sx={{ px: 2, pb: 2, pt: 0 }}>
           {/* Advanced metrics */}
           <Box sx={{ display: 'flex', gap: 3, flexWrap: 'wrap', mb: 2, mt: 1.5 }}>
-            {lap.normalizedPowerW != null && (
-              <Box>
-                <Typography sx={{ fontSize: '0.8rem', fontWeight: 700, color: 'text.primary' }}>
-                  {lap.normalizedPowerW} W
-                </Typography>
-                <Typography sx={{ fontSize: '0.6rem', color: 'text.secondary', textTransform: 'uppercase' }}>NP</Typography>
-              </Box>
-            )}
-            {lap.variabilityIndex != null && (
-              <Box>
-                <Typography sx={{ fontSize: '0.8rem', fontWeight: 700, color: 'text.primary' }}>
-                  {lap.variabilityIndex.toFixed(2)}
-                </Typography>
-                <Typography sx={{ fontSize: '0.6rem', color: 'text.secondary', textTransform: 'uppercase' }}>VI</Typography>
-              </Box>
-            )}
+            {lap.normalizedPowerW != null && <Metric variant="stat" label="NP" value={`${lap.normalizedPowerW} W`} />}
+            {lap.variabilityIndex != null && <Metric variant="stat" label="VI" value={lap.variabilityIndex.toFixed(2)} />}
             {lap.powerDropPct != null && (
-              <Box>
-                <Typography
-                  sx={{
-                    fontSize: '0.8rem',
-                    fontWeight: 600,
-                    color: lap.powerDropPct > 0 ? 'error.main' : lap.powerDropPct < 0 ? 'success.main' : 'text.primary',
-                  }}
-                >
-                  {lap.powerDropPct > 0 ? '-' : '+'}{Math.abs(lap.powerDropPct).toFixed(1)}%
-                </Typography>
-                <Typography sx={{ fontSize: '0.6rem', color: 'text.secondary', textTransform: 'uppercase' }}>
-                  {t('lapCard.powerDrop')}
-                </Typography>
-              </Box>
+              <Metric variant="stat" tone={powerDropTone} label={t('lapCard.powerDrop')}
+                value={`${lap.powerDropPct > 0 ? '-' : '+'}${Math.abs(lap.powerDropPct).toFixed(1)}%`} />
             )}
-            {lap.avgSpeedMs != null && (
-              <Box>
-                <Typography sx={{ fontSize: '0.8rem', fontWeight: 700, color: 'text.primary' }}>
-                  {(lap.avgSpeedMs * 3.6).toFixed(1)} km/h
-                </Typography>
-                <Typography sx={{ fontSize: '0.6rem', color: 'text.secondary', textTransform: 'uppercase' }}>{t('lapCard.speed')}</Typography>
-              </Box>
-            )}
+            {lap.avgSpeedMs != null && <Metric variant="stat" label={t('lapCard.speed')} value={`${(lap.avgSpeedMs * 3.6).toFixed(1)} km/h`} />}
           </Box>
 
           {/* Strava-style combined lap chart */}
@@ -329,30 +198,10 @@ export default function LapCard({
             <Box sx={{ mb: 0.5 }}>
               {/* Legend */}
               <Box sx={{ display: 'flex', gap: 2, mb: 1, flexWrap: 'wrap' }}>
-                {!!hasPower && (
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                    <Box sx={{ width: 12, height: 3, borderRadius: 1, bgcolor: colors.power }} />
-                    <Typography sx={{ fontSize: '0.6rem', color: 'text.secondary' }}>{t('lapCard.power')}</Typography>
-                  </Box>
-                )}
-                {!!hasHr && (
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                    <Box sx={{ width: 12, height: 3, borderRadius: 1, bgcolor: colors.heartRate }} />
-                    <Typography sx={{ fontSize: '0.6rem', color: 'text.secondary' }}>{t('lapCard.heartRate')}</Typography>
-                  </Box>
-                )}
-                {!!hasSpeed && (
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                    <Box sx={{ width: 12, height: 3, borderRadius: 1, bgcolor: colors.speed }} />
-                    <Typography sx={{ fontSize: '0.6rem', color: 'text.secondary' }}>{t('lapCard.speed')}</Typography>
-                  </Box>
-                )}
-                {!!hasAlt && (
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                    <Box sx={{ width: 12, height: 3, borderRadius: 1, bgcolor: colors.elevation }} />
-                    <Typography sx={{ fontSize: '0.6rem', color: 'text.secondary' }}>{t('lapCard.elevationGain')}</Typography>
-                  </Box>
-                )}
+                {!!hasPower && <LegendDot color={colors.power} label={t('lapCard.power')} />}
+                {!!hasHr && <LegendDot color={colors.heartRate} label={t('lapCard.heartRate')} />}
+                {!!hasSpeed && <LegendDot color={colors.speed} label={t('lapCard.speed')} />}
+                {!!hasAlt && <LegendDot color={colors.elevation} label={t('lapCard.elevationGain')} />}
               </Box>
 
               <ResponsiveContainer width="100%" height={140}>
@@ -472,6 +321,6 @@ export default function LapCard({
           )}
         </Box>
       </Collapse>
-    </Box>
+    </SelectableCard>
   );
 }

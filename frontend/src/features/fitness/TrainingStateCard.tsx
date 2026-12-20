@@ -54,7 +54,7 @@ export default function TrainingStateCard() {
         <Metric variant="stat" size="md" label={t('state.signals.form')} value={signal(data.formPct, 1, '%')} />
         <Metric variant="stat" size="md" label={t('state.signals.wellness')} value={signal(data.wellness, 1)} />
       </Stack>
-      <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 1.5 }}>
+      <Typography color="text.secondary" variant="caption" sx={{ display: 'block', mt: 1.5 }}>
         {t('state.asOf', { date })} · {t('state.subtitle')}
       </Typography>
     </Box>

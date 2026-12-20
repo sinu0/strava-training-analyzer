@@ -1,13 +1,13 @@
 import FavoriteBorderOutlinedIcon from '@mui/icons-material/FavoriteBorderOutlined';
 import MonitorHeartOutlinedIcon from '@mui/icons-material/MonitorHeartOutlined';
-import { Box, Stack, Typography } from '@mui/material';
+import { Stack, Typography } from '@mui/material';
 import {
   CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Scatter, ComposedChart, Tooltip, XAxis, YAxis,
 } from 'recharts';
 
 import { getLocale } from '@/i18n';
 import {
-  ChartFrame, EmptyValue, ErrorState, LoadingState, StatusList, StatusPill, StatusRow, Widget, WidgetCell, WidgetGrid, useChartVisuals, useTokens,
+  ChartFrame, EmptyValue, ErrorState, LegendDot, LoadingState, StatusList, StatusPill, StatusRow, Widget, WidgetCell, WidgetGrid, useChartVisuals, useTokens,
 } from '@/ui';
 
 import ForecastCard from './ForecastCard';
@@ -30,15 +30,6 @@ function signedPct(value: number | null) {
 function LatestValue({ value, unit, emptyLabel }: { value: number | null | undefined; unit: string; emptyLabel: string }) {
   if (value == null) return <EmptyValue label={emptyLabel} />;
   return <Typography variant="h6" component="span">{`${formatNumber(value)} ${unit}`}</Typography>;
-}
-
-function LegendDot({ color, label }: { color: string; label: string }) {
-  return (
-    <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
-      <Box aria-hidden sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: color }} />
-      <Typography variant="caption" sx={{ color: 'text.secondary' }}>{label}</Typography>
-    </Stack>
-  );
 }
 
 /** Analysis → Fitness: heart-rate model markers against a fixed reference period. */
@@ -119,7 +110,7 @@ export default function FitnessPanel({ from, to }: { from: string; to: string })
               <LatestValue value={latest?.powerLt2} unit="W" emptyLabel={t('panel.noValue')} />
             </StatusRow>
           </StatusList>
-          <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 1.5 }}>
+          <Typography color="text.secondary" variant="caption" sx={{ display: 'block', mt: 1.5 }}>
             {reference ? t('panel.reference', { from: formatDay(reference.from), to: formatDay(reference.to) }) : t('panel.noReference')}
           </Typography>
         </Widget>
@@ -139,7 +130,7 @@ export default function FitnessPanel({ from, to }: { from: string; to: string })
               <Line dataKey="hr" type="monotone" connectNulls dot={false} stroke={tokens.chart.tertiary} strokeWidth={2} />
             </LineChart>
           </ResponsiveContainer>
-          <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 1.5 }}>{t('panel.interpretation')}</Typography>
+          <Typography color="text.secondary" variant="caption" sx={{ display: 'block', mt: 1.5 }}>{t('panel.interpretation')}</Typography>
         </ChartFrame>
       </WidgetCell>
       {hasForecast ? <WidgetCell span={4} tablet={12}><ForecastCard /></WidgetCell> : null}

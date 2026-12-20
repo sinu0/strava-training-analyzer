@@ -13,18 +13,29 @@ export interface ToggleGroupItem {
   disabled?: boolean;
 }
 
-export interface ToggleGroupProps {
-  items: ToggleGroupItem[];
-  /** A list makes it a multi-select (each pick pressed on its own); `onChange` still reports the clicked item. */
-  value: string | readonly string[];
+interface SingleChoice {
+  multiple?: false;
+  value: string;
   onChange: (value: string) => void;
+}
+
+/** Several options on at once (chart series); `onChange` gets the new set, the caller may refuse an empty one. */
+interface MultipleChoice {
+  multiple: true;
+  value: string[];
+  onChange: (value: string[]) => void;
+}
+
+export type ToggleGroupProps = (SingleChoice | MultipleChoice) & {
+  items: ToggleGroupItem[];
   ariaLabel: string;
   /** pills — separate outlined pills (chart series, sheet 2); segmented — one framed track, the pick framed in accent (history views). */
   variant?: 'pills' | 'segmented';
-}
+};
 
-/** Single-choice switch (series, view) or multi-select pills: the current option framed and tinted in the accent. */
-export default function ToggleGroup({ items, value, onChange, ariaLabel, variant = 'pills' }: ToggleGroupProps) {
+/** Single- or multi-choice switch (series, view): the current option framed and tinted in the accent. */
+export default function ToggleGroup(props: ToggleGroupProps) {
+  const { items, ariaLabel, variant = 'pills' } = props;
   const tokens = useTokens();
   const accent = tokens.action.primary;
   const segmented = variant === 'segmented';
@@ -35,9 +46,13 @@ export default function ToggleGroup({ items, value, onChange, ariaLabel, variant
       p: 0.5, border: `1px solid ${tokens.panel.insetBorder}`, borderRadius: `${tokens.radius.pill}px`, background: tokens.panel.inset,
     } : { flexWrap: 'wrap' }}>
       {items.map((item) => {
-        const on = typeof value === 'string' ? item.value === value : value.includes(item.value);
+        const on = props.multiple ? props.value.includes(item.value) : item.value === props.value;
+        const pick = () => {
+          if (!props.multiple) props.onChange(item.value);
+          else props.onChange(on ? props.value.filter(value => value !== item.value) : [...props.value, item.value]);
+        };
         return (
-          <ButtonBase key={item.value} aria-pressed={on} disabled={item.disabled} onClick={() => onChange(item.value)} sx={{
+          <ButtonBase key={item.value} aria-pressed={on} disabled={item.disabled} onClick={pick} sx={{
             gap: segmented ? 1.25 : 0.75, height: segmented ? 42 : 32, px: segmented ? 2.25 : 1.5, borderRadius: `${tokens.radius.pill}px`,
             fontSize: segmented ? '0.875rem' : '0.8125rem', fontWeight: tokens.type.weight.medium,
             border: '1px solid', borderColor: on ? accent : segmented ? 'transparent' : tokens.surfaceStrongBorder,

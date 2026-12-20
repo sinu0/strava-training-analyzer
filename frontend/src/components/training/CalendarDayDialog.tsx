@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { scheduledExportUrl } from '@/features/workout/workoutApi';
+import { Panel } from '@/ui';
 
 import { trainingMessages } from './messages';
 import WorkoutPowerChart from './WorkoutPowerChart';
@@ -93,17 +94,12 @@ export default function CalendarDayDialog({ day: originalDay, open, onClose }: C
               {planned.plannedTss != null && <Chip label={`${planned.plannedTss} TSS`} size="small" variant="outlined" />}
               {planned.plannedDurationMin != null && <Chip label={`${planned.plannedDurationMin} min`} size="small" variant="outlined" />}
             </Stack>
-            {!!planned.plannedDescription && <Typography
+            {!!planned.plannedDescription && <Typography color="text.secondary"
               variant="body2"
-              sx={{
-                color: "text.secondary",
-                mb: 1
-              }}>{planned.plannedDescription}</Typography>}
+              sx={{ mb: 1 }}>{planned.plannedDescription}</Typography>}
             {!!planned.workoutTemplateName && <Typography variant="body2" sx={{ mb: 1 }}>{t('calendarDayDialog.templateLabel', { name: planned.workoutTemplateName })}</Typography>}
             {!!planned.workoutStepsSnapshot?.length && <Box sx={{ mt: 1 }}><WorkoutPowerChart steps={planned.workoutStepsSnapshot} /></Box>}
-            <Typography variant="caption" sx={{
-              color: "text.secondary"
-            }}>
+            <Typography color="text.secondary" variant="caption">
               {t('calendarDayDialog.snapshotCaption', {
                 revision: planned.workoutTemplateRevision ?? 'legacy',
                 ftp: `${planned.ftpWatts ?? t('calendarDayDialog.ftpUnknown')}${planned.ftpWatts ? ' W' : ''}`,
@@ -135,12 +131,9 @@ export default function CalendarDayDialog({ day: originalDay, open, onClose }: C
             <Typography variant="subtitle2">{day.adjustment.title}</Typography>
             <Typography variant="body2">{day.adjustment.description}</Typography>
             {day.adjustment.memoryHint ? (
-              <Typography
+              <Typography color="text.secondary"
                 variant="body2"
-                sx={{
-                  color: "text.secondary",
-                  mt: 1
-                }}>
+                sx={{ mt: 1 }}>
                 {day.adjustment.memoryHint}
               </Typography>
             ) : null}
@@ -176,14 +169,14 @@ export default function CalendarDayDialog({ day: originalDay, open, onClose }: C
             </Alert>
             <Stack spacing={1}>
               {scenarios.map((scenario) => (
-                <Box key={scenario.title} sx={{ border: 1, borderColor: 'divider', borderRadius: 2, p: 1.5 }}>
+                <Panel key={scenario.title} variant="inset">
                   <Stack direction="row" spacing={1} sx={{ mb: 1, flexWrap: 'wrap' }}>
                     <Chip label={scenario.title} size="small" color={scenario.color} />
                     <Chip label={t('calendarDayDialog.readinessScenario', { value: scenario.readiness })} size="small" variant="outlined" />
                     <Chip label={t('calendarDayDialog.loadScenario', { value: scenario.tssLabel })} size="small" variant="outlined" />
                   </Stack>
                   <Typography variant="body2">{scenario.description}</Typography>
-                </Box>
+                </Panel>
               ))}
             </Stack>
           </Box>
@@ -212,12 +205,9 @@ export default function CalendarDayDialog({ day: originalDay, open, onClose }: C
             </Stack>
             <Typography variant="body2">{day.execution.description}</Typography>
             {day.execution.nextDayAdvice ? (
-              <Typography
+              <Typography color="text.secondary"
                 variant="body2"
-                sx={{
-                  color: "text.secondary",
-                  mt: 1
-                }}>
+                sx={{ mt: 1 }}>
                 {t('calendarDayDialog.nextDayAdvice', { advice: day.execution.nextDayAdvice })}
               </Typography>
             ) : null}
@@ -228,9 +218,7 @@ export default function CalendarDayDialog({ day: originalDay, open, onClose }: C
           <Box>
             <Typography variant="subtitle2" gutterBottom>{t('calendarDayDialog.completedActivityTitle')}</Typography>
             <Typography variant="body2">{actual.name}</Typography>
-            <Typography variant="body2" sx={{
-              color: "text.secondary"
-            }}>
+            <Typography color="text.secondary" variant="body2">
               {actual.durationMin != null ? `${actual.durationMin} min` : t('calendarDayDialog.durationUnknown')} · {actual.distanceKm != null ? `${actual.distanceKm.toFixed(1)} km` : t('calendarDayDialog.distanceUnknown')}
               {actual.tss != null ? ` · ${actual.tss} TSS` : ''}
             </Typography>
@@ -240,16 +228,12 @@ export default function CalendarDayDialog({ day: originalDay, open, onClose }: C
         {(originalDay.activities ?? []).filter((activity) => activity.id !== actual?.id).map((activity) => (
           <Box key={activity.id} sx={{ mt: 1 }}>
             <Button size="small" onClick={() => navigate(`/activities/${activity.id}`)}>{activity.name}</Button>
-            <Typography variant="caption" sx={{
-              color: "text.secondary"
-            }}>{t('calendarDayDialog.remainingActivity')}</Typography>
+            <Typography color="text.secondary" variant="caption">{t('calendarDayDialog.remainingActivity')}</Typography>
           </Box>
         ))}
 
         {!planned && !actual && (
-          <Typography variant="body2" sx={{
-            color: "text.secondary"
-          }}>{t('calendarDayDialog.noPlanNoActual')}</Typography>
+          <Typography color="text.secondary" variant="body2">{t('calendarDayDialog.noPlanNoActual')}</Typography>
         )}
       </DialogContent>
       <DialogActions sx={{ justifyContent: 'space-between', px: 2 }}>

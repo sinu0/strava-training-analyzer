@@ -39,7 +39,7 @@ export default function WeatherStudioMap({
   onSelectPoint,
 }: WeatherStudioMapProps) {
   return (
-    <MapFrame sx={{ height: 420 }}>
+    <MapFrame framed sx={{ height: 420 }}>
       <MapContainer
         center={[selectedPoint.lat, selectedPoint.lon]}
         zoom={9}

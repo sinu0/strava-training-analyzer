@@ -27,13 +27,9 @@ export default function MobileNavigationSettings({
   const [saveError, setSaveError] = useState<string>();
   const missingCount = 4 - selected.length;
 
-  const toggle = (path: string) => {
+  const change = (next: string[]) => {
     setSaveError(undefined);
-    setSelected((current) => {
-      if (current.includes(path)) return current.filter((item) => item !== path);
-      if (current.length >= 4) return current;
-      return [...current, path];
-    });
+    if (next.length <= 4) setSelected(next);
   };
 
   const save = async () => {
@@ -48,9 +44,10 @@ export default function MobileNavigationSettings({
   return (
     <SettingsSection level={headingLevel} title={t('mobileShortcuts.title')} description={t('mobileShortcuts.description')}>
       <ToggleGroup
+        multiple
         ariaLabel={t('mobileShortcuts.title')}
         value={selected}
-        onChange={toggle}
+        onChange={change}
         items={PRIMARY_NAVIGATION.map((item) => ({
           value: item.path,
           label: t(`nav.${item.key}.label`),

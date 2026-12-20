@@ -30,9 +30,9 @@ export default function ForecastCard() {
           <Metric variant="stat" size="md" label={t('forecast.nextHint')} value={t('forecast.next', { date, value: format(data.nextValue, 1, true) })} />
         </Box>
       ) : (
-        <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>{t('forecast.notTrusted')}</Typography>
+        <Typography color="text.secondary" variant="body2" sx={{ mb: 2 }}>{t('forecast.notTrusted')}</Typography>
       )}
-      <Typography variant="subtitle2" component="h3" sx={{ color: 'text.secondary' }}>{t('forecast.mae')}</Typography>
+      <Typography color="text.secondary" variant="subtitle2" component="h3">{t('forecast.mae')}</Typography>
       <StatusList ariaLabel={t('forecast.mae')}>
         {(data.algorithms ?? []).map(algorithm => {
           const name = NAMES.find(value => value === algorithm.name) as Name | undefined;
@@ -46,7 +46,7 @@ export default function ForecastCard() {
           );
         })}
       </StatusList>
-      <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 1.5 }}>{t('forecast.subtitle')}</Typography>
+      <Typography color="text.secondary" variant="caption" sx={{ display: 'block', mt: 1.5 }}>{t('forecast.subtitle')}</Typography>
     </Widget>
   );
 }

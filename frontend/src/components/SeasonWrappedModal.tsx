@@ -1,12 +1,10 @@
-
 import CloseIcon from '@mui/icons-material/Close';
 import { Box, Button, Chip, Dialog, DialogContent, IconButton, Stack, Typography } from '@mui/material';
-import { alpha } from '@mui/material/styles';
 import { useState, useCallback, useId } from 'react';
 
 import { profileMessages, type ProfileTranslator } from '@/features/profile/messages';
 import { useSeasonWrapped, type SeasonWrappedData } from '@/hooks/useSeasonWrapped';
-import { getAppThemeTokens } from '@/theme/theme';
+import { PageDots, Panel } from '@/ui';
 
 type SlideId = 'numbers' | 'bestMonth' | 'favoriteTime' | 'records' | 'consistency' | 'average' | 'funFacts';
 
@@ -22,15 +20,8 @@ const SLIDES: Slide[] = [
       <Stack spacing={1} sx={{
         alignItems: "center"
       }}>
-        <Typography
-          variant="h3"
-          sx={{
-            fontWeight: 900,
-            color: "primary.main"
-          }}>{d.totalKm.toFixed(0)} km</Typography>
-        <Typography variant="body2" sx={{
-          color: "text.secondary"
-        }}>{t('wrapped.totalOnBike')}</Typography>
+        <Typography color="primary.main" variant="h3">{d.totalKm.toFixed(0)} km</Typography>
+        <Typography color="text.secondary" variant="body2">{t('wrapped.totalOnBike')}</Typography>
         <Stack direction="row" spacing={2}>
           <Chip label={`${d.totalElevation.toFixed(0)} m ↑`} variant="outlined" />
           <Chip label={`${d.totalHours.toFixed(0)} h`} variant="outlined" />
@@ -42,12 +33,7 @@ const SLIDES: Slide[] = [
   {
     id: 'bestMonth',
     render: (d) => (
-      <Typography
-        variant="h4"
-        sx={{
-          fontWeight: 800,
-          color: "secondary.main"
-        }}>{d.bestMonth}</Typography>
+      <Typography color="secondary.main" variant="h4">{d.bestMonth}</Typography>
     ),
   },
   {
@@ -57,9 +43,7 @@ const SLIDES: Slide[] = [
         alignItems: "center"
       }}>
         <Chip label={d.favoriteTime} size="medium" color="primary" />
-        <Typography variant="body2" sx={{
-          color: "text.secondary"
-        }}>{t('wrapped.favoriteDay', { day: d.favoriteDay })}</Typography>
+        <Typography color="text.secondary" variant="body2">{t('wrapped.favoriteDay', { day: d.favoriteDay })}</Typography>
       </Stack>
     ),
   },
@@ -74,28 +58,14 @@ const SLIDES: Slide[] = [
         }}>
         {!!d.longestRideName && (
           <Box sx={{ textAlign: 'center' }}>
-            <Typography
-              variant="h5"
-              sx={{
-                fontWeight: 700,
-                color: "warning.main"
-              }}>{d.longestRideKm?.toFixed(0)} km</Typography>
-            <Typography variant="caption" sx={{
-              color: "text.secondary"
-            }}>{d.longestRideName}</Typography>
+            <Typography color="warning.main" variant="h5">{d.longestRideKm?.toFixed(0)} km</Typography>
+            <Typography color="text.secondary" variant="caption">{d.longestRideName}</Typography>
           </Box>
         )}
         {!!d.mostElevationName && (
           <Box sx={{ textAlign: 'center' }}>
-            <Typography
-              variant="h5"
-              sx={{
-                fontWeight: 700,
-                color: "error.main"
-              }}>{d.mostElevationM?.toFixed(0)} m</Typography>
-            <Typography variant="caption" sx={{
-              color: "text.secondary"
-            }}>{d.mostElevationName}</Typography>
+            <Typography color="error.main" variant="h5">{d.mostElevationM?.toFixed(0)} m</Typography>
+            <Typography color="text.secondary" variant="caption">{d.mostElevationName}</Typography>
           </Box>
         )}
       </Stack>
@@ -107,15 +77,8 @@ const SLIDES: Slide[] = [
       <Stack spacing={1} sx={{
         alignItems: "center"
       }}>
-        <Typography
-          variant="h3"
-          sx={{
-            fontWeight: 900,
-            color: "success.main"
-          }}>{d.longestStreak}</Typography>
-        <Typography variant="body2" sx={{
-          color: "text.secondary"
-        }}>{t('wrapped.longestStreak')}</Typography>
+        <Typography color="success.main" variant="h3">{d.longestStreak}</Typography>
+        <Typography color="text.secondary" variant="body2">{t('wrapped.longestStreak')}</Typography>
         <Chip label={t('wrapped.activeDays', { count: d.totalActiveDays })} variant="outlined" />
       </Stack>
     ),
@@ -123,12 +86,7 @@ const SLIDES: Slide[] = [
   {
     id: 'average',
     render: (d) => (
-      <Typography
-        variant="h4"
-        sx={{
-          fontWeight: 800,
-          color: "info.main"
-        }}>{d.averageKmPerRide.toFixed(0)} km</Typography>
+      <Typography color="info.main" variant="h4">{d.averageKmPerRide.toFixed(0)} km</Typography>
     ),
   },
   {
@@ -162,62 +120,32 @@ export default function SeasonWrappedModal({ year, onClose }: { year: number; on
 
   return (
     <Dialog open fullScreen onClose={onClose} aria-labelledby={headingId}>
-      <DialogContent
-        sx={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          bgcolor: (theme) => getAppThemeTokens(theme).media.thumbnailBg,
-          backgroundImage: (theme) => `radial-gradient(ellipse at center, ${alpha(theme.palette.primary.main, 0.08)} 0%, transparent 70%)`,
-          textAlign: 'center',
-          gap: 3,
-        }}
-      >
-        <IconButton aria-label={t('wrapped.close')} onClick={onClose} sx={{ position: 'absolute', top: 16, right: 16 }}>
-          <CloseIcon />
-        </IconButton>
+      <DialogContent sx={{ display: 'flex', p: { xs: 1.5, sm: 3 } }}>
+        <Panel variant="hero" sx={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+          <IconButton aria-label={t('wrapped.close')} onClick={onClose} sx={{ position: 'absolute', top: 16, right: 16 }}>
+            <CloseIcon />
+          </IconButton>
+          <Stack spacing={3} sx={{ alignItems: 'center', textAlign: 'center', py: 4 }}>
 
-        <Typography
-          id={headingId}
-          variant="overline"
-          sx={{
-            color: "text.secondary",
-            letterSpacing: 2
-          }}>
-          {t('wrapped.heading', { year: data.year })}
-        </Typography>
+            <Typography color="text.secondary" id={headingId} variant="eyebrow" component="h2">
+              {t('wrapped.heading', { year: data.year })}
+            </Typography>
 
-        <Box sx={{ minHeight: 160, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 1 }}>
-          <Typography variant="subtitle1" sx={{
-            color: "text.secondary"
-          }}>
-            {t(`wrapped.slides.${current.id}.subtitle`)}
-          </Typography>
-          <Typography variant="h4" sx={{
-            fontWeight: 800
-          }}>{t(`wrapped.slides.${current.id}.title`)}</Typography>
-          <Box sx={{ mt: 2 }}>{current.render(data, t)}</Box>
-        </Box>
+            <Box sx={{ minHeight: 160, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 1 }}>
+              <Typography color="text.secondary" variant="subtitle1">
+                {t(`wrapped.slides.${current.id}.subtitle`)}
+              </Typography>
+              <Typography variant="h4" component="p">{t(`wrapped.slides.${current.id}.title`)}</Typography>
+              <Box sx={{ mt: 2 }}>{current.render(data, t)}</Box>
+            </Box>
 
-        <Box sx={{ display: 'flex', gap: 0.5 }}>
-          {SLIDES.map((item, i) => (
-            <Box
-              key={item.id}
-              sx={{
-                width: i === slide ? 24 : 6,
-                height: 6,
-                borderRadius: 3,
-                bgcolor: i === slide ? 'primary.main' : (theme) => getAppThemeTokens(theme).media.pageDot,
-                transition: 'all 0.3s',
-              }}
-            />
-          ))}
-        </Box>
+            <PageDots count={SLIDES.length} current={slide} surface="panel" />
 
-        <Button variant="contained" size="large" onClick={goNext} sx={{ minWidth: 200 }}>
-          {slide < SLIDES.length - 1 ? t('wrapped.next') : t('wrapped.close')}
-        </Button>
+            <Button variant="contained" size="large" onClick={goNext} sx={{ minWidth: 200 }}>
+              {slide < SLIDES.length - 1 ? t('wrapped.next') : t('wrapped.close')}
+            </Button>
+          </Stack>
+        </Panel>
       </DialogContent>
     </Dialog>
   );

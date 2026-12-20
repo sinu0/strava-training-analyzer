@@ -1,39 +1,45 @@
-import { Box, type SxProps, type Theme } from '@mui/material';
-import { alpha } from '@mui/material/styles';
+import { Box, Typography, type SxProps, type Theme } from '@mui/material';
+import { alpha, useTheme } from '@mui/material/styles';
 
 import { getAppThemeTokens } from '@/theme/theme';
 
 import type { ReactNode } from 'react';
 
 export interface MapOverlayProps {
-  /** pill — a one-line badge (layer name); card — a floating panel (route suggestions). */
-  shape?: 'pill' | 'card';
   children: ReactNode;
-  /** Layout only: where it floats (`position: absolute` plus offsets) and its width. */
+  /** Corner to float in; leave out and place it with `sx` (a responsive bottom sheet). */
+  placement?: 'top-right' | 'bottom-left';
+  /** panel — frosted box with an accent edge (map statistics, legends); pill — small raised badge ("GPS route"). */
+  shape?: 'panel' | 'pill';
+  title?: ReactNode;
+  minWidth?: number;
+  'data-testid'?: string;
+  /** Layout only (position, width, z-order); the look comes from `shape`. */
   sx?: SxProps<Theme>;
 }
 
-/** Frosted surface floating over an interactive map, above the Leaflet panes. */
-export default function MapOverlay({ shape = 'card', children, sx }: MapOverlayProps) {
-  const pill = shape === 'pill';
+const PLACEMENT = {
+  'top-right': { top: 12, right: 12 },
+  'bottom-left': { bottom: 12, left: 12 },
+} as const;
+
+/** Box floating over a map corner, above the Leaflet panes and controls. */
+export default function MapOverlay({ children, placement, shape = 'panel', title, minWidth, 'data-testid': testId, sx }: MapOverlayProps) {
+  const theme = useTheme();
+  const tokens = getAppThemeTokens(theme);
+  const look = shape === 'pill'
+    ? {
+      display: 'flex', alignItems: 'center', gap: 0.65, px: 1, py: 0.55, borderRadius: `${tokens.radius.pill}px`,
+      bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', boxShadow: tokens.cardShadow,
+    }
+    : {
+      p: 1.5, borderRadius: `${tokens.radius.inset}px`, backdropFilter: 'blur(8px)',
+      bgcolor: alpha(theme.palette.background.default, 0.88),
+      border: `1px solid ${alpha(tokens.action.primary, 0.3)}`,
+    };
   return (
-    <Box
-      sx={[
-        (theme) => {
-          const tokens = getAppThemeTokens(theme);
-          return {
-            zIndex: 1000,
-            px: 1.25, py: pill ? 0.75 : 1.25,
-            borderRadius: pill ? `${tokens.radius.pill}px` : `${tokens.radius.inset}px`,
-            bgcolor: alpha(theme.palette.background.paper, pill ? 0.88 : 0.92),
-            border: `1px solid ${alpha(tokens.map.endpoint, pill ? 0.12 : 0.14)}`,
-            backdropFilter: pill ? 'blur(10px)' : 'blur(12px)',
-            boxShadow: pill ? 'none' : `0 20px 40px ${alpha(tokens.map.pathShadow, 0.35)}`,
-          };
-        },
-        ...(Array.isArray(sx) ? sx : [sx]),
-      ]}
-    >
+    <Box data-testid={testId} sx={[{ position: 'absolute', zIndex: 1000, minWidth, ...(placement ? PLACEMENT[placement] : {}), ...look }, ...(Array.isArray(sx) ? sx : [sx])]}>
+      {title ? <Typography variant="subtitle2" component="p" sx={{ mb: 1 }}>{title}</Typography> : null}
       {children}
     </Box>
   );

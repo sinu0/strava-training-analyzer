@@ -34,9 +34,9 @@ export default function RpeRequiredDialog() {
         </Stack>
       </DialogTitle>
       <DialogContent>
-        <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>{t('dialog.intro')}</Typography>
+        <Typography color="text.secondary" variant="body2" sx={{ mb: 2 }}>{t('dialog.intro')}</Typography>
         <Typography variant="h6">{current.name}</Typography>
-        <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
+        <Typography color="text.secondary" variant="body2" sx={{ mb: 2 }}>
           {current.startedAt ? new Date(current.startedAt).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' }) : ''}
           {minutes != null ? ` · ${t('dialog.minutes', { minutes })}` : ''}
           {km != null ? ` · ${t('dialog.km', { km })}` : ''}

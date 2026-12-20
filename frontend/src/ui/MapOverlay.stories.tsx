@@ -1,51 +1,45 @@
-import { Box, Button, Stack, Typography } from '@mui/material';
+import MapOutlinedIcon from '@mui/icons-material/MapOutlined';
+import { Box, Typography } from '@mui/material';
 
-import { HERO_IMAGE_ROUTES } from '@/storybook/fixtures/ui';
+import { getThemeTokens } from '@/theme/theme';
 
+import ColorRamp from './ColorRamp';
 import MapFrame from './MapFrame';
 import MapOverlay from './MapOverlay';
-import PageDots from './PageDots';
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
+const DENSITY = getThemeTokens('dark').map.densityStops.map(stop => stop.color);
+
 /**
- * Frosted surfaces over an interactive map (`components/route/RouteDrawingMap`, `components/route-planner/RouteMap`),
- * shown here inside a `MapFrame` — the rounded hairline frame that clips a map (`components/weather/WeatherStudioMap`).
+ * A box floating over a map corner, above the Leaflet panes and controls.
  *
- * - Do: keep the top-left corner free — Leaflet's zoom control sits there; badges go top-right.
- * - Do: position it with `sx` (absolute + offsets); the look comes from `shape`.
- * - Don't: cover the bottom-right attribution with a card.
+ * - Do: `panel` for map statistics and legends, `pill` for a one-line badge.
+ * - Do: put it inside a `MapFrame` with `position: 'relative'` (layout `sx`).
+ * - Don't: cover the zoom controls (top-left) or the attribution (bottom-right).
  */
 const meta = {
   title: 'UI/MapOverlay',
   component: MapOverlay,
-  args: { shape: 'pill', children: <Typography variant="caption">Cycling profile · OpenStreetMap</Typography> },
-  argTypes: { shape: { control: 'inline-radio', options: ['pill', 'card'] }, children: { control: false } },
-  decorators: [(Story) => (
-    <MapFrame sx={{ height: 360 }}>
-      <Box component="img" src={HERO_IMAGE_ROUTES.src} alt={HERO_IMAGE_ROUTES.alt} sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-      <Story />
-    </MapFrame>
-  )],
+  args: { placement: 'top-right', title: 'Intensity', minWidth: 220, children: <ColorRamp colors={DENSITY} scale={['Less often', 'More often']} /> },
+  decorators: [(Story) => <MapFrame surface="canvas" sx={{ position: 'relative', height: 260 }}><Story /></MapFrame>],
 } satisfies Meta<typeof MapOverlay>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Badge: Story = { args: { sx: { position: 'absolute', top: 12, right: 12 } } };
+export const Playground: Story = {};
 
-/** The planner's suggestion card with clickable `PageDots` (`surface="panel"`). */
-export const Card: Story = {
+export const Pill: Story = {
   args: {
-    shape: 'card',
-    sx: { position: 'absolute', left: 16, bottom: 16, width: 320 },
-    children: (
-      <Stack spacing={1}>
-        <Typography variant="subtitle2">Loop via the lake</Typography>
-        <Typography variant="caption" color="text.secondary">Quiet roads, two short climbs</Typography>
-        <PageDots surface="panel" count={3} current={0} onSelect={() => undefined} dotLabel={(i) => `Show suggestion ${i + 1}`} />
-        <Button size="small" variant="outlined">Save as route</Button>
-      </Stack>
-    ),
+    placement: 'bottom-left', shape: 'pill', title: undefined, minWidth: undefined,
+    children: <><MapOutlinedIcon fontSize="inherit" color="primary" /><Typography variant="caption">GPS route</Typography></>,
+  },
+};
+
+export const Statistics: Story = {
+  args: {
+    placement: 'bottom-left', title: undefined, minWidth: 160,
+    children: <Box><Typography variant="caption" component="p">Total 4 210 km</Typography><Typography variant="caption" component="p">Routes 312</Typography></Box>,
   },
 };

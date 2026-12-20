@@ -143,13 +143,10 @@ export default function AddToCalendarDialog({ template, open, onClose }: Props) 
           </Stack>
 
           <Box>
-            <Typography
+            <Typography color="text.secondary"
               variant="caption"
-              sx={{
-                color: "text.secondary",
-                mb: 0.5,
-                display: 'block'
-              }}>
+              sx={{ mb: 0.5,
+                display: 'block' }}>
               {t('addToCalendar.scaleModeLabel')}
             </Typography>
             <ToggleButtonGroup
@@ -167,12 +164,9 @@ export default function AddToCalendarDialog({ template, open, onClose }: Props) 
           <Divider />
 
           <Box>
-            <Typography
+            <Typography color="text.secondary"
               variant="body2"
-              sx={{
-                color: "text.secondary",
-                mb: 1
-              }}>
+              sx={{ mb: 1 }}>
               {t('addToCalendar.previewLabel', { minutes: scaledTotalMin })}
             </Typography>
             <WorkoutPowerChart steps={scaledSteps} />

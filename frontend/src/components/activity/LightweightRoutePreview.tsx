@@ -1,9 +1,10 @@
 import RouteOutlinedIcon from '@mui/icons-material/RouteOutlined';
-import { Box, Stack, Typography } from '@mui/material';
+import { Stack, Typography } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import { useMemo } from 'react';
 
 import { getAppThemeTokens } from '@/theme/theme';
+import MapFrame from '@/ui/MapFrame';
 import { decodePolyline } from '@/utils/map';
 
 import { activityMessages } from './messages';
@@ -67,18 +68,17 @@ export default function LightweightRoutePreview({
   const roadColor = mapTokens.road;
 
   return (
-    <Box
+    <MapFrame
       role="img"
       aria-label={t('lightweightRoutePreview.traceAriaLabel', { name: activityName })}
       data-testid="lightweight-route-preview"
+      surface="canvas"
       sx={{
         height,
         display: 'grid',
         placeItems: 'center',
         overflow: 'hidden',
         position: 'relative',
-        bgcolor: mapTokens.canvas,
-        backgroundImage: mapTokens.canvasGlow,
       }}
     >
       {route ? (
@@ -116,16 +116,11 @@ export default function LightweightRoutePreview({
           <circle cx={route.end[0]} cy={route.end[1]} r="2.7" fill={mapTokens.endpoint} stroke={routeColor} strokeWidth="1.8" />
         </svg>
       ) : (
-        <Stack
-          spacing={0.5}
-          sx={{
-            alignItems: "center",
-            color: "text.secondary"
-          }}>
-          <RouteOutlinedIcon />
-          <Typography variant="caption">{t('noRoute')}</Typography>
+        <Stack spacing={0.5} sx={{ alignItems: 'center' }}>
+          <RouteOutlinedIcon color="action" />
+          <Typography color="text.secondary" variant="caption">{t('noRoute')}</Typography>
         </Stack>
       )}
-    </Box>
+    </MapFrame>
   );
 }

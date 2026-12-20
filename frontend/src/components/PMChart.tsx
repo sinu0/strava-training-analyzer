@@ -4,7 +4,7 @@ import { ResponsiveContainer, ComposedChart, Line, XAxis, YAxis, Tooltip, Cartes
 
 import { pmChartMessages } from '@/components/PMChart.messages';
 import { getLocale } from '@/i18n';
-import { EmptyValue, LegendStat, useChartVisuals, useTokens } from '@/ui';
+import { ChartTooltipCard, EmptyValue, LegendDot, LegendStat, useChartVisuals, useTokens } from '@/ui';
 
 import type { PmcData } from '../types/analytics';
 
@@ -43,25 +43,15 @@ function PmcTooltipContent({ active, payload, label }: { active?: boolean; paylo
   ];
 
   return (
-    <Box sx={{ bgcolor: tokens.surfaceElevated, border: `1px solid ${tokens.surfaceBorder}`, boxShadow: tokens.cardShadow, p: 1.5, borderRadius: 2, minWidth: 180 }}>
-      <Typography variant="caption" sx={{ color: 'text.secondary', mb: 0.5, display: 'block' }}>
-        {label ? new Date(label).toLocaleDateString(getLocale()) : ''}
-      </Typography>
-      {metrics.map((m) => (
-        <Box key={m.key} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2, py: 0.25 }}>
-          <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
-            <Box aria-hidden sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: m.color }} />
-            <Typography variant="body2">{m.label}</Typography>
-          </Stack>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <Typography variant="body2">{m.value == null ? '—' : round(m.value)}</Typography>
-            <Typography variant="caption" sx={{ color: 'text.secondary', minWidth: 40, textAlign: 'right' }}>
-              {formatDelta(m.delta)}
-            </Typography>
-          </Box>
-        </Box>
-      ))}
-    </Box>
+    <ChartTooltipCard
+      title={label ? new Date(label).toLocaleDateString(getLocale()) : undefined}
+      rows={metrics.map(m => ({
+        key: m.key,
+        label: <LegendDot size="body" color={m.color} label={m.label} />,
+        value: m.value == null ? '—' : round(m.value),
+        note: formatDelta(m.delta),
+      }))}
+    />
   );
 }
 
@@ -71,7 +61,7 @@ const PMChart = memo(function PMChart({ data }: PMChartProps) {
   const tokens = useTokens();
   const t = pmChartMessages.useT();
   if (!data.length) {
-    return <Typography sx={{ color: 'text.secondary', py: 4, textAlign: 'center' }}>{t('noData')}</Typography>;
+    return <Typography color="text.secondary" sx={{ py: 4, textAlign: 'center' }}>{t('noData')}</Typography>;
   }
 
   const latest = data[data.length - 1]!;
@@ -107,7 +97,7 @@ const PMChart = memo(function PMChart({ data }: PMChartProps) {
           </ComposedChart>
         </ResponsiveContainer>
       </Box>
-      <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 1 }}>{t('description')}</Typography>
+      <Typography color="text.secondary" variant="caption" sx={{ display: 'block', mt: 1 }}>{t('description')}</Typography>
     </Box>
   );
 });

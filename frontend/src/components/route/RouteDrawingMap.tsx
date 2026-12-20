@@ -425,7 +425,7 @@ export default function RouteDrawingMap({
       </MapContainer>
 
       {/* top-right: Leaflet's zoom control holds the top-left corner */}
-      <MapOverlay shape="pill" sx={{ position: 'absolute', top: 12, right: 12 }}>
+      <MapOverlay shape="pill" placement="top-right">
         <Typography variant="caption" color="text.primary">
           {t('drawingMap.cyclingProfile', { layer: MAP_TILE_CONFIG[mapVariant].label })}
         </Typography>

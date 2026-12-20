@@ -40,7 +40,7 @@ export default function WorkoutSummary({ execution, ride, fitDownloadUrl, record
   return (
     <Container maxWidth="sm" sx={{ py: { xs: 3, sm: 6 } }}>
       <Surface variant="accent" radius="hero">
-        <Typography variant="overline" sx={{ color: 'text.secondary' }}>{execution.status === 'COMPLETED' ? t('summary.completed') : t('summary.aborted')}</Typography>
+        <Typography color="text.secondary" variant="overline">{execution.status === 'COMPLETED' ? t('summary.completed') : t('summary.aborted')}</Typography>
         <Typography variant="h3" component="h1" sx={{ mt: 0.5 }}>{execution.workoutNameSnapshot}</Typography>
         <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 3, my: 3 }}>
           <Metric label={t('summary.elapsedTime')} value={formatClock(execution.workoutElapsedMs)} />

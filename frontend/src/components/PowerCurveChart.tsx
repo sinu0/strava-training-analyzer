@@ -3,7 +3,7 @@ import { memo, useMemo } from 'react';
 import { ResponsiveContainer, ComposedChart, Area, Line, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
 
 import { powerCurveChartMessages } from '@/components/PowerCurveChart.messages';
-import { useChartVisuals, useTokens } from '@/ui';
+import { LegendDot, useChartVisuals, useTokens } from '@/ui';
 
 import type { PowerCurve as PowerCurveType } from '../types/analytics';
 
@@ -87,7 +87,7 @@ const PowerCurveChart = memo(function PowerCurveChart({
   );
 
   if (!chartData.length) {
-    return <Typography sx={{ color: 'text.secondary', py: 4, textAlign: 'center' }}>{t('noData')}</Typography>;
+    return <Typography color="text.secondary" sx={{ py: 4, textAlign: 'center' }}>{t('noData')}</Typography>;
   }
 
   const currentValues = chartData
@@ -154,10 +154,7 @@ const PowerCurveChart = memo(function PowerCurveChart({
       {series.length > 1 ? (
         <Stack direction="row" spacing={2.5} sx={{ justifyContent: 'center', mt: 1 }}>
           {series.map((item) => (
-            <Stack key={item.key} direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
-              <Box aria-hidden sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: item.color }} />
-              <Typography variant="caption" sx={{ color: 'text.secondary' }}>{item.label}</Typography>
-            </Stack>
+            <LegendDot key={item.key} color={item.color} label={item.label} />
           ))}
         </Stack>
       ) : null}

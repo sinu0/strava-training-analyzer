@@ -4,7 +4,7 @@ import { CircleMarker, MapContainer, Polyline, TileLayer, Tooltip, useMap } from
 
 import LeafletTeardownGuard from '@/components/common/LeafletTeardownGuard';
 import { DEFAULT_MAP_TILE_VARIANT, MAP_TILE_CONFIG } from '@/constants/mapTiles';
-import { EmptyValue, useTokens } from '@/ui';
+import { EmptyValue, MapFrame, useTokens } from '@/ui';
 import { decodePolyline } from '@/utils/map';
 
 import { segmentComponentsMessages } from './messages';
@@ -65,7 +65,7 @@ export default function SegmentRouteMap({
   }
 
   return (
-    <Box role="region" aria-label={resolvedAriaLabel} sx={{ height, '.leaflet-container': { height: '100%', borderRadius: 2 } }}>
+    <MapFrame role="region" aria-label={resolvedAriaLabel} rounded sx={{ height }}>
       <MapContainer center={allPositions[0]} zoom={14} style={{ height: '100%', width: '100%' }}>
         <TileLayer {...MAP_TILE_CONFIG[DEFAULT_MAP_TILE_VARIANT]} />
         {decoded.map((route) => {
@@ -83,6 +83,6 @@ export default function SegmentRouteMap({
         <FitRoutes positions={allPositions} />
         <LeafletTeardownGuard />
       </MapContainer>
-    </Box>
+    </MapFrame>
   );
 }

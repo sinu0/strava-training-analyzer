@@ -26,6 +26,7 @@ export const activityMessages = defineMessages({
     },
     routePreview: {
       mapAriaLabel: 'Mapa trasy: {name}',
+      gpsBadge: 'Trasa GPS',
       gpsRoute: 'Trasa GPS',
     },
     lightweightRoutePreview: {
@@ -95,6 +96,7 @@ export const activityMessages = defineMessages({
     },
     routePreview: {
       mapAriaLabel: 'Route map: {name}',
+      gpsBadge: 'GPS route',
       gpsRoute: 'GPS route',
     },
     lightweightRoutePreview: {

@@ -57,12 +57,9 @@ export default function WorkoutDetailDialog({ template, open, onClose, onDelete 
           </Box>
 
           {!!template.description && (
-            <Typography
+            <Typography color="text.secondary"
               variant="body2"
-              sx={{
-                color: "text.secondary",
-                mt: 2
-              }}>
+              sx={{ mt: 2 }}>
               {template.description}
             </Typography>
           )}
@@ -98,9 +95,7 @@ export default function WorkoutDetailDialog({ template, open, onClose, onDelete 
 function StatBlock({ label, value }: { label: string; value: string }) {
   return (
     <Box>
-      <Typography variant="caption" sx={{
-        color: "text.secondary"
-      }}>{label}</Typography>
+      <Typography color="text.secondary" variant="caption">{label}</Typography>
       <Typography variant="h6">{value}</Typography>
     </Box>
   );

@@ -1,4 +1,4 @@
-import { Box, Typography, Chip, Stack } from '@mui/material';
+import { Box, Button, Typography, Stack } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import { useMemo } from 'react';
 import {
@@ -20,9 +20,10 @@ import type {
 } from '@/components/activity/interactiveStreams.types';
 import { activityMessages } from '@/components/activity/messages';
 import { useChartInteraction } from '@/components/activity/useChartInteraction';
+import { Panel, StatusPill } from '@/ui';
 import { strideIndices } from '@/ui/streamSample';
 import { getChartVisuals } from '@/utils/chartStyles';
-import { CHART_COLORS, STATUS_COLORS, alphaColor } from '@/utils/colors';
+import { STATUS_COLORS, alphaColor } from '@/utils/colors';
 import { formatDuration } from '@/utils/formatters';
 
 export type { BrushRange, SelectionStats, StreamDataPoint } from '@/components/activity/interactiveStreams.types';
@@ -256,13 +257,7 @@ export default function InteractiveStreamsChart({
           </ComposedChart>
         </ResponsiveContainer>
       </Box>
-      <Typography
-        sx={{
-          color: "text.secondary",
-          fontSize: '0.7rem',
-          textAlign: 'center',
-          mt: 0.5
-        }}>
+      <Typography color="text.secondary" variant="caption" component="p" sx={{ textAlign: 'center', mt: 0.5 }}>
         {t('interactiveChart.hint')}
       </Typography>
     </Box>
@@ -284,60 +279,17 @@ function SelectionStatsBar({
   const { stats } = result;
 
   return (
-    <Stack
-      direction="row"
-      spacing={2}
-      sx={{
-        bgcolor: alphaColor(CHART_COLORS.primary, 0.08),
-        border: `1px solid ${alphaColor(CHART_COLORS.primary, 0.2)}`,
-        borderRadius: 2,
-        px: 2,
-        py: 1,
-        mb: 1.5,
-        alignItems: 'center',
-        flexWrap: 'wrap',
-      }}
-    >
-      <Typography sx={{ color: CHART_COLORS.primary, fontSize: '0.75rem', fontWeight: 700 }}>
-        {t('interactiveChart.selectedSegment')}
-      </Typography>
-      {stats.duration > 0 && (
-        <Chip label={`${formatDuration(stats.duration)}`} size="small" variant="outlined"
-          sx={{ borderColor: CHART_COLORS.grid, color: CHART_COLORS.tooltipText, fontSize: '0.7rem' }} />
-      )}
-      {stats.distance > 0 && (
-        <Chip label={`${(stats.distance / 1000).toFixed(2)} km`} size="small" variant="outlined"
-          sx={{ borderColor: CHART_COLORS.grid, color: CHART_COLORS.tooltipText, fontSize: '0.7rem' }} />
-      )}
-      {stats.avgPower != null && (
-        <Chip label={`⚡ ${stats.avgPower} W`} size="small" variant="outlined"
-          sx={{ borderColor: CHART_COLORS.grid, color: CHART_COLORS.primary, fontSize: '0.7rem' }} />
-      )}
-      {stats.avgHr != null && (
-        <Chip label={`❤ ${stats.avgHr} bpm`} size="small" variant="outlined"
-          sx={{ borderColor: CHART_COLORS.grid, color: STATUS_COLORS.error, fontSize: '0.7rem' }} />
-      )}
-      {stats.avgSpeed != null && (
-        <Chip label={`🏃 ${stats.avgSpeed} km/h`} size="small" variant="outlined"
-          sx={{ borderColor: CHART_COLORS.grid, color: STATUS_COLORS.warning, fontSize: '0.7rem' }} />
-      )}
-      {stats.elevGain > 0 && (
-        <Chip label={`⛰ ${stats.elevGain} m`} size="small" variant="outlined"
-          sx={{ borderColor: CHART_COLORS.grid, color: CHART_COLORS.tickText, fontSize: '0.7rem' }} />
-      )}
-      <Chip
-        label={t('interactiveChart.clear')}
-        size="small"
-        onClick={onClear}
-        sx={{
-          cursor: 'pointer',
-          borderColor: CHART_COLORS.grid,
-          color: CHART_COLORS.tickText,
-          fontSize: '0.7rem',
-          '&:hover': { borderColor: STATUS_COLORS.error, color: STATUS_COLORS.error },
-        }}
-        variant="outlined"
-      />
-    </Stack>
+    <Panel variant="band" sx={{ px: 2, py: 1, mb: 1.5 }}>
+      <Stack direction="row" useFlexGap sx={{ gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
+        <Typography variant="subtitle2" component="p" sx={{ mr: 1 }}>{t('interactiveChart.selectedSegment')}</Typography>
+        {stats.duration > 0 && <StatusPill size="sm" variant="outline" label={formatDuration(stats.duration)} />}
+        {stats.distance > 0 && <StatusPill size="sm" variant="outline" label={`${(stats.distance / 1000).toFixed(2)} km`} />}
+        {stats.avgPower != null && <StatusPill size="sm" variant="outline" tone="primary" label={`⚡ ${stats.avgPower} W`} />}
+        {stats.avgHr != null && <StatusPill size="sm" variant="outline" tone="error" label={`❤ ${stats.avgHr} bpm`} />}
+        {stats.avgSpeed != null && <StatusPill size="sm" variant="outline" tone="warning" label={`🏃 ${stats.avgSpeed} km/h`} />}
+        {stats.elevGain > 0 && <StatusPill size="sm" variant="outline" label={`⛰ ${stats.elevGain} m`} />}
+        <Button size="small" variant="outlined" onClick={onClear}>{t('interactiveChart.clear')}</Button>
+      </Stack>
+    </Panel>
   );
 }
