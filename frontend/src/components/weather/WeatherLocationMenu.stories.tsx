@@ -11,7 +11,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 /**
  * Popup menu of saved weather locations: activate, refresh or delete one, or add a new one through
  * geocoding search (Open-Meteo, debounced 400 ms). Opened from the settings button of
- * `WeatherWidgetHeader` in `features/weather/WeatherPage.tsx`.
+ * the weather screen (`features/weather/WeatherPage.tsx`).
  *
  * Key props: `anchorEl` + `open` (MUI Menu), `locations` (undefined = still loading),
  * `activeLocationName`, `onActivateLocation` / `onAddLocation(name, lat, lon)` / `onDeleteLocation` /

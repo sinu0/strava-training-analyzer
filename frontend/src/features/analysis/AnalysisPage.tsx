@@ -26,7 +26,7 @@ import AnalysisCompareView from './AnalysisCompareView';
 import { baseUpdate, buildCompareModel, powerRows, rangeLabel, rangeUpdate, readPeriods, swapUpdate, type BasePreset, type RangePreset } from './analysisModel';
 import AnalysisView from './AnalysisView';
 import { analysisPageMessages } from './messages';
-import { useLoadAnalytics, usePeriodComparison, usePowerAnalytics } from './useV2Analytics';
+import { useLoadAnalytics, usePeriodComparison, usePowerAnalytics } from './useAnalyticsQueries';
 
 type AnalysisTab = 'compare' | 'load' | 'power' | 'form' | 'fitness';
 const POWER_PEAKS = [5, 60, 300, 1200];

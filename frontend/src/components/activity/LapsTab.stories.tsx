@@ -9,7 +9,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 /**
  * Laps of an activity: summary table, one expandable `LapCard` per lap (mini power/HR/speed chart,
  * best-power and best-NP badges, intensity class) and a compare mode for two laps. `LapCard` is
- * internal to this tab and covered here. Used by `features/history/ActivityDetailV2Page.tsx`.
+ * internal to this tab and covered here. Used by `features/history/ActivityDetailPage.tsx`.
  *
  * Props: `laps`, the activity streams (to draw lap charts and to derive missing lap indices),
  * `onHoverIndex` / `onSelectRange` to sync with the activity chart and map.

@@ -8,7 +8,7 @@ import theme from '@/theme/theme';
 
 import AnalysisPage from '../AnalysisPage';
 
-vi.mock('../useV2Analytics', () => ({
+vi.mock('../useAnalyticsQueries', () => ({
   usePeriodComparison: () => ({
     data: {
       period1: { from: '2026-01-01', to: '2026-03-25', activityCount: 10, totalDistanceM: 100_000, totalTimeSec: 36_000, totalElevationM: 1200 },

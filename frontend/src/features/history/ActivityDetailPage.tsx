@@ -21,7 +21,7 @@ import { useActivityLaps, useActivityStreams, useV2Activity } from './useHistory
 const TABS: DetailTab[] = ['overview', 'analysis', 'laps', 'segments', 'compare'];
 
 /** Adapter of the ride detail: activity, streams, matched rides and segments in, `ActivityDetailView` props out (`buildActivityDetailModel`). */
-export default function ActivityDetailV2Page() {
+export default function ActivityDetailPage() {
   const { id } = useParams<{ id: string }>();
   const t = historyMessages.useT();
   const [params, setParams] = useSearchParams();

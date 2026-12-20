@@ -6,7 +6,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 
 /**
  * Small illustrated weather icon (sunny, cloud, rain, snow, storm) resolved from a WMO
- * `weatherCode` or an explicit `kind`. Used in `WeatherWidgetHeader`, `WeatherView` and
+ * `weatherCode` or an explicit `kind`. Used in `WeatherView` and
  * `components/admin/WeatherJobSection.tsx`.
  *
  * Props: `code` or `kind` (kind wins), `size` px (default 20), `alt` — pass `alt=""` when the icon is

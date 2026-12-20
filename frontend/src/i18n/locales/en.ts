@@ -8,6 +8,7 @@ export const en: Messages = {
     loading: 'Loading…',
     loadingPage: 'Loading page…',
     loadingChart: 'Loading chart…',
+    breadcrumbs: 'Breadcrumbs',
     noData: 'No data',
     confirm: 'Confirm',
     cancel: 'Cancel',

@@ -64,7 +64,7 @@ function StatPanel({ title, icon, iconTone, stat, unit, trend, noData }: {
 
 /**
  * The ride detail screen (mockup `activity-detail.webp`): header, key numbers band, tabs; the overview is map + streams +
- * summary/zones, four stat panels, the same-route comparison and the top segments. Props only — `ActivityDetailV2Page` maps the hooks.
+ * summary/zones, four stat panels, the same-route comparison and the top segments. Props only — `ActivityDetailPage` maps the hooks.
  */
 export default function ActivityDetailView({
   model, tab, onTabChange, map, streamFallback, feedback, analysis, laps, segments,

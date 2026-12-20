@@ -7,8 +7,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { createAppTheme, getThemeTokens, type AppColorMode } from '@/theme/theme';
 import {
-  CalendarDay, ChartFrame, ChartTooltipCard, CheckInScale, ColorRamp, CompareChart, DataTable, DayDot, Delta, DotMatrixChart, DotMatrixRow, EmptyValue, FilterSelect, HourTile, IconRail, KeyNumbersBand, LegendDot, LegendStat, MapFrame, MapOverlay, MediaCaption, Metric, PageDots, PageHeader, Panel, PhotoTile, PlayerReadout, PlayerStep, PowerProfileThumb, ProfileBand, ProgressTrack, RankTrophy, ReadinessGauge, RoundAction, SearchField, SectionNav, SegmentedTabs, SelectableCard, StepList, StepProgress, StoryProgress, StorySlide, ToggleGroup, TrendChart,
-  WorkoutTile, ZoneBars, Sparkline, StatRow, StatusList,
+  CalendarDay, ChartFrame, ChartTooltipCard, CheckInScale, ColorRamp, CompareChart, DataTable, DayDot, Delta, EmptyValue, FilterSelect, HourTile, IconRail, KeyNumbersBand, LegendDot, LegendStat, MapFrame, MapOverlay, MediaCaption, Metric, PageDots, PageHeader, Panel, PhotoTile, PlayerReadout, PlayerStep, PowerProfileThumb, ProfileBand, ProgressTrack, RankTrophy, ReadinessGauge, RoundAction, SearchField, SectionNav, SegmentedTabs, SelectableCard, StepList, StepProgress, StoryProgress, StorySlide, ToggleGroup, TrendChart,
+  WorkoutTile, ZoneBars, Sparkline, StatusList,
   StatusItem, StatusPill, StatusRow,
 } from '@/ui';
 
@@ -44,21 +44,6 @@ describe.each<AppColorMode>(['light', 'dark'])('@/ui in %s mode', (mode) => {
     expect(screen.getByText('Świeżość')).toBeInTheDocument();
   });
 
-  it('DotMatrix row fills dots proportionally and chart is described for assistive tech', () => {
-    const { container } = renderIn(mode, <DotMatrixRow label="CTL" valueLabel="31.6" filled={9} total={12} color="#16A6C8" />);
-    expect(container.querySelectorAll('[class*="MuiBox-root"]').length).toBeGreaterThan(12);
-    renderIn(mode, (
-      <DotMatrixChart
-        ariaLabel="Obciążenie godzinowe"
-        color="#16A6C8"
-        columns={[{ id: 'a', value: 1 }, { id: 'b', value: 4 }, { id: 'c', value: 2 }]}
-        axis={['00:00', '12:00', '21:00']}
-      />
-    ));
-    expect(screen.getByRole('img', { name: 'Obciążenie godzinowe' })).toBeInTheDocument();
-    expect(screen.getByText('21:00')).toBeInTheDocument();
-  });
-
   it('Sparkline renders an svg path for two or more points', () => {
     const { container } = renderIn(mode, <Sparkline values={[1, 3, 2, 5]} ariaLabel="Trend mocy" />);
     expect(screen.getByRole('img', { name: 'Trend mocy' })).toBeInTheDocument();
@@ -81,7 +66,6 @@ describe.each<AppColorMode>(['light', 'dark'])('@/ui in %s mode', (mode) => {
       <Panel variant="inset">
         <PageHeader title="Dzisiaj" description="Rekomendacja dnia" meta={<StatusPill label="Dane aktualne" tone="success" variant="outline" />} />
         <LegendStat label="Jazda" value="386" unit="kcal" color="#FC4C02" />
-        <StatRow items={[{ id: 'km', icon: <BoltIcon />, value: '63.71', unit: 'km' }]} />
         <RoundAction aria-label="Start" variant="accent" />
         <RoundAction aria-label="Więcej" variant="outline" size="md" />
       </Panel>
@@ -89,7 +73,6 @@ describe.each<AppColorMode>(['light', 'dark'])('@/ui in %s mode', (mode) => {
     const title = screen.getByRole('heading', { level: 1, name: 'Dzisiaj' });
     expect(getComputedStyle(title).fontStyle).toBe('italic');
     expect(screen.getByRole('button', { name: 'Więcej' })).toBeInTheDocument();
-    expect(screen.getByText('63.71')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Start' })).toBeInTheDocument();
   });
   it('ReadinessGauge shows the value or the calm empty label', () => {
