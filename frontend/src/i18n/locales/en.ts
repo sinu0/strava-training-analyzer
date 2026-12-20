@@ -70,20 +70,6 @@ export const en: Messages = {
     connectAction: 'Connect Strava to sync your rides',
     syncAction: 'Sync recent rides',
   },
-  more: {
-    title: 'More',
-    subtitle: 'Full weather, athlete profile, health and data control in one place.',
-    items: {
-      weather: { label: 'Weather', description: 'Forecast, locations and settings' },
-      profile: { label: 'Profile', description: 'FTP, heart rate and sport settings' },
-      health: { label: 'Health', description: 'Manual check-in and data availability' },
-      weight: { label: 'Body weight', description: 'History and weight goal' },
-      data: { label: 'Data', description: 'Sync, recalculations and diagnostics' },
-      settings: { label: 'Settings', description: 'Integrations and app configuration' },
-    },
-    shortcutsError: 'Could not load mobile shortcut settings.',
-    shortcutsLoading: 'Loading mobile shortcuts…',
-  },
   mobileShortcuts: {
     title: 'Mobile shortcuts',
     description: 'Choose exactly four sections shown next to the “More” button.',
