@@ -1,7 +1,7 @@
 import type { LoadScenario } from '@/features/plan/useLoadScenario';
 import type { CalendarDay, TrainingPlan, WorkoutStep, WorkoutTemplate } from '@/types/training';
 
-import { calendarMonth, PLAN_FROM, PLAN_TO, planQueries, workoutTemplates } from './plan';
+import { PLAN_FROM, PLAN_TO, planQueries, workoutTemplates } from './plan';
 
 /** Redesigned Plan stories: varied workout profiles and the "no CTL/ATL start point" scenario (long break). */
 const warm: WorkoutStep = { type: 'warmup', durationSec: 600, powerPctFtpLow: 50, powerPctFtpHigh: 70 };
@@ -71,9 +71,5 @@ export function planNoStartQueries(): Array<[readonly unknown[], unknown]> {
 
 /** New user: nothing planned, empty library. */
 export function planEmptyQueries(): Array<[readonly unknown[], unknown]> {
-  const month = calendarMonth();
-  return [
-    [['training-calendar', month.from, month.to], []],
-    [['workout-templates', undefined], []],
-  ];
+  return planQueries().filter(([key]) => key[0] === 'training-calendar' || key[0] === 'workout-templates').map(([key]) => [key, []]);
 }

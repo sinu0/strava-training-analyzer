@@ -28,13 +28,15 @@ export interface PowerProfileThumbProps {
   progress?: number;
   /** Ridden line over the bars, in the segments' units (seconds from the start, level). */
   trace?: Array<{ sec: number; level: number }>;
+  /** Time axis under the bars (Plan detail views): `at` in seconds from the start. */
+  timeTicks?: Array<{ at: number; label: string }>;
 }
 
 /**
  * Workout power profile (sheet 1 "Miniatura profilu mocy"): width = duration, height = intensity, colour = zone.
  * With `max`, `ticks`, `progress` and `trace` it is the profile of the trainer cockpit (mockup `workout-player`).
  */
-export default function PowerProfileThumb({ segments, height = 56, ariaLabel, max, ticks, progress, trace }: PowerProfileThumbProps) {
+export default function PowerProfileThumb({ segments, height = 56, ariaLabel, max, ticks, progress, trace, timeTicks }: PowerProfileThumbProps) {
   const tokens = useTokens();
   const theme = useTheme();
   const shineId = useId();
@@ -43,7 +45,7 @@ export default function PowerProfileThumb({ segments, height = 56, ariaLabel, ma
   const y = (level: number) => 100 - (Math.min(level, top) / top) * 100;
   let x = 0;
   const axis = Boolean(ticks?.length);
-  return (
+  const bars = (
     <Box role="img" aria-label={ariaLabel} sx={{ width: '100%', height, ...(axis && { display: 'grid', gridTemplateColumns: '44px minmax(0, 1fr)', columnGap: 2.5 }) }}>
       {axis ? (
         <Box aria-hidden sx={{ position: 'relative', height }}>
@@ -88,6 +90,25 @@ export default function PowerProfileThumb({ segments, height = 56, ariaLabel, ma
             position: 'absolute', top: -6, bottom: 0, left: `${Math.max(0, Math.min(1, progress)) * 100}%`, width: 2, ml: '-1px', bgcolor: 'text.primary', borderRadius: 1,
           }} />
         ) : null}
+      </Box>
+    </Box>
+  );
+  if (!timeTicks?.length) return bars;
+  return (
+    <Box sx={{ width: '100%' }}>
+      {bars}
+      <Box aria-hidden sx={{ position: 'relative', height: 20, mt: 1.25 }}>
+        {timeTicks.map((tick) => {
+          const share = Math.min(1, tick.at / total);
+          return (
+            <Typography key={tick.at} variant="body2" component="span" sx={{
+              position: 'absolute', left: `${share * 100}%`, transform: `translateX(${share === 0 ? 0 : share === 1 ? -100 : -50}%)`,
+              color: 'text.secondary', whiteSpace: 'nowrap',
+            }}>
+              {tick.label}
+            </Typography>
+          );
+        })}
       </Box>
     </Box>
   );

@@ -15,19 +15,21 @@ export interface PageHeaderProps {
   actions?: ReactNode;
   /** Icon in a large bubble left of the title (ride detail: the sport). */
   icon?: ReactNode;
-  /** scenic — over a `Backdrop` (Today): white spaced eyebrow, large italic title and lead, an accent rule under it. */
-  variant?: 'default' | 'scenic';
+  /** scenic — over a `Backdrop` (Today): white spaced eyebrow, large italic title and lead, an accent rule under it;
+   *  ruled — the same anatomy at the screen-title size with a plain lead (Plan screens). */
+  variant?: 'default' | 'scenic' | 'ruled';
 }
 
 /** Page title block: eyebrow, display-italic h1, description, optional status pills (`meta`) and actions. */
 export default function PageHeader({ title, description, eyebrow, meta, actions, icon, variant = 'default' }: PageHeaderProps) {
-  if (variant === 'scenic') {
+  if (variant !== 'default') {
+    const scenic = variant === 'scenic';
     return (
       <Box sx={{ minWidth: 0, position: 'relative' }}>
         {eyebrow ? <Typography variant="eyebrow" component="p">{eyebrow}</Typography> : null}
-        <Typography component="h1" variant="display" sx={{ fontSize: { xs: '3rem', md: '4.5rem' }, mt: 0.5 }}>{title}</Typography>
-        {description ? <Typography variant="body1" sx={{ fontStyle: 'italic', mt: 1.5, maxWidth: 300 }}>{description}</Typography> : null}
-        <Box aria-hidden sx={(theme) => ({ width: 58, height: 4, borderRadius: '2px', mt: 3, bgcolor: getAppThemeTokens(theme).action.primary })} />
+        <Typography component="h1" variant="display" sx={{ fontSize: scenic ? { xs: '3rem', md: '4.5rem' } : undefined, mt: 0.5 }}>{title}</Typography>
+        {description ? <Typography variant="body1" sx={scenic ? { fontStyle: 'italic', mt: 1.5, maxWidth: 300 } : { mt: 1, maxWidth: 520 }}>{description}</Typography> : null}
+        <Box aria-hidden sx={(theme) => ({ width: 58, height: 4, borderRadius: '2px', mt: scenic ? 3 : 2.25, bgcolor: getAppThemeTokens(theme).action.primary })} />
         {meta || actions ? <Stack direction="row" spacing={1} sx={{ mt: 2, flexWrap: 'wrap' }}>{meta}{actions}</Stack> : null}
       </Box>
     );

@@ -3,31 +3,52 @@ import CalendarMonthOutlinedIcon from '@mui/icons-material/CalendarMonthOutlined
 import FactCheckOutlinedIcon from '@mui/icons-material/FactCheckOutlined';
 import FitnessCenterOutlinedIcon from '@mui/icons-material/FitnessCenterOutlined';
 import FlagOutlinedIcon from '@mui/icons-material/FlagOutlined';
-import { Box } from '@mui/material';
-import { useSearchParams } from 'react-router-dom';
+import { Alert, Box, Stack } from '@mui/material';
+import { useMemo, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 
+import PolishDateField from '@/components/common/PolishDateField';
+import AddToCalendarDialog from '@/components/training/AddToCalendarDialog';
+import CalendarDayDialog from '@/components/training/CalendarDayDialog';
+import { trainingMessages } from '@/components/training/messages';
 import TrainingContextPanel from '@/components/training/TrainingContextPanel';
 import WeeklyReviewPanel from '@/components/training/WeeklyReviewPanel';
-import { Page, SegmentedTabs } from '@/ui';
+import WorkoutDetailDialog from '@/components/training/WorkoutDetailDialog';
+import { useTrainingContext } from '@/hooks/useTrainingContext';
+import { useCalendarView, useCreateWorkoutEntry, useDeleteWorkoutTemplate, useUpdatePlanStatus, useWorkoutTemplates } from '@/hooks/useTrainingPlan';
+import { getLocale } from '@/i18n';
+import type { CalendarDay, WorkoutTemplate } from '@/types/training';
+import { EmptyState, LoadingState, Page, PageHeader, SegmentedTabs } from '@/ui';
 import { localDate } from '@/utils/localDate';
 
+import { buildCalendarModel, loadWindow, monthRange } from './calendarModel';
+import { buildLibraryModel, NO_FILTERS, type LibraryFilters } from './libraryModel';
 import { planMessages } from './messages';
-import PlanCalendar from './PlanCalendar';
-import PlanLibrary from './PlanLibrary';
-import PlanScenario from './PlanScenario';
+import PlanCalendarView from './PlanCalendarView';
+import PlanLibraryView from './PlanLibraryView';
+import { plannedTss, simulateLoad } from './planMath';
+import PlanScenarioView from './PlanScenarioView';
+import { buildScenarioModel, presetEnd, rangePreset, type RangePreset } from './scenarioModel';
+import { useLoadScenario, type LoadScenario } from './useLoadScenario';
 
 type PlanTab = 'calendar' | 'library' | 'scenario' | 'context' | 'review';
 const TABS: PlanTab[] = ['calendar', 'library', 'scenario', 'context', 'review'];
 
+/** Training goal and deadline of the context, labelled ("Rozwój FTP"); null without a goal. */
+function useSeason() {
+  const { data } = useTrainingContext();
+  const tt = trainingMessages.useT();
+  return useMemo(() => (data?.goalType
+    ? { goal: tt(`trainingContextPanel.goalOptions.${data.goalType.toLowerCase() as 'ftp'}`), deadline: data.deadline ?? null }
+    : null), [data, tt]);
+}
+
+/** Adapter of Plan `/training`: section tabs in the URL; each tab maps its hooks to a model and a props-only view. */
 export default function PlanPage() {
   const t = planMessages.useT();
   const [params, setParams] = useSearchParams();
   const requested = params.get('tab') as PlanTab | null;
   const tab: PlanTab = requested && TABS.includes(requested) ? requested : 'calendar';
-  const from = params.get('from') ?? localDate();
-  const scenarioTo = new Date(`${from}T12:00:00Z`);
-  scenarioTo.setUTCDate(scenarioTo.getUTCDate() + 41);
-  const to = params.get('to') ?? scenarioTo.toISOString().slice(0, 10);
 
   const changeTab = (next: string) => {
     const updated = new URLSearchParams(params);
@@ -35,15 +56,8 @@ export default function PlanPage() {
     setParams(updated);
   };
 
-  const changeRange = (key: 'from' | 'to', value: string) => {
-    const updated = new URLSearchParams(params);
-    updated.set('tab', 'scenario');
-    updated.set(key, value);
-    setParams(updated);
-  };
-
   return (
-    <Page eyebrow={t('pageEyebrow')} title={t('pageTitle')} subtitle={t('pageSubtitle')} maxWidth={1320}>
+    <Page maxWidth={1600}>
       <Box sx={{ mb: 3 }}>
         <SegmentedTabs ariaLabel={t('tabsAria')} value={tab} onChange={changeTab} items={[
           { value: 'calendar', label: t('tabs.calendar'), icon: <CalendarMonthOutlinedIcon /> },
@@ -53,11 +67,154 @@ export default function PlanPage() {
           { value: 'review', label: t('tabs.review'), icon: <FactCheckOutlinedIcon /> },
         ]} />
       </Box>
-      {tab === 'calendar' && <PlanCalendar />}
-      {tab === 'library' && <PlanLibrary />}
-      {tab === 'scenario' && <PlanScenario from={from} to={to} onRangeChange={changeRange} />}
-      {tab === 'context' && <TrainingContextPanel />}
-      {tab === 'review' && <WeeklyReviewPanel />}
+      {tab === 'calendar' && <CalendarTab />}
+      {tab === 'library' && <LibraryTab />}
+      {tab === 'scenario' && <ScenarioTab />}
+      {(tab === 'context' || tab === 'review') && (
+        <Stack spacing={3}>
+          <PageHeader variant="ruled" eyebrow={t('pageEyebrow')} title={t(`tabs.${tab}`)} />
+          {tab === 'context' ? <TrainingContextPanel /> : <WeeklyReviewPanel />}
+        </Stack>
+      )}
     </Page>
+  );
+}
+
+function CalendarTab() {
+  const t = planMessages.useT();
+  const today = localDate();
+  const [month, setMonth] = useState(`${today.slice(0, 7)}-01`);
+  const [selected, setSelected] = useState(today);
+  const [dialogDay, setDialogDay] = useState<CalendarDay | null>(null);
+  const grid = monthRange(month);
+  const window = loadWindow(today);
+  const gridDays = useCalendarView(grid.from, grid.to);
+  const windowDays = useCalendarView(window.from, window.to);
+  const season = useSeason();
+  const updateStatus = useUpdatePlanStatus();
+  const locale = getLocale();
+  const days = useMemo(() => [...(windowDays.data ?? []), ...(gridDays.data ?? [])], [windowDays.data, gridDays.data]);
+  const model = useMemo(() => buildCalendarModel({ month, selected, today, days, season, t, locale }), [month, selected, today, days, season, t, locale]);
+
+  if (gridDays.isLoading) return <LoadingState message={t('loadingCalendar')} />;
+
+  const moveMonth = (step: -1 | 1) => {
+    const next = new Date(`${month}T12:00:00`);
+    next.setMonth(next.getMonth() + step);
+    const first = localDate(next).slice(0, 8) + '01';
+    setMonth(first);
+    setSelected(today.slice(0, 7) === first.slice(0, 7) ? today : first);
+  };
+  const openDay = () => setDialogDay(days.find((day) => day.date === selected) ?? { date: selected, planned: null, actual: null, compliance: null });
+
+  return (
+    <>
+      <PlanCalendarView model={model} onSelect={setSelected} onMonth={moveMonth} onOpenDay={openDay}
+        onComplete={(id) => updateStatus.mutate({ id, status: 'COMPLETED' })} />
+      <CalendarDayDialog key={dialogDay?.date ?? 'closed'} day={dialogDay} open={dialogDay !== null} onClose={() => setDialogDay(null)} />
+    </>
+  );
+}
+
+function LibraryTab() {
+  const t = planMessages.useT();
+  const navigate = useNavigate();
+  const [filters, setFilters] = useState<LibraryFilters>(NO_FILTERS);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [detail, setDetail] = useState<WorkoutTemplate | null>(null);
+  const [scheduling, setScheduling] = useState<WorkoutTemplate | null>(null);
+  // One unfiltered request: the type list needs counts for every category.
+  const { data: templates, isLoading } = useWorkoutTemplates();
+  const deleteMutation = useDeleteWorkoutTemplate();
+  const createEntry = useCreateWorkoutEntry();
+  const locale = getLocale();
+  const all = useMemo(() => templates ?? [], [templates]);
+  const model = useMemo(() => buildLibraryModel({ templates: all, filters, selectedId, t, locale }), [all, filters, selectedId, t, locale]);
+
+  if (isLoading) return <LoadingState message={t('loadingLibrary')} />;
+  if (!all.length) return <EmptyState title={t('libraryEmptyTitle')} description={t('libraryEmptyDescription')} />;
+
+  const picked = all.find((template) => template.id === model.selected?.id) ?? null;
+  const start = () => {
+    if (!picked) return;
+    createEntry.mutate({ workoutTemplateId: picked.id, date: localDate(), durationMin: picked.targetDurationMin },
+      { onSuccess: (plan) => navigate(`/training/workouts/${plan.id}`) });
+  };
+
+  return (
+    <>
+      {createEntry.isError ? <Alert severity="error" sx={{ mb: 2 }}>{t('startFailed')}</Alert> : null}
+      <PlanLibraryView model={model} filters={filters} onFilters={setFilters} onSelect={setSelectedId}
+        onSchedule={() => setScheduling(picked)} onStart={start} starting={createEntry.isPending} onDetails={() => setDetail(picked)} />
+      <WorkoutDetailDialog template={detail} open={detail !== null} onClose={() => setDetail(null)}
+        onDelete={(id) => { deleteMutation.mutate(id); setDetail(null); }} />
+      <AddToCalendarDialog template={scheduling} open={scheduling !== null} onClose={() => setScheduling(null)} />
+    </>
+  );
+}
+
+function ScenarioTab() {
+  const t = planMessages.useT();
+  const [params, setParams] = useSearchParams();
+  const locale = getLocale();
+  const from = params.get('from') ?? localDate();
+  const to = params.get('to') ?? presetEnd(from, '6w');
+  const preset: RangePreset = params.get('range') === 'custom' ? 'custom' : rangePreset(from, to);
+  const [startCtl, setStartCtl] = useState(0);
+  const season = useSeason();
+  const target = params.get('target') === 'none' ? null : season?.deadline ?? null;
+
+  const scenario = useLoadScenario(from, to, true);
+  const noStart = scenario.data?.availability === 'UNKNOWN';
+  // Long break: no CTL/ATL before `from` — simulate the plan in the browser from the typed start (empty keys = no request).
+  const calendar = useCalendarView(noStart ? from : '', noStart ? to : '');
+  const source = useMemo<{ scenario: LoadScenario; startCtl?: number } | null>(() => {
+    if (scenario.data?.availability === 'AVAILABLE') return { scenario: scenario.data };
+    if (!noStart || !calendar.data) return null;
+    const tss = new Map(calendar.data.map((day) => [day.date, plannedTss(day)]));
+    return {
+      startCtl,
+      scenario: {
+        from, to, availability: 'AVAILABLE',
+        assumptions: [t('estimatedAssumptions.start', { ctl: startCtl }), t('estimatedAssumptions.model'), t('estimatedAssumptions.rest')],
+        points: simulateLoad(from, to, { ctl: startCtl, atl: startCtl }, tss),
+      },
+    };
+  }, [scenario.data, noStart, calendar.data, from, to, startCtl, t]);
+  const model = useMemo(() => (source && source.scenario.points.length
+    ? buildScenarioModel({ ...source, target, t, locale }) : null), [source, target, t, locale]);
+
+  const update = (changes: Record<string, string | null>) => {
+    const next = new URLSearchParams(params);
+    next.set('tab', 'scenario');
+    for (const [key, value] of Object.entries(changes)) { if (value) next.set(key, value); else next.delete(key); }
+    setParams(next);
+  };
+  const active = noStart ? calendar : scenario;
+  const numeric = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString(locale, { day: '2-digit', month: '2-digit', year: 'numeric' });
+
+  return (
+    <PlanScenarioView
+      model={model}
+      status={active.isLoading ? 'loading' : active.isError ? 'error' : 'ready'}
+      onRetry={() => void active.refetch()}
+      range={{ preset, label: `${numeric(from)} – ${numeric(to)}` }}
+      onPreset={(next) => update(next === 'custom' ? { from, to, range: 'custom' } : { from, to: presetEnd(from, next), range: null })}
+      customRange={preset === 'custom' ? (
+        <Stack direction="row" spacing={1.5}>
+          <PolishDateField size="small" label={t('fromLabel')} value={from} onChange={(value) => update({ from: value, to, range: 'custom' })} slotProps={{ inputLabel: { shrink: true } }} />
+          <PolishDateField size="small" label={t('toLabel')} value={to} onChange={(value) => update({ from, to: value, range: 'custom' })} slotProps={{ inputLabel: { shrink: true } }} />
+        </Stack>
+      ) : undefined}
+      target={{
+        value: target ?? 'none',
+        options: [
+          { value: 'none', label: t('noTarget') },
+          ...(season?.deadline ? [{ value: season.deadline, label: t('targetOption', { goal: season.goal, date: numeric(season.deadline) }) }] : []),
+        ],
+      }}
+      onTarget={(value) => update({ target: value === 'none' ? 'none' : null })}
+      noStart={noStart ? { startCtl, onStartCtl: setStartCtl } : null}
+    />
   );
 }
