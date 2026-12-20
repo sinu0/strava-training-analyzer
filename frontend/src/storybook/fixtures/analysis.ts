@@ -24,10 +24,10 @@ export const emptyComparison: PeriodComparison = {
   period2: { ...periodComparison.period2, activityCount: 0, totalDistanceM: 0, totalTimeSec: 0, totalElevationM: 0 },
 };
 
-const pmcPoints: PmcData[] = Array.from({ length: 84 }, (_, index) => {
-  const date = new Date(`${ANALYSIS_RANGE.from}T12:00:00Z`);
+const pmc = (start: string, base: number): PmcData[] => Array.from({ length: 84 }, (_, index) => {
+  const date = new Date(`${start}T12:00:00Z`);
   date.setUTCDate(date.getUTCDate() + index);
-  const ctl = 58 + index * 0.08 + Math.sin(index / 14) * 3;
+  const ctl = base + index * 0.08 + Math.sin(index / 14) * 3;
   const atl = ctl + Math.sin(index / 3.5) * 12;
   return {
     date: date.toISOString().slice(0, 10),
@@ -39,7 +39,13 @@ const pmcPoints: PmcData[] = Array.from({ length: 84 }, (_, index) => {
 });
 
 export const loadAnalytics: LoadAnalytics = {
-  ...ANALYSIS_RANGE, availability: 'AVAILABLE', coverage: 0.97, temporalCoverage: 1, asOf: ANALYSIS_RANGE.to, points: pmcPoints,
+  ...ANALYSIS_RANGE, availability: 'AVAILABLE', coverage: 0.97, temporalCoverage: 1, asOf: ANALYSIS_RANGE.to, points: pmc(ANALYSIS_RANGE.from, 58),
+};
+
+/** Load of the previous period (compare tab, period A). */
+export const previousLoadAnalytics: LoadAnalytics = {
+  from: comparisonParams.period2From, to: comparisonParams.period2To, availability: 'AVAILABLE', coverage: 1, temporalCoverage: 1,
+  asOf: comparisonParams.period2To, points: pmc(comparisonParams.period2From, 52),
 };
 
 export const powerAnalytics: PowerAnalytics = {
@@ -70,6 +76,7 @@ export const previousPowerAnalytics: PowerAnalytics = {
 export const analysisQueries: Array<[readonly unknown[], unknown]> = [
   [['v2', 'analytics', 'compare', comparisonParams], periodComparison],
   [['v2', 'analytics', 'load', ANALYSIS_RANGE.from, ANALYSIS_RANGE.to], loadAnalytics],
+  [['v2', 'analytics', 'load', comparisonParams.period2From, comparisonParams.period2To], previousLoadAnalytics],
   [['v2', 'analytics', 'power', ANALYSIS_RANGE.from, ANALYSIS_RANGE.to, false], powerAnalytics],
   [['v2', 'analytics', 'power', comparisonParams.period2From, comparisonParams.period2To, false], previousPowerAnalytics],
 ];

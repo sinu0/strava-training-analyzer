@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { createAppTheme, getThemeTokens, type AppColorMode } from '@/theme/theme';
 import {
-  CalendarDay, ChartFrame, CheckInScale, DataTable, Delta, DotMatrixChart, DotMatrixRow, EmptyValue, FilterSelect, HeroCard, KeyNumbersBand, IconRail, LegendStat, Metric, PageHeader, Panel,
+  CalendarDay, ChartFrame, CheckInScale, CompareChart, DataTable, Delta, DotMatrixChart, DotMatrixRow, EmptyValue, FilterSelect, HeroCard, KeyNumbersBand, IconRail, LegendStat, Metric, PageHeader, Panel,
   PlayerReadout, PowerProfileThumb, ProfileBand, ProgressTrack, ReadinessGauge, RoundAction, SearchField, SegmentedTabs, StepProgress,
   WorkoutTile, ZoneBars, Sparkline, StatRow, StatusList,
   StatusPill, StatusRow, Surface, Widget, WidgetGrid, WidgetCell,
@@ -231,6 +231,34 @@ describe.each<AppColorMode>(['light', 'dark'])('@/ui in %s mode', (mode) => {
     expect(screen.getByRole('table', { name: 'Przejazdy' })).toBeInTheDocument();
     expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Data', 'Wynik']);
     expect(container.querySelectorAll('tr[data-highlight]')).toHaveLength(1);
+  });
+
+  it('DataTable hideHeader keeps the column names for screen readers only', () => {
+    renderIn(mode, <DataTable hideHeader ariaLabel="Różnice" columns={[{ key: 'm', label: 'Wskaźnik' }]} rows={[{ id: 'a', cells: { m: 'CTL' } }]} />);
+    expect(screen.getByRole('columnheader', { name: 'Wskaźnik' })).toBeInTheDocument();
+  });
+
+  it('FilterSelect valueLabel shows instead of the chosen option', () => {
+    renderIn(mode, <FilterSelect ariaLabel="Okres B" label="Okres B" value="84" valueLabel="20.08.2026 – 11.11.2026" onChange={() => undefined}
+      options={[{ value: '84', label: 'Ostatnie 12 tygodni' }]} />);
+    expect(screen.getByRole('combobox', { name: 'Okres B' })).toHaveTextContent('20.08.2026 – 11.11.2026');
+  });
+
+  it('CompareChart names the chart, lists both periods and boxes the callout; status replaces the chart', () => {
+    const series = [{ key: 'a', label: 'Okres A', period: 'a' as const }, { key: 'b', label: 'Okres B', period: 'b' as const }];
+    const { rerender } = renderIn(mode, (
+      <CompareChart title="Krzywa mocy" ariaLabel="Krzywa mocy A i B" data={[{ s: 5, a: 900, b: 950 }, { s: 60, a: 400, b: 420 }]} xKey="s" xScale="log"
+        xTicks={[{ value: 5, label: '5 s' }]} yUnit="W" legend="footer" series={series}
+        callout={{ label: 'Moc 20 min', a: '258', b: '273', unit: 'W', change: '+15 W', tone: 'success' }} />
+    ));
+    expect(screen.getByRole('heading', { name: 'Krzywa mocy' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Krzywa mocy A i B' })).toBeInTheDocument();
+    expect(screen.getByText('Okres A')).toBeInTheDocument();
+    expect(screen.getByText('+15 W')).toBeInTheDocument();
+    rerender(<ThemeProvider theme={createAppTheme(mode)}><CompareChart title="Krzywa mocy" ariaLabel="Krzywa mocy A i B" data={[]} xKey="s" xTicks={[]}
+      series={series} status={<p>Brak danych</p>} /></ThemeProvider>);
+    expect(screen.queryByRole('img', { name: 'Krzywa mocy A i B' })).not.toBeInTheDocument();
+    expect(screen.getByText('Brak danych')).toBeInTheDocument();
   });
 
   it('ZoneBars lists each zone with its share and time', () => {
