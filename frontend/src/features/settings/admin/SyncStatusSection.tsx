@@ -80,6 +80,7 @@ export default function SyncStatusSection({
           <Stack direction="row" useFlexGap divider={<Divider orientation="vertical" flexItem />} sx={{ flexWrap: 'wrap', gap: { xs: 2.5, md: 4 } }}>
             <Metric variant="hero" size="xl" label={t('syncStatus.imported')} value={syncStatus?.imported ?? 0} />
             <Metric variant="hero" size="xl" label={t('syncStatus.skipped')} value={syncStatus?.skipped ?? 0} />
+            {!!syncStatus?.failed && <Metric variant="hero" size="xl" label={t('syncStatus.failed')} value={syncStatus.failed} />}
           </Stack>
           {!!isRateLimited && (
             <Box sx={{ mt: 2 }}>

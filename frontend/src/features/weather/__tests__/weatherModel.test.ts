@@ -37,4 +37,12 @@ describe('buildWeatherModel', () => {
     expect(model.week).toBeNull();
     expect(model.pointLine).toBe('Kraków · 50.0614, 19.9366');
   });
+
+  it('says tomorrow\'s window without a score when the backend could not score it', () => {
+    const point = weatherGradient();
+    point.days[1] = { ...point.days[1]!, bestWindowScore: null };
+    const model = buildWeatherModel({ point, selected, today: point.days[0]!.date, t });
+
+    expect(model.decision?.body).toBe('Jutro najlepiej 10:00–14:00.');
+  });
 });

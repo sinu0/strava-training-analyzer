@@ -67,7 +67,9 @@ export function buildWeatherModel({ point, active, selected, today, t }: Weather
     decision: current ? {
       title: day0?.bestWindowStart ? t('page.bestWindowVerdict', { start: day0.bestWindowStart, end: day0.bestWindowEnd ?? '' }) : decision?.title ?? '',
       body: day1?.bestWindowStart
-        ? t('page.tomorrowLine', { start: day1.bestWindowStart, end: day1.bestWindowEnd ?? '', score: day1.bestWindowScore })
+        ? day1.bestWindowScore != null
+          ? t('page.tomorrowLine', { start: day1.bestWindowStart, end: day1.bestWindowEnd ?? '', score: day1.bestWindowScore })
+          : t('page.tomorrowLineNoScore', { start: day1.bestWindowStart, end: day1.bestWindowEnd ?? '' })
         : t('page.subtitle'),
       warnings: current.warnings,
     } : null,

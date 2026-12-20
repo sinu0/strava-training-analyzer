@@ -42,6 +42,8 @@ export type GradientDay = ApiShape<Schemas['GradientDay'], {
   windSpeedMax?: number;
   weatherCode?: number;
   weatherDescription?: string;
+  /** absent when no two-hour window could be scored */
+  bestWindowScore?: number | null;
   hourlyScores: HourScore[];
 }>;
 
