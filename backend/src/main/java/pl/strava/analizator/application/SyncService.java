@@ -4,28 +4,21 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
-import java.util.Map;
+import java.util.Set;
 
 import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
-import pl.strava.analizator.application.ai.AiActivityNoteService;
-import pl.strava.analizator.application.heatmap.HeatmapService;
 import pl.strava.analizator.domain.metrics.LapMetricsService;
 import pl.strava.analizator.domain.model.Activity;
-import pl.strava.analizator.domain.model.ActivityTrainingEffect;
 import pl.strava.analizator.domain.model.AthleteProfile;
-import pl.strava.analizator.domain.model.DailySummary;
-import pl.strava.analizator.domain.model.MetricResult;
 import pl.strava.analizator.domain.model.SyncState;
 import pl.strava.analizator.domain.port.ActivityMetricRepository;
 import pl.strava.analizator.domain.port.ActivityRepository;
 import pl.strava.analizator.domain.port.ActivityTrainingEffectRepository;
 import pl.strava.analizator.domain.port.AthleteProfileRepository;
-import pl.strava.analizator.domain.port.DailyMetricRepository;
-import pl.strava.analizator.domain.port.DailySummaryRepository;
 import pl.strava.analizator.domain.port.SyncStateRepository;
 import pl.strava.analizator.domain.vo.Lap;
 
@@ -38,67 +31,37 @@ public class SyncService {
     private final AthleteProfileRepository profileRepository;
     private final ActivityRepository activityRepository;
     private final ActivityMetricRepository activityMetricRepository;
-    private final DailyMetricRepository dailyMetricRepository;
-    private final MetricRegistry metricRegistry;
-    private final MetricPersistenceService metricPersistenceService;
     private final DailyMetricsService dailyMetricsService;
     private final SyncDataSource syncDataSource;
     private final SyncStateRepository syncStateRepository;
-    private final AiActivityNoteService aiActivityNoteService;
-    private final HeatmapService heatmapService;
     private final LapMetricsService lapMetricsService;
-    private final WorkoutEvaluationService workoutEvaluationService;
     private final ActivityTrainingEffectRepository trainingEffectRepository;
-    private final DailySummaryRepository dailySummaryRepository;
     private final AutoSyncConfigPort autoSyncConfigPort;
-    private final ActivityDataQualityService dataQualityService;
     private final PersonalRecordService personalRecordService;
-    private final SegmentAnalysisService segmentAnalysisService;
-    private final RouteMatchingService routeMatchingService;
-    private final WorkoutActivityMatchingService workoutActivityMatchingService;
+    private final ActivityImportPipeline pipeline;
 
     public SyncService(AthleteProfileRepository profileRepository,
                        ActivityRepository activityRepository,
                        ActivityMetricRepository activityMetricRepository,
-                       DailyMetricRepository dailyMetricRepository,
-                       MetricRegistry metricRegistry,
-                       MetricPersistenceService metricPersistenceService,
                        DailyMetricsService dailyMetricsService,
                        SyncDataSource syncDataSource,
                        SyncStateRepository syncStateRepository,
-                       @org.springframework.lang.Nullable AiActivityNoteService aiActivityNoteService,
-                       HeatmapService heatmapService,
                        LapMetricsService lapMetricsService,
-                       WorkoutEvaluationService workoutEvaluationService,
                        ActivityTrainingEffectRepository trainingEffectRepository,
-                       DailySummaryRepository dailySummaryRepository,
                        AutoSyncConfigPort autoSyncConfigPort,
-                       @org.springframework.lang.Nullable ActivityDataQualityService dataQualityService,
                        PersonalRecordService personalRecordService,
-                       @org.springframework.lang.Nullable SegmentAnalysisService segmentAnalysisService,
-                       @org.springframework.lang.Nullable RouteMatchingService routeMatchingService,
-                       @org.springframework.lang.Nullable WorkoutActivityMatchingService workoutActivityMatchingService) {
+                       ActivityImportPipeline pipeline) {
         this.profileRepository = profileRepository;
         this.activityRepository = activityRepository;
         this.activityMetricRepository = activityMetricRepository;
-        this.dailyMetricRepository = dailyMetricRepository;
-        this.metricRegistry = metricRegistry;
-        this.metricPersistenceService = metricPersistenceService;
         this.dailyMetricsService = dailyMetricsService;
         this.syncDataSource = syncDataSource;
         this.syncStateRepository = syncStateRepository;
-        this.aiActivityNoteService = aiActivityNoteService;
-        this.heatmapService = heatmapService;
         this.lapMetricsService = lapMetricsService;
-        this.workoutEvaluationService = workoutEvaluationService;
         this.trainingEffectRepository = trainingEffectRepository;
-        this.dailySummaryRepository = dailySummaryRepository;
         this.autoSyncConfigPort = autoSyncConfigPort;
-        this.dataQualityService = dataQualityService;
         this.personalRecordService = personalRecordService;
-        this.segmentAnalysisService = segmentAnalysisService;
-        this.routeMatchingService = routeMatchingService;
-        this.workoutActivityMatchingService = workoutActivityMatchingService;
+        this.pipeline = pipeline;
     }
 
     private static final int RECENT_LOOKBACK_DAYS = 7;
@@ -345,7 +308,6 @@ public class SyncService {
             return false;
         }
 
-        Activity saved = existing;
         if (existing == null || !hasFullData(existing)) {
             progress.onStage(SyncStage.FETCH_DETAIL);
             Activity fullActivity = syncDataSource.fetchActivityWithStreams(
@@ -353,7 +315,7 @@ public class SyncService {
             List<Lap> enrichedLaps = lapMetricsService.enrichLaps(fullActivity, profile.getFtpWatts());
             Instant now = Instant.now();
             progress.onStage(SyncStage.STORE_ACTIVITY);
-            saved = activityRepository.save(fullActivity.toBuilder()
+            Activity saved = activityRepository.save(fullActivity.toBuilder()
                     .id(existing != null ? existing.getId() : null)
                     .source("strava")
                     .laps(enrichedLaps)
@@ -361,52 +323,11 @@ public class SyncService {
                     .updatedAt(now)
                     .build());
 
-            try {
-                heatmapService.invalidate(saved.getId());
-                heatmapService.refreshAsync();
-            } catch (Exception e) {
-                log.warn("Could not update heatmap for activity {}: {}", saved.getExternalId(), e.getMessage());
-            }
-
-            try {
-                if (segmentAnalysisService != null) {
-                    segmentAnalysisService.importActivity(saved, fullActivity.getSegmentEfforts(),
-                            fullActivity.getSegmentDataAvailability());
-                }
-            } catch (Exception e) {
-                log.warn("Could not import segment efforts for activity {}: {}", saved.getExternalId(), e.getMessage());
-            }
-            try {
-                if (routeMatchingService != null) routeMatchingService.matchActivity(saved);
-            } catch (Exception e) {
-                log.warn("Could not match route for activity {}: {}", saved.getExternalId(), e.getMessage());
-            }
+            pipeline.run(saved, fullActivity, profile, ActivityImportPipeline.AFTER_FETCH, progress);
+            return true;
         }
 
-        progress.onStage(SyncStage.CALCULATE_METRICS);
-        calculateActivityMetrics(saved, profile);
-        progress.onStage(SyncStage.DERIVE_INSIGHTS);
-        calculateTrainingEffect(saved, profile);
-        if (dataQualityService != null) {
-            dataQualityService.assessAndSave(saved);
-        }
-
-        try {
-            if (aiActivityNoteService != null) {
-                aiActivityNoteService.enqueueNoteGeneration(saved.getId());
-            }
-        } catch (Exception e) {
-            log.debug("Could not enqueue AI note for activity {}: {}", saved.getExternalId(), e.getMessage());
-        }
-
-        try {
-            if (workoutActivityMatchingService != null) {
-                workoutActivityMatchingService.matchImported(saved);
-            }
-        } catch (Exception e) {
-            log.warn("Could not match workout execution for activity {}: {}", saved.getExternalId(), e.getMessage());
-        }
-
+        pipeline.run(existing, null, profile, ActivityImportPipeline.DERIVED_ONLY, progress);
         return true;
     }
 
@@ -420,30 +341,6 @@ public class SyncService {
         } catch (Exception e) {
             log.debug("Could not verify derived data for activity {}: {}", activity.getExternalId(), e.getMessage());
             return false;
-        }
-    }
-
-    private void calculateActivityMetrics(Activity activity, AthleteProfile profile) {
-        try {
-            Map<String, MetricResult> metrics = metricRegistry.calculateAllActivityMetrics(activity, profile);
-            if (!metrics.isEmpty()) {
-                metricPersistenceService.saveActivityMetrics(activity.getId(), metrics);
-            }
-        } catch (Exception e) {
-            log.warn("Failed to calculate metrics for activity {}: {}", activity.getExternalId(), e.getMessage(), e);
-        }
-    }
-
-    private void calculateTrainingEffect(Activity activity, AthleteProfile profile) {
-        try {
-            DailySummary daySummary = dailySummaryRepository
-                    .findByDate(activity.getStartedAt().toLocalDate()).orElse(null);
-            ActivityTrainingEffect effect = workoutEvaluationService
-                    .calculateTrainingEffect(activity, profile, daySummary);
-            trainingEffectRepository.save(effect);
-        } catch (Exception e) {
-            log.warn("Failed to calculate training effect for activity {}: {}",
-                    activity.getExternalId(), e.getMessage());
         }
     }
 
@@ -483,16 +380,9 @@ public class SyncService {
         log.info("Recalculating activity metrics for {} activities", activities.size());
         int success = 0;
         for (Activity activity : activities) {
-            try {
-                Map<String, MetricResult> metrics = metricRegistry.calculateAllActivityMetrics(activity, profile);
-                if (!metrics.isEmpty()) {
-                    metricPersistenceService.saveActivityMetrics(activity.getId(), metrics);
-                }
-                // derived from the same streams and profile, so it must follow a recalculation too
-                calculateTrainingEffect(activity, profile);
+            // the training effect is derived from the same streams and profile, so it must follow too
+            if (pipeline.run(activity, null, profile, ActivityImportPipeline.METRICS_AND_EFFECT, stage -> { })) {
                 success++;
-            } catch (Exception e) {
-                log.warn("Failed to recalculate metrics for activity {}: {}", activity.getId(), e.getMessage());
             }
         }
         log.info("Recalculated activity metrics: {}/{} succeeded", success, activities.size());
@@ -554,8 +444,7 @@ public class SyncService {
                             .updatedAt(Instant.now())
                             .build();
                     activityRepository.save(updated);
-                    heatmapService.invalidate(updated.getId());
-                    heatmapService.refreshAsync();
+                    pipeline.run(updated, fresh, profile, Set.of(ActivityImportPipeline.Step.HEATMAP), stage -> { });
                     totalUpdated++;
                     log.debug("Updated streams and elevation for activity {}", externalId);
                 } catch (RateLimitException e) {
@@ -618,8 +507,7 @@ public class SyncService {
                             .updatedAt(Instant.now())
                             .build();
                     Activity saved = activityRepository.save(updated);
-                    calculateActivityMetrics(saved, profile);
-                    calculateTrainingEffect(saved, profile);
+                    pipeline.run(saved, null, profile, ActivityImportPipeline.METRICS_AND_EFFECT, stage -> { });
                     totalUpdated++;
                 } catch (RateLimitException e) {
                     throw e;

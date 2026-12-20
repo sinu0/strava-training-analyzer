@@ -31,8 +31,11 @@ class TrainingEffectRecalculationServiceTest {
     private final DailySummaryRepository summaries = mock(DailySummaryRepository.class);
     private final ActivityTrainingEffectRepository effects = mock(ActivityTrainingEffectRepository.class);
     private final WorkoutEvaluationService evaluation = mock(WorkoutEvaluationService.class);
+    private final ActivityImportPipeline pipeline = new ActivityImportPipeline(mock(MetricRegistry.class),
+            mock(MetricPersistenceService.class), evaluation, effects, summaries,
+            mock(pl.strava.analizator.application.heatmap.HeatmapService.class), null, null, null, null, null);
     private final TrainingEffectRecalculationService service =
-            new TrainingEffectRecalculationService(profiles, activities, summaries, effects, evaluation);
+            new TrainingEffectRecalculationService(profiles, activities, pipeline);
 
     @Test
     void oneFailingActivityDoesNotStopTheRest() {

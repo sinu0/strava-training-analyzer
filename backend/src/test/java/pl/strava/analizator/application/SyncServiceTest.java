@@ -36,7 +36,6 @@ import pl.strava.analizator.domain.port.ActivityMetricRepository;
 import pl.strava.analizator.domain.port.ActivityRepository;
 import pl.strava.analizator.domain.port.ActivityTrainingEffectRepository;
 import pl.strava.analizator.domain.port.AthleteProfileRepository;
-import pl.strava.analizator.domain.port.DailyMetricRepository;
 import pl.strava.analizator.domain.port.DailySummaryRepository;
 import pl.strava.analizator.domain.port.SyncStateRepository;
 @ExtendWith(MockitoExtension.class)
@@ -45,7 +44,6 @@ class SyncServiceTest {
     @Mock private AthleteProfileRepository profileRepository;
     @Mock private ActivityRepository activityRepository;
     @Mock private ActivityMetricRepository activityMetricRepository;
-    @Mock private DailyMetricRepository dailyMetricRepository;
     @Mock private MetricRegistry metricRegistry;
     @Mock private MetricPersistenceService metricPersistenceService;
     @Mock private DailyMetricsService dailyMetricsService;
@@ -68,16 +66,19 @@ class SyncServiceTest {
 
     @BeforeEach
     void setUp() {
-        syncService = new SyncService(profileRepository, activityRepository,
-                activityMetricRepository, dailyMetricRepository,
-                metricRegistry, metricPersistenceService, dailyMetricsService, syncDataSource,
-                syncStateRepository, aiActivityNoteService, heatmapService, lapMetricsService,
-                workoutEvaluationService, trainingEffectRepository, dailySummaryRepository,
-                autoSyncConfigPort, dataQualityService, personalRecordService,
-                segmentAnalysisService, routeMatchingService, workoutActivityMatchingService);
+        syncService = newSyncService(new ActivityImportPipeline(metricRegistry, metricPersistenceService,
+                workoutEvaluationService, trainingEffectRepository, dailySummaryRepository, heatmapService,
+                aiActivityNoteService, dataQualityService, segmentAnalysisService, routeMatchingService,
+                workoutActivityMatchingService));
         lenient().when(syncStateRepository.findFirst()).thenReturn(Optional.empty());
         lenient().when(lapMetricsService.enrichLaps(any(), any()))
                 .thenAnswer(i -> ((Activity) i.getArgument(0)).getLaps());
+    }
+
+    private SyncService newSyncService(ActivityImportPipeline pipeline) {
+        return new SyncService(profileRepository, activityRepository, activityMetricRepository,
+                dailyMetricsService, syncDataSource, syncStateRepository, lapMetricsService,
+                trainingEffectRepository, autoSyncConfigPort, personalRecordService, pipeline);
     }
 
     @Test
@@ -695,12 +696,9 @@ class SyncServiceTest {
 
     @Test
     void importWithoutOptionalServicesSkipsTheirSteps() {
-        syncService = new SyncService(profileRepository, activityRepository,
-                activityMetricRepository, dailyMetricRepository,
-                metricRegistry, metricPersistenceService, dailyMetricsService, syncDataSource,
-                syncStateRepository, null, heatmapService, lapMetricsService,
-                workoutEvaluationService, trainingEffectRepository, dailySummaryRepository,
-                autoSyncConfigPort, null, personalRecordService, null, null, null);
+        syncService = newSyncService(new ActivityImportPipeline(metricRegistry, metricPersistenceService,
+                workoutEvaluationService, trainingEffectRepository, dailySummaryRepository, heatmapService,
+                null, null, null, null, null));
         Activity saved = savedRide();
         stubNewActivityImport(saved);
         when(metricRegistry.calculateAllActivityMetrics(any(), any())).thenReturn(Map.of());
