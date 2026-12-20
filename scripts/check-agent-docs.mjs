@@ -14,7 +14,7 @@ const SHORTHANDS = { 'app/': `${BE}application/`, 'web/': `${BE}infrastructure/w
 const IGNORED = ['node_modules', 'build', 'dist', 'test-results', 'do_usuniecia', 'graphify-out', '.opencode', 'backups', 'llm-svg-studio', 'ai-eval-out', 'certs'];
 const FILE_EXT = /\.(md|mdx|ts|tsx|js|mjs|cjs|java|kts|py|sh|sql|ya?ml|json|toml|conf|html|css|txt)$/;
 const CLASS_EXT = ['.java', '.ts', '.tsx', '.py'];
-const BRANCH = /^(feat|fix|chore|refactor)\//;
+const BRANCH = /^(feat|fix|chore|refactor|perf|test|docs|wip)\//;
 
 /** Returns the path to check, or null when the code span is not a repo path. */
 export function candidate(span) {
@@ -44,7 +44,7 @@ function codeSpans(markdown) {
 function selfTest() {
   const files = new Set([`${BE}application/V2TodayService.java`, 'frontend/src/features/today/TodayPage.tsx', 'docs/agents/STATUS.md']);
   const dirs = new Set(['frontend', 'frontend/src', 'frontend/src/features', 'frontend/src/features/today', 'docs', 'docs/agents']);
-  for (const skip of ['/v2/today', '@/ui', 'locales/{pl,en}.ts', 'feat/x', 'Box/Stack/Grid', 'null', 'node_modules/', 'graphify-out/graph.json', 'backend/build/openapi.json', 'src/test/.../X.java', 'a | b']) assert.equal(candidate(skip), null, skip);
+  for (const skip of ['/v2/today', '@/ui', 'locales/{pl,en}.ts', 'feat/x', 'perf/x', 'Box/Stack/Grid', 'null', 'node_modules/', 'graphify-out/graph.json', 'backend/build/openapi.json', 'src/test/.../X.java', 'a | b']) assert.equal(candidate(skip), null, skip);
   assert.equal(candidate('FE features/today/'), 'features/today/');
   assert.ok(exists('app/V2TodayService', files, dirs));
   assert.ok(exists('features/today', files, dirs) && exists('features/today/', files, dirs));
