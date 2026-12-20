@@ -36,7 +36,7 @@ export default function SegmentsPage() {
   if (segmentsJob) jobs.push({
     key: 'segments', primary: true,
     label: t('list.segmentsBackfillTitle', { status: describeBackfillStatus(segmentsJob) }),
-    description: t('list.progressCapability', { processed: segmentsJob.processed, total: segmentsJob.total, capability: segmentsJob.capability }),
+    description: t('list.progressCapability', { processed: segmentsJob.processed, total: segmentsJob.total }),
     disabled: isBackfillBusy(segmentsJob.status) || startBackfill.isPending,
     onRun: () => startBackfill.mutate('segments'),
   });

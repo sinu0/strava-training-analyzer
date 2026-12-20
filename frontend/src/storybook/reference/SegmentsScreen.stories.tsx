@@ -28,7 +28,7 @@ function Screen() {
             total={186}
             jobs={[{
               key: 'segments', primary: true, disabled: true, onRun: () => undefined,
-              label: 'Backfill historycznych segmentów: w toku', description: '124/186 aktywności · capability: AVAILABLE',
+              label: 'Backfill historycznych segmentów: w toku', description: '124/186 aktywności',
             }]}
             rows={toSegmentRows(segmentSummaries, 'pl-PL')}
             onToggleFavorite={() => undefined}
