@@ -45,12 +45,15 @@ public class StravaApiClient {
     private final StravaOAuth2Service oAuth2Service;
     private final RestTemplate restTemplate;
     private final ObjectMapper objectMapper;
+    // after a 429 Strava refuses everything until the window resets; asking again only burns the quota
+    private volatile Instant rateLimitedUntil = Instant.EPOCH;
 
     public List<StravaActivityDto> getActivities(AthleteProfile profile, int page, Long after) {
         return getActivities(profile, page, after, PER_PAGE);
     }
 
     public List<StravaActivityDto> getActivities(AthleteProfile profile, int page, Long after, int perPage) {
+        failFastWhileRateLimited();
         String token = oAuth2Service.getValidAccessToken(profile);
         String url = stravaConfigProvider.apiBaseUrl() + "/athlete/activities?per_page=" + perPage + "&page=" + page;
         if (after != null) {
@@ -81,6 +84,7 @@ public class StravaApiClient {
     }
 
     public StravaActivityDto getActivityDetail(AthleteProfile profile, String externalId) {
+        failFastWhileRateLimited();
         String token = oAuth2Service.getValidAccessToken(profile);
         String url = stravaConfigProvider.apiBaseUrl() + "/activities/" + externalId
                 + "?include_all_efforts=true";
@@ -102,6 +106,7 @@ public class StravaApiClient {
     }
 
     public List<StravaStreamDto> getActivityStreams(AthleteProfile profile, String externalId) {
+        failFastWhileRateLimited();
         String token = oAuth2Service.getValidAccessToken(profile);
         String url = stravaConfigProvider.apiBaseUrl() + "/activities/" + externalId
                 + "/streams?keys=heartrate,watts,cadence,altitude,time,latlng,distance,velocity_smooth&key_by_type=true";
@@ -125,6 +130,7 @@ public class StravaApiClient {
     }
 
     public List<StravaActivityPhotoDto> getActivityPhotos(AthleteProfile profile, String externalId) {
+        failFastWhileRateLimited();
         String token = oAuth2Service.getValidAccessToken(profile);
         String url = stravaConfigProvider.apiBaseUrl() + "/activities/" + externalId + "/photos?size=2048";
 
@@ -220,10 +226,18 @@ public class StravaApiClient {
         return new StravaTransientException("Strava temporarily unavailable for " + resource + ": " + rootMessage(e), e);
     }
 
+    private void failFastWhileRateLimited() {
+        Instant until = rateLimitedUntil;
+        if (Instant.now().isBefore(until)) {
+            throw new RateLimitException(until, null);
+        }
+    }
+
     private RateLimitException rateLimitException(HttpClientErrorException.TooManyRequests e) {
         HttpHeaders headers = e.getResponseHeaders();
         Instant resetsAt = resolveRateLimitReset(headers);
         log.warn("Strava rate limit hit, resets at {}", resetsAt);
+        rateLimitedUntil = resetsAt;
         return new RateLimitException(resetsAt, e);
     }
 
