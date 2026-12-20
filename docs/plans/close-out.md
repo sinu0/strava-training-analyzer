@@ -57,7 +57,8 @@ Each screen: `*View.tsx` (props only) + `*Model.ts` with a test + story in `stor
 - [x] Batch C (hero + list / chart panel, `feat/redesign-batch-c`; weight goal delete now confirms): weather, profile, health, weight
 - [x] Batch D (split list, `feat/redesign-batch-d`; `StatusRow` wraps on phones): settings, more, data, `NotFoundPage`, Plan tabs `context`/`review`
 - [ ] Open v2 items: hero illustration (`TODAY_BACKDROP` in `features/today/todayModel.tsx:23`, also imported by a story), Manrope text face (`theme/theme.ts:6`, `components/route/RouteDrawingMap.tsx:80,112`)
-- [ ] Legacy list = 0 → delete `eslint.legacy-sx.json` and its handling in `eslint.config.mjs`; retire `Surface`/`Widget`/`WidgetGrid` (84 uses)
+- [x] Legacy list = 0 → delete `eslint.legacy-sx.json` and its handling in `eslint.config.mjs` (`a29248e` on `feat/redesign-phase2`, after merging `feat/redesign-legacy-{1,2}`; duplicated MapFrame/MapOverlay/PageDots/ToggleGroup-multiple unified in the merge)
+- [ ] Retire `Surface`/`Widget`/`WidgetGrid` — down to 8 files; running on `feat/redesign-retire-widget` (from phase 2)
 
 ## Phase 3 — dead frontend code (`chore/close-out`, after phase 1; rest after phase 2)
 
@@ -144,7 +145,8 @@ Trial integration on 2026-12-20 (throwaway branch, deleted): all green — tsc, 
 8. Phase 2: **`feat/redesign-phase2`** = redesign branch + batches A, D, C, B (conflicts in legacy list / FEATURE_MAP / ui test resolved); 589 tests, 728 story tests, e2e 5/5, budget 205 kB — merge after the G6 gate instead of the four batch branches
 9. `perf/streak-start-dates` (from `chore/close-out`): `/api/streak/stats` loaded every activity entity (2.4 s); a start-times projection takes 2 ms. Unit + integration green.
 10. `fix/strava-rate-limit-guard` (from master): after a 429 the client sends nothing until the known reset (was ~40 wasted 429s per morning from page loads). Unit tests green.
-11. `feat/redesign-legacy-1`, `feat/redesign-legacy-2` (from `feat/redesign-phase2`, in progress): the remaining 70 files on the legacy-sx list, split in two.
+11. ~~`feat/redesign-legacy-1`, `feat/redesign-legacy-2`~~ — merged into `feat/redesign-phase2` (601 tests, 759 stories, e2e 18/18, `test:e2e:prod` 5/5, initial JS 204.6 kB); merge phase 2 only.
+12. `fix/today-reason-labels` (from master): Today's recommendation reasons showed raw codes (AVAILABLE, CONSISTENCY, INDOOR) — now Polish words. Unit tests green.
 
 Found in the live backend log (2026-12-20): the nightly route suggestions failed every run; root cause — services set ids on entities with generated UUIDs, so planned routes (0 in the DB) and the first health entry of a day never saved. Fixed on `fix/generated-id-save` `d90d3a7` with a PostgreSQL integration test; rule in DECISIONS.
 
@@ -204,7 +206,7 @@ Independent review (Opus agent, 2026-12-20) of the fix branches, all findings fi
 - [x] ~~Replace the other full-table `activityRepository.findAll()` loads~~ — measured: not needed. They run only in batch work (records recompute, achievements evaluate, data-quality assess, recalculate-all, admin training effects); the GET endpoints answer in ~3 ms
 - [x] Weight: deleting the goal had no confirmation — now asks (`ab9556d` on batch C); chart axis in the locale number format, unit in the panel title
 - [ ] Weather gauge shows the condition score as "74%" — it is a 0–100 score, not a percentage
-- [ ] Route planner map: the "Profil rowerowy · OpenStreetMap" badge covers the zoom "+" button
-- [ ] Route planner: alternatives overlay on `RouteMap` still legacy-styled; Settings tab contents still old styling; `FormModelCard` is a legacy Widget (legacy agents may clear some)
+- [x] Route planner map: the "Profil rowerowy · OpenStreetMap" badge covered the zoom "+" button — moved top-right (legacy-1)
+- [x] Route planner alternatives overlay, Settings tab contents — cleared by the legacy branches; `FormModelCard` Widget → in the retire-widget task
 
 Baseline 2026-12-20 on master `e7f1d6d`: `check-agent-docs` ok, `./gradlew test` green, `npm run quality` green; backup `backups/strava-20261220T021821Z-1260323.tar` verified (1143 activities, 73 migrations).
