@@ -483,4 +483,28 @@ class AiPredictionServiceTest {
 
         verify(predictionRepository).updateAccuracy(eq(id), any(), isNull());
     }
+
+    @Test
+    void predict_trainingRecommendation_unknownAtlKeepsTheRestAdvice() {
+        // TSB and readiness say "trainable", but ATL is unknown: ATL/CTL used to become 0 and pass the rule
+        TrainingContext context = TrainingContext.builder()
+                .athleteProfile("FTP: 250 W")
+                .recentActivities(List.of())
+                .pmcData(Map.of("currentCTL", 70, "currentTSB", -18))
+                .ftpHistory(Map.of())
+                .weeklyVolume(Map.of())
+                .zoneDistribution(Map.of())
+                .readiness(Map.of("currentReadiness", 38, "currentTSB", -18, "currentCTL", 70))
+                .powerCurve(Map.of())
+                .build();
+        when(trainingDataPort.buildContext(PredictionType.TRAINING_TYPE_RECOMMENDATION)).thenReturn(context);
+        when(llmPort.chat(anyString(), anyString(), anyString())).thenReturn("""
+                {"summary": "Take a full rest day today.", "action": "Full rest.", "confidence": 0.8, "warnings": []}
+                """);
+
+        PredictionResponseDto response = enabledService.predict(
+                PredictionRequestDto.builder().predictionType("TRAINING_TYPE_RECOMMENDATION").build());
+
+        assertThat(response.getStructuredData().get("summary")).asString().isEqualTo("Take a full rest day today.");
+    }
 }

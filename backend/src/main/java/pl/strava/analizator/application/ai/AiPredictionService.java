@@ -443,7 +443,8 @@ public class AiPredictionService {
         return String.format(java.util.Locale.US, "%.2f", value);
     }
 
-    private record LoadSnapshot(double readinessScore, double tsb, double ctl, double atl, double atlCtlRatio) {
+    /** Today's load; a value is null when it was not computed (never 0 standing in for unknown). */
+    private record LoadSnapshot(Double readinessScore, Double tsb, Double ctl, Double atl, Double atlCtlRatio) {
 
         private static LoadSnapshot from(TrainingContext context) {
             Map<String, Object> readiness = context != null && context.getReadiness() != null
@@ -453,29 +454,26 @@ public class AiPredictionService {
                     ? context.getPmcData()
                     : Map.of();
 
-            double ctl = number(readiness, "currentCTL", pmc, "currentCTL");
-            double atl = number(readiness, "currentATL", pmc, "currentATL");
-            double tsb = number(readiness, "currentTSB", pmc, "currentTSB");
-            double ratio = number(readiness, "atlCtlRatio", Map.of(), "unused");
-            if (ratio == 0.0 && ctl > 0.0) {
+            Double ctl = number(readiness, "currentCTL", pmc, "currentCTL");
+            Double atl = number(readiness, "currentATL", pmc, "currentATL");
+            Double tsb = number(readiness, "currentTSB", pmc, "currentTSB");
+            Double ratio = number(readiness, "atlCtlRatio", Map.of(), "unused");
+            if (ratio == null && ctl != null && atl != null && ctl > 0.0) {
                 ratio = atl / ctl;
             }
-            return new LoadSnapshot(
-                    number(readiness, "currentReadiness", Map.of(), "unused"),
-                    tsb,
-                    ctl,
-                    atl,
-                    ratio);
+            return new LoadSnapshot(number(readiness, "currentReadiness", Map.of(), "unused"), tsb, ctl, atl, ratio);
         }
 
+        /** Overrides a rest recommendation only on a complete, known load picture. */
         private boolean isProductiveFatigueWindow() {
-            return tsb >= -30.0
+            return tsb != null && readinessScore != null && atlCtlRatio != null
+                    && tsb >= -30.0
                     && tsb < 0.0
                     && readinessScore >= 25.0
                     && atlCtlRatio < 1.35;
         }
 
-        private static double number(Map<String, Object> primary, String primaryKey,
+        private static Double number(Map<String, Object> primary, String primaryKey,
                                      Map<String, Object> fallback, String fallbackKey) {
             Object value = primary.get(primaryKey);
             if (value == null && fallbackKey != null) {
@@ -488,10 +486,10 @@ public class AiPredictionService {
                 try {
                     return Double.parseDouble(stringValue);
                 } catch (NumberFormatException ignored) {
-                    return 0.0;
+                    return null;
                 }
             }
-            return 0.0;
+            return null;
         }
     }
 
