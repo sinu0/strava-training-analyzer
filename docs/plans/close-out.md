@@ -28,7 +28,7 @@ User decisions (2026-12-20, do not ask again): AI → evaluate first (8.1), then
 - TDD; after each phase: tests green → `docker compose up -d --build` (services by name) → STATUS.
 - Agents in worktrees **commit on their branch before finishing**; new `@/ui` parts are added by the lead before screens are handed out (avoids `ui/index.ts` and legacy-list conflicts).
 - No Flyway migration during autonomous work; `V74` only after the user grades 8.1.
-- Rewriting old code is allowed (user, 2026-12-20: much of it was written long ago by weaker models): pick targets by measurement, own branch, tests first and green after.
+- Rewriting old code is allowed, and anything inconsistent or in the way of the architecture gets straightened (user, 2026-12-20: much code was written long ago by weaker models): audit first, pick targets by measurement, own branch per change, tests first and green after.
 
 ## Phase 0 — secure work, baseline
 
