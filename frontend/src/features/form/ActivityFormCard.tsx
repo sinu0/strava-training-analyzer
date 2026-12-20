@@ -54,8 +54,8 @@ export function ActivityFormContent({ form }: { form: ActivityForm }) {
       <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: { xs: 2, sm: 4 }, mb: 1 }}>
         <Metric variant="stat" size="lg" label={t('activity.vsNorm')} value={formatSignedPct(summary.deviationPct)} />
         <Metric variant="stat" label={t('activity.vsModel')} value={formatSignedPct(summary.formIndexPct)} />
-        <Metric variant="stat" label={t('activity.confidence')} value={`${Math.round((summary.confidence ?? 0) * 100)}%`} />
-        <Metric variant="stat" label={t('activity.efforts')} value={summary.effortCount ?? 0} />
+        <Metric variant="stat" label={t('activity.confidence')} value={summary.confidence == null ? '—' : `${Math.round(summary.confidence * 100)}%`} />
+        <Metric variant="stat" label={t('activity.efforts')} value={summary.effortCount ?? '—'} />
       </Stack>
       {visible.length > 0 ? (
         <>
