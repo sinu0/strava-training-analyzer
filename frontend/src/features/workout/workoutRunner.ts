@@ -122,3 +122,13 @@ export function createMonotonicClock(
 export function totalWorkoutDurationMs(steps: WorkoutStep[]): number {
   return steps.reduce((total, step) => total + (durationMs(step) ?? 0), 0);
 }
+
+/** Share of the planned time after which "Finish" completes the workout instead of aborting it. */
+export const FINISH_COMPLETES_AT = 0.9;
+
+/** "Finish" means done when the current step is open-ended or most of the planned time is ridden. */
+export function finishCompletes(state: WorkoutExecution): boolean {
+  const step = state.stepsSnapshot[state.currentStepIndex];
+  if (!step || durationMs(step) == null) return true;
+  return state.workoutElapsedMs >= FINISH_COMPLETES_AT * totalWorkoutDurationMs(state.stepsSnapshot);
+}

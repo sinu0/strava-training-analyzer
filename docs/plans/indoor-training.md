@@ -13,7 +13,7 @@ Approved by the user 2026-12-20 (plan by Fable; full assessment below). Branch `
 
 - [x] F0.1 Clock follows the pedals: start paused, auto-resume/auto-pause on power, manual pause stays manual, setting to switch off
 - [ ] Check on the Suito that power at standstill stays below `PEDALLING_MIN_WATTS` (10 W, `pedalClock.ts`), else raise it
-- [ ] F0.3 "Zakończ" completes when the step is open-ended or ≥ 90 % done
+- [x] F0.3 "Zakończ" completes when the step is open-ended or ≥ 90 % done
 - [ ] F0.4 Free ride ("Jazda swobodna") without a migration
 - [ ] F0.5 Measure hidden-tab throttling; drive ticks from BLE notifications if confirmed
 - [ ] F0.6 Audible 3-2-1 cues with volume setting and a visual flash

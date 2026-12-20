@@ -195,5 +195,9 @@ export function useWorkoutExecution(executionId: string) {
     setExecution((current) => (current ? workoutReducer(current, { type: 'ABORT', nowMs: monotonicNow() }) : current));
   }, [monotonicNow]);
 
-  return { execution, setExecution, loading, loadError, locked, online, saving, setSaving, wakeMode, sendAction, abort };
+  const complete = useCallback(() => {
+    setExecution((current) => (current ? workoutReducer(current, { type: 'COMPLETE', nowMs: monotonicNow() }) : current));
+  }, [monotonicNow]);
+
+  return { execution, setExecution, loading, loadError, locked, online, saving, setSaving, wakeMode, sendAction, abort, complete };
 }

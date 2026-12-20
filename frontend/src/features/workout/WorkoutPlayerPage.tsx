@@ -13,6 +13,7 @@ import { usePedalClock } from './pedalClock';
 import { useRideRecording } from './recording/useRideRecording';
 import { useWorkoutExecution } from './useWorkoutExecution';
 import { sendExecutionMutation } from './workoutApi';
+import { finishCompletes } from './workoutRunner';
 import WorkoutSummary from './WorkoutSummary';
 
 import type { RideSample } from './devices/trainerSession';
@@ -95,7 +96,8 @@ export default function WorkoutPlayerPage() {
       onAutoPauseChange={setAutoPause}
       onAction={onAction}
       onAbort={() => {
-        if (window.confirm(t('player.confirmAbort'))) player.abort();
+        if (finishCompletes(execution)) player.complete();
+        else if (window.confirm(t('player.confirmAbort'))) player.abort();
       }}
       onBack={() => navigate(`/training/workouts/${execution.scheduledWorkoutId}`)}
     />
