@@ -9,7 +9,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  * Dialog whose body is a `<form>`: Enter submits, the submit button is `type="submit"` and the
  * cancel button uses the shared "Cancel" label by default.
  *
- * Used by `AddWeightDialog` and `WeightGoalDialog` (components/weight).
+ * Used by `AddWeightDialog` and `WeightGoalDialog` (features/weight/components).
  *
  * Key props: `open`, `title`, `submitLabel`, `disableSubmit`, `onSubmit` (call `preventDefault`),
  * `onClose`, `maxWidth`, `children` (the fields).

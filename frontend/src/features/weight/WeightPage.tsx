@@ -4,8 +4,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import PullToRefreshPanel from '@/components/common/PullToRefreshPanel';
-import AddWeightDialog from '@/components/weight/AddWeightDialog';
-import WeightGoalDialog from '@/components/weight/WeightGoalDialog';
+import AddWeightDialog from '@/features/weight/components/AddWeightDialog';
+import WeightGoalDialog from '@/features/weight/components/WeightGoalDialog';
 import { useFormDialog } from '@/hooks/useFormDialog';
 import {
   useAddWeight,
