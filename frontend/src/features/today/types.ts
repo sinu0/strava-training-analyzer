@@ -39,21 +39,14 @@ export type TodayRecommendation = ApiShape<Schemas['RecommendationDto'], {
 
 export type TodayEvidence = ApiShape<Schemas['EvidenceDto']>;
 
-export interface TodayLoad {
-  ctl42: number;
-  atl7: number;
-  form: number;
-  asOf: string;
-}
+/** The parts of `LoadSnapshotDto` / `TrainingPlanDto` Today reads (a renamed backend field fails to compile). */
+export type TodayLoad = Pick<ApiShape<Schemas['LoadSnapshotDto']>, 'ctl42' | 'atl7' | 'form' | 'asOf'>;
 
-export interface TodayTraining {
-  id: string;
-  date: string;
-  plannedType: string;
+export type TodayTraining = Pick<ApiShape<Schemas['TrainingPlanDto'], {
   plannedTss?: number | null;
   plannedDurationMin?: number | null;
   plannedDescription?: string | null;
-}
+}>, 'id' | 'date' | 'plannedType' | 'plannedTss' | 'plannedDurationMin' | 'plannedDescription'>;
 
 export type TodayResponse = ApiShape<Schemas['TodayDto'], {
   timezone?: string;
