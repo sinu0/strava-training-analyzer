@@ -1,7 +1,7 @@
 import { Typography } from '@mui/material';
 import { fn } from 'storybook/test';
 
-import { Surface } from '@/ui';
+import { Panel } from '@/ui';
 
 import SwipeableContent from './SwipeableContent';
 
@@ -25,12 +25,12 @@ const meta = {
     onSwipeLeft: fn(),
     onSwipeRight: fn(),
     children: (
-      <Surface>
+      <Panel sx={{ pt: 2.5 }}>
         <Typography variant="h6">HRV</Typography>
         <Typography variant="body2" color="text.secondary">
           Przesuń w lewo lub w prawo, aby zmienić zakładkę.
         </Typography>
-      </Surface>
+      </Panel>
     ),
   },
 } satisfies Meta<typeof SwipeableContent>;

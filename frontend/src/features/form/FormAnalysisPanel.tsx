@@ -5,8 +5,7 @@ import { Link as RouterLink } from 'react-router-dom';
 
 import { getLocale } from '@/i18n';
 import {
-  ChartFrame, EmptyState, ErrorState, LoadingState, Metric, PageHeader, StatusList, StatusPill, StatusRow, Surface, Widget, WidgetCell,
-  WidgetGrid,
+  ChartFrame, EmptyState, ErrorState, LoadingState, Metric, PageHeader, Panel, StatusList, StatusPill, StatusRow,
 } from '@/ui';
 
 import { formatSignedPct, formTone, toFormClass } from './formFormat';
@@ -17,6 +16,9 @@ import { formMessages } from './messages';
 import { useFormHistory, useFormModel, useTrainFormModel } from './useForm';
 
 import type { ActivityFormSummary } from './types';
+
+const GRID = { display: 'grid', gap: { xs: 2, md: 3 }, gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'minmax(0, 7fr) minmax(0, 5fr)' } };
+const FULL = { gridColumn: '1 / -1' };
 
 function day(value?: string | null) {
   return value ? new Date(`${value}T12:00:00Z`).toLocaleDateString(getLocale()) : undefined;
@@ -72,16 +74,14 @@ export default function FormAnalysisPanel({ from, to }: { from: string; to: stri
 
   if (!trained) {
     return (
-      <WidgetGrid>
-        <WidgetCell span={7} tablet={12}>
-          <Surface padding="none" sx={{ height: '100%' }}>
-            {model.data.enabled
-              ? <EmptyState icon={<InsightsOutlinedIcon />} title={t('panel.notTrainedTitle')} description={t('panel.notTrainedDescription')} />
-              : <EmptyState icon={<InsightsOutlinedIcon />} title={t('panel.disabledTitle')} description={t('panel.disabledDescription')} />}
-          </Surface>
-        </WidgetCell>
-        <WidgetCell span={5} tablet={12}>{card}</WidgetCell>
-      </WidgetGrid>
+      <Box sx={GRID}>
+        <Panel sx={{ pt: 2.5 }}>
+          {model.data.enabled
+            ? <EmptyState icon={<InsightsOutlinedIcon />} title={t('panel.notTrainedTitle')} description={t('panel.notTrainedDescription')} />
+            : <EmptyState icon={<InsightsOutlinedIcon />} title={t('panel.disabledTitle')} description={t('panel.disabledDescription')} />}
+        </Panel>
+        {card}
+      </Box>
     );
   }
 
@@ -92,9 +92,9 @@ export default function FormAnalysisPanel({ from, to }: { from: string; to: stri
   const latestClass = toFormClass(latest?.formClass);
 
   return (
-    <WidgetGrid>
+    <Box sx={GRID}>
       {latest ? (
-        <WidgetCell span={12}>
+        <Box sx={FULL}>
           <PageHeader headingComponent="h2"
             eyebrow={t('panel.latestEyebrow', { date: day(latest.date) ?? '' })}
             title={t(`classes.${latestClass}`)}
@@ -106,9 +106,9 @@ export default function FormAnalysisPanel({ from, to }: { from: string; to: stri
                 <Metric variant="stat" size="lg" label={t('panel.badLabel')} value={bad} />
               </Stack>
             )} />
-        </WidgetCell>
+        </Box>
       ) : null}
-      <WidgetCell span={12}>
+      <Box sx={FULL}>
         <ChartFrame
           title={t('panel.chartTitle')}
           subtitle={t('panel.chartSubtitle')}
@@ -123,17 +123,15 @@ export default function FormAnalysisPanel({ from, to }: { from: string; to: stri
         >
           <FormHistoryChart days={days} />
         </ChartFrame>
-      </WidgetCell>
-      <WidgetCell span={7} tablet={12}>
-        <Widget title={t('panel.ridesTitle')} icon={<SwapVertOutlinedIcon />}>
-          <RideRows title={t('panel.best')} rides={history.data?.best ?? []} />
-          <Box sx={{ mt: 2 }}><RideRows title={t('panel.worst')} rides={history.data?.worst ?? []} /></Box>
-        </Widget>
-      </WidgetCell>
-      <WidgetCell span={5} tablet={12}>{card}</WidgetCell>
+      </Box>
+      <Panel title={t('panel.ridesTitle')} icon={<SwapVertOutlinedIcon />}>
+        <RideRows title={t('panel.best')} rides={history.data?.best ?? []} />
+        <Box sx={{ mt: 2 }}><RideRows title={t('panel.worst')} rides={history.data?.worst ?? []} /></Box>
+      </Panel>
+      {card}
       {model.data.validation ? (
-        <WidgetCell span={12}><FormValidationCard validation={model.data.validation} /></WidgetCell>
+        <Box sx={FULL}><FormValidationCard validation={model.data.validation} /></Box>
       ) : null}
-    </WidgetGrid>
+    </Box>
   );
 }

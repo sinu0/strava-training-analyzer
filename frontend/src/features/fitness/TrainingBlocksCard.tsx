@@ -2,7 +2,7 @@ import ViewWeekOutlinedIcon from '@mui/icons-material/ViewWeekOutlined';
 import { Typography } from '@mui/material';
 
 import { getLocale } from '@/i18n';
-import { EmptyValue, StatusList, StatusPill, StatusRow, Widget } from '@/ui';
+import { EmptyValue, Panel, StatusList, StatusPill, StatusRow } from '@/ui';
 
 import { fitnessMessages } from './messages';
 import { useTrainingBlocks } from './useFitness';
@@ -29,7 +29,7 @@ export default function TrainingBlocksCard() {
   const measured = associations[0]?.blocks ?? 0;
   const ranked = associations.filter(association => association.rho != null);
   return (
-    <Widget title={t('blocks.title')} subtitle={t('blocks.subtitle')} icon={<ViewWeekOutlinedIcon />}>
+    <Panel title={t('blocks.title')} description={t('blocks.subtitle')} icon={<ViewWeekOutlinedIcon />}>
       <StatusList ariaLabel={t('blocks.title')}>
         {(data.blocks ?? []).map(block => (
           <StatusRow key={block.from} label={`${day(block.from)} – ${day(block.to)}`}
@@ -61,6 +61,6 @@ export default function TrainingBlocksCard() {
           })}
         </StatusList>
       )}
-    </Widget>
+    </Panel>
   );
 }

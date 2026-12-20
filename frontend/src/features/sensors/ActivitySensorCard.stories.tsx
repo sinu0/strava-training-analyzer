@@ -11,7 +11,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  *
  * Data: `useActivitySensorQuality(id)` → `GET /v2/sensors/activities/{id}` (key `['v2','sensors','activity',id]`),
  * `useSetSensorOverride` → `PUT /v2/sensors/activities/{id}/override`.
- * Built from `@/ui` `Widget`, `StatusPill`; MUI select `TextField`.
+ * Built from `@/ui` `Panel`, `StatusPill`; MUI select `TextField`.
  *
  * Do: keep "auto" as the first override option. Don't: render without quality data (returns null).
  */

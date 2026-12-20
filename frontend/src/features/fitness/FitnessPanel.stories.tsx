@@ -11,7 +11,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  * Data: `useHrModelHistory(from,to)` → `GET /v2/fitness/hr-model` plus the hooks of
  * `TrainingStateCard`, `ForecastCard`, `TrainingBlocksCard` (`useFitness.ts`).
  * Layout: training-state band (hero) → power chart + latest markers list → HR chart + forecast → blocks list.
- * Built from `@/ui` `WidgetGrid`, `Widget`, `StatusList`, `StatusPill`, `ChartFrame` + `useChartVisuals`/`useTokens` (Recharts), `LoadingState`, `ErrorState`.
+ * Built from `@/ui` `Panel` on a CSS grid, `StatusList`, `StatusPill`, `ChartFrame` + `useChartVisuals`/`useTokens` (Recharts), `LoadingState`, `ErrorState`.
  *
  * Do: keep series colours from the palette. Don't: plot unreliable days (they are filtered out).
  */

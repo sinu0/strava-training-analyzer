@@ -2,7 +2,7 @@ import RouteOutlinedIcon from '@mui/icons-material/RouteOutlined';
 
 import { noop } from '@/storybook/fixtures/ui';
 
-import Surface from '../Surface';
+import Panel from '../Panel';
 import EmptyState from './EmptyState';
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
@@ -21,7 +21,7 @@ const meta = {
   component: EmptyState,
   args: { title: 'No rides yet', description: 'Connect Strava and sync your activities to see them here.' },
   argTypes: { icon: { control: false }, illustration: { control: 'text' }, action: { control: 'object' } },
-  decorators: [(Story) => <Surface><Story /></Surface>],
+  decorators: [(Story) => <Panel sx={{ pt: 2.5 }}><Story /></Panel>],
 } satisfies Meta<typeof EmptyState>;
 
 export default meta;

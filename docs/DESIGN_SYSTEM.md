@@ -32,9 +32,9 @@ npm run test:stories       # every story renders in headless Chromium and passes
 
 | Group | Components |
 |---|---|
-| Surfaces | `Panel` (default / hero / inset / band — the card of v2, header with icon, title, description, action), `SelectableCard` (hover/click card in a list of comparable items, category stripe, `record`), legacy `Surface`, `Widget`, `HeroCard`, `GlassStat` (replaced by `Panel` over time), `WidgetGrid` + `WidgetCell` |
+| Surfaces | `Panel` (default / hero / inset / band — the card of v2, header with icon, title, description, action), `SelectableCard` (hover/click card in a list of comparable items, category stripe, `record`), `GlassStat` (frosted figure over a photo); screens lay panels out with a plain CSS grid (`Box sx={{ display: 'grid' }}`) |
 | Navigation | `AppTopBar` (brand, menu, search, actions), `IconRail` (desktop app nav, tooltip labels), `SegmentedTabs` (in-screen views), `SectionNav` (sections of a long screen: divided vertical list on desktop, tab strip on phones — Settings) |
-| Headers | `PageHeader` (eyebrow + display-italic h1 + description + `meta`; `headingComponent="h2"` for a tab's lead block), `Page`, `SectionHeader`, `WidgetHeader`, `IconBubble`, `BrandMark` |
+| Headers | `PageHeader` (eyebrow + display-italic h1 + description + `meta`; `headingComponent="h2"` for a tab's lead block), `Page`, `SectionHeader`, `IconBubble`, `BrandMark` |
 | Values | `Metric` (readout / stat / hero / kpi), `KeyNumbersBand` (ride figures in an accent band), `PlayerReadout` (live player figure), `LegendStat`, `StatRow`, `GlassStat`, `EmptyValue` (calm dash for missing data) |
 | Tables | `DataTable` (hairline rows, one accent-framed row) + `Delta` (green better / red worse) |
 | Lists | `StatusList` + `StatusRow`: `divided` (hairline rows in a panel) or `cards` (each row a framed box with icon bubble, status chip, chevron); `ordered` renders an `ol`; `StatusItem` = free-form row (wrapping pills, several actions, `highlighted`) |

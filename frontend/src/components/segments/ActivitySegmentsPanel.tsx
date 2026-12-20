@@ -6,7 +6,7 @@ import { useNavigate } from 'react-router-dom';
 
 import { useActivitySegments } from '@/hooks/useSegments';
 import { getLocale } from '@/i18n';
-import { EmptyState, ErrorState, LoadingState, StatusItem, StatusList, Surface, useTokens } from '@/ui';
+import { EmptyState, ErrorState, LoadingState, Panel, StatusItem, StatusList, useTokens } from '@/ui';
 
 import { segmentComponentsMessages } from './messages';
 import SegmentRankTrophy from './SegmentRankTrophy';
@@ -42,7 +42,7 @@ export default function ActivitySegmentsPanel({ activityId }: ActivitySegmentsPa
   return (
     <Stack spacing={2}>
       {!data.personalBestConfirmed && <Typography color="text.secondary" variant="body2">{t('activityPanel.partialPbChip')}</Typography>}
-      <Surface padding="none" sx={{ overflow: 'hidden' }}>
+      <Panel sx={{ p: 0, overflow: 'hidden' }}>
         <SegmentRouteMap
           routes={[
             ...(data.routePolyline ? [{ id: 'activity-route', label: t('activityPanel.fullRouteLabel'), polyline: data.routePolyline, color: tokens.map.context, weight: 4, interactive: false }] : []),
@@ -52,7 +52,7 @@ export default function ActivitySegmentsPanel({ activityId }: ActivitySegmentsPa
           onOpen={id => openEffort(String(id))}
           ariaLabel={t('activityPanel.mapAriaLabel')}
         />
-      </Surface>
+      </Panel>
       <StatusList ordered ariaLabel={t('activityPanel.mapAriaLabel')}>
         {data.efforts.map((effort, index) => (
           <StatusItem

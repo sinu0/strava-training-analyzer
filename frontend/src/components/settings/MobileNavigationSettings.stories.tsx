@@ -1,7 +1,7 @@
 import { fn } from 'storybook/test';
 
 import { uiPreferences, uiPreferencesIncomplete } from '@/storybook/fixtures/settings';
-import { Surface } from '@/ui';
+import { Panel } from '@/ui';
 
 import MobileNavigationSettings from './MobileNavigationSettings';
 
@@ -21,7 +21,7 @@ const meta = {
   title: 'Components/settings/MobileNavigationSettings',
   component: MobileNavigationSettings,
   args: { preferences: uiPreferences, saving: false, onSave: fn() },
-  decorators: [(Story) => <Surface><Story /></Surface>],
+  decorators: [(Story) => <Panel sx={{ pt: 2.5 }}><Story /></Panel>],
 } satisfies Meta<typeof MobileNavigationSettings>;
 
 export default meta;

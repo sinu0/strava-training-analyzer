@@ -7,7 +7,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  * `features/settings/tabs/AthleteTab`).
  *
  * - Do: match `height` to the real card so nothing jumps when data arrives.
- * - Do: use it inside `WidgetGrid` cells where the widgets will appear.
+ * - Do: use it in the grid cell where the panel will appear.
  * - Don't: leave it up after an error — switch to `ErrorState`.
  */
 const meta = {

@@ -1,6 +1,6 @@
 import { apiResponds } from '@/storybook/api';
 import { AI_SETTINGS_QUERY_KEY, aiSettings } from '@/storybook/fixtures/settings';
-import { Surface } from '@/ui';
+import { Panel } from '@/ui';
 
 import AiCoachingStyleSettings from './AiCoachingStyleSettings';
 
@@ -11,7 +11,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  * Default coaching persona for AI notes and answers (balanced / conservative / aggressive), stored
  * on the backend via `useAiSettings()` / `useUpdateAiSettings()`. Three-column `ChoiceCardGroup`.
  *
- * Used in Settings → AI (`features/settings/tabs/AiTab.tsx`), inside a `Surface`.
+ * Used in Settings → AI (`features/settings/tabs/AiTab.tsx`), inside a `Panel`.
  *
  * No props. Disabled while loading, after a load error and while saving; a save error shows an alert.
  * Do: add a persona on the backend first (`availableCoachingStyles`), then here with messages.
@@ -20,7 +20,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 const meta = {
   title: 'Components/settings/AiCoachingStyleSettings',
   component: AiCoachingStyleSettings,
-  decorators: [(Story) => <Surface><Story /></Surface>],
+  decorators: [(Story) => <Panel sx={{ pt: 2.5 }}><Story /></Panel>],
   parameters: { queryData: [[AI_SETTINGS_QUERY_KEY, aiSettings]] },
 } satisfies Meta<typeof AiCoachingStyleSettings>;
 

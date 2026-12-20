@@ -11,7 +11,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  *
  * - Do: use `component="h2"` under the page h1, `h3` when nested under another section.
  * - Do: keep `action` to one small button or link ("See all").
- * - Don't: use it inside a card — a card's title is `WidgetHeader` (via `Widget`).
+ * - Don't: use it inside a card — a card's title is the `Panel` header (`title`/`description`).
  * - Don't: use it as the page title — that is `PageHeader`/`Page`.
  */
 const meta = {

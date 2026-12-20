@@ -7,9 +7,9 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { createAppTheme, getThemeTokens, type AppColorMode } from '@/theme/theme';
 import {
-  CalendarDay, ChartFrame, ChartTooltipCard, CheckInScale, ColorRamp, CompareChart, DataTable, DayDot, Delta, DotMatrixChart, DotMatrixRow, EmptyValue, FilterSelect, HeroCard, HourTile, IconRail, KeyNumbersBand, LegendDot, LegendStat, MapFrame, MapOverlay, MediaCaption, Metric, PageDots, PageHeader, Panel, PhotoTile, PlayerReadout, PlayerStep, PowerProfileThumb, ProfileBand, ProgressTrack, RankTrophy, ReadinessGauge, RoundAction, SearchField, SectionNav, SegmentedTabs, SelectableCard, StepList, StepProgress, StoryProgress, StorySlide, ToggleGroup, TrendChart,
+  CalendarDay, ChartFrame, ChartTooltipCard, CheckInScale, ColorRamp, CompareChart, DataTable, DayDot, Delta, DotMatrixChart, DotMatrixRow, EmptyValue, FilterSelect, HourTile, IconRail, KeyNumbersBand, LegendDot, LegendStat, MapFrame, MapOverlay, MediaCaption, Metric, PageDots, PageHeader, Panel, PhotoTile, PlayerReadout, PlayerStep, PowerProfileThumb, ProfileBand, ProgressTrack, RankTrophy, ReadinessGauge, RoundAction, SearchField, SectionNav, SegmentedTabs, SelectableCard, StepList, StepProgress, StoryProgress, StorySlide, ToggleGroup, TrendChart,
   WorkoutTile, ZoneBars, Sparkline, StatRow, StatusList,
-  StatusItem, StatusPill, StatusRow, Surface, Widget, WidgetGrid, WidgetCell,
+  StatusItem, StatusPill, StatusRow,
 } from '@/ui';
 
 function renderIn(mode: AppColorMode, ui: React.ReactElement) {
@@ -17,18 +17,6 @@ function renderIn(mode: AppColorMode, ui: React.ReactElement) {
 }
 
 describe.each<AppColorMode>(['light', 'dark'])('@/ui in %s mode', (mode) => {
-  it('Widget renders header, icon bubble and body as a named section', () => {
-    renderIn(mode, (
-      <Widget title="Obciążenie" subtitle="7/42 dni" icon={<BoltIcon />} action={<StatusPill label="87%" tone="primary" variant="solid" dot />}>
-        <Metric label="CTL" value="31.6" />
-      </Widget>
-    ));
-    expect(screen.getByRole('heading', { level: 2, name: 'Obciążenie' })).toBeInTheDocument();
-    expect(screen.getByText('7/42 dni')).toBeInTheDocument();
-    expect(screen.getByText('87%')).toBeInTheDocument();
-    expect(screen.getByText('31.6')).toBeInTheDocument();
-  });
-
   it('Metric shows value, unit and label in every variant', () => {
     renderIn(mode, (
       <>
@@ -77,26 +65,6 @@ describe.each<AppColorMode>(['light', 'dark'])('@/ui in %s mode', (mode) => {
     expect(container.querySelector('path')?.getAttribute('d')).toMatch(/^M/);
   });
 
-  it('HeroCard overlays title, glass figures and a round action', () => {
-    const onClick = vi.fn();
-    renderIn(mode, (
-      <HeroCard
-        image={{ src: '/hero.webp', alt: 'Kolarz' }}
-        eyebrow="Rekomendacja dnia"
-        title="Threshold"
-        caption="Dzisiaj"
-        stat={{ label: 'Czas sesji', value: '90', unit: 'min' }}
-        metrics={[{ id: 'tss', label: 'Cel', value: '84 TSS' }]}
-        action={{ label: 'Otwórz plan', onClick }}
-      />
-    ));
-    expect(screen.getByRole('heading', { name: 'Threshold' })).toBeInTheDocument();
-    expect(screen.getByText('Rekomendacja dnia')).toBeInTheDocument();
-    expect(screen.getByText('84 TSS')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Otwórz plan' }));
-    expect(onClick).toHaveBeenCalledOnce();
-  });
-
   it('ChartFrame switches between loading, error, empty and content', () => {
     const { rerender } = renderIn(mode, <ChartFrame title="Moc" loading>chart</ChartFrame>);
     expect(screen.getByText('Ładowanie wykresu…')).toBeInTheDocument();
@@ -108,17 +76,15 @@ describe.each<AppColorMode>(['light', 'dark'])('@/ui in %s mode', (mode) => {
     expect(screen.getByText('chart')).toBeInTheDocument();
   });
 
-  it('page, grid, stat row, legend, pill and round action compose without errors', () => {
+  it('page, panel, stat row, legend, pill and round action compose without errors', () => {
     renderIn(mode, (
-      <Surface variant="muted">
+      <Panel variant="inset">
         <PageHeader title="Dzisiaj" description="Rekomendacja dnia" meta={<StatusPill label="Dane aktualne" tone="success" variant="outline" />} />
-        <WidgetGrid>
-          <WidgetCell span={8}><LegendStat label="Jazda" value="386" unit="kcal" color="#FC4C02" /></WidgetCell>
-          <WidgetCell span={4}><StatRow items={[{ id: 'km', icon: <BoltIcon />, value: '63.71', unit: 'km' }]} /></WidgetCell>
-        </WidgetGrid>
+        <LegendStat label="Jazda" value="386" unit="kcal" color="#FC4C02" />
+        <StatRow items={[{ id: 'km', icon: <BoltIcon />, value: '63.71', unit: 'km' }]} />
         <RoundAction aria-label="Start" variant="accent" />
         <RoundAction aria-label="Więcej" variant="outline" size="md" />
-      </Surface>
+      </Panel>
     ));
     const title = screen.getByRole('heading', { level: 1, name: 'Dzisiaj' });
     expect(getComputedStyle(title).fontStyle).toBe('italic');
@@ -506,7 +472,7 @@ describe.each<AppColorMode>(['light', 'dark'])('@/ui in %s mode', (mode) => {
 });
 
 it('ui components tolerate MUI base theme without app tokens', () => {
-  render(<Widget title="Bez tokenów"><ProgressTrack value={50} ariaLabel="p" /></Widget>);
+  render(<Panel title="Bez tokenów"><ProgressTrack value={50} ariaLabel="p" /></Panel>);
   expect(screen.getByText('Bez tokenów')).toBeInTheDocument();
   render(
     <>
