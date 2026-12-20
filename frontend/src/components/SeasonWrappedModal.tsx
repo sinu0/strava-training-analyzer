@@ -121,30 +121,30 @@ export default function SeasonWrappedModal({ year, onClose }: { year: number; on
   return (
     <Dialog open fullScreen onClose={onClose} aria-labelledby={headingId}>
       <DialogContent sx={{ display: 'flex', p: { xs: 1.5, sm: 3 } }}>
-        <Panel variant="hero" sx={{
-          flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', gap: 3,
-        }}>
+        <Panel variant="hero" sx={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
           <IconButton aria-label={t('wrapped.close')} onClick={onClose} sx={{ position: 'absolute', top: 16, right: 16 }}>
             <CloseIcon />
           </IconButton>
+          <Stack spacing={3} sx={{ alignItems: 'center', textAlign: 'center', py: 4 }}>
 
-          <Typography color="text.secondary" id={headingId} variant="eyebrow" component="h2">
-            {t('wrapped.heading', { year: data.year })}
-          </Typography>
-
-          <Box sx={{ minHeight: 160, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 1 }}>
-            <Typography color="text.secondary" variant="subtitle1">
-              {t(`wrapped.slides.${current.id}.subtitle`)}
+            <Typography color="text.secondary" id={headingId} variant="eyebrow" component="h2">
+              {t('wrapped.heading', { year: data.year })}
             </Typography>
-            <Typography variant="h4" component="p">{t(`wrapped.slides.${current.id}.title`)}</Typography>
-            <Box sx={{ mt: 2 }}>{current.render(data, t)}</Box>
-          </Box>
 
-          <PageDots count={SLIDES.length} current={slide} />
+            <Box sx={{ minHeight: 160, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 1 }}>
+              <Typography color="text.secondary" variant="subtitle1">
+                {t(`wrapped.slides.${current.id}.subtitle`)}
+              </Typography>
+              <Typography variant="h4" component="p">{t(`wrapped.slides.${current.id}.title`)}</Typography>
+              <Box sx={{ mt: 2 }}>{current.render(data, t)}</Box>
+            </Box>
 
-          <Button variant="contained" size="large" onClick={goNext} sx={{ minWidth: 200 }}>
-            {slide < SLIDES.length - 1 ? t('wrapped.next') : t('wrapped.close')}
-          </Button>
+            <PageDots count={SLIDES.length} current={slide} />
+
+            <Button variant="contained" size="large" onClick={goNext} sx={{ minWidth: 200 }}>
+              {slide < SLIDES.length - 1 ? t('wrapped.next') : t('wrapped.close')}
+            </Button>
+          </Stack>
         </Panel>
       </DialogContent>
     </Dialog>
