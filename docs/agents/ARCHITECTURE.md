@@ -33,8 +33,11 @@ infrastructure/
   strava/        OAuth, StravaApiClient, StravaSyncAdapter, mapper
   ai/            LLM provider adapters (+ v2)
   ml/            ML sidecar adapters
-  weather/ routing/ export/ (FIT, ZWO) delivery/ config/
+  routing/ export/ (FIT, ZWO) delivery/ config/
+weather/       feature package (see below)
 ```
+
+Feature packages (decision "Backend packages by feature"): a feature owns `pl.strava.analizator.<feature>.{domain,application,adapters}`, moved one at a time, the rest stays layered until moved. `weather/` is the first: `domain/` (+ `domain/port/` for its ports), `application/` (+ `application/dto/`), `adapters/{web,openmeteo,persistence,scheduling,environment}`. Same hexagonal rules (ArchUnit matches both layouts); other features may use `weather.domain`/`weather.application` only, never `weather.adapters` (rule `weather_adapters_should_only_be_used_inside_weather`). Still shared: `HistoricalWeatherPort`/`ActivityWeatherRepository` (day-form history, `domain/form`).
 
 Dependency rules: `web → application → domain(port)`; `infrastructure.*` implements ports. A controller never calls JPA or the Strava adapter directly.
 
