@@ -139,6 +139,8 @@ Trial integration on 2026-12-20 (throwaway branch, deleted): all green — tsc, 
 3. `chore/close-out-frontend` (based on the redesign branch) — one trivial conflict in `docs/agents/FEATURE_MAP.md` (Today/History/Analysis rows: keep the forecast text, apply the renames)
 4. `fix/route-planner`, `fix/pmc-chain` (then rebuild daily metrics), `feat/today-forecast`
 5. `feat/ai-explain` only after the 8.1 decision
+6. `chore/deps-patch` (from master): npm audit fix (prod advisories 3 → 0) + Spring Boot 3.5.16 / springdoc 2.8.17; regenerates `schema.ts` — after merging it, rerun `integrationTest` + `npm run api:generate` on the merged tree (the elevation branch also touches `schema.ts`)
+7. Phase 2 batches `feat/redesign-batch-{a,b,c,d}` (from the redesign branch) after the G6 gate
 
 Independent review (Opus agent, 2026-12-20) of the fix branches, all findings fixed with tests:
 - `fix/pmc-chain` `400ddae`: the restart kept only the last chain segment, so CTL/ATL/TSB + monotony before the latest unknown day were lost, and an unknown ride today erased everything — now every segment is saved
@@ -167,6 +169,7 @@ Independent review (Opus agent, 2026-12-20) of the fix branches, all findings fi
 - **v2 mockups tracked in git** (`chore/close-out` `c1aa35a`, 300 KB, `.gitignore` exception): reference stories use them. Revert: delete the exception + files.
 - **Elevation target overrides the style's climb pull** (`feat/route-planner-elevation` `601e2fb`): with a target, `harder`/`easier` no longer push climb up/down (routing prefs and the easier overshoot penalty stay). Weights: 1 m climb off ≈ 50 m distance off (template), 15 m (routed attempt). Alternative: add the target on top of the style — the two would fight. Revert: drop the commit.
 - **Phase 2 started before the G6 gate** (2026-12-20, `feat/redesign-batch-a` segments + matched rides, `feat/redesign-batch-d` settings/more/data/404/Plan context+review; both from `feat/ui-redesign-v2`): waiting on the gate left the work idle. Nothing merges before the user's G6 OK. If the gate changes the pattern, the branches get adjusted or deleted (`git branch -D`).
+- **Dependency patch, not a full update** (`chore/deps-patch` `212cf6b`): `npm update` (React 19.3, MUI 9.6, axios 1.22…) pushed initial JS from 206 to 218 kB (> 210), so only `npm audit fix` (lockfile) went in. Spring Boot 3.5 instead of 4.0: same major, no code changes. Revert: drop the commits.
 
 ## Found during work
 
@@ -189,3 +192,6 @@ Independent review (Opus agent, 2026-12-20) of the fix branches, all findings fi
 - [ ] Route elevation target: with a target set, the harder/easier/longer alternatives chase the same climb and may collapse into fewer distinct suggestions — check on real routes when the UI lands
 
 Baseline 2026-12-20 on master `e7f1d6d`: `check-agent-docs` ok, `./gradlew test` green, `npm run quality` green; backup `backups/strava-20261220T021821Z-1260323.tar` verified (1143 activities, 73 migrations).
+- [ ] Dev-only npm advisories (7 moderate): vitest 5.0.0 is pinned by Storybook 10 peer ranges, glob via react-docgen — retry with Storybook 11
+- [ ] Minor npm updates (React 19.3, MUI 9.6, TanStack Query, axios) cost ~11 kB of initial JS — find what grew before taking them
+- [ ] Spring Boot 4 / Storybook 11 / ESLint 10 / TypeScript 7: major upgrades, each its own branch
