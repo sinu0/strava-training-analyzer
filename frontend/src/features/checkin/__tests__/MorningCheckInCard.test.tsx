@@ -13,7 +13,7 @@ const hooks = vi.hoisted(() => ({
   save: { mutate: vi.fn(), isPending: false, isError: false },
 }));
 
-vi.mock('@/hooks/useAnalytics', () => ({
+vi.mock('@/features/checkin/useReadiness', () => ({
   useReadiness: () => hooks.readiness,
   useSaveReadinessCheckIn: () => hooks.save,
 }));

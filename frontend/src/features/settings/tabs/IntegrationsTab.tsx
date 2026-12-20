@@ -1,13 +1,8 @@
 import { useCallback, useState } from 'react';
 
 import StravaConfigSection from '@/components/admin/StravaConfigSection';
-import {
-  useProfile,
-  useResetStravaConfig,
-  useStravaConfig,
-  useStravaConnect,
-  useUpdateStravaConfig,
-} from '@/hooks/useAnalytics';
+import { useProfile } from '@/features/profile/useProfile';
+import { useResetStravaConfig, useStravaConfig, useStravaConnect, useUpdateStravaConfig } from '@/features/settings/useStravaConfig';
 
 export default function IntegrationsTab() {
   const { data: profile } = useProfile();

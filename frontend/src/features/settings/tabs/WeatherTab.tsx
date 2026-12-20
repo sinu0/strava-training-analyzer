@@ -1,10 +1,5 @@
 import WeatherJobSection from '@/components/admin/WeatherJobSection';
-import {
-  useRefreshAllWeatherCache,
-  useRefreshWeatherCache,
-  useWeatherJobStatus,
-  useWeatherLocations,
-} from '@/hooks/useAnalytics';
+import { useRefreshAllWeatherCache, useRefreshWeatherCache, useWeatherJobStatus, useWeatherLocations } from '@/features/weather/useWeather';
 
 export default function WeatherTab() {
   const { data: weatherJobStatus } = useWeatherJobStatus();

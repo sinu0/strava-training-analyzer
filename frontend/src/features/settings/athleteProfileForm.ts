@@ -1,4 +1,4 @@
-import type { UpdateProfileParams } from '@/hooks/useAnalytics';
+import type { UpdateProfileParams } from '@/features/profile/useProfile';
 import type { AthleteProfile } from '@/types/profile';
 
 /** Limits enforced by the backend `UpdateProfileRequest`. */

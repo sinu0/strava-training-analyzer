@@ -1,7 +1,7 @@
 import type { GradientDay, WeatherGradient, WeatherLocation } from '@/types/analytics';
 import { localDate } from '@/utils/localDate';
 
-/** Demo data for /weather (hooks/useAnalytics weather hooks). A crisp November week around Kraków. */
+/** Demo data for /weather (features/weather/useWeather hooks). A crisp November week around Kraków. */
 export const weatherLocations: WeatherLocation[] = [
   { id: 'loc-1', name: 'Kraków', latitude: 50.0614, longitude: 19.9366, active: true },
   { id: 'loc-2', name: 'Zakopane', latitude: 49.2992, longitude: 19.9496, active: false },

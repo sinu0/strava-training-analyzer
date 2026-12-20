@@ -124,7 +124,7 @@ vi.mock('@/hooks/useAi', () => ({
   useRunAiBatch: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
-vi.mock('@/hooks/useAnalytics', () => ({
+vi.mock('@/features/settings/useSync', () => ({
   useSyncStatus: () => ({
     data: { status: 'idle', timestamp: null, imported: 0, skipped: 0 },
     isLoading: false,
@@ -141,9 +141,26 @@ vi.mock('@/hooks/useAnalytics', () => ({
   useRecalculateAllActivityMetrics: () => ({ mutate: vi.fn(), isPending: false }),
   useRecalculateAllTrainingEffects: () => ({ mutate: vi.fn(), isPending: false, data: undefined, error: null }),
   useResyncStreams: () => ({ mutate: vi.fn(), isPending: false, isError: false, error: null }),
+  useRebuildHeatmap: () => rebuildHeatmapState,
+  useRebuildFtpHistory: () => ({ mutate: vi.fn(), isPending: false, isSuccess: false }),
+  useAutoSyncConfig: () => ({ data: { intervalMinutes: 30 }, isLoading: false }),
+  useUpdateAutoSyncConfig: () => ({ mutate: vi.fn(), isPending: false }),
+}));
+vi.mock('@/features/weather/useWeather', () => ({
   useWeatherLocations: () => ({ data: [], isLoading: false }),
   useRefreshAllWeatherCache: () => ({ mutate: vi.fn(), isPending: false }),
   useRefreshWeatherCache: () => ({ mutate: vi.fn(), isPending: false }),
+  useWeatherJobStatus: () => ({
+    data: {
+      status: 'idle',
+      lastRunAt: null,
+      locationsProcessed: 0,
+      locationsFailed: 0,
+      errorMessage: null,
+    },
+  }),
+}));
+vi.mock('@/features/profile/useProfile', () => ({
   useProfile: () => ({
     data: {
       id: 'profile-1',
@@ -163,6 +180,9 @@ vi.mock('@/hooks/useAnalytics', () => ({
     },
     isLoading: false,
   }),
+  useUpdateProfile: () => ({ mutate: mutateUpdateProfile, isPending: false, isError: false }),
+}));
+vi.mock('@/features/settings/useStravaConfig', () => ({
   useStravaConfig: () => ({
     data: mockStravaConfig,
     isLoading: false,
@@ -170,20 +190,6 @@ vi.mock('@/hooks/useAnalytics', () => ({
   useStravaConnect: () => ({ mutate: mutateConnect, isPending: false }),
   useUpdateStravaConfig: () => ({ mutate: vi.fn(), isPending: false }),
   useResetStravaConfig: () => ({ mutate: vi.fn(), isPending: false }),
-  useWeatherJobStatus: () => ({
-    data: {
-      status: 'idle',
-      lastRunAt: null,
-      locationsProcessed: 0,
-      locationsFailed: 0,
-      errorMessage: null,
-    },
-  }),
-  useRebuildHeatmap: () => rebuildHeatmapState,
-  useRebuildFtpHistory: () => ({ mutate: vi.fn(), isPending: false, isSuccess: false }),
-  useAutoSyncConfig: () => ({ data: { intervalMinutes: 30 }, isLoading: false }),
-  useUpdateAutoSyncConfig: () => ({ mutate: vi.fn(), isPending: false }),
-  useUpdateProfile: () => ({ mutate: mutateUpdateProfile, isPending: false, isError: false }),
 }));
 
 vi.mock('@/hooks/useUiPreferences', () => ({

@@ -13,10 +13,10 @@ import {
 } from 'recharts';
 
 import { profileMessages } from '@/features/profile/messages';
+import { useWeeklySummaries } from '@/hooks/useSummaries';
 import { getLocale } from '@/i18n';
 import { SegmentedTabs, useChartVisuals, useTokens } from '@/ui';
 
-import { useWeeklySummaries } from '../../hooks/useAnalytics';
 
 type MetricKey = 'distance' | 'time' | 'elevation';
 

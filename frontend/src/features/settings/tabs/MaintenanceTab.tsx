@@ -5,7 +5,7 @@ import { Typography } from '@mui/material';
 import { adminMessages } from '@/components/admin/messages';
 import TrainingEffectsSection from '@/components/admin/TrainingEffectsSection';
 import { ActionRow } from '@/components/settings/SettingsSection';
-import { useRebuildFtpHistory, useRebuildHeatmap, useRecalculateAllTrainingEffects } from '@/hooks/useAnalytics';
+import { useRebuildFtpHistory, useRebuildHeatmap, useRecalculateAllTrainingEffects } from '@/features/settings/useSync';
 import { StatusList } from '@/ui';
 
 const done = (text: string) => <Typography variant="body2" color="text.secondary">{text}</Typography>;

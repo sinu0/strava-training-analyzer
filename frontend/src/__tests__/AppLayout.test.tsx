@@ -28,11 +28,14 @@ vi.mock('../components/layout/TopBarSyncButton', () => ({
   default: () => <div>Sync button</div>,
 }));
 
-vi.mock('../hooks/useAnalytics', () => ({
+vi.mock('@/features/checkin/useReadiness', () => ({
   useReadiness: () => ({ data: null }),
-  useBlockHealth: () => ({ data: null }),
+}));
+vi.mock('@/features/profile/useProfile', () => ({
   useFtpProgress: () => ({ data: null }),
   useProfile: () => ({ data: null }),
+}));
+vi.mock('@/features/weather/useWeather', () => ({
   useWeatherLocations: () => ({ data: [] }),
   useWeatherGradient: () => ({ data: null }),
 }));

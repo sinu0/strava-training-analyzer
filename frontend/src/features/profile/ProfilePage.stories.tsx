@@ -12,7 +12,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  * activity heatmap,
  * MMP trend, personal records (`StatusList`), achievements and the photo gallery; story and season-wrapped modals.
  *
- * Data (`hooks/useAnalytics`): `useProfile` → `GET /profile` (`['profile']`), `useFtpProgress` →
+ * Data (`features/profile/useProfile`): `useProfile` → `GET /profile` (`['profile']`), `useFtpProgress` →
  * `/analytics/ftp-progress` (`['ftpProgress',undefined,undefined]`), `useWeeklySummaries(12)` →
  * `/analytics/weekly` (`['weeklySummaries',12]`), `useReadiness` → `/analytics/readiness` (`['readiness']`),
  * `useRecentActivities(200)` → `/activities` (`['recentActivities',200]`); `useStreakCalendar`/`useStreakStats`

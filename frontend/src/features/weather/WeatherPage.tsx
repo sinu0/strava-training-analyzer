@@ -4,15 +4,7 @@ import { useMemo, useState } from 'react';
 import WeatherAlgorithmPanel from '@/components/weather/WeatherAlgorithmPanel';
 import WeatherLocationMenu from '@/components/weather/WeatherLocationMenu';
 import WeatherStudioMap from '@/components/weather/WeatherStudioMap';
-import {
-  useAddWeatherLocation,
-  useActivateWeatherLocation,
-  useDeleteWeatherLocation,
-  useRefreshWeatherCache,
-  useWeatherGradient,
-  useWeatherLocations,
-  useWeatherPointGradient,
-} from '@/hooks/useAnalytics';
+import { useAddWeatherLocation, useActivateWeatherLocation, useDeleteWeatherLocation, useRefreshWeatherCache, useWeatherGradient, useWeatherLocations, useWeatherPointGradient } from '@/features/weather/useWeather';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { Page } from '@/ui';
 import { localDate } from '@/utils/localDate';
