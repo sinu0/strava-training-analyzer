@@ -8,7 +8,6 @@
   "src/components/admin/SyncStatusSection.tsx",
   "src/components/admin/TrainingEffectsSection.tsx",
   "src/components/admin/WeatherJobSection.tsx",
-  "src/components/analytics/MmpTrendChart.tsx",
   "src/components/common/ErrorBoundary.tsx",
   "src/components/common/PullToRefreshPanel.stories.tsx",
   "src/components/common/PullToRefreshPanel.tsx",
