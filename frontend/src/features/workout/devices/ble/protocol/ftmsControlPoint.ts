@@ -7,6 +7,7 @@ export const FtmsOpCode = {
   StartOrResume: 0x07,
   StopOrPause: 0x08,
   SetIndoorBikeSimulation: 0x11,
+  SpinDownControl: 0x13,
   ResponseCode: 0x80,
 } as const;
 
@@ -68,6 +69,25 @@ export function encodeSetIndoorBikeSimulation({ gradePct, windSpeedMps, crr, cwK
     Math.max(0, Math.min(255, Math.round(crr / 0.0001))),
     Math.max(0, Math.min(255, Math.round(cwKgPerM / 0.01))),
   );
+}
+
+/** Starts the trainer's spin-down calibration (Spin Down Control, parameter 0x01 = start). */
+export const encodeSpinDownStart = () => command(FtmsOpCode.SpinDownControl, 0x01);
+
+export interface SpeedWindow { low: number; high: number }
+
+/** A successful Spin Down Control response carries the speed window to reach (uint16 each, 0.01 km/h). */
+export function parseSpinDownTargets(data: DataView): SpeedWindow | null {
+  if (data.byteLength < 7) return null;
+  return { low: data.getUint16(3, true) / 100, high: data.getUint16(5, true) / 100 };
+}
+
+export type SpinDownStatus = 'requested' | 'success' | 'error' | 'stopPedalling';
+
+/** Fitness Machine Status (0x2ADA): op code 0x14 = Spin Down Status. Other status op codes are ignored here. */
+export function parseSpinDownStatus(data: DataView): SpinDownStatus | null {
+  if (data.byteLength < 2 || data.getUint8(0) !== 0x14) return null;
+  return ({ 1: 'requested', 2: 'success', 3: 'error', 4: 'stopPedalling' } as const)[data.getUint8(1)] ?? null;
 }
 
 export function parseControlPointResponse(data: DataView): ControlPointResponse | null {

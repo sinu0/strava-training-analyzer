@@ -2,17 +2,17 @@ import { GATT } from './ble/gatt';
 import { parseBatteryLevel } from './ble/protocol/battery';
 import { crankCadence, parseCyclingPower, type CrankRevolutions } from './ble/protocol/cyclingPower';
 import {
-  encodeRequestControl, encodeSetTargetPower, encodeSetTargetResistance, encodeStartOrResume, encodeStopOrPause,
-  FtmsResult, parseControlPointResponse,
+  encodeRequestControl, encodeSetTargetPower, encodeSetTargetResistance, encodeSpinDownStart, encodeStartOrResume, encodeStopOrPause,
+  FtmsOpCode, FtmsResult, parseControlPointResponse, parseSpinDownStatus, parseSpinDownTargets,
 } from './ble/protocol/ftmsControlPoint';
 import { parseFitnessMachineFeature, parseSupportedRange, type SupportedRange } from './ble/protocol/ftmsFeature';
 import { parseHeartRate } from './ble/protocol/heartRate';
 import { parseIndoorBikeData } from './ble/protocol/indoorBikeData';
 import { devicesMessages } from './messages';
-import { NO_CAPABILITIES } from './types';
+import { NO_CAPABILITIES, spinDownActive } from './types';
 
 import type { BleConnection, BleDeviceHandle, BleTransport, DeviceRequest } from './ble/BleTransport';
-import type { DeviceCapabilities, DeviceKind, DeviceReading, DeviceStatus, FitnessDevice, Trainer } from './types';
+import type { DeviceCapabilities, DeviceKind, DeviceReading, DeviceStatus, FitnessDevice, SpinDownState, Trainer } from './types';
 
 export const HEART_RATE_REQUEST: DeviceRequest = {
   anyOfServices: [GATT.heartRateService],
@@ -27,6 +27,8 @@ export const TRAINER_REQUEST: DeviceRequest = {
 
 const RECONNECT_DELAYS_MS = [1_000, 2_000, 4_000, 8_000, 16_000, 30_000];
 const COMMAND_TIMEOUT_MS = 3_000;
+/** Speeding up plus coasting takes well under a minute; no result after this means the trainer gave up silently. */
+const SPIN_DOWN_TIMEOUT_MS = 90_000;
 const CADENCE_STALE_MS = 3_000;
 /** FTMS encodes the target resistance as UINT8 with 0.1 resolution. */
 const MAX_RESISTANCE_LEVEL = 25.5;
@@ -177,6 +179,7 @@ class TrainerBleDevice extends BleDevice implements Trainer {
   private queue: Promise<unknown> = Promise.resolve();
   private lastCrank: { sample: CrankRevolutions; changedAt: number } | null = null;
   private lastTarget: number | null = null;
+  private spinDownTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(transport: BleTransport, handle: BleDeviceHandle) {
     super('trainer', transport, handle);
@@ -184,6 +187,8 @@ class TrainerBleDevice extends BleDevice implements Trainer {
 
   protected async setup(connection: BleConnection) {
     this.hasControl = false;
+    // a dropped link ends a running spin-down; setup re-applies the ERG target itself
+    if (spinDownActive(this.status().spinDown)) this.endSpinDown({ phase: 'failed', message: devicesMessages.t('spinDownInterrupted') }, false);
     this.ftms = await connection.hasService(GATT.fitnessMachineService);
     if (this.ftms) {
       await this.setupFtms(connection);
@@ -197,7 +202,8 @@ class TrainerBleDevice extends BleDevice implements Trainer {
   async setTargetPower(watts: number): Promise<void> {
     this.requireControlSupport('erg');
     const bounded = this.powerRange ? Math.max(this.powerRange.min, Math.min(this.powerRange.max, watts)) : watts;
-    await this.command(encodeSetTargetPower(bounded));
+    // during a spin-down the trainer must spin freely: remember the target and apply it when calibration ends
+    if (!spinDownActive(this.status().spinDown)) await this.command(encodeSetTargetPower(bounded));
     this.lastTarget = bounded;
     this.update({ targetWatts: bounded });
   }
@@ -208,7 +214,8 @@ class TrainerBleDevice extends BleDevice implements Trainer {
     const top = Math.min(MAX_RESISTANCE_LEVEL, range.max);
     const bottom = Math.max(0, Math.min(range.min, top));
     const level = bottom + ((top - bottom) * Math.max(0, Math.min(100, percent))) / 100;
-    await this.command(encodeSetTargetResistance(level));
+    // shortcut: a resistance level sent during a spin-down is dropped, not replayed; calibration is offered only while paused
+    if (!spinDownActive(this.status().spinDown)) await this.command(encodeSetTargetResistance(level));
     this.lastTarget = null;
     this.update({ targetWatts: null });
   }
@@ -216,8 +223,30 @@ class TrainerBleDevice extends BleDevice implements Trainer {
   async release(): Promise<void> {
     this.lastTarget = null;
     this.update({ targetWatts: null });
-    if (!this.ftms || !this.hasControl) return;
+    if (!this.ftms || !this.hasControl || spinDownActive(this.status().spinDown)) return;
     await this.command(encodeStopOrPause('pause')).catch(() => undefined);
+  }
+
+  async startSpinDown(): Promise<void> {
+    if (!this.ftms || !this.status().capabilities.spinDown) throw new Error(devicesMessages.t('spinDownNotSupported'));
+    this.endSpinDown({ phase: 'starting' }, false);
+    try {
+      await this.command(encodeSpinDownStart());
+    } catch (error) {
+      this.endSpinDown({ phase: 'failed', message: error instanceof Error ? error.message : devicesMessages.t('spinDownFailed') });
+      throw error;
+    }
+    // the response handler already set the speed window when the trainer sent one
+    if (this.status().spinDown?.phase === 'starting') this.update({ spinDown: { phase: 'speedUp', targetKph: null } });
+    this.spinDownTimer = setTimeout(() => this.endSpinDown({ phase: 'failed', message: devicesMessages.t('spinDownTimeout') }), SPIN_DOWN_TIMEOUT_MS);
+  }
+
+  /** Sets a spin-down state, stops the watchdog and, once calibration is over, restores the held ERG target. */
+  private endSpinDown(state: SpinDownState, restoreTarget = true) {
+    if (this.spinDownTimer) clearTimeout(this.spinDownTimer);
+    this.spinDownTimer = null;
+    this.update({ spinDown: state });
+    if (restoreTarget && !spinDownActive(state) && this.lastTarget != null) void this.setTargetPower(this.lastTarget).catch(() => undefined);
   }
 
   private requireControlSupport(kind: 'erg' | 'resistance') {
@@ -242,6 +271,7 @@ class TrainerBleDevice extends BleDevice implements Trainer {
       erg: features.erg,
       resistance: features.resistance,
       simulation: features.simulation,
+      spinDown: features.spinDown,
     };
     this.update({ capabilities });
 
@@ -256,12 +286,25 @@ class TrainerBleDevice extends BleDevice implements Trainer {
     }));
     this.track(await connection.subscribe(GATT.fitnessMachineService, GATT.fitnessMachineControlPoint, (value) => {
       const response = parseControlPointResponse(value);
+      if (response?.ok && response.requestOpCode === FtmsOpCode.SpinDownControl && this.status().spinDown?.phase === 'starting') {
+        this.update({ spinDown: { phase: 'speedUp', targetKph: parseSpinDownTargets(value) } });
+      }
       if (response && this.pending && response.requestOpCode === this.pending.opCode) {
         const pending = this.pending;
         this.pending = null;
         pending.resolve(response.ok);
       }
     }));
+
+    // optional on some trainers: without it a spin-down ends only by the watchdog
+    const statusSubscription = await connection.subscribe(GATT.fitnessMachineService, GATT.fitnessMachineStatus, (value) => {
+      const status = parseSpinDownStatus(value);
+      if (!status || !spinDownActive(this.status().spinDown)) return;
+      if (status === 'stopPedalling') this.update({ spinDown: { phase: 'coast' } });
+      else if (status === 'success') this.endSpinDown({ phase: 'done' });
+      else if (status === 'error') this.endSpinDown({ phase: 'failed', message: devicesMessages.t('spinDownFailed') });
+    }).catch(() => null);
+    if (statusSubscription) this.track(statusSubscription);
 
     if (capabilities.erg || capabilities.resistance) {
       await this.takeControl();

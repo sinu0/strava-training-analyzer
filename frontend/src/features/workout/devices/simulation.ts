@@ -8,6 +8,7 @@ const HEART_INTERVAL_MS = 1_000;
 const POWER_TIME_CONSTANT_S = 1.6;
 const HEART_TIME_CONSTANT_S = 18;
 const FREE_RIDE_WATTS = 150;
+const SPIN_DOWN_STEP_MS = 4_000;
 
 /** Small deterministic PRNG (mulberry32) so demo rides and e2e runs repeat exactly. */
 function random(seed: number) {
@@ -55,7 +56,7 @@ class SimulatedTrainer extends SimulatedDevice implements Trainer {
   resistancePct = 30;
 
   constructor() {
-    super('trainer', devicesMessages.t('simulatedTrainerName'), { power: true, cadence: true, speed: true, erg: true, resistance: true, simulation: true }, 72);
+    super('trainer', devicesMessages.t('simulatedTrainerName'), { power: true, cadence: true, speed: true, erg: true, resistance: true, simulation: true, spinDown: true }, 72);
   }
 
   async setTargetPower(watts: number) {
@@ -72,6 +73,13 @@ class SimulatedTrainer extends SimulatedDevice implements Trainer {
   async release() {
     this.mode = 'free';
     this.update({ targetWatts: null });
+  }
+
+  /** Demo spin-down: the speed window, then "stop pedalling", then a result, a few seconds apart. */
+  async startSpinDown() {
+    this.update({ spinDown: { phase: 'speedUp', targetKph: { low: 25, high: 35 } } });
+    setTimeout(() => this.update({ spinDown: { phase: 'coast' } }), SPIN_DOWN_STEP_MS);
+    setTimeout(() => this.update({ spinDown: { phase: 'done' } }), 2 * SPIN_DOWN_STEP_MS);
   }
 
   desiredWatts(): number {

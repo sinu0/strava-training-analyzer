@@ -1,6 +1,6 @@
 import { fn } from 'storybook/test';
 
-import { fakeSessionApi, noDevicesSnapshot } from '@/storybook/fixtures/workout';
+import { connectedDevices, fakeSessionApi, noDevicesSnapshot, sessionSnapshot } from '@/storybook/fixtures/workout';
 
 import DeviceSheet from './DeviceSheet';
 
@@ -8,7 +8,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 
 /**
  * Device drawer of the cockpit (right on desktop, bottom sheet on phones): connect / disconnect the
- * smart trainer and the heart-rate strap, their capabilities and battery, and the ride settings (auto-pause, cue volume, in-app recording).
+ * smart trainer and the heart-rate strap, their capabilities and battery, the trainer's spin-down calibration, and the ride settings (auto-pause, cue volume, in-app recording).
  *
  * Data: `TrainerSessionApi` from `useTrainerSession` (Web Bluetooth or `?sim` simulation, no REST);
  * here a fake api from `@/storybook/fixtures/workout`.
@@ -34,3 +34,14 @@ export const ConnectingWithError: Story = {
 };
 
 export const BluetoothUnavailable: Story = { args: { api: fakeSessionApi(noDevicesSnapshot, { bluetoothAvailable: false }) } };
+
+/** Spin-down in progress: the rider is told the speed to reach; the button waits for the result. */
+export const Calibrating: Story = {
+  args: {
+    api: fakeSessionApi({
+      ...sessionSnapshot,
+      devices: { ...connectedDevices, trainer: { ...connectedDevices.trainer, spinDown: { phase: 'speedUp', targetKph: { low: 25, high: 35 } } } },
+    }),
+    calibrationLocked: false,
+  },
+};

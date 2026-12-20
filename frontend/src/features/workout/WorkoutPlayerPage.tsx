@@ -6,6 +6,7 @@ import type { ActualPowerPoint } from '@/features/workout/chart/WorkoutPowerChar
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 
 import TrainerCockpit from './cockpit/TrainerCockpit';
+import { spinDownActive } from './devices/types';
 import { useTrainerSession } from './devices/useTrainerSession';
 import { workoutMessages } from './messages';
 import { clearActiveExecution } from './offlineStore';
@@ -45,7 +46,8 @@ export default function WorkoutPlayerPage() {
   const onAction = usePedalClock(execution, {
     powerWatts: trainer.snapshot.live.powerWatts,
     trainerAttached: trainer.snapshot.devices.trainer != null,
-    enabled: autoPause,
+    // pedalling through a spin-down must not start the ride clock
+    enabled: autoPause && !spinDownActive(trainer.snapshot.devices.trainer?.spinDown),
     sendAction: player.sendAction,
   });
 

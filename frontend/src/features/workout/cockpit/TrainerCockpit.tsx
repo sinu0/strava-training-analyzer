@@ -82,7 +82,8 @@ export default function TrainerCockpit({
   const sheet = (
     <DeviceSheet open={sheetOpen} onClose={() => setSheetOpen(false)} api={api}
       recording={recording} recordingLocked={recordingLocked} onRecordingChange={onRecordingChange}
-      autoPause={autoPause} onAutoPauseChange={onAutoPauseChange} cueVolume={cueVolume} onCueVolumeChange={onCueVolumeChange} />
+      autoPause={autoPause} onAutoPauseChange={onAutoPauseChange} cueVolume={cueVolume} onCueVolumeChange={onCueVolumeChange}
+      calibrationLocked={execution.status === 'RUNNING'} />
   );
   const togglePause = () => onAction(paused ? 'RESUME' : 'PAUSE');
 

@@ -132,4 +132,5 @@ The film button in the cockpit header opens media mode: the content fills the pa
 - Cues: with a film or a fan running, the 3-2-1 beeps are audible at the chosen volume and the step block blinks; the slider plays a test beep.
 - Readability from the saddle: power, countdown and step name readable at riding distance on this screen, in portrait and landscape; note what is too small.
 - "Zakończ" on a free ride or after ≥ 90 % of the workout shows "Trening ukończony"; earlier it asks before aborting.
+- Calibration (devices panel, ride paused): does the Suito advertise spin-down (button shown, not the "not supported" note)? If yes, run it after a 10 min warm-up — note the speed window it asks for and whether it ends in "Kalibracja zakończona".
 - Edge 530 records in parallel: confirm it only reads the Suito (the app controls ERG) and the ride is matched after the Strava sync.

@@ -5,6 +5,7 @@ import { crankCadence, parseCyclingPower } from '../ble/protocol/cyclingPower';
 import {
   encodeRequestControl, encodeReset, encodeSetIndoorBikeSimulation, encodeSetTargetPower,
   encodeSetTargetResistance, encodeStartOrResume, encodeStopOrPause, FtmsOpCode, FtmsResult, parseControlPointResponse,
+  encodeSpinDownStart, parseSpinDownStatus, parseSpinDownTargets,
 } from '../ble/protocol/ftmsControlPoint';
 import { parseFitnessMachineFeature, parseSupportedRange } from '../ble/protocol/ftmsFeature';
 import { parseHeartRate } from '../ble/protocol/heartRate';
@@ -128,7 +129,18 @@ describe('Fitness Machine Feature (0x2ACC) and ranges', () => {
     const machine = (1 << 1) | (1 << 14);
     const target = (1 << 2) | (1 << 3) | (1 << 13);
     const data = view(machine & 0xff, (machine >> 8) & 0xff, 0, 0, target & 0xff, (target >> 8) & 0xff, 0, 0);
-    expect(parseFitnessMachineFeature(data)).toEqual({ cadence: true, power: true, heartRate: false, erg: true, resistance: true, simulation: true });
+    expect(parseFitnessMachineFeature(data)).toEqual({ cadence: true, power: true, heartRate: false, erg: true, resistance: true, simulation: true, spinDown: false });
+  });
+
+  it('reads spin-down support (target bit 15) and its status and speed window', () => {
+    const target = 1 << 15;
+    expect(parseFitnessMachineFeature(view(0, 0, 0, 0, target & 0xff, (target >> 8) & 0xff, 0, 0)).spinDown).toBe(true);
+    expect(encodeSpinDownStart().getUint8(0)).toBe(0x13);
+    expect(parseSpinDownTargets(view(0x80, 0x13, 0x01, 0xc4, 0x09, 0xac, 0x0d))).toEqual({ low: 25, high: 35 });
+    expect(parseSpinDownTargets(view(0x80, 0x13, 0x01))).toBeNull();
+    expect(parseSpinDownStatus(view(0x14, 0x04))).toBe('stopPedalling');
+    expect(parseSpinDownStatus(view(0x14, 0x02))).toBe('success');
+    expect(parseSpinDownStatus(view(0x04))).toBeNull();
   });
 
   it('reads supported power and resistance ranges', () => {

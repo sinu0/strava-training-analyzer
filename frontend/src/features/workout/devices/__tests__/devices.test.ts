@@ -99,6 +99,68 @@ describe('FTMS trainer (Elite Suito)', () => {
   });
 });
 
+describe('spin-down calibration (FTMS)', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  async function suitoWithSpinDown(options: { spinDown?: boolean } = { spinDown: true }) {
+    const transport = new FakeBleTransport();
+    const suito = transport.add(fakeFtmsTrainer(options));
+    transport.chooser = suito.id;
+    const trainer = await connectTrainer(transport);
+    return { suito, trainer };
+  }
+
+  it('reads support from the feature bits', async () => {
+    expect((await suitoWithSpinDown()).trainer.status().capabilities.spinDown).toBe(true);
+    expect((await suitoWithSpinDown({})).trainer.status().capabilities.spinDown).toBe(false);
+  });
+
+  it('walks speed up → coast → done from the trainer status notifications', async () => {
+    const { suito, trainer } = await suitoWithSpinDown();
+
+    await trainer.startSpinDown();
+    expect(suito.writes[suito.writes.length - 1]?.bytes).toEqual([0x13, 0x01]);
+    expect(trainer.status().spinDown).toEqual({ phase: 'speedUp', targetKph: { low: 25, high: 35 } });
+
+    suito.notify(GATT.fitnessMachineService, GATT.fitnessMachineStatus, 0x14, 0x04);
+    expect(trainer.status().spinDown).toEqual({ phase: 'coast' });
+    suito.notify(GATT.fitnessMachineService, GATT.fitnessMachineStatus, 0x14, 0x02);
+    expect(trainer.status().spinDown).toEqual({ phase: 'done' });
+  });
+
+  it('reports a failed spin-down and a trainer that never answers', async () => {
+    const { suito, trainer } = await suitoWithSpinDown();
+    await trainer.startSpinDown();
+    suito.notify(GATT.fitnessMachineService, GATT.fitnessMachineStatus, 0x14, 0x03);
+    expect(trainer.status().spinDown?.phase).toBe('failed');
+
+    await trainer.startSpinDown();
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(trainer.status().spinDown?.phase).toBe('failed');
+  });
+
+  it('holds ERG commands during the spin-down and applies the last one after it', async () => {
+    const { suito, trainer } = await suitoWithSpinDown();
+    await trainer.startSpinDown();
+    const before = suito.writes.length;
+
+    await trainer.setTargetPower(200);
+    await trainer.release();
+    await trainer.setTargetPower(220);
+    expect(suito.writes.length).toBe(before);
+
+    suito.notify(GATT.fitnessMachineService, GATT.fitnessMachineStatus, 0x14, 0x02);
+    await flush();
+    expect(suito.writes[suito.writes.length - 1]?.bytes).toEqual([0x05, 0xdc, 0x00]);
+  });
+
+  it('refuses to start on a trainer without spin-down support', async () => {
+    const { trainer } = await suitoWithSpinDown({});
+    await expect(trainer.startSpinDown()).rejects.toThrow();
+  });
+});
+
 describe('automatic reconnection', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());

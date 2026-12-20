@@ -18,9 +18,9 @@ export function fakeHeartRateStrap(id = 'hrm', name = 'HRM-Pro:123456') {
  * An Elite Suito-like FTMS trainer. Control point writes are answered with the
  * given result through an indication, like real hardware.
  */
-export function fakeFtmsTrainer({ id = 'suito', name = 'SUITO 12345', result = FtmsResult.Success as number } = {}) {
+export function fakeFtmsTrainer({ id = 'suito', name = 'SUITO 12345', result = FtmsResult.Success as number, spinDown = false } = {}) {
   const machine = (1 << 1) | (1 << 14);
-  const target = (1 << 2) | (1 << 3) | (1 << 13);
+  const target = (1 << 2) | (1 << 3) | (1 << 13) | (spinDown ? 1 << 15 : 0);
   const peripheral = new FakePeripheral(id, name)
     .characteristic(GATT.fitnessMachineService, GATT.fitnessMachineFeature, {
       value: bytes(machine & 0xff, (machine >> 8) & 0xff, 0, 0, target & 0xff, (target >> 8) & 0xff, 0, 0),
@@ -32,7 +32,9 @@ export function fakeFtmsTrainer({ id = 'suito', name = 'SUITO 12345', result = F
     .characteristic(GATT.batteryService, GATT.batteryLevel, { value: bytes(64) });
   peripheral.characteristic(GATT.fitnessMachineService, GATT.fitnessMachineControlPoint, {
     onWrite: (value, owner) => {
-      queueMicrotask(() => owner.notify(GATT.fitnessMachineService, GATT.fitnessMachineControlPoint, FtmsOpCode.ResponseCode, value.getUint8(0), result));
+      // a started spin-down answers with the target speed window: 25.00–35.00 km/h (uint16, 0.01 km/h)
+      const extra = value.getUint8(0) === FtmsOpCode.SpinDownControl && result === FtmsResult.Success ? [0xc4, 0x09, 0xac, 0x0d] : [];
+      queueMicrotask(() => owner.notify(GATT.fitnessMachineService, GATT.fitnessMachineControlPoint, FtmsOpCode.ResponseCode, value.getUint8(0), result, ...extra));
     },
   });
   return peripheral;

@@ -5,8 +5,7 @@ import type { WorkoutExecution } from '@/types/training';
 import { resolveDeviceSource, type DeviceSource } from './deviceSource';
 import { devicesMessages } from './messages';
 import { TrainerSession, type ControlMode, type RideSample, type SessionSnapshot } from './trainerSession';
-
-import type { DeviceKind } from './types';
+import { isTrainer, type DeviceKind } from './types';
 
 const TICK_MS = 1_000;
 /** Fallback timer; trainer notifications usually tick first (they are not throttled in a hidden tab, timers are). */
@@ -22,6 +21,8 @@ export interface TrainerSessionApi {
   disconnect(kind: DeviceKind): Promise<void>;
   setMode(mode: ControlMode): void;
   setResistance(percent: number): void;
+  /** Starts the trainer's spin-down; progress is in `snapshot.devices.trainer.spinDown`. */
+  startSpinDown(): Promise<void>;
 }
 
 function describeError(error: unknown): string | null {
@@ -135,6 +136,16 @@ export function useTrainerSession(
     }
   }, [session, source]);
 
+  const startSpinDown = useCallback(async () => {
+    const trainer = session.device('trainer');
+    if (!isTrainer(trainer)) return;
+    setConnectError(null);
+    await trainer.startSpinDown().catch((error: unknown) => {
+      // a refused start already shows as the failed spin-down state on the trainer card
+      if (trainer.status().spinDown?.phase !== 'failed') setConnectError(describeError(error));
+    });
+  }, [session]);
+
   const disconnect = useCallback(async (kind: DeviceKind) => {
     const device = session.device(kind);
     session.detach(kind);
@@ -151,5 +162,6 @@ export function useTrainerSession(
     disconnect,
     setMode: useCallback((mode: ControlMode) => session.setMode(mode), [session]),
     setResistance: useCallback((percent: number) => session.setResistance(percent), [session]),
+    startSpinDown,
   };
 }
