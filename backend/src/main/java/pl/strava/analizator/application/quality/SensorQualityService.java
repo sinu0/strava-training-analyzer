@@ -124,7 +124,7 @@ public class SensorQualityService {
         repository.saveStreamQuality(activity.getId(), heartRate, mask.movingSeconds(), mask.breakCount(), ASSESSMENT_VERSION);
 
         if (Boolean.TRUE.equals(activity.getDeviceWatts()) && power.verdict() == StreamVerdict.OK
-                && !activity.isIndoor() && isCycling(activity)) {
+                && activity.isOutdoorCycling()) {
             double mass = riderMass(date, weights, profile) + bikeMassKg;
             PowerCalibration calibration = calibrationCheck.check(activity.getTimeStream(), activity.getDistanceStream(),
                     activity.getAltitudeStream(), activity.getVelocityStream(), activity.getPowerStream(), mass, mask);
@@ -247,9 +247,5 @@ public class SensorQualityService {
             return weights.get(0).getWeightKg().doubleValue();
         }
         return profile != null && profile.getWeightKg() != null ? profile.getWeightKg().doubleValue() : DEFAULT_RIDER_MASS_KG;
-    }
-
-    private static boolean isCycling(Activity activity) {
-        return "cycling".equals(activity.getSportType());
     }
 }

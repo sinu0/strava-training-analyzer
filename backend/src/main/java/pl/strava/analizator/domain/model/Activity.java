@@ -117,6 +117,16 @@ public class Activity {
         return Boolean.TRUE.equals(trainer) || isVirtualRide();
     }
 
+    /** Any bike ride, including virtual ones (power, load and time are real). */
+    public boolean isCycling() {
+        return SportTypes.isCycling(sportType);
+    }
+
+    /** A bike ride on a real road: distance, speed and elevation mean something (not virtual, not on a trainer). */
+    public boolean isOutdoorCycling() {
+        return SportTypes.isOutdoorCycling(sportType) && !isIndoor();
+    }
+
     public boolean isEBike() {
         return stravaSportType != null
                 && (stravaSportType.startsWith("EBike") || "EMountainBikeRide".equals(stravaSportType));

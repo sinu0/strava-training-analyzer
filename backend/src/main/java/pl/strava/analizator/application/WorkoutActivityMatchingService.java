@@ -60,7 +60,7 @@ public class WorkoutActivityMatchingService {
         OffsetDateTime to = OffsetDateTime.ofInstant(execution.getFinishedAt().plus(MATCH_WINDOW), ZoneOffset.UTC);
         long executionSeconds = Math.max(1, execution.getWorkoutElapsedMs() / 1000);
         return activityRepository.findByStartedAtBetween(from, to).stream()
-                .filter(this::isCycling)
+                .filter(Activity::isCycling)
                 .filter(activity -> containsExecutionId(activity, execution.getId())
                         || credibleTiming(activity, execution, executionSeconds))
                 .toList();
@@ -133,14 +133,6 @@ public class WorkoutActivityMatchingService {
         String marker = executionId.toString().toLowerCase(Locale.ROOT);
         return (activity.getName() != null && activity.getName().toLowerCase(Locale.ROOT).contains(marker))
                 || (activity.getDescription() != null && activity.getDescription().toLowerCase(Locale.ROOT).contains(marker));
-    }
-
-    private boolean isCycling(Activity activity) {
-        if (activity.getSportType() == null) {
-            return false;
-        }
-        String sport = activity.getSportType().toLowerCase(Locale.ROOT);
-        return sport.contains("ride") || sport.contains("cycling") || sport.contains("bike");
     }
 
     private WorkoutExecution find(UUID id) {

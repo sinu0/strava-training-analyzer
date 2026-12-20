@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import pl.strava.analizator.domain.model.SportTypes;
+
 /**
  * Walk-forward "expected RPE": for every rated session a small ridge regression fitted only on earlier
  * ratings predicts the RPE from duration, intensity and sport. The residual (actual - expected) says
@@ -40,7 +42,7 @@ public class ExpectedRpeModel {
     }
 
     static double[] features(RpeSample sample, double fallbackIntensity) {
-        boolean cycling = "cycling".equals(sample.sport()) || "virtual_ride".equals(sample.sport());
+        boolean cycling = SportTypes.isCycling(sample.sport());
         boolean strength = "strength".equals(sample.sport());
         double intensity = sample.intensity() != null ? sample.intensity() : fallbackIntensity;
         return new double[] {1.0, Math.log(Math.max(1.0, sample.minutes())), intensity,
