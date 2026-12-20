@@ -5,6 +5,8 @@ certs/
 secrets/
 *.env.local
 *.env.production
+# AI eval outputs hold private training data
+ai-eval-out/
 
 # === Java / Gradle ===
 backend/.gradle/
