@@ -8,15 +8,11 @@ import java.util.Map;
 import java.util.LinkedHashMap;
 
 import org.springframework.data.domain.PageRequest;
-import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Component;
 
 import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.domain.model.Activity;
 import pl.strava.analizator.domain.port.ActivityRepository;
-import pl.strava.analizator.domain.vo.ActivityFilter;
-import pl.strava.analizator.domain.vo.ActivityPage;
-import pl.strava.analizator.infrastructure.persistence.ActivitySpecifications;
 import pl.strava.analizator.infrastructure.persistence.entity.ActivityEntity;
 import pl.strava.analizator.infrastructure.persistence.jpa.ActivityJpaRepository;
 import pl.strava.analizator.infrastructure.persistence.mapper.ActivityEntityMapper;
@@ -75,15 +71,6 @@ public class ActivityRepositoryAdapter implements ActivityRepository {
     public List<Activity> findBySource(String source) {
         return jpaRepository.findBySourceOrderByStartedAtDesc(source)
                 .stream().map(mapper::toDomain).toList();
-    }
-
-    @Override
-    public ActivityPage findFiltered(ActivityFilter filter) {
-        PageRequest pr = PageRequest.of(filter.page(), filter.size());
-        Specification<ActivityEntity> spec = ActivitySpecifications.withFilter(filter);
-        org.springframework.data.domain.Page<ActivityEntity> result = jpaRepository.findAll(spec, pr);
-        List<Activity> items = result.getContent().stream().map(mapper::toDomain).toList();
-        return new ActivityPage(items, result.getTotalElements(), filter.page(), filter.size(), result.getTotalPages());
     }
 
     @Override
