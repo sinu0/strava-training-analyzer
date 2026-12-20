@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  baseUpdate, buildCompareModel, powerRows, rangeLabel, rangeUpdate, readPeriods, swapUpdate, type CompareModelInput,
+  baseUpdate, buildCompareModel, partialCoverageValues, powerPeaks, powerRows, powerSourceValues, rangeLabel, rangeUpdate, readPeriods, swapUpdate, type CompareModelInput,
 } from '../analysisModel';
 import { analysisPageMessages } from '../messages';
 
@@ -116,5 +116,23 @@ describe('buildCompareModel', () => {
     expect(row).toMatchObject({ seconds: 5, a: 1000, b: 950 });
     const worse = buildCompareModel({ ...input, powerB: power({ 5: 950 }), powerA: power({ 5: 1000 }) });
     expect(worse.durations[0]!.change).toEqual({ label: '-50 W (-5%)', tone: 'error' });
+  });
+});
+
+describe('analysis tab summaries', () => {
+  it('keeps only the headline power peaks, in order', () => {
+    const peaks = powerPeaks(power({ 5: 1176.4, 30: 699, 60: 543, 300: 388, 1200: 258, 3600: 218 }).curve);
+    expect(peaks.map((row) => [row.seconds, row.b])).toEqual([[5, 1176], [60, 543], [300, 388], [1200, 258]]);
+  });
+
+  it('counts power sources, falling back where the API sent none', () => {
+    expect(powerSourceValues({ efforts: {}, measuredActivities: 12, estimatedActivities: 3 }, 'brak')).toEqual({ measured: 12, estimated: 3, unknown: 'brak' });
+  });
+
+  it('formats partial-load coverage as percent with fallbacks', () => {
+    const labels = { coverageUnknown: '?', temporalUnknown: '??', asOfNone: '-' };
+    expect(partialCoverageValues({ coverage: 0.456, temporalCoverage: 0.5, asOf: '2026-11-10' }, labels))
+      .toEqual({ coverage: '46%', temporalDays: '50%', asOf: '2026-11-10' });
+    expect(partialCoverageValues({}, labels)).toEqual({ coverage: '?', temporalDays: '??', asOf: '-' });
   });
 });

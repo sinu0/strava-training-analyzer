@@ -3,6 +3,7 @@ import type { ActivitySummary } from '@/types/activity';
 import { CATEGORY_LABELS } from '@/types/training';
 import type { Tone } from '@/ui';
 import { formatDuration } from '@/utils/formatters';
+import { parseLocalDate } from '@/utils/localDate';
 import { decodePolyline } from '@/utils/map';
 
 /** One ride of the history table, display-ready (`HistoryView` turns it into cells). */
@@ -85,4 +86,24 @@ export function rangePreset(from: string, to: string, today: string): RangePrese
     if (range.from === from && range.to === to) return preset;
   }
   return 'custom';
+}
+
+/** Rows of one calendar day, labelled ("poniedziałek, 9 listopada"); days keep the order of first appearance. */
+export interface HistoryDayGroup { date: string; label: string; rows: HistoryRow[] }
+
+export function groupRowsByDay(items: ActivitySummary[], rows: HistoryRow[], locale: string): HistoryDayGroup[] {
+  const grouped = new Map<string, HistoryRow[]>();
+  for (const [index, item] of items.entries()) {
+    const date = item.startedAt.slice(0, 10);
+    grouped.set(date, [...(grouped.get(date) ?? []), rows[index]!]);
+  }
+  return [...grouped.entries()].map(([date, dayRows]) => ({
+    date, rows: dayRows, label: parseLocalDate(date).toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' }),
+  }));
+}
+
+/** URL date → API instant (start or end of that day); undefined when empty. */
+export function dateBoundary(value: string | null, end = false): string | undefined {
+  if (!value) return undefined;
+  return `${value}T${end ? '23:59:59' : '00:00:00'}Z`;
 }

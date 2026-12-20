@@ -1,6 +1,9 @@
+import type { WeatherIconKind } from '@/constants/weatherIcons';
 import type { PowerProfileSegment, Tone } from '@/ui';
 
-import type { ReactNode } from 'react';
+
+/** Row icons of the Today list; the view maps a key to a component. */
+export type TodayListIcon = 'recovery' | 'load' | 'next' | 'weather' | 'decision';
 
 export type DataAvailability = 'UNKNOWN' | 'PARTIAL' | 'AVAILABLE';
 export type ConfidenceLevel = 'LOW' | 'MEDIUM' | 'HIGH';
@@ -119,7 +122,9 @@ export interface TodayViewModel {
     trendLabel: string;
   } | null;
   lastRide: { eyebrow: string; title: string; figures: TodayFigure[]; details: TodayAction } | null;
-  list: Array<{ key: string; icon: ReactNode; label: string; description?: string; value?: ReactNode; to?: string }>;
+  /** `value`: text; `null` = no value (view shows the empty marker); omitted = nothing. */
+  /** `progress` 0–100 draws a track under the value (how far the data is from complete). */
+  list: Array<{ key: string; icon: TodayListIcon; label: string; description?: string; value?: string | null; progress?: number; to?: string }>;
   load: {
     title: string;
     verdict?: TodayVerdict;
@@ -130,7 +135,7 @@ export interface TodayViewModel {
     windowLabel: string;
     window: string;
     summary?: string;
-    hours: Array<{ hour: string; icon: ReactNode; value: string; selected?: boolean; ariaLabel: string }>;
+    hours: Array<{ hour: string; icon: WeatherIconKind; value: string; selected?: boolean; ariaLabel: string }>;
     to?: string;
   } | null;
   nextWorkout: { title: string; date?: string; name: string; meta: string; profile: PowerProfileSegment[]; to?: string } | null;
