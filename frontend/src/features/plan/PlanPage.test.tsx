@@ -4,18 +4,23 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 
-import { calendarMonth } from '@/storybook/fixtures/plan';
+import { calendarDays, trainingContext } from '@/storybook/fixtures/plan';
 import { comebackDays, scenarioNoStart, variedTemplates } from '@/storybook/fixtures/planRedesign';
 import theme from '@/theme/theme';
+import { localDate } from '@/utils/localDate';
 
 import PlanPage from './PlanPage';
 
 vi.mock('./useLoadScenario', () => ({ useLoadScenario: () => ({ data: scenarioNoStart, isLoading: false, isError: false }) }));
+const createEntry = vi.fn();
+vi.mock('@/hooks/useTrainingContext', () => ({ useTrainingContext: () => ({ data: trainingContext }) }));
 vi.mock('@/hooks/useTrainingPlan', () => ({
-  useCalendarView: (from: string) => ({ data: from === '2026-11-11' ? comebackDays() : calendarMonth().days, isLoading: false, isError: false }),
+  useCalendarView: (from: string, to: string) => ({
+    data: !from ? undefined : from === '2026-11-11' ? comebackDays() : calendarDays(from, to, localDate()), isLoading: false, isError: false,
+  }),
   useWorkoutTemplates: () => ({ data: variedTemplates, isLoading: false }),
   useDeleteWorkoutTemplate: () => ({ mutate: vi.fn() }),
-  useCreateWorkoutEntry: () => ({ mutate: vi.fn(), isPending: false }),
+  useCreateWorkoutEntry: () => ({ mutate: createEntry, isPending: false, isError: false }),
   useWorkoutTemplate: () => ({ data: null }),
   useUpdatePlanStatus: () => ({ mutate: vi.fn() }),
   useDeleteTrainingPlan: () => ({ mutate: vi.fn() }),
@@ -52,16 +57,19 @@ describe('PlanPage', () => {
     expect(screen.queryByRole('img', { name: 'Tempo 2×20, 75 min' })).toBeNull();
     expect(screen.getAllByText('Threshold 4×8').length).toBeGreaterThan(0);
 
-    fireEvent.change(screen.getByLabelText('Szukaj sesji'), { target: { value: 'zzz' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Uruchom na trenażerze' }));
+    expect(createEntry).toHaveBeenCalledWith(expect.objectContaining({ workoutTemplateId: 'template-5', date: localDate(), durationMin: 70 }), expect.anything());
+
+    fireEvent.change(screen.getByLabelText('Szukaj sesji…'), { target: { value: 'zzz' } });
     expect(screen.getByText('Żadna sesja nie pasuje do filtra.')).toBeDefined();
   });
 
   it('selects a calendar day and shows it beside the grid', () => {
     renderAt('/training');
-    expect(screen.getByRole('heading', { name: 'Plan treningowy' })).toBeDefined();
+    expect(screen.getByRole('heading', { name: 'Kalendarz' })).toBeDefined();
     expect(screen.getByText('Ten tydzień')).toBeDefined();
-    fireEvent.click(screen.getAllByRole('button', { name: /Sweet spot 3×12/ })[0]!);
-    expect(screen.getByRole('heading', { name: 'Sweet spot 3×12' })).toBeDefined();
+    fireEvent.click(screen.getAllByRole('button', { name: /Sweet Spot 3×12/ })[0]!);
+    expect(screen.getByRole('heading', { name: 'Sweet Spot 3×12' })).toBeDefined();
     expect(screen.getByRole('button', { name: 'Otwórz dzień' })).toBeDefined();
   });
 });
