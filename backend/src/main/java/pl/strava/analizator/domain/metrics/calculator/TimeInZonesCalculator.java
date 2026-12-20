@@ -48,19 +48,30 @@ public class TimeInZonesCalculator implements ActivityMetricCalculator<TimeInZon
 
         return TimeInZones.builder()
                 .powerZoneSeconds(activity.hasPowerData() && ftp != null
-                        ? zoneSeconds(activity.getPowerStream(), time, ftp, POWER_UPPER_PCT) : null)
+                        ? zoneSeconds(activity.getPowerStream(), time, ftp, POWER_UPPER_PCT, Integer.MIN_VALUE) : null)
                 .hrZoneSeconds(activity.hasHeartrateData() && hrAnchor != null
-                        ? zoneSeconds(activity.getHeartrateStream(), time, hrAnchor, hrUpper) : null)
+                        ? zoneSeconds(activity.getHeartrateStream(), time, hrAnchor, hrUpper, Integer.MIN_VALUE) : null)
                 .build();
     }
 
-    private static Map<String, Integer> zoneSeconds(int[] stream, int[] time, int reference, double[] upperPct) {
+    /** Seconds per power zone ({@code "Z1".."Z7"}); samples below {@code minValid} (dropouts) are skipped. Shared with the training effect. */
+    public static Map<String, Integer> powerZoneSeconds(int[] power, int[] time, int ftp, int minValid) {
+        return zoneSeconds(power, time, ftp, POWER_UPPER_PCT, minValid);
+    }
+
+    /** Seconds per HR zone ({@code "Z1".."Z5"}, % of LTHR or of HRmax); samples below {@code minValid} are skipped. */
+    public static Map<String, Integer> hrZoneSeconds(int[] hr, int[] time, int anchorBpm, boolean lthr, int minValid) {
+        return zoneSeconds(hr, time, anchorBpm, lthr ? LTHR_UPPER_PCT : HR_MAX_UPPER_PCT, minValid);
+    }
+
+    private static Map<String, Integer> zoneSeconds(int[] stream, int[] time, int reference, double[] upperPct, int minValid) {
         Map<String, Integer> zones = new LinkedHashMap<>();
         for (int zone = 1; zone <= upperPct.length + 1; zone++) {
             zones.put("Z" + zone, 0);
         }
         boolean timed = time != null && time.length == stream.length;
         for (int i = 0; i < stream.length; i++) {
+            if (stream[i] < minValid) continue;
             zones.merge(zoneOf(stream[i] * 100.0 / reference, upperPct), seconds(time, i, timed), Integer::sum);
         }
         return zones;

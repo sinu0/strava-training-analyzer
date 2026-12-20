@@ -5,6 +5,7 @@ import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
 
+import pl.strava.analizator.domain.metrics.calculator.NormalizedPowerCalculator;
 import pl.strava.analizator.domain.model.Activity;
 import pl.strava.analizator.domain.vo.Lap;
 
@@ -14,7 +15,6 @@ import pl.strava.analizator.domain.vo.Lap;
  */
 public class LapMetricsService {
 
-    private static final int NP_ROLLING_WINDOW = 30;
     private static final double VO2_THRESHOLD = 1.06; // >106% FTP
     private static final double THRESHOLD_THRESHOLD = 0.91; // 91-106% FTP
     private static final double ENDURANCE_THRESHOLD = 0.56; // 56-91% FTP
@@ -52,7 +52,10 @@ public class LapMetricsService {
                     && lap.getEndIndex() <= powerStream.length) {
                 int[] lapPower = slice(powerStream, lap.getStartIndex(), lap.getEndIndex());
 
-                Short np = computeNormalizedPower(lapPower);
+                int[] timeStream = activity.getTimeStream();
+                int[] lapTime = timeStream != null && timeStream.length == powerStream.length
+                        ? slice(timeStream, lap.getStartIndex(), lap.getEndIndex()) : null;
+                Short np = (short) Math.round(NormalizedPowerCalculator.of(PowerTimeline.oneHz(lapTime, lapPower)));
                 builder.normalizedPowerW(np);
 
                 if (np != null && lap.getAvgPowerW() != null && lap.getAvgPowerW() > 0) {
@@ -79,42 +82,6 @@ public class LapMetricsService {
         }
 
         return enriched;
-    }
-
-    private Short computeNormalizedPower(int[] powerStream) {
-        if (powerStream.length < NP_ROLLING_WINDOW) {
-            double avg = averagePower(powerStream);
-            return (short) Math.round(avg);
-        }
-
-        double[] rollingAvg = new double[powerStream.length - NP_ROLLING_WINDOW + 1];
-        double windowSum = 0;
-        for (int i = 0; i < NP_ROLLING_WINDOW; i++) {
-            windowSum += powerStream[i];
-        }
-        rollingAvg[0] = windowSum / NP_ROLLING_WINDOW;
-
-        for (int i = 1; i < rollingAvg.length; i++) {
-            windowSum += powerStream[i + NP_ROLLING_WINDOW - 1] - powerStream[i - 1];
-            rollingAvg[i] = windowSum / NP_ROLLING_WINDOW;
-        }
-
-        double sumFourthPower = 0;
-        for (double avg : rollingAvg) {
-            double v = avg * avg;
-            sumFourthPower += v * v;
-        }
-        double avgFourthPower = sumFourthPower / rollingAvg.length;
-
-        return (short) Math.round(Math.pow(avgFourthPower, 0.25));
-    }
-
-    private double averagePower(int[] powerStream) {
-        double sum = 0;
-        for (int w : powerStream) {
-            sum += w;
-        }
-        return sum / powerStream.length;
     }
 
     private String classifyIntensity(double pctFtp) {

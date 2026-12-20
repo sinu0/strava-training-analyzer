@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.domain.metrics.PowerTimeline;
 import pl.strava.analizator.domain.metrics.calculator.NormalizedPowerCalculator;
+import pl.strava.analizator.domain.metrics.calculator.TimeInZonesCalculator;
 import pl.strava.analizator.domain.model.Activity;
 import pl.strava.analizator.domain.model.ActivityTrainingEffect;
 import pl.strava.analizator.domain.model.AthleteProfile;
@@ -129,7 +130,7 @@ public class WorkoutEvaluationService {
         int movingSeconds = activity.getMovingTimeSec() != null ? activity.getMovingTimeSec() : hr.length;
         double durationMinutes = movingSeconds / 60.0;
 
-        Map<Integer, Double> zoneTimeMin = hrZoneTimeMinutes(hr, anchorBpm, useLthr, movingSeconds);
+        Map<Integer, Double> zoneTimeMin = hrZoneTimeMinutes(activity, anchorBpm, useLthr);
 
         double[] weights = {10.0, 25.0, 40.0, 55.0, 80.0, 25.0};
         double aerobicStimulus = 0;
@@ -154,7 +155,7 @@ public class WorkoutEvaluationService {
 
         int movingSeconds = activity.getMovingTimeSec() != null ? activity.getMovingTimeSec() : power.length;
 
-        Map<Integer, Double> zoneTimeMin = powerZoneTimeMinutes(power, ftpWatts, movingSeconds);
+        Map<Integer, Double> zoneTimeMin = powerZoneTimeMinutes(activity, ftpWatts);
 
         double[] weights = {30.0, 60.0, 90.0};
         double anaerobicStimulus = 0;
@@ -187,7 +188,7 @@ public class WorkoutEvaluationService {
         int dominantZone = 1;
 
         if (power != null && power.length > 0 && ftpWatts != null) {
-            Map<Integer, Double> zoneTimeMin = powerZoneTimeMinutes(power, ftpWatts, movingSeconds);
+            Map<Integer, Double> zoneTimeMin = powerZoneTimeMinutes(activity, ftpWatts);
             double maxWeighted = 0;
             int secondZone = 1;
             double secondWeighted = 0;
@@ -222,7 +223,7 @@ public class WorkoutEvaluationService {
         } else if (activity.hasHeartrateData() && hrAnchor > 0) {
             int anchor = hrAnchor;
             boolean useLthr = lthr > 0;
-            Map<Integer, Double> zoneTimeMin = hrZoneTimeMinutes(activity.getHeartrateStream(), anchor, useLthr, movingSeconds);
+            Map<Integer, Double> zoneTimeMin = hrZoneTimeMinutes(activity, anchor, useLthr);
             double maxWeighted = 0;
             for (int z = 1; z <= 5; z++) {
                 double weighted = zoneTimeMin.getOrDefault(z, 0.0) * zoneWeights[z - 1];
@@ -282,56 +283,19 @@ public class WorkoutEvaluationService {
 
     // ── Zone classification helpers ──
 
-    private Map<Integer, Double> hrZoneTimeMinutes(int[] hrStream, int anchorBpm, boolean useLthr, int movingSeconds) {
-        Map<Integer, Double> zoneTime = new HashMap<>();
-        if (hrStream.length == 0 || movingSeconds <= 0) return zoneTime;
-
-        double secPerSample = (double) movingSeconds / hrStream.length;
-
-        for (int h : hrStream) {
-            if (h <= 0) continue;
-            double pct = ((double) h / anchorBpm) * 100.0;
-            int zone;
-            if (useLthr) {
-                if (pct < 68) zone = 1;
-                else if (pct < 83) zone = 2;
-                else if (pct < 94) zone = 3;
-                else if (pct < 105) zone = 4;
-                else zone = 5;
-            } else {
-                if (pct < 60) zone = 1;
-                else if (pct < 70) zone = 2;
-                else if (pct < 80) zone = 3;
-                else if (pct < 90) zone = 4;
-                else if (pct < 100) zone = 5;
-                else zone = 6;
-            }
-            zoneTime.merge(zone, secPerSample / 60.0, Double::sum);
-        }
-        return zoneTime;
+    private Map<Integer, Double> hrZoneTimeMinutes(Activity activity, int anchorBpm, boolean useLthr) {
+        return toMinutes(TimeInZonesCalculator.hrZoneSeconds(activity.getHeartrateStream(), activity.getTimeStream(),
+                anchorBpm, useLthr, 1)); // 0 bpm is a dropout, not Z1
     }
 
-    private Map<Integer, Double> powerZoneTimeMinutes(int[] powerStream, short ftpWatts, int movingSeconds) {
-        Map<Integer, Double> zoneTime = new HashMap<>();
-        if (powerStream.length == 0 || movingSeconds <= 0) return zoneTime;
+    private Map<Integer, Double> powerZoneTimeMinutes(Activity activity, short ftpWatts) {
+        return toMinutes(TimeInZonesCalculator.powerZoneSeconds(activity.getPowerStream(), activity.getTimeStream(), ftpWatts, 0));
+    }
 
-        double secPerSample = (double) movingSeconds / powerStream.length;
-        double ftp = ftpWatts;
-
-        for (int p : powerStream) {
-            if (p < 0) continue;
-            double pct = (p / ftp) * 100.0;
-            int zone;
-            if (pct < 55) zone = 1;
-            else if (pct < 75) zone = 2;
-            else if (pct < 90) zone = 3;
-            else if (pct < 105) zone = 4;
-            else if (pct < 120) zone = 5;
-            else if (pct < 150) zone = 6;
-            else zone = 7;
-            zoneTime.merge(zone, secPerSample / 60.0, Double::sum);
-        }
-        return zoneTime;
+    private static Map<Integer, Double> toMinutes(Map<String, Integer> zoneSeconds) {
+        Map<Integer, Double> minutes = new HashMap<>();
+        zoneSeconds.forEach((zone, sec) -> minutes.put(Integer.parseInt(zone.substring(1)), sec / 60.0));
+        return minutes;
     }
 
     private int zoneForPowerPct(double pct) {
