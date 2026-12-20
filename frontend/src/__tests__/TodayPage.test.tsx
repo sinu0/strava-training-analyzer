@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../features/checkin/MorningCheckInCard', () => ({ default: () => null }));
-vi.mock('../features/fitness/useFitness', () => ({ useLatestTrainingState: () => ({ data: undefined }) }));
+vi.mock('../features/fitness/useFitness', () => ({ useLatestTrainingState: () => ({ data: undefined }), useForecast: () => ({ data: undefined }) }));
 vi.mock('../hooks/useAnalytics', () => ({
   useReadiness: () => ({ data: undefined }),
   useWeeklySummaries: () => ({ data: undefined }),
