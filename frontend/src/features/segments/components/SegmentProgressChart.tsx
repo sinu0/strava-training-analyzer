@@ -2,11 +2,11 @@ import { Box } from '@mui/material';
 import { useMemo } from 'react';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
+import { segmentComponentsMessages } from '@/components/segments/messages';
 import { getLocale } from '@/i18n';
 import type { SegmentEffort } from '@/types/segments';
 import { useChartVisuals, useTokens } from '@/ui';
 
-import { segmentComponentsMessages } from './messages';
 
 function clock(seconds: number) { return `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, '0')}`; }
 

@@ -2,12 +2,12 @@ import { Box, Stack, Typography } from '@mui/material';
 import { useMemo, useState } from 'react';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
+import { segmentComponentsMessages } from '@/components/segments/messages';
+import SegmentRouteMap from '@/components/segments/SegmentRouteMap';
 import { getLocale } from '@/i18n';
 import type { SegmentComparison } from '@/types/segments';
 import { LegendStat, SegmentedTabs, useChartVisuals, useTokens } from '@/ui';
 
-import { segmentComponentsMessages } from './messages';
-import SegmentRouteMap from './SegmentRouteMap';
 
 interface SegmentComparisonVisualProps { comparison: SegmentComparison }
 

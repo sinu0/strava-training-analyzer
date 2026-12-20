@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { Route, Routes } from 'react-router-dom';
 
 import AppLayout from '@/components/layout/AppLayout';
-import SegmentComparisonVisual from '@/components/segments/SegmentComparisonVisual';
-import SegmentProgressChart from '@/components/segments/SegmentProgressChart';
 import SegmentRouteMap from '@/components/segments/SegmentRouteMap';
+import SegmentComparisonVisual from '@/features/segments/components/SegmentComparisonVisual';
+import SegmentProgressChart from '@/features/segments/components/SegmentProgressChart';
 import { segmentsMessages } from '@/features/segments/messages';
 import { buildSegmentDetailModel, toggleEffort } from '@/features/segments/segmentDetailModel';
 import SegmentDetailView from '@/features/segments/SegmentDetailView';
