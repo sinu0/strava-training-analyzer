@@ -85,4 +85,20 @@ class PeakEffortCalculatorTest {
 
         assertThat(result).containsKeys("power", "heartrate", "speed");
     }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void powerPeaksCountSecondsWithSmartRecording() {
+        int[] power = new int[20]; // 3 s apart = 60 s: a 5 s window must not span 5 samples (15 s)
+        int[] time = new int[20];
+        for (int i = 0; i < 20; i++) {
+            power[i] = i == 10 ? 600 : 100;
+            time[i] = i * 3;
+        }
+        Activity activity = Activity.builder().powerStream(power).timeStream(time).build();
+
+        Map<String, Double> peaks = (Map<String, Double>) calculator.calculate(activity, AthleteProfile.builder().build()).get("power");
+
+        assertThat(peaks.get("5s")).isEqualTo(((600 * 3 + 100 * 2) / 5.0));
+    }
 }

@@ -129,4 +129,23 @@ class WorkoutEvaluationServiceTest {
         assertThat(service.calculateAerobicTe(a, 170, true)).isEqualByComparingTo("1.3");
         assertThat(service.calculateAerobicTe(a, 190, false)).isEqualByComparingTo("1.6");
     }
+
+    @Test
+    void smartRecordingGivesTheSameAnaerobicTeAsOneHz() {
+        int[] oneHz = new int[3600];
+        for (int i = 0; i < 3600; i++) {
+            oneHz[i] = 120 + (i % 300 < 60 ? 200 : 0) + ((i / 3) % 11) * 9; // constant per 3 s block
+        }
+        int[] power = new int[1200];
+        int[] time = new int[1200];
+        for (int i = 0; i < 1200; i++) {
+            power[i] = oneHz[i * 3];
+            time[i] = i * 3;
+        }
+        Activity smart = Activity.builder().id(UUID.randomUUID()).movingTimeSec(3600)
+                .powerStream(power).timeStream(time).deviceWatts(true).build();
+
+        assertThat(service.calculateAnaerobicTe(smart, (short) 250))
+                .isEqualByComparingTo(service.calculateAnaerobicTe(ride(oneHz, null), (short) 250));
+    }
 }
