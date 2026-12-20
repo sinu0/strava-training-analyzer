@@ -14,7 +14,7 @@ const SHORTHANDS = { 'app/': `${BE}application/`, 'web/': `${BE}infrastructure/w
 const IGNORED = ['node_modules', 'build', 'dist', 'test-results', 'do_usuniecia', 'graphify-out', '.opencode', 'backups', 'llm-svg-studio', 'ai-eval-out', 'certs'];
 const FILE_EXT = /\.(md|mdx|ts|tsx|js|mjs|cjs|java|kts|py|sh|sql|ya?ml|json|toml|conf|html|css|txt)$/;
 const CLASS_EXT = ['.java', '.ts', '.tsx', '.py'];
-const BRANCH = /^(feat|fix|chore|refactor|perf|test|docs|wip)\//;
+const BRANCH = /^(feat|fix|chore|refactor|perf|test|docs|wip|integration)\//;
 
 /** Returns the path to check, or null when the code span is not a repo path. */
 export function candidate(span) {
