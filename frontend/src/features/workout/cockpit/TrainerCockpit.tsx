@@ -9,6 +9,7 @@ import { buildCockpitModel } from './cockpitModel';
 import CockpitView from './CockpitView';
 import { computeCue, useSustainedCue } from './cues';
 import DeviceSheet from './DeviceSheet';
+import { useFloatingHud } from './media/floatingHud';
 import MediaDock from './media/MediaDock';
 import { useFullscreen } from './media/useFullscreen';
 import { cockpitMessages } from './messages';
@@ -79,6 +80,12 @@ export default function TrainerCockpit({
     execution, snapshot, cue, online, saving, wakeMode, recording, recordingDegraded, actualPower, locale: getLocale(), t,
   });
 
+  const floating = useFloatingHud({
+    power: model.live.power.value, powerTone: model.live.power.tone,
+    target: model.live.power.target?.label ?? null, targetTone: model.live.power.target?.tone,
+    heartRate: model.live.heartRate.value, countdown: model.step.countdown, step: model.step.title,
+  });
+
   const sheet = (
     <DeviceSheet open={sheetOpen} onClose={() => setSheetOpen(false)} api={api}
       recording={recording} recordingLocked={recordingLocked} onRecordingChange={onRecordingChange}
@@ -90,7 +97,7 @@ export default function TrainerCockpit({
   if (mediaMode) {
     return (
       <CockpitMediaView
-        model={model} sheet={sheet} fullscreen={fullscreen} media={<MediaDock paused={paused} ducked={model.step.flash} />}
+        model={model} sheet={sheet} fullscreen={fullscreen} floating={floating} media={<MediaDock paused={paused} ducked={model.step.flash} />}
         onLeaveMedia={() => setMediaMode(false)} onOpenDevices={() => setSheetOpen(true)}
         onTogglePause={togglePause} onSkip={() => onAction('SKIP_STEP')} onIntensity={(delta) => onAction('INTENSITY', delta)}
       />
@@ -104,6 +111,7 @@ export default function TrainerCockpit({
       onBack={onBack}
       onOpenDevices={() => setSheetOpen(true)}
       onOpenMedia={() => setMediaMode(true)}
+      floating={floating}
       onTogglePause={togglePause}
       onPrevious={() => onAction('PREVIOUS_STEP')}
       onSkip={() => onAction('SKIP_STEP')}

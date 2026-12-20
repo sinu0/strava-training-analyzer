@@ -133,6 +133,10 @@ export const cockpitMessages = defineMessages({
     },
     media: {
       open: 'Tryb mediów',
+      floating: 'Pływające okno z mocą i tętnem',
+      floatingClose: 'Zamknij pływające okno',
+      showOverlay: 'Pokaż dane treningu',
+      floatingFailed: 'Nie udało się otworzyć pływającego okna ({reason}).',
       leave: 'Wyjdź z trybu mediów',
       band: 'Dane treningu',
       fullscreen: 'Pełny ekran',
@@ -297,6 +301,10 @@ export const cockpitMessages = defineMessages({
     },
     media: {
       open: 'Media mode',
+      floating: 'Floating window with power and heart rate',
+      floatingClose: 'Close the floating window',
+      showOverlay: 'Show ride data',
+      floatingFailed: 'Could not open the floating window ({reason}).',
       leave: 'Leave media mode',
       band: 'Workout data',
       fullscreen: 'Fullscreen',
