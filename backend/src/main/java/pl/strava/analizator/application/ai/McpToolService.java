@@ -126,7 +126,9 @@ public class McpToolService {
             return new ToolResult(call.id(), call.name(), content);
         } catch (Exception e) {
             log.warn("Tool execution failed [{}]: {}", call.name(), e.getMessage());
-            return new ToolResult(call.id(), call.name(), "Error executing tool: " + e.getMessage());
+            // a failure is not "no data": say so, or the model reports missing training history
+            return new ToolResult(call.id(), call.name(),
+                    "TOOL ERROR: the data exists but could not be read right now. Do not conclude it is missing.");
         }
     }
 
@@ -193,28 +195,26 @@ public class McpToolService {
         LocalDate today = LocalDate.now();
         DateRange range = DateRange.of(today.minusDays(days), today);
 
-        try {
-            Map<LocalDate, BigDecimal> ctlSeries = dailyMetricRepository.findNumericSeries("ctl", range);
-            Map<LocalDate, BigDecimal> atlSeries = dailyMetricRepository.findNumericSeries("atl", range);
-            Map<LocalDate, BigDecimal> tsbSeries = dailyMetricRepository.findNumericSeries("tsb", range);
+        Map<LocalDate, BigDecimal> ctlSeries = dailyMetricRepository.findNumericSeries("ctl", range);
+        Map<LocalDate, BigDecimal> atlSeries = dailyMetricRepository.findNumericSeries("atl", range);
+        Map<LocalDate, BigDecimal> tsbSeries = dailyMetricRepository.findNumericSeries("tsb", range);
 
-            if (ctlSeries.isEmpty()) return "No PMC data available.";
+        if (ctlSeries.isEmpty()) return "No PMC data available.";
 
-            StringBuilder sb = new StringBuilder(String.format("PMC data (last %d days):\n", days));
-            sb.append(String.format("  %-12s %6s %6s %7s%n", "Date", "CTL", "ATL", "TSB"));
-            ctlSeries.entrySet().stream()
-                    .sorted(Map.Entry.comparingByKey())
-                    .forEach(e -> {
-                        LocalDate d = e.getKey();
-                        double ctl = e.getValue().doubleValue();
-                        double atl = atlSeries.getOrDefault(d, BigDecimal.ZERO).doubleValue();
-                        double tsb = tsbSeries.getOrDefault(d, BigDecimal.ZERO).doubleValue();
-                        sb.append(String.format("  %-12s %6.0f %6.0f %+7.0f%n", d, ctl, atl, tsb));
-                    });
-            return sb.toString();
-        } catch (Exception e) {
-            return "PMC data not available: " + e.getMessage();
-        }
+        StringBuilder sb = new StringBuilder(String.format("PMC data (last %d days):\n", days));
+        sb.append(String.format("  %-12s %6s %6s %7s%n", "Date", "CTL", "ATL", "TSB"));
+        ctlSeries.entrySet().stream()
+                .sorted(Map.Entry.comparingByKey())
+                .forEach(e -> {
+                    LocalDate d = e.getKey();
+                    BigDecimal atl = atlSeries.get(d);
+                    BigDecimal tsb = tsbSeries.get(d);
+                    // an unknown ATL/TSB stays unknown, not 0
+                    sb.append(String.format("  %-12s %6.0f %6s %7s%n", d, e.getValue().doubleValue(),
+                            atl != null ? String.format("%.0f", atl.doubleValue()) : "—",
+                            tsb != null ? String.format("%+.0f", tsb.doubleValue()) : "—"));
+                });
+        return sb.toString();
     }
 
     private String getWeeklyStats(Map<String, Object> args) {
