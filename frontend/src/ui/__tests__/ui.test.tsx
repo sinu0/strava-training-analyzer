@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { createAppTheme, getThemeTokens, type AppColorMode } from '@/theme/theme';
 import {
-  CalendarDay, ChartFrame, CheckInScale, CompareChart, DataTable, Delta, DotMatrixChart, DotMatrixRow, EmptyValue, FilterSelect, HeroCard, KeyNumbersBand, IconRail, LegendStat, Metric, PageHeader, Panel,
+  CalendarDay, ChartFrame, HourTile, TrendChart, CheckInScale, CompareChart, DataTable, Delta, DotMatrixChart, DotMatrixRow, EmptyValue, FilterSelect, HeroCard, KeyNumbersBand, IconRail, LegendStat, Metric, PageHeader, Panel,
   PlayerReadout, PlayerStep, PowerProfileThumb, ProfileBand, ProgressTrack, ReadinessGauge, RoundAction, SearchField, SegmentedTabs, StepList, StepProgress, ToggleGroup,
   WorkoutTile, ZoneBars, Sparkline, StatRow, StatusList,
   StatusPill, StatusRow, Surface, Widget, WidgetGrid, WidgetCell,
@@ -415,4 +415,22 @@ it('ui components tolerate MUI base theme without app tokens', () => {
     </>,
   );
   expect(screen.getByText('50%')).toBeInTheDocument();
+});
+
+describe('TrendChart and HourTile', () => {
+  it('TrendChart names the chart and lists the stacked parts in a legend', () => {
+    renderIn('dark', (
+      <TrendChart kind="bars" xKey="d" ariaLabel="Fazy snu" unit="h" data={[{ d: '01', deep: 1.5, awake: 0.3 }]}
+        series={[{ key: 'deep', label: 'Głęboki' }, { key: 'awake', label: 'Wybudzenia', muted: true }]} />
+    ));
+    expect(screen.getByRole('img', { name: 'Fazy snu' })).toBeInTheDocument();
+    expect(screen.getByText('Głęboki')).toBeInTheDocument();
+    expect(screen.getByText('Wybudzenia')).toBeInTheDocument();
+  });
+
+  it('HourTile shows the caption and keeps the reading in its name', () => {
+    renderIn('dark', <HourTile hour="10" icon={<BoltIcon />} value="15°" score={82} caption="9 km/h" ariaLabel="10:00, ocena 82" />);
+    expect(screen.getByRole('img', { name: '10:00, ocena 82' })).toBeInTheDocument();
+    expect(screen.getByText('9 km/h')).toBeInTheDocument();
+  });
 });

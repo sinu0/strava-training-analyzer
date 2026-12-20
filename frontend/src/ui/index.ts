@@ -110,3 +110,5 @@ export { default as LoadBars } from './LoadBars';
 export type { LoadBar, LoadBarsProps } from './LoadBars';
 export { default as PmcChart } from './PmcChart';
 export type { PmcChartProps, PmcPoint } from './PmcChart';
+export { default as TrendChart } from './TrendChart';
+export type { TrendChartProps, TrendChartSeries } from './TrendChart';
