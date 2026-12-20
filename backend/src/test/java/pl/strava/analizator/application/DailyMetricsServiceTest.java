@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -27,6 +28,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import pl.strava.analizator.domain.metrics.MetricNames;
 import pl.strava.analizator.domain.metrics.calculator.CtlAtlTsbCalculator;
 import pl.strava.analizator.domain.vo.BestEfforts;
 import pl.strava.analizator.domain.metrics.calculator.TrainingMonotonyCalculator;
@@ -101,47 +103,126 @@ class DailyMetricsServiceTest {
         order.verify(dailyMetricRepository, atLeastOnce()).save(any(), any());
         org.assertj.core.api.Assertions.assertThat(names.getValue())
                 .contains("daily_tss", "ctl", "atl", "tsb", "readiness", "training_monotony", "training_load_coverage")
-                .doesNotContain("ftp", "srpe_load");
+                .contains(MetricNames.ESTIMATED_FTP)
+                .doesNotContain(MetricNames.FTP, "srpe_load");
     }
 
-    /**
-     * KEY FTP BUG: When profile has ftpWatts set (e.g. imported from Strava),
-     * FTP estimation from activity power curves must still run and its result saved to
-     * daily_metric — so that the FTP history reflects actual training progression.
-     * The profile FTP is only a floor (minimum), not a static override.
-     */
+    private static final LocalDate TODAY = LocalDate.of(2026, 9, 9);
+
+    private ActivityCoreView powerRide(UUID id, LocalDate date) {
+        return ActivityCoreView.builder().deviceWatts(true).id(id).movingTimeSec(3600)
+                .startedAt(date.atTime(8, 0).atOffset(ZoneOffset.UTC)).build();
+    }
+
+    private List<MetricResult> savedOn(LocalDate date) {
+        ArgumentCaptor<MetricResult> captor = ArgumentCaptor.forClass(MetricResult.class);
+        verify(dailyMetricRepository, atLeastOnce()).save(eq(date), captor.capture());
+        return captor.getAllValues();
+    }
+
+    private Optional<Double> saved(List<MetricResult> metrics, String name) {
+        return metrics.stream().filter(m -> name.equals(m.getMetricName()))
+                .map(m -> m.getNumericValue().doubleValue()).findFirst();
+    }
+
+    /** DECISIONS "FTP over time": the FTP series is the profile FTP; a power-curve estimate never replaces it. */
     @Test
-    void recalculateAll_savesEstimatedFtpFromPowerCurves_evenWhenProfileFtpIsSet() {
+    void recalculateAll_savesProfileFtpAsSeriesAndEstimateSeparately_whenEstimateIsHigher() {
         UUID activityId = UUID.randomUUID();
-        ActivityCoreView activity = ActivityCoreView.builder().deviceWatts(true)
-                .id(activityId)
-                .startedAt(OffsetDateTime.of(2024, 6, 1, 8, 0, 0, 0, ZoneOffset.UTC))
-                .build();
-
-        // Profile has old Strava FTP = 200W
-        AthleteProfile profile = AthleteProfile.builder().ftpWatts((short) 200).build();
-        when(athleteProfileRepository.findFirst()).thenReturn(Optional.of(profile));
-        when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of(activity));
-
-        // ActivityCoreView has power_curve with a 20-min best of 300W → estimated FTP ≈ 300 * 0.87 = 261W
-        Map<String, Object> powerCurve = Map.of("efforts", Map.of("1200", 300.0));
-        when(activityMetricRepository.findPowerCurves(any()))
-                .thenReturn(Map.of(activityId, BestEfforts.fromJson(powerCurve)));
+        when(athleteProfileRepository.findFirst())
+                .thenReturn(Optional.of(AthleteProfile.builder().ftpWatts((short) 200).build()));
+        when(activityReadRepository.findCoresBetween(any(), any()))
+                .thenReturn(List.of(powerRide(activityId, TODAY.minusDays(8))));
+        // 20-min best 300 W → estimate 300 × 0.87 = 261 W
+        when(activityMetricRepository.findPowerCurves(any())).thenReturn(Map.of(activityId,
+                BestEfforts.fromJson(Map.of("efforts", Map.of("1200", 300.0)))));
 
         service.recalculateAll();
 
-        // FTP saved to daily_metric must reflect the ESTIMATED value (261W), not the static profile 200W
-        ArgumentCaptor<MetricResult> metricCaptor = ArgumentCaptor.forClass(MetricResult.class);
-        verify(dailyMetricRepository, atLeastOnce()).save(any(), metricCaptor.capture());
+        List<MetricResult> today = savedOn(TODAY);
+        assertThat(saved(today, MetricNames.FTP)).contains(200.0);
+        assertThat(saved(today, MetricNames.ESTIMATED_FTP)).hasValueSatisfying(v -> assertThat(v).isEqualTo(261.0, org.assertj.core.data.Offset.offset(0.5)));
+    }
 
-        double savedFtp = metricCaptor.getAllValues().stream()
-                .filter(m -> "ftp".equals(m.getMetricName()))
-                .mapToDouble(m -> m.getNumericValue().doubleValue())
-                .findFirst()
-                .orElse(-1.0);
+    @Test
+    void recalculateAll_savesProfileFtp_whenEstimateIsLower() {
+        UUID activityId = UUID.randomUUID();
+        when(athleteProfileRepository.findFirst())
+                .thenReturn(Optional.of(AthleteProfile.builder().ftpWatts((short) 320).build()));
+        when(activityReadRepository.findCoresBetween(any(), any()))
+                .thenReturn(List.of(powerRide(activityId, TODAY.minusDays(8))));
+        when(activityMetricRepository.findPowerCurves(any())).thenReturn(Map.of(activityId,
+                BestEfforts.fromJson(Map.of("efforts", Map.of("1200", 300.0)))));
 
-        // Estimated = 300 * 0.87 = 261W > profile 200W → saved value should be ~261 (not 200)
-        assertThat(savedFtp).isGreaterThan(250.0);
+        service.recalculateAll();
+
+        assertThat(saved(savedOn(TODAY), MetricNames.FTP)).contains(320.0);
+    }
+
+    @Test
+    void recalculateAll_withoutProfileFtp_savesNoFtpSeriesButKeepsTheEstimate() {
+        UUID activityId = UUID.randomUUID();
+        when(athleteProfileRepository.findFirst()).thenReturn(Optional.empty());
+        when(activityReadRepository.findCoresBetween(any(), any()))
+                .thenReturn(List.of(powerRide(activityId, TODAY.minusDays(8))));
+        when(activityMetricRepository.findPowerCurves(any())).thenReturn(Map.of(activityId,
+                BestEfforts.fromJson(Map.of("efforts", Map.of("1200", 300.0)))));
+
+        service.recalculateAll();
+
+        verify(dailyMetricRepository, never()).save(any(), argThat(m -> MetricNames.FTP.equals(m.getMetricName())));
+        assertThat(saved(savedOn(TODAY), MetricNames.ESTIMATED_FTP)).isPresent();
+    }
+
+    @Test
+    void recalculateAll_estimatesFtpOnlyFromTheLast90Days() {
+        UUID activityId = UUID.randomUUID();
+        when(athleteProfileRepository.findFirst()).thenReturn(Optional.empty());
+        when(activityReadRepository.findCoresBetween(any(), any()))
+                .thenReturn(List.of(powerRide(activityId, TODAY.minusDays(91))));
+        lenient().when(activityMetricRepository.findPowerCurves(any())).thenAnswer(invocation ->
+                ((java.util.Collection<?>) invocation.getArgument(0)).contains(activityId)
+                        ? Map.of(activityId, BestEfforts.fromJson(Map.of("efforts", Map.of("1200", 300.0))))
+                        : Map.of());
+
+        service.recalculateAll();
+
+        verify(dailyMetricRepository, never()).save(any(), argThat(m -> MetricNames.ESTIMATED_FTP.equals(m.getMetricName())));
+    }
+
+    @Test
+    void recalculateAll_npEstimateForTodayUsesProfileFtp_notThePowerCurveEstimate() {
+        UUID activityId = UUID.randomUUID();
+        when(athleteProfileRepository.findFirst())
+                .thenReturn(Optional.of(AthleteProfile.builder().ftpWatts((short) 300).build()));
+        when(activityReadRepository.findCoresBetween(any(), any()))
+                .thenReturn(List.of(powerRide(activityId, TODAY)));
+        // 20-min best 400 W → estimate 348 W; must not be used for TSS
+        when(activityMetricRepository.findPowerCurves(any())).thenReturn(Map.of(activityId,
+                BestEfforts.fromJson(Map.of("efforts", Map.of("1200", 400.0)))));
+        lenient().when(activityMetricRepository.findNumericValues(List.of(activityId), "normalized_power"))
+                .thenReturn(Map.of(activityId, BigDecimal.valueOf(270)));
+
+        service.recalculateAll();
+
+        // 1 h at IF 270/300 = 0.9 → TSS 81
+        assertThat(saved(savedOn(TODAY), "daily_tss")).contains(81.0);
+    }
+
+    @Test
+    void recalculateAll_withoutProfileFtp_leavesTodayUnknownInsteadOfUsingTheEstimate() {
+        UUID activityId = UUID.randomUUID();
+        when(athleteProfileRepository.findFirst()).thenReturn(Optional.empty());
+        when(activityReadRepository.findCoresBetween(any(), any()))
+                .thenReturn(List.of(powerRide(activityId, TODAY)));
+        when(activityMetricRepository.findPowerCurves(any())).thenReturn(Map.of(activityId,
+                BestEfforts.fromJson(Map.of("efforts", Map.of("1200", 400.0)))));
+        lenient().when(activityMetricRepository.findNumericValues(List.of(activityId), "normalized_power"))
+                .thenReturn(Map.of(activityId, BigDecimal.valueOf(270)));
+
+        service.recalculateAll();
+
+        verify(dailyMetricRepository, never()).save(eq(TODAY), argThat(m -> "daily_tss".equals(m.getMetricName())));
     }
 
     @Test
@@ -153,37 +234,21 @@ class DailyMetricsServiceTest {
                 .startedAt(OffsetDateTime.of(2024, 6, 1, 8, 0, 0, 0, ZoneOffset.UTC))
                 .build();
 
-        // Profile FTP = 300W (from formal test), power_curve shows 250W 20-min → estimate 217W
-        // Effective FTP for TSS should use max(300, 217) = 300W
         AthleteProfile profile = AthleteProfile.builder().ftpWatts((short) 300).build();
         when(athleteProfileRepository.findFirst()).thenReturn(Optional.of(profile));
         when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of(activity));
 
-        Map<String, Object> powerCurve = Map.of("efforts", Map.of("1200", 250.0));
-        when(activityMetricRepository.findPowerCurves(any()))
-                .thenReturn(Map.of(activityId, BestEfforts.fromJson(powerCurve)));
-
-        // TSS and HR-TSS not available; NP available for TSS estimation (lenient: may not be reached)
         when(activityMetricRepository.findNumericValues(List.of(activityId), "training_stress_score"))
                 .thenReturn(Map.of());
         when(activityMetricRepository.findNumericValues(List.of(activityId), "hr_training_stress_score"))
                 .thenReturn(Map.of());
-        when(activityMetricRepository.findNumericValues(List.of(activityId), "normalized_power"))
+        lenient().when(activityMetricRepository.findNumericValues(List.of(activityId), "normalized_power"))
                 .thenReturn(Map.of(activityId, BigDecimal.valueOf(270)));
 
         service.recalculateAll();
 
-        // Verify FTP saved = max(300, 217) = 300
         ArgumentCaptor<MetricResult> metricCaptor = ArgumentCaptor.forClass(MetricResult.class);
         verify(dailyMetricRepository, atLeastOnce()).save(any(), metricCaptor.capture());
-
-        double savedFtp = metricCaptor.getAllValues().stream()
-                .filter(m -> "ftp".equals(m.getMetricName()))
-                .mapToDouble(m -> m.getNumericValue().doubleValue())
-                .findFirst()
-                .orElse(-1.0);
-
-        assertThat(savedFtp).isGreaterThanOrEqualTo(300.0);
         assertThat(metricCaptor.getAllValues()).anySatisfy(metric -> {
             assertThat(metric.getMetricName()).isEqualTo("training_load_coverage");
             assertThat(metric.getNumericValue()).isZero();
@@ -192,56 +257,9 @@ class DailyMetricsServiceTest {
                 argThat(metric -> "daily_tss".equals(metric.getMetricName())));
         // the unknown day itself gets no CTL/ATL/TSB (later days do, after the warm-up)
         verify(dailyMetricRepository, never()).saveAll(eq(LocalDate.of(2024, 6, 1)), any());
-    }
-
-    @Test
-    void recalculateAll_usesProfileFtpAsFloor_whenEstimateIsLowerThanProfileFtp() {
-        UUID activityId = UUID.randomUUID();
-        ActivityCoreView activity = ActivityCoreView.builder().deviceWatts(true)
-                .id(activityId)
-                .startedAt(OffsetDateTime.of(2024, 6, 1, 8, 0, 0, 0, ZoneOffset.UTC))
-                .build();
-
-        // Profile FTP = 320W (formal test), 20-min best = 300W → estimate 261W < profile
-        AthleteProfile profile = AthleteProfile.builder().ftpWatts((short) 320).build();
-        when(athleteProfileRepository.findFirst()).thenReturn(Optional.of(profile));
-        when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of(activity));
-
-        Map<String, Object> powerCurve = Map.of("efforts", Map.of("1200", 300.0));
-        when(activityMetricRepository.findPowerCurves(any()))
-                .thenReturn(Map.of(activityId, BestEfforts.fromJson(powerCurve)));
-
-        service.recalculateAll();
-
-        ArgumentCaptor<MetricResult> metricCaptor = ArgumentCaptor.forClass(MetricResult.class);
-        verify(dailyMetricRepository, atLeastOnce()).save(any(), metricCaptor.capture());
-
-        double savedFtp = metricCaptor.getAllValues().stream()
-                .filter(m -> "ftp".equals(m.getMetricName()))
-                .mapToDouble(m -> m.getNumericValue().doubleValue())
-                .findFirst()
-                .orElse(-1.0);
-
-        // Profile 320W > estimate 261W → saved value should be 320 (floor = profile)
-        assertThat(savedFtp).isGreaterThanOrEqualTo(320.0);
-    }
-
-    @Test
-    void recalculateAll_doesNotSaveFtp_whenNoPowerDataAndNoProfileFtp() {
-        UUID activityId = UUID.randomUUID();
-        ActivityCoreView activity = ActivityCoreView.builder().deviceWatts(true)
-                .id(activityId)
-                .startedAt(OffsetDateTime.of(2024, 6, 1, 8, 0, 0, 0, ZoneOffset.UTC))
-                .build();
-
-        when(athleteProfileRepository.findFirst()).thenReturn(Optional.empty());
-        when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of(activity));
-        when(activityMetricRepository.findPowerCurves(any())).thenReturn(Map.of());
-        service.recalculateAll();
-
-        // No FTP should be saved if estimation returns 0 and no profile FTP
-        verify(dailyMetricRepository, never()).save(any(),
-                argThat(m -> "ftp".equals(m.getMetricName())));
+        // the undated profile FTP is written for today only, never back-dated
+        verify(dailyMetricRepository, never()).save(eq(LocalDate.of(2024, 6, 1)),
+                argThat(metric -> MetricNames.FTP.equals(metric.getMetricName())));
     }
 
     @Test
@@ -365,26 +383,5 @@ class DailyMetricsServiceTest {
                 "training_load_provenance".equals(metric.getMetricName())
                         && Integer.valueOf(1).equals(metric.getJsonValue().get("POWER_TSS"))
                         && Integer.valueOf(1).equals(metric.getJsonValue().get("UNKNOWN"))));
-    }
-
-    @Test
-    void backfillFtpHistory_doesNotLeakCurrentProfileFtpIntoHistoricalDates() {
-        UUID activityId = UUID.randomUUID();
-        LocalDate historicalDate = LocalDate.of(2024, 6, 1);
-        ActivityCoreView activity = ActivityCoreView.builder().deviceWatts(true)
-                .id(activityId)
-                .startedAt(historicalDate.atStartOfDay().atOffset(ZoneOffset.UTC))
-                .build();
-        when(activityMetricRepository.findPowerCurves(any())).thenReturn(Map.of(
-                activityId, BestEfforts.fromJson(Map.of("efforts", Map.of("1200", 300.0)))));
-
-        service.backfillFtpHistory(List.of(activity), 320.0);
-
-        verify(dailyMetricRepository).save(eq(historicalDate), argThat(metric ->
-                "ftp".equals(metric.getMetricName())
-                        && metric.getNumericValue().doubleValue() < 300.0));
-        verify(dailyMetricRepository).save(eq(LocalDate.now(CLOCK)), argThat(metric ->
-                "ftp".equals(metric.getMetricName())
-                        && metric.getNumericValue().doubleValue() == 320.0));
     }
 }

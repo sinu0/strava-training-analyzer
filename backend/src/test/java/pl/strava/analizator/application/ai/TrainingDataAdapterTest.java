@@ -37,6 +37,7 @@ import pl.strava.analizator.application.dto.DurabilityInsightDto;
 import pl.strava.analizator.application.dto.ProgressionLevelDto;
 import pl.strava.analizator.application.dto.ReadinessDto;
 import pl.strava.analizator.application.dto.ReadinessSessionVariantDto;
+import pl.strava.analizator.domain.metrics.MetricNames;
 import pl.strava.analizator.domain.ai.PredictionType;
 import pl.strava.analizator.domain.ai.TrainingContext;
 import pl.strava.analizator.domain.model.Activity;
@@ -229,13 +230,26 @@ class TrainingDataAdapterTest {
     }
 
     @Test
+    void buildContext_withoutProfileFtp_labelsThePowerCurveEstimateAsAnEstimate() {
+        when(athleteProfileRepository.findFirst()).thenReturn(Optional.of(AthleteProfile.builder().build()));
+        when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(Collections.emptyList());
+        when(dailyMetricRepository.findNumericSeries(any(), any())).thenReturn(new TreeMap<>());
+        when(dailyMetricRepository.findNumericSeries(eq(MetricNames.ESTIMATED_FTP), any()))
+                .thenReturn(new TreeMap<>(Map.of(LocalDate.now(ZoneOffset.UTC), BigDecimal.valueOf(270))));
+
+        TrainingContext context = adapter.buildContext(PredictionType.FTP_PREDICTION);
+
+        assertThat(context.getAthleteProfile()).contains("FTP: not set (power-curve estimate 270W)");
+    }
+
+    @Test
     void buildContext_pmcDataLeavesOutUnknownCurrentValuesInsteadOfZero() {
         when(athleteProfileRepository.findFirst()).thenReturn(Optional.empty());
         when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(Collections.emptyList());
         when(dailyMetricRepository.findNumericSeries(eq("ctl"), any())).thenReturn(new TreeMap<>());
         when(dailyMetricRepository.findNumericSeries(eq("atl"), any())).thenReturn(new TreeMap<>());
         when(dailyMetricRepository.findNumericSeries(eq("tsb"), any())).thenReturn(new TreeMap<>());
-        when(dailyMetricRepository.findNumericSeries(eq("ftp"), any())).thenReturn(new TreeMap<>());
+        when(dailyMetricRepository.findNumericSeries(eq(MetricNames.FTP), any())).thenReturn(new TreeMap<>());
         when(dailyMetricRepository.findNumericSeries(eq("daily_tss"), any())).thenReturn(new TreeMap<>());
         when(dailyMetricRepository.findNumericSeries(eq("readiness"), any())).thenReturn(new TreeMap<>());
 
@@ -253,7 +267,7 @@ class TrainingDataAdapterTest {
         when(dailyMetricRepository.findNumericSeries(eq("ctl"), any())).thenReturn(new TreeMap<>(Map.of(today, BigDecimal.valueOf(61))));
         when(dailyMetricRepository.findNumericSeries(eq("atl"), any())).thenReturn(new TreeMap<>());
         when(dailyMetricRepository.findNumericSeries(eq("tsb"), any())).thenReturn(new TreeMap<>());
-        when(dailyMetricRepository.findNumericSeries(eq("ftp"), any())).thenReturn(new TreeMap<>());
+        when(dailyMetricRepository.findNumericSeries(eq(MetricNames.FTP), any())).thenReturn(new TreeMap<>());
         when(dailyMetricRepository.findNumericSeries(eq("daily_tss"), any())).thenReturn(new TreeMap<>());
         when(dailyMetricRepository.findNumericSeries(eq("readiness"), any())).thenReturn(new TreeMap<>());
 

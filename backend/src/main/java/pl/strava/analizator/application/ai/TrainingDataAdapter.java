@@ -1,5 +1,6 @@
 package pl.strava.analizator.application.ai;
 
+import pl.strava.analizator.domain.metrics.MetricNames;
 import pl.strava.analizator.domain.model.DataAvailability;
 
 import java.math.BigDecimal;
@@ -114,18 +115,18 @@ public class TrainingDataAdapter implements TrainingDataPort {
 
     private String formatProfile(AthleteProfile profile) {
         if (profile == null) return "No profile data available";
-        // Use profile FTP if manually set; otherwise fall back to estimated FTP from daily metrics
+        // Profile FTP if set; otherwise the power-curve estimate, labelled as such (never used as FTP)
         String ftpLabel;
         if (profile.getFtpWatts() != null) {
             ftpLabel = profile.getFtpWatts() + "W (manually set)";
         } else {
             LocalDate today = LocalDate.now(ZoneOffset.UTC);
-            Map<LocalDate, BigDecimal> ftpSeries = dailyMetricRepository.findNumericSeries(
-                    "ftp", DateRange.of(today.minusDays(7), today));
-            if (!ftpSeries.isEmpty()) {
-                BigDecimal latest = ftpSeries.values().stream()
+            Map<LocalDate, BigDecimal> estimates = dailyMetricRepository.findNumericSeries(
+                    MetricNames.ESTIMATED_FTP, DateRange.of(today.minusDays(7), today));
+            if (!estimates.isEmpty()) {
+                BigDecimal latest = estimates.values().stream()
                         .reduce((a, b) -> b).orElse(BigDecimal.ZERO);
-                ftpLabel = Math.round(latest.doubleValue()) + "W (estimated from power curves)";
+                ftpLabel = "not set (power-curve estimate " + Math.round(latest.doubleValue()) + "W)";
             } else {
                 ftpLabel = "unknown";
             }
@@ -236,7 +237,7 @@ public class TrainingDataAdapter implements TrainingDataPort {
     private Map<String, Object> buildFtpHistory() {
         LocalDate from = LocalDate.now().minusDays(365);
         DateRange range = DateRange.of(from, LocalDate.now());
-        Map<LocalDate, BigDecimal> ftpSeries = dailyMetricRepository.findNumericSeries("ftp", range);
+        Map<LocalDate, BigDecimal> ftpSeries = dailyMetricRepository.findNumericSeries(MetricNames.FTP, range);
         if (!ftpSeries.isEmpty()) {
             return ftpSeries.entrySet().stream()
                     .collect(Collectors.toMap(e -> e.getKey().toString(), Map.Entry::getValue,

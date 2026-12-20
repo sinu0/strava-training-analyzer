@@ -246,7 +246,8 @@ public class AnalyticsService {
     }
 
     /**
-     * FTP progress: current FTP from profile, trend from daily metric history.
+     * FTP progress: current FTP from the profile, trend from the logged profile FTP, the power-curve
+     * estimate as a separate suggestion.
      * If {@code from}/{@code to} are null the default is last 90 days.
      */
     public FtpProgressDto getFtpProgress(LocalDate from, LocalDate to) {
@@ -258,7 +259,7 @@ public class AnalyticsService {
         LocalDate rangeEnd   = to   != null ? to   : LocalDate.now(clock);
         LocalDate rangeStart = from != null ? from : rangeEnd.minusDays(90);
         DateRange range = DateRange.of(rangeStart, rangeEnd);
-        Map<LocalDate, BigDecimal> ftpSeries = dailyMetricRepository.findNumericSeries("ftp", range);
+        Map<LocalDate, BigDecimal> ftpSeries = dailyMetricRepository.findNumericSeries(MetricNames.FTP, range);
 
         List<FtpProgressDto.FtpPoint> history = ftpSeries.entrySet().stream()
                 .map(e -> FtpProgressDto.FtpPoint.builder()
@@ -267,11 +268,11 @@ public class AnalyticsService {
                         .build())
                 .toList();
 
-        // Use profile FTP if set, otherwise use latest estimated FTP from daily metrics
-        Short currentFtp = profileFtp;
-        if (currentFtp == null && !history.isEmpty()) {
-            currentFtp = history.get(history.size() - 1).getValue().shortValue();
-        }
+        Short currentFtp = profile != null && profile.hasFtp() ? profileFtp : null;
+        Short estimatedFtp = dailyMetricRepository.findNumericSeries(MetricNames.ESTIMATED_FTP,
+                        DateRange.of(LocalDate.now(clock).minusDays(7), LocalDate.now(clock)))
+                .values().stream().reduce((first, last) -> last)
+                .map(value -> (short) Math.round(value.doubleValue())).orElse(null);
 
         String trend = "stagnant";
         double changePercent = 0;
@@ -291,6 +292,7 @@ public class AnalyticsService {
 
         return FtpProgressDto.builder()
                 .currentFtp(currentFtp)
+                .estimatedFtp(estimatedFtp)
                 .trend(trend)
                 .changePercent(changePercent)
                 .history(history)
