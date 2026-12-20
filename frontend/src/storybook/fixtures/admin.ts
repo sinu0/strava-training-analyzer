@@ -10,6 +10,7 @@ export const syncStatus: SyncStatus = {
   lastSyncAt: '2026-11-11T06:30:00Z',
   imported: 3,
   skipped: 412,
+  failed: 0,
   rateLimitResetsAt: null,
 };
 

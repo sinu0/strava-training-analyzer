@@ -21,6 +21,7 @@ export const syncIdle: SyncStatus = {
   lastSyncAt: '2026-11-11T06:30:00Z',
   imported: 2,
   skipped: 418,
+  failed: 0,
 };
 
 export const syncInProgress: SyncStatus = { ...syncIdle, status: 'in_progress' };
