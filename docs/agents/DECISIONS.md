@@ -22,6 +22,7 @@ Every item is binding until the user changes it. A new decision = a new item (1�
 ## Data and metrics
 
 - **No measurement = `null` / `UNKNOWN`, never `0`**. Activity quality: `UNKNOWN | PARTIAL | AVAILABLE`. Incomplete data → no precise TSS.
+- **PMC after an unknown day** (decided 2026-12-20): a day with a ride without any TSS breaks the CTL/ATL/TSB chain; the chain restarts the next day from zero and its values are published only after an 84-day warm-up (2×τ CTL). A chain that starts at the first ride ever needs no warm-up. Every segment between unknown days is kept (values before an unknown day stay); an unknown day in the last 84 days means today has no CTL/TSB — honest, not a bug. Before, one unknown day anywhere in history left every later day without CTL.
 - **FTP over time — known limitation**: activity metrics (TSS, IF, zones) use the *current* profile FTP/LTHR for every ride; `ftp_history` is empty and the user has no dated past values (decided 2026-11-11, audit stage 6 skipped). Do not estimate history from power curves (≈175 W vs 230 W, TSS +70 %). Daily/ML series must still not leak future data.
 - **Power provenance**: `measured` / `estimated` / `unknown` only from Strava's explicit `deviceWatts` flag — no guessing.
 - **Dates**: one configurable "athlete day", timezone `Europe/Warsaw`, local dates without UTC conversion, half-open ranges `[from, to)`.

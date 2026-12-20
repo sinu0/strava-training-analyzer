@@ -190,7 +190,8 @@ class DailyMetricsServiceTest {
         });
         verify(dailyMetricRepository, never()).save(eq(LocalDate.of(2024, 6, 1)),
                 argThat(metric -> "daily_tss".equals(metric.getMetricName())));
-        verify(dailyMetricRepository, never()).saveAll(any(), any());
+        // the unknown day itself gets no CTL/ATL/TSB (later days do, after the warm-up)
+        verify(dailyMetricRepository, never()).saveAll(eq(LocalDate.of(2024, 6, 1)), any());
     }
 
     @Test
@@ -265,6 +266,79 @@ class DailyMetricsServiceTest {
         verify(dailyMetricRepository, never()).save(eq(date), argThat(metric ->
                 "normalized_power".equals(metric.getMetricName())
                         || "efficiency_factor".equals(metric.getMetricName())));
+    }
+
+    @Test
+    void recalculateAll_restartsPmcAfterAnOldUnknownDayInsteadOfDroppingItForever() {
+        // one ride without any TSS in 2023 used to leave every later day without CTL/ATL/TSB
+        UUID unknownId = UUID.randomUUID();
+        UUID knownId = UUID.randomUUID();
+        Activity unknown = Activity.builder().id(unknownId)
+                .startedAt(OffsetDateTime.of(2023, 6, 21, 8, 0, 0, 0, ZoneOffset.UTC)).build();
+        Activity known = Activity.builder().deviceWatts(true).id(knownId)
+                .startedAt(OffsetDateTime.of(2026, 9, 1, 8, 0, 0, 0, ZoneOffset.UTC)).build();
+        List<UUID> ids = List.of(unknownId, knownId);
+        when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(List.of(unknown, known));
+        when(activityMetricRepository.findNumericValues(ids, "training_stress_score"))
+                .thenReturn(Map.of(knownId, BigDecimal.valueOf(80)));
+
+        service.recalculateAll();
+
+        // a full chain since 2023-06-22: today has values
+        verify(dailyMetricRepository).saveAll(eq(LocalDate.of(2026, 9, 9)), argThat(metrics -> metrics.stream()
+                .anyMatch(metric -> "ctl".equals(metric.getMetricName()) && metric.getNumericValue().signum() > 0)));
+        // the warm-up right after the unknown day stays empty: CTL there would be biased by the unknown seed
+        verify(dailyMetricRepository, never()).saveAll(eq(LocalDate.of(2023, 7, 1)), argThat(metrics -> metrics.stream()
+                .anyMatch(metric -> "ctl".equals(metric.getMetricName()))));
+    }
+
+    @Test
+    void recalculateAll_keepsPmcBeforeAnUnknownDayAndPublishesAfterTheWarmUp() {
+        UUID beforeId = UUID.randomUUID();
+        UUID unknownId = UUID.randomUUID();
+        UUID afterId = UUID.randomUUID();
+        Activity before = Activity.builder().deviceWatts(true).id(beforeId)
+                .startedAt(OffsetDateTime.of(2023, 6, 1, 8, 0, 0, 0, ZoneOffset.UTC)).build();
+        Activity unknown = Activity.builder().id(unknownId)
+                .startedAt(OffsetDateTime.of(2023, 6, 21, 8, 0, 0, 0, ZoneOffset.UTC)).build();
+        Activity after = Activity.builder().deviceWatts(true).id(afterId)
+                .startedAt(OffsetDateTime.of(2026, 9, 1, 8, 0, 0, 0, ZoneOffset.UTC)).build();
+        List<UUID> ids = List.of(beforeId, unknownId, afterId);
+        when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(List.of(before, unknown, after));
+        when(activityMetricRepository.findNumericValues(ids, "training_stress_score"))
+                .thenReturn(Map.of(beforeId, BigDecimal.valueOf(80), afterId, BigDecimal.valueOf(80)));
+
+        service.recalculateAll();
+
+        // the segment before the unknown day keeps its values
+        verify(dailyMetricRepository).saveAll(eq(LocalDate.of(2023, 6, 10)), argThat(metrics -> metrics.stream()
+                .anyMatch(metric -> "ctl".equals(metric.getMetricName()) && metric.getNumericValue().signum() > 0)));
+        // warm-up: 84 days after the unknown day stay empty, the 85th is published
+        verify(dailyMetricRepository, never()).saveAll(eq(LocalDate.of(2023, 9, 13)), argThat(metrics -> metrics.stream()
+                .anyMatch(metric -> "ctl".equals(metric.getMetricName()))));
+        verify(dailyMetricRepository).saveAll(eq(LocalDate.of(2023, 9, 14)), argThat(metrics -> metrics.stream()
+                .anyMatch(metric -> "ctl".equals(metric.getMetricName()))));
+    }
+
+    @Test
+    void recalculateAll_anUnknownRideTodayDoesNotEraseThePmcHistory() {
+        UUID knownId = UUID.randomUUID();
+        UUID unknownId = UUID.randomUUID();
+        Activity known = Activity.builder().deviceWatts(true).id(knownId)
+                .startedAt(OffsetDateTime.of(2026, 9, 1, 8, 0, 0, 0, ZoneOffset.UTC)).build();
+        Activity unknown = Activity.builder().id(unknownId)
+                .startedAt(CLOCK.instant().atOffset(ZoneOffset.UTC)).build();
+        List<UUID> ids = List.of(knownId, unknownId);
+        when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(List.of(known, unknown));
+        when(activityMetricRepository.findNumericValues(ids, "training_stress_score"))
+                .thenReturn(Map.of(knownId, BigDecimal.valueOf(80)));
+
+        service.recalculateAll();
+
+        verify(dailyMetricRepository).saveAll(eq(LocalDate.of(2026, 9, 5)), argThat(metrics -> metrics.stream()
+                .anyMatch(metric -> "ctl".equals(metric.getMetricName()) && metric.getNumericValue().signum() > 0)));
+        verify(dailyMetricRepository).saveAll(eq(LocalDate.of(2026, 9, 5)), argThat(metrics -> metrics.stream()
+                .anyMatch(metric -> "training_monotony".equals(metric.getMetricName()))));
     }
 
     @Test
