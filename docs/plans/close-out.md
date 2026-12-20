@@ -166,7 +166,7 @@ Trial integration on 2026-12-20 (throwaway branch, deleted): all green — tsc, 
 - [ ] Free disk space (user): `/` is 99 % full (7.2 GB free of 556 GB, 2026-12-20); blocks pulling 2 more models for 8.1. `docker system df`: 5.1 GB reclaimable images, 3.9 GB build cache; `do_usuniecia/` 91 MB (phase 8)
 - [x] Fix `StreakService` calendar skipping 1–5 Jan when 1 Jan is not a Monday (`StreakService.java:45-46`; test: `getActivityCalendar(2025)` should start on 2024-12-30 or 2025-01-01)
 - [x] Fix `StreakService.currentStreak` ignoring today: a streak that ended a year ago is still "current" (`StreakService.java:74-82`)
-- [ ] ~~Rename `tssByDay`~~ (done in the streak fix); fix the TSS comment in `SeasonWrappedService.java:49-55`
+- [x] ~~Rename `tssByDay`~~ (done in the streak fix); fix the TSS comment in `SeasonWrappedService.java:49-55`
 - [ ] Decide on `STRAVA_WEBHOOK_TOKEN`: build the Strava webhook endpoint or remove the token from config, Settings and `AdminController`
 - [ ] Prune old Playwright browsers in `~/.cache/ms-playwright` (2.1 GB, three Chromium versions; the repo needs 1243 for `shot.mjs`)
 - [x] Fix the chunk budget on `feat/ui-redesign-v2`: G6 chart parts pulled recharts into the shared `ui` chunk (139 kB > 110) — `94a9b2b`, lazy `charts` chunk; now 109 kB, close to the limit

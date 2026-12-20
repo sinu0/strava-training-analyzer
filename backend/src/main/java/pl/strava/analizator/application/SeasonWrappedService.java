@@ -47,7 +47,7 @@ public class SeasonWrappedService {
                 .max(Comparator.comparing(a -> toDouble(a.getElevationGainM())))
                 .orElse(null);
 
-        // Best month (by total TSS estimation via hours*30)
+        // Best month = most moving hours (no TSS here; hours are known for every ride)
         Map<String, Double> monthHours = new LinkedHashMap<>();
         for (var a : activities) {
             if (a.getStartedAt() != null) {
