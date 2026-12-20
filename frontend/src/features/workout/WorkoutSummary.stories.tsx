@@ -38,3 +38,11 @@ export const Uploading: Story = { args: { recordingState: 'uploading', fitDownlo
 export const AbortedWithoutRide: Story = {
   args: { execution: { ...completedExecution, status: 'ABORTED', complianceStatus: 'PARTIAL' }, ride: null, recordingState: 'none', fitDownloadUrl: null },
 };
+
+/** Ramp test: the FTP it suggests, saved to the profile only with the button. */
+export const RampTest: Story = {
+  args: {
+    execution: { ...completedExecution, workoutNameSnapshot: 'Test rampowy' },
+    rampTest: { result: { bestMinuteWatts: 320, ftpWatts: 240 }, currentFtp: 230 },
+  },
+};

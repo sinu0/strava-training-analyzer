@@ -9,6 +9,7 @@ import ReplayRoundedIcon from '@mui/icons-material/ReplayRounded';
 import ShortTextRoundedIcon from '@mui/icons-material/ShortTextRounded';
 import SpaRoundedIcon from '@mui/icons-material/SpaRounded';
 import SportsScoreRoundedIcon from '@mui/icons-material/SportsScoreRounded';
+import TrendingUpRoundedIcon from '@mui/icons-material/TrendingUpRounded';
 import ViewStreamRoundedIcon from '@mui/icons-material/ViewStreamRounded';
 import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded';
 import { Box, Button, Divider, Stack, Typography } from '@mui/material';
@@ -33,6 +34,8 @@ export interface PlanLibraryViewProps {
   onStart: () => void;
   /** Opens an open-ended ride without targets on the trainer (plans it for today). */
   onFreeRide: () => void;
+  /** Opens the ramp test (1-min steps up to failure) on the trainer, planned for today. */
+  onRampTest: () => void;
   starting?: boolean;
   /** Opens the full session (steps, export, delete). */
   onDetails: () => void;
@@ -53,7 +56,7 @@ const CATEGORY_ICON: Record<WorkoutCategory | '', ReactNode> = {
 const BAND_KEYS = ['duration', 'tss', 'intensity'] as const;
 
 /** Plan → Library (mockup `plan-library.webp`): type list and filters, searchable session list, the chosen session. Props only. */
-export default function PlanLibraryView({ model, filters, onFilters, onSelect, onSchedule, onStart, onFreeRide, starting, onDetails }: PlanLibraryViewProps) {
+export default function PlanLibraryView({ model, filters, onFilters, onSelect, onSchedule, onStart, onFreeRide, onRampTest, starting, onDetails }: PlanLibraryViewProps) {
   const t = planMessages.useT();
   const set = (patch: Partial<LibraryFilters>) => onFilters({ ...filters, ...patch });
   const hidden = (label: string) => <Box component="span" sx={visuallyHidden}>{label}</Box>;
@@ -96,6 +99,7 @@ export default function PlanLibraryView({ model, filters, onFilters, onSelect, o
           </Stack>
           <Divider />
           <Button variant="outlined" startIcon={<DirectionsBikeRoundedIcon />} onClick={onFreeRide} disabled={starting}>{t('freeRide')}</Button>
+          <Button variant="outlined" startIcon={<TrendingUpRoundedIcon />} onClick={onRampTest} disabled={starting}>{t('rampTest')}</Button>
         </Stack>
 
         <Stack spacing={2} sx={{ minWidth: 0 }}>
