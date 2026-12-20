@@ -11,22 +11,23 @@ import PolishDateField from '@/components/common/PolishDateField';
 import AddToCalendarDialog from '@/components/training/AddToCalendarDialog';
 import CalendarDayDialog from '@/components/training/CalendarDayDialog';
 import { trainingMessages } from '@/components/training/messages';
-import TrainingContextPanel from '@/components/training/TrainingContextPanel';
-import WeeklyReviewPanel from '@/components/training/WeeklyReviewPanel';
 import WorkoutDetailDialog from '@/components/training/WorkoutDetailDialog';
-import { useTrainingContext } from '@/hooks/useTrainingContext';
+import { useSaveTrainingContext, useTrainingContext, useWeeklyReview } from '@/hooks/useTrainingContext';
 import { useCalendarView, useCreateWorkoutEntry, useDeleteWorkoutTemplate, useUpdatePlanStatus, useWorkoutTemplates } from '@/hooks/useTrainingPlan';
 import { getLocale } from '@/i18n';
 import type { CalendarDay, WorkoutTemplate } from '@/types/training';
-import { EmptyState, LoadingState, Page, PageHeader, SegmentedTabs } from '@/ui';
+import { EmptyState, LoadingState, Page, SegmentedTabs } from '@/ui';
 import { localDate } from '@/utils/localDate';
 
 import { buildCalendarModel, loadWindow, monthRange } from './calendarModel';
+import { buildReviewModel } from './contextModel';
 import { buildLibraryModel, NO_FILTERS, type LibraryFilters } from './libraryModel';
 import { planMessages } from './messages';
 import PlanCalendarView from './PlanCalendarView';
+import PlanContextView from './PlanContextView';
 import PlanLibraryView from './PlanLibraryView';
 import { plannedTss, simulateLoad } from './planMath';
+import PlanReviewView from './PlanReviewView';
 import PlanScenarioView from './PlanScenarioView';
 import { buildScenarioModel, presetEnd, rangePreset, type RangePreset } from './scenarioModel';
 import { useLoadScenario, type LoadScenario } from './useLoadScenario';
@@ -70,12 +71,8 @@ export default function PlanPage() {
       {tab === 'calendar' && <CalendarTab />}
       {tab === 'library' && <LibraryTab />}
       {tab === 'scenario' && <ScenarioTab />}
-      {(tab === 'context' || tab === 'review') && (
-        <Stack spacing={3}>
-          <PageHeader variant="ruled" eyebrow={t('pageEyebrow')} title={t(`tabs.${tab}`)} />
-          {tab === 'context' ? <TrainingContextPanel /> : <WeeklyReviewPanel />}
-        </Stack>
-      )}
+      {tab === 'context' && <ContextTab />}
+      {tab === 'review' && <ReviewTab />}
     </Page>
   );
 }
@@ -216,5 +213,31 @@ function ScenarioTab() {
       onTarget={(value) => update({ target: value === 'none' ? 'none' : null })}
       noStart={noStart ? { startCtl, onStartCtl: setStartCtl } : null}
     />
+  );
+}
+
+function ContextTab() {
+  const context = useTrainingContext();
+  const save = useSaveTrainingContext();
+  const locale = getLocale();
+  return (
+    <PlanContextView
+      context={context.data ?? null}
+      status={context.isLoading ? 'loading' : context.isError || !context.data ? 'error' : 'ready'}
+      onRetry={() => void context.refetch()}
+      onSave={(form, onSaved) => save.mutate(form, { onSuccess: onSaved })}
+      save={{ pending: save.isPending, error: save.isError, success: save.isSuccess }}
+      today={localDate()}
+      formatDay={(value) => new Date(`${value}T12:00:00Z`).toLocaleDateString(locale, { timeZone: 'UTC' })}
+    />
+  );
+}
+
+function ReviewTab() {
+  const review = useWeeklyReview();
+  const locale = getLocale();
+  const model = useMemo(() => (review.data ? buildReviewModel(review.data, locale) : null), [review.data, locale]);
+  return (
+    <PlanReviewView model={model} status={review.isLoading ? 'loading' : review.isError || !model ? 'error' : 'ready'} onRetry={() => void review.refetch()} />
   );
 }

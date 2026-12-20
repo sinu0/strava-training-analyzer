@@ -13,7 +13,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  * session rows, the chosen session (add to plan, start on the trainer, details dialog with delete); Scenario = range
  * preset (URL) and target event, final CTL/ATL/TSB, `PmcChart`, week tiles, takeaways. Without a CTL/ATL start point
  * (long break) the scenario is simulated in the browser from zero or a typed CTL over the plans of `/training/calendar`.
- * Context and review keep their panels.
+ * Context and review are props-only views too (`PlanContextView`, `PlanReviewView`).
  *
  * Data: `useCalendarView` → `GET /training/calendar` (`['training-calendar',from,to]`), `useWorkoutTemplates` →
  * `/training/templates` (`['workout-templates',undefined]`, filtered in the browser), `useLoadScenario` →

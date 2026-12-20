@@ -123,6 +123,11 @@ export const weeklyReview: WeeklyReview = {
   recommendation: 'Utrzymaj strukturę; wydłuż sobotnią jazdę wytrzymałościową o 10 minut.',
 };
 
+/** Review with no minutes, no RPE and no reasons: the view shows "no data", never 0. */
+export const weeklyReviewMissing: WeeklyReview = {
+  ...weeklyReview, plannedMinutes: undefined, actualMinutes: undefined, averageRpe: undefined, completionRatio: undefined, feedbackCount: 0, reasons: [],
+};
+
 /** Seeds for every Plan tab, with the calendar around `today` (the month grid and the load window). */
 export function planQueries(today = localDate()): Array<[readonly unknown[], unknown]> {
   const grid = monthRange(`${today.slice(0, 7)}-01`);

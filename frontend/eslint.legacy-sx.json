@@ -49,8 +49,6 @@
   "src/components/settings/SettingsSection.tsx",
   "src/components/training/AddToCalendarDialog.tsx",
   "src/components/training/CalendarDayDialog.tsx",
-  "src/components/training/TrainingContextPanel.tsx",
-  "src/components/training/WeeklyReviewPanel.tsx",
   "src/components/training/WorkoutDetailDialog.tsx",
   "src/components/training/WorkoutPowerChart.tsx",
   "src/components/weather/WeatherAlgorithmPanel.tsx",
