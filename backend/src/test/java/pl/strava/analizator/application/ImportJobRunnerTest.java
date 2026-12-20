@@ -97,6 +97,16 @@ class ImportJobRunnerTest {
     }
 
     @Test
+    void failedActivitiesAreRecordedOnTheCompletedJob() {
+        when(syncService.syncRecent(any())).thenReturn(
+                new SyncStatus("completed", Instant.now(), 2, 0, null, 3));
+
+        runner.start(current.getId());
+
+        assertThat(current.getErrorMessage()).contains("3 activities failed");
+    }
+
+    @Test
     void importWithNewRidesRefreshesFormModel() {
         when(syncService.syncRecent(any())).thenReturn(
                 new SyncStatus("completed", Instant.now(), 2, 0, null));

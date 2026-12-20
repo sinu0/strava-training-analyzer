@@ -148,4 +148,14 @@ class WorkoutEvaluationServiceTest {
         assertThat(service.calculateAnaerobicTe(smart, (short) 250))
                 .isEqualByComparingTo(service.calculateAnaerobicTe(ride(oneHz, null), (short) 250));
     }
+
+    @Test
+    void variabilityIndexIsUnknownWithoutPower() {
+        Activity noPower = Activity.builder().id(UUID.randomUUID()).movingTimeSec(3600).build();
+        Activity zeroPower = Activity.builder().id(UUID.randomUUID()).movingTimeSec(3600)
+                .powerStream(new int[600]).timeStream(java.util.stream.IntStream.range(0, 600).toArray()).build();
+
+        assertThat(service.estimateVariabilityIndex(noPower)).isNull();
+        assertThat(service.estimateVariabilityIndex(zeroPower)).isNull();
+    }
 }

@@ -407,10 +407,11 @@ class StravaSyncServiceTest {
         SyncStatus status = syncService.syncRecent();
 
         assertThat(status.getStatus()).isEqualTo("completed");
-        assertThat(status.getImported()).isEqualTo(1);
+        // the metric/effect steps failed: the ride is stored, but not counted as a clean import
+        assertThat(status.getImported()).isZero();
+        assertThat(status.getFailed()).isEqualTo(1);
         verify(dataQualityService).assessAndSave(saved);
         verify(workoutActivityMatchingService).matchImported(saved);
-        verify(dailyMetricsService).recalculateAll();
     }
 
     @Test

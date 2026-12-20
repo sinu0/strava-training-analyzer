@@ -14,6 +14,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import pl.strava.analizator.application.ai.knowledge.RagServiceV2;
@@ -264,8 +265,8 @@ public class AiPredictionService {
         if (obj == null) return "N/A";
         try {
             return objectMapper.writeValueAsString(obj);
-        } catch (Exception e) {
-            return "N/A";
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("Could not serialize the AI prompt context", e);
         }
     }
 
@@ -685,12 +686,13 @@ public class AiPredictionService {
         if (prediction == null) {
             throw new IllegalArgumentException("Prediction not found: " + predictionId);
         }
-        double accuracy = computeAccuracy(prediction.getStructuredData(), actualData, prediction.getType());
+        Double accuracy = computeAccuracy(prediction.getStructuredData(), actualData, prediction.getType());
         AiPrediction updated = predictionRepository.updateAccuracy(predictionId, actualData, accuracy);
         return toDto(updated, defaultProvider);
     }
 
-    private double computeAccuracy(Map<String, Object> predicted, Map<String, Object> actual, PredictionType type) {
+    /** Null when the accuracy cannot be computed: a guessed 0.5 would pass for a measurement. */
+    private Double computeAccuracy(Map<String, Object> predicted, Map<String, Object> actual, PredictionType type) {
         try {
             return switch (type) {
                 case FTP_PREDICTION -> compareNumeric(predicted, actual, "currentFtpEstimate");
@@ -700,8 +702,8 @@ public class AiPredictionService {
                 default -> compareGeneric(predicted, actual);
             };
         } catch (Exception e) {
-            log.warn("Failed to compute accuracy: {}", e.getMessage());
-            return 0.5;
+            log.warn("Failed to compute accuracy of a {} prediction, storing none: {}", type, e.getMessage());
+            return null;
         }
     }
 

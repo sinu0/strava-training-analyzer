@@ -23,13 +23,15 @@ import pl.strava.analizator.infrastructure.persistence.jpa.WeatherCacheJpaReposi
 @RequiredArgsConstructor
 public class WeatherCacheRepositoryAdapter implements WeatherCacheRepository {
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(WeatherCacheRepositoryAdapter.class);
+
     private final WeatherCacheJpaRepository jpa;
     private final ObjectMapper objectMapper;
 
     @Override
     public List<CachedDay> findFrom(String locationName, LocalDate from) {
         return jpa.findByLocationNameAndForecastDateGreaterThanEqualOrderByForecastDateAsc(locationName, from)
-                .stream().map(this::toDomain).toList();
+                .stream().map(this::toDomain).filter(java.util.Objects::nonNull).toList();
     }
 
     @Override
@@ -64,19 +66,25 @@ public class WeatherCacheRepositoryAdapter implements WeatherCacheRepository {
         jpa.deleteByForecastDateBefore(cutoff);
     }
 
+    /** Null for a row whose hours cannot be read: the day then counts as not cached and is fetched again. */
     private CachedDay toDomain(WeatherCacheEntity e) {
+        List<HourScore> hours = readHours(e.getHourlyScores());
+        if (hours == null) {
+            log.warn("Dropping unreadable weather cache row {} {}", e.getLocationName(), e.getForecastDate());
+            return null;
+        }
         return new CachedDay(e.getForecastDate(), e.getDailyScore(), e.getBestWindowStart(), e.getBestWindowEnd(),
                 e.getBestWindowScore() != null ? e.getBestWindowScore().intValue() : null,
                 number(e.getTempMin()), number(e.getTempMax()), number(e.getPrecipitationSum()),
                 number(e.getWindSpeedMax()), e.getWeatherCode() != null ? e.getWeatherCode().intValue() : null,
-                readHours(e.getHourlyScores()));
+                hours);
     }
 
     private List<HourScore> readHours(String json) {
         try {
             return objectMapper.readValue(json, new TypeReference<>() {});
         } catch (Exception e) {
-            return List.of(); // an unreadable cache row shows as a day without hours
+            return null;
         }
     }
 

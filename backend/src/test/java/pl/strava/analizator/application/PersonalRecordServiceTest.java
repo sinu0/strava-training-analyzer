@@ -76,6 +76,16 @@ class PersonalRecordServiceTest {
     }
 
     @Test
+    void detectNewRecords_failsWhenPowerCurvesCannotBeRead() {
+        when(recordRepository.findAll()).thenReturn(List.of());
+        when(activityReadRepository.findAllCores()).thenReturn(List.of(activity(UUID.randomUUID(), 2024, 6, 1)));
+        when(metricRepository.findPowerCurves(any())).thenThrow(new IllegalStateException("db down"));
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.detectNewRecords())
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
     void detectNewRecords_rejectsImplausiblePowerOutlier() {
         when(recordRepository.findAll()).thenReturn(List.of());
         UUID activityId = UUID.randomUUID();

@@ -34,9 +34,6 @@ class RoutePlannerServiceTest {
     private PlannedRouteRepository routeRepository;
 
     @Mock
-    private AthleteProfileRepository profileRepository;
-
-    @Mock
     private RouteRoutingPort routeRoutingPort;
 
     @InjectMocks
@@ -48,7 +45,6 @@ class RoutePlannerServiceTest {
 
     @Test
     void createRouteCalculatesDistance() {
-        when(profileRepository.findFirst()).thenReturn(Optional.empty());
         when(routeRepository.save(any(PlannedRoute.class)))
                 .thenAnswer(inv -> inv.getArgument(0));
 
@@ -67,7 +63,6 @@ class RoutePlannerServiceTest {
 
     @Test
     void createRouteCalculatesElevation() {
-        when(profileRepository.findFirst()).thenReturn(Optional.empty());
         when(routeRepository.save(any(PlannedRoute.class)))
                 .thenAnswer(inv -> inv.getArgument(0));
 
@@ -99,14 +94,6 @@ class RoutePlannerServiceTest {
 
     @Test
     void estimateTssIncreasesWithElevation() {
-        when(profileRepository.findFirst()).thenReturn(Optional.of(
-                AthleteProfile.builder()
-                        .id(UUID.randomUUID())
-                        .ftpWatts((short) 250)
-                        .createdAt(Instant.now())
-                        .updatedAt(Instant.now())
-                        .build()));
-
         int flatTss = service.estimateTss(3600, List.of(100.0, 100.0));
         int hillyTss = service.estimateTss(3600, List.of(100.0, 1200.0));
 
@@ -158,7 +145,6 @@ class RoutePlannerServiceTest {
 
     @Test
     void previewRouteUsesRoutingPortAndAddsEstimatedTss() {
-        when(profileRepository.findFirst()).thenReturn(Optional.empty());
         when(routeRoutingPort.calculateRoute(any(), any())).thenReturn(
                 RoutePreview.builder()
                         .polyline(List.of(KRAKOW, WIELICZKA))

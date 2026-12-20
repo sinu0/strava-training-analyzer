@@ -65,9 +65,9 @@ public class WorkoutEvaluationService {
         // 6. Quality Score (how well was the session executed?)
         Integer qualityScore = null;
         if (hasPower) {
-            double vi = estimateVariabilityIndex(activity);
-            double powerFade = estimatePowerFade(activity);
-            qualityScore = computeQualityScore(vi, powerFade, primaryBenefit);
+            Double vi = estimateVariabilityIndex(activity);
+            // without a variability index the quality score cannot be judged
+            qualityScore = vi != null ? computeQualityScore(vi, estimatePowerFade(activity), primaryBenefit) : null;
         }
 
         // 7. Recovery Time
@@ -108,7 +108,7 @@ public class WorkoutEvaluationService {
         Double tss = estimateTss(activity, ftpWatts);
         Double ifVal = estimateIf(activity, ftpWatts);
         if (tss == null || ifVal == null) return null;
-        double vi = estimateVariabilityIndex(activity);
+        Double vi = estimateVariabilityIndex(activity);
 
         double tssScore = Math.min(100, 20.0 * Math.log(1 + tss / 10.0));
 
@@ -116,7 +116,8 @@ public class WorkoutEvaluationService {
         double optimalIf = 0.95 - 0.05 * Math.log(Math.max(durationHours, 0.1) + 1);
         double ifScore = 1.0 - Math.abs(ifVal - optimalIf) * 0.6;
 
-        double viScore = vi > 1.5 ? 0.85 : (vi > 1.3 ? 0.95 : 1.0);
+        // unknown VI leaves the score without the variability penalty
+        double viScore = vi == null ? 1.0 : vi > 1.5 ? 0.85 : (vi > 1.3 ? 0.95 : 1.0);
 
         return (int) Math.max(0, Math.min(100, Math.round(tssScore * ifScore * viScore)));
     }
@@ -382,12 +383,13 @@ public class WorkoutEvaluationService {
         return np > 0 ? np / ftpWatts : null;
     }
 
-    private double estimateVariabilityIndex(Activity activity) {
+    /** Null without power or with zero average power: a VI of 1.0 would claim a perfectly steady ride. */
+    Double estimateVariabilityIndex(Activity activity) {
         int[] power = activity.getPowerStream();
-        if (power == null || power.length == 0) return 1.0;
+        if (power == null || power.length == 0) return null;
         double np = normalizedPower(activity);
         double avg = java.util.Arrays.stream(PowerTimeline.oneHz(activity.getTimeStream(), power)).average().orElse(0);
-        return avg > 0 ? np / avg : 1.0;
+        return avg > 0 ? np / avg : null;
     }
 
     /** Same algorithm as the stored {@code normalized_power} metric. */

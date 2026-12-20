@@ -422,9 +422,6 @@ public class AnalyticsService {
                     .trend("NO_DATA")
                     .label("Brak danych")
                     .description("Potrzeba kilku dłuższych jazd z mocą i tętnem, żeby ocenić odporność na zmęczenie.")
-                    .avgAerobicDecoupling(BigDecimal.ZERO)
-                    .avgPowerFade(BigDecimal.ZERO)
-                    .avgDurabilityScore(0)
                     .workouts(List.of())
                     .build();
         }
@@ -446,12 +443,12 @@ public class AnalyticsService {
                 .map(DurabilityWorkoutDto::getPowerFade)
                 .filter(value -> value != null)
                 .toList());
-        int avgDurabilityScore = (int) Math.round(workouts.stream()
+        Integer avgDurabilityScore = workouts.stream()
                 .map(DurabilityWorkoutDto::getDurabilityScore)
                 .filter(score -> score != null)
                 .mapToInt(Integer::intValue)
                 .average()
-                .orElse(0));
+                .stream().mapToObj(avg -> (int) Math.round(avg)).findFirst().orElse(null);
 
         String trend = classifyDurabilityTrend(avgDurabilityScore, avgDecoupling, avgPowerFade);
         return DurabilityInsightDto.builder()
@@ -687,7 +684,11 @@ public class AnalyticsService {
                 .build();
     }
 
-    private int calculateDurabilityScore(BigDecimal decoupling, BigDecimal powerFade) {
+    /** Null when neither decoupling nor power fade is known: no data is not a perfect score. */
+    private Integer calculateDurabilityScore(BigDecimal decoupling, BigDecimal powerFade) {
+        if (decoupling == null && powerFade == null) {
+            return null;
+        }
         double penalty = Math.max(0.0, decoupling != null ? decoupling.doubleValue() : 0.0) * 4.0
                 + Math.max(0.0, powerFade != null ? powerFade.doubleValue() : 0.0) * 3.0;
         return clampReadinessScore((int) Math.round(100 - penalty));
@@ -695,7 +696,7 @@ public class AnalyticsService {
 
     private BigDecimal average(List<BigDecimal> values) {
         if (values.isEmpty()) {
-            return BigDecimal.ZERO;
+            return null;
         }
         BigDecimal sum = values.stream().reduce(BigDecimal.ZERO, BigDecimal::add);
         return sum.divide(BigDecimal.valueOf(values.size()), 2, RoundingMode.HALF_UP);
@@ -867,15 +868,19 @@ public class AnalyticsService {
         };
     }
 
-    private String classifyDurabilityTrend(int avgDurabilityScore, BigDecimal avgDecoupling, BigDecimal avgPowerFade) {
+    private String classifyDurabilityTrend(Integer avgDurabilityScore, BigDecimal avgDecoupling, BigDecimal avgPowerFade) {
+        if (avgDurabilityScore == null) {
+            return "NO_DATA";
+        }
+        // an unknown average neither confirms nor refutes its threshold; the score already comes from the known one
         if (avgDurabilityScore >= 75
-                && avgDecoupling.compareTo(BigDecimal.valueOf(5)) < 0
-                && avgPowerFade.compareTo(BigDecimal.valueOf(4)) < 0) {
+                && (avgDecoupling == null || avgDecoupling.compareTo(BigDecimal.valueOf(5)) < 0)
+                && (avgPowerFade == null || avgPowerFade.compareTo(BigDecimal.valueOf(4)) < 0)) {
             return "STABLE";
         }
         if (avgDurabilityScore < 55
-                || avgDecoupling.compareTo(BigDecimal.valueOf(8)) >= 0
-                || avgPowerFade.compareTo(BigDecimal.valueOf(6)) >= 0) {
+                || (avgDecoupling != null && avgDecoupling.compareTo(BigDecimal.valueOf(8)) >= 0)
+                || (avgPowerFade != null && avgPowerFade.compareTo(BigDecimal.valueOf(6)) >= 0)) {
             return "FADE_RISK";
         }
         return "BUILDING";
@@ -897,9 +902,15 @@ public class AnalyticsService {
             case "BUILDING" -> "Odporność jest jeszcze w budowie, ale bez mocnych czerwonych flag; dobry moment na kontrolowane długie tleny.";
             default -> "Brakuje dłuższych sesji z wiarygodnymi danymi, żeby ocenić odporność na zmęczenie.";
         };
-        return summary + String.format(" Średnio decoupling %s%%, power fade %s%%.",
-                avgDecoupling.setScale(1, RoundingMode.HALF_UP),
-                avgPowerFade.setScale(1, RoundingMode.HALF_UP));
+        if (avgDecoupling == null && avgPowerFade == null) {
+            return summary;
+        }
+        return summary + String.format(" Średnio decoupling %s, power fade %s.",
+                formatPercent(avgDecoupling), formatPercent(avgPowerFade));
+    }
+
+    private String formatPercent(BigDecimal value) {
+        return value == null ? "brak danych" : value.setScale(1, RoundingMode.HALF_UP) + "%";
     }
 
     private List<ReadinessSessionVariantDto> buildSessionVariants(String dayType) {
