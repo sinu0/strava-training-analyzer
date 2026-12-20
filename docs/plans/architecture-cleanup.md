@@ -44,3 +44,13 @@ Integration branch: `integration/backend-cleanup` (master + all backend fix/refa
 - [x] `refactor/thin-pages` (phase 2: PlanPage date maths → planMath, HistoryPage grouping → historyModel, AnalysisPage power peaks → analysisModel, `todayModel.ts` returns icon keys + `progress`, LapCard test; 604 tests, e2e 18/18, prod 5/5) — `PlanPage` (date maths), `HistoryPage:108-145`, `AnalysisPage:139-150` → models; `todayModel.tsx` → `.ts` (icon keys); `LapCard` has no test
 - [x] (`aac13cc`) Story tests: the first run after an import-graph change fails at collection while Vite re-optimises deps (rerun is green) — pre-bundle via `optimizeDeps.include` in the Storybook Vite config
 - [ ] `refactor/route-planner-queries` (L, after planner work) — `useRoutePlannerState` fetches inside a reducer, last-response-wins races
+
+## Audit 2 — fabricated values and swallowed failures (2026-12-20, backend integration)
+
+- [ ] `fix/no-fabricated-values` (in progress): recalculation job COMPLETED despite failures; sync counts failed pipeline as imported; durability 100 on unknown; **workout export FTP 200 W**; route TSS dead FTP 200; AI accuracy 0.5 on failure; PR power curves swallowed; VI 1.0; weather window score 0; AI `toJson` "N/A"
+- [ ] Frontend: handle the nullable fields / export 4xx from `fix/no-fabricated-values`
+- [ ] ML sidecar receives `tss: 0.0` for a ride without TSS (`ForecastService:35-50`, `MlSidecarForecastAdapter:51-52`) — send null / skip; needs the sidecar contract to accept it
+- [ ] Repairs count per-activity failures as `skipped` (`StravaRepairService` ×3, `StravaSyncService:93,161`) — add a failed count / partial status
+- [ ] MCP tool failures reach the LLM as normal tool text (`McpToolService:127,215`) — `ToolResult` error flag
+- [ ] Decide (user): `DailyMetricsService` uses power-curve FTP estimate as "effective FTP" for today's NP-estimate TSS and writes it to the FTP series (same as the FTP backfill decision)
+
