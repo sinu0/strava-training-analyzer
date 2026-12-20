@@ -1,8 +1,8 @@
 import { Route, Routes } from 'react-router-dom';
 
 import AppLayout from '@/components/layout/AppLayout';
-import ElevationProfile from '@/components/route/ElevationProfile';
-import RouteMap from '@/components/route-planner/RouteMap';
+import ElevationProfile from '@/features/routes/map/ElevationProfile';
+import RouteMap from '@/features/routes/map/RouteMap';
 import RoutePlannerView from '@/features/routes/RoutePlannerView';
 import { elevationPoints, plannerState, routePolyline, routeWaypoints } from '@/storybook/fixtures/route';
 import { Page } from '@/ui';

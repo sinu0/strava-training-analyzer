@@ -13,8 +13,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  * create/delete/GPX export mutations, `useRouteWeather` → `/weather/current` per stop (only when weather is
  * shown); `useUiPreferences` → `GET /v2/ui-preferences` (`['v2','ui-preferences']`).
  * Adapter over `RoutePlannerView` (`routePlannerModel`): `PageHeader`, `KeyNumbersBand`, `Panel`s (generator, new route,
- * preferences, saved routes as a `DataTable`); slots `components/route-planner/RouteMap`, `components/route/ElevationProfile`,
- * `components/settings/MobileShortcutPinButton`.
+ * preferences, saved routes as a `DataTable`); slots `features/routes/map/RouteMap`, `features/routes/map/ElevationProfile`,
+ * `features/routes/MobileShortcutPinButton`.
  *
  * Do: keep planner state in the reducer hook. Don't: fetch inside map children. Map tiles need network and
  * may stay blank in Storybook.

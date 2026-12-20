@@ -105,7 +105,7 @@ vi.mock('@/hooks/useRoutePlanner', () => ({
   fetchElevation: vi.fn().mockResolvedValue([]),
 }));
 
-vi.mock('@/components/route-planner/RouteMap', () => ({
+vi.mock('@/features/routes/map/RouteMap', () => ({
   default: ({
     onAddWaypoint,
     generatedAlternatives,
@@ -143,7 +143,7 @@ vi.mock('@/components/route-planner/RouteMap', () => ({
   ),
 }));
 
-vi.mock('@/components/route/ElevationProfile', () => ({
+vi.mock('@/features/routes/map/ElevationProfile', () => ({
   default: () => <div data-testid="elevation-profile">ElevationMock</div>,
 }));
 

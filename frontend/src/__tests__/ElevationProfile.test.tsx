@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 
-import ElevationProfile from '../components/route/ElevationProfile';
+import ElevationProfile from '../features/routes/map/ElevationProfile';
 
 import type { ElevationPoint } from '../types/route';
 

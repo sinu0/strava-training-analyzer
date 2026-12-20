@@ -3,9 +3,9 @@ import { useMemo } from 'react';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 
 import { routePlannerControlsMessages } from '@/components/route-planner/messages';
+import type { ElevationPoint } from '@/types/route';
 import { useChartVisuals, useTokens } from '@/ui';
 
-import type { ElevationPoint } from '../../types/route';
 
 interface ElevationProfileProps {
   points: ElevationPoint[];

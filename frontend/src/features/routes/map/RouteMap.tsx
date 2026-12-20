@@ -3,13 +3,13 @@ import ArrowForwardIosRoundedIcon from '@mui/icons-material/ArrowForwardIosRound
 import SaveIcon from '@mui/icons-material/Save';
 import { Box, Stack, Typography, Chip, IconButton, Button } from '@mui/material';
 
+
+import { formatRoutingProfile, routePlannerControlsMessages } from '@/components/route-planner/messages';
+import type { MapTileVariant } from '@/constants/mapTiles';
+import type { GeneratedRouteSuggestion, GeneratedRouteStyle } from '@/types/route';
 import { MapOverlay, PageDots } from '@/ui';
 
-import { formatRoutingProfile, routePlannerControlsMessages } from './messages';
-import RouteDrawingMap, { type RouteWeatherMarker } from '../route/RouteDrawingMap';
-
-import type { MapTileVariant } from '../../constants/mapTiles';
-import type { GeneratedRouteSuggestion, GeneratedRouteStyle } from '../../types/route';
+import RouteDrawingMap, { type RouteWeatherMarker } from './RouteDrawingMap';
 
 type Translator = ReturnType<typeof routePlannerControlsMessages.useT>;
 

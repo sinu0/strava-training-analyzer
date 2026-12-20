@@ -1,6 +1,6 @@
-import ElevationProfile from '@/components/route/ElevationProfile';
-import RouteMap from '@/components/route-planner/RouteMap';
-import MobileShortcutPinButton from '@/components/settings/MobileShortcutPinButton';
+import ElevationProfile from '@/features/routes/map/ElevationProfile';
+import RouteMap from '@/features/routes/map/RouteMap';
+import MobileShortcutPinButton from '@/features/routes/MobileShortcutPinButton';
 import { useSaveUiPreferences, useUiPreferences } from '@/hooks/useUiPreferences';
 import { useI18n } from '@/i18n';
 import { Page } from '@/ui';

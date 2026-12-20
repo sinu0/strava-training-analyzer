@@ -16,15 +16,14 @@ import {
 import 'leaflet/dist/leaflet.css';
 import LeafletTeardownGuard from '@/components/common/LeafletTeardownGuard';
 import { routePlannerControlsMessages } from '@/components/route-planner/messages';
+import { CYCLE_PATHS_OVERLAY, CYCLE_ROUTES_OVERLAY, MAP_TILE_CONFIG, type MapTileVariant } from '@/constants/mapTiles';
+import { getWeatherIconConfig } from '@/constants/weatherIcons';
+import { getAppThemeTokens, type AppThemeTokens } from '@/theme/theme';
+import type { WeatherData } from '@/types/analytics';
 import { MapOverlay } from '@/ui';
+import { getWeatherUiIconPath } from '@/utils/illustrationAssets';
+import { findRouteInsertionIndex } from '@/utils/routePlannerMap';
 
-import { CYCLE_PATHS_OVERLAY, CYCLE_ROUTES_OVERLAY, MAP_TILE_CONFIG, type MapTileVariant } from '../../constants/mapTiles';
-import { getWeatherIconConfig } from '../../constants/weatherIcons';
-import { getAppThemeTokens, type AppThemeTokens } from '../../theme/theme';
-import { getWeatherUiIconPath } from '../../utils/illustrationAssets';
-import { findRouteInsertionIndex } from '../../utils/routePlannerMap';
-
-import type { WeatherData } from '../../types/analytics';
 
 export interface RouteWeatherMarker {
   id: string;
