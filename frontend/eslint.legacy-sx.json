@@ -5,7 +5,6 @@
   "src/components/activity/ActivityRoutePreview.tsx",
   "src/components/activity/InteractiveStreamsChart.tsx",
   "src/components/activity/LapCard.tsx",
-  "src/components/activity/LapsTab.tsx",
   "src/components/activity/LightweightRoutePreview.tsx",
   "src/components/admin/AiStatusSection.tsx",
   "src/components/admin/EquipmentSection.tsx",
@@ -33,7 +32,6 @@
   "src/components/route-planner/RouteMap.tsx",
   "src/components/route/ElevationProfile.tsx",
   "src/components/route/RouteDrawingMap.tsx",
-  "src/components/segments/ActivitySegmentsPanel.tsx",
   "src/components/segments/SegmentRouteMap.tsx",
   "src/components/settings/AiCoachingStyleSettings.tsx",
   "src/components/settings/AiLanguageSettings.tsx",
@@ -44,7 +42,6 @@
   "src/components/weather/WeatherAlgorithmPanel.tsx",
   "src/components/weather/WeatherLocationMenu.tsx",
   "src/components/weather/WeatherStudioMap.tsx",
-  "src/features/sensors/SensorPeriodsSection.tsx",
   "src/features/settings/tabs/AthleteTab.tsx",
   "src/features/settings/tabs/GeneralTab.tsx",
   "src/features/settings/tabs/MaintenanceTab.tsx"

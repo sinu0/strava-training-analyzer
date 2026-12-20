@@ -133,7 +133,7 @@ export default function LapsTab({
   if (!laps.length) {
     return (
       <Box sx={{ textAlign: 'center', py: 6 }}>
-        <Typography sx={{ color: 'text.secondary' }}>{t('lapsTab.noLaps')}</Typography>
+        <Typography color="text.secondary">{t('lapsTab.noLaps')}</Typography>
       </Box>
     );
   }
@@ -142,7 +142,7 @@ export default function LapsTab({
     <Box>
       {/* Controls */}
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
-        <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 600 }}>
+        <Typography color="text.secondary" variant="body2">
           {t('lapsTab.lapsCount', { count: resolvedLaps.length })}
         </Typography>
         <ToggleButtonGroup
@@ -164,7 +164,7 @@ export default function LapsTab({
       {/* Comparison mode header */}
       {!!compareMode && compareLaps.length > 0 && (
         <Surface variant="muted" padding="sm" radius="panel" sx={{ mb: 2 }}>
-          <Typography variant="caption" sx={{ color: 'text.secondary', mb: 1, display: 'block' }}>
+          <Typography color="text.secondary" variant="caption" sx={{ mb: 1, display: 'block' }}>
             {t('lapsTab.comparisonTitle')} {compareLaps.map((i) => `#${i + 1}`).join(' vs ')}
           </Typography>
           <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 2 }}>
@@ -173,17 +173,17 @@ export default function LapsTab({
               if (!lap) return null;
               return (
                 <Surface key={idx} padding="none" radius="panel" sx={{ p: 1.5 }}>
-                  <Typography variant="caption" sx={{ color: 'text.secondary', mb: 0.5, display: 'block' }}>
+                  <Typography color="text.secondary" variant="caption" sx={{ mb: 0.5, display: 'block' }}>
                     {t('lapsTab.lapShort', { index: idx + 1 })}
                   </Typography>
-                  <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                  <Typography variant="subtitle1" component="p">
                     {formatDuration(lap.movingTimeSec)}
                   </Typography>
-                  <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
+                  <Typography color="text.secondary" variant="caption" sx={{ display: 'block' }}>
                     {formatPower(lap.avgPowerW ?? 0)}
                     {lap.normalizedPowerW != null && ` · NP ${lap.normalizedPowerW} W`}
                   </Typography>
-                  <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
+                  <Typography color="text.secondary" variant="caption" sx={{ display: 'block' }}>
                     {formatDistance(lap.distanceM)}
                     {lap.powerDropPct != null && ` · ${lap.powerDropPct > 0 ? '-' : '+'}${Math.abs(lap.powerDropPct).toFixed(1)}%`}
                   </Typography>

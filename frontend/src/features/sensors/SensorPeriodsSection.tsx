@@ -6,7 +6,7 @@ import { useState } from 'react';
 import PolishDateField from '@/components/common/PolishDateField';
 import SettingsSection, { SettingsStack } from '@/components/settings/SettingsSection';
 import { getLocale } from '@/i18n';
-import { ErrorState, LoadingState, StatusPill } from '@/ui';
+import { ErrorState, LoadingState, StatusItem, StatusList, StatusPill } from '@/ui';
 
 import { sensorMessages } from './messages';
 import { trustTone, type SensorKey, type StatusKey, type TrustKey } from './sensorFormat';
@@ -25,11 +25,7 @@ function PeriodRow({ period }: { period: SensorPeriod }) {
   const proposed = period.status === 'PROPOSED';
   const busy = updateStatus.isPending || remove.isPending;
   return (
-    <Stack
-      direction={{ xs: 'column', sm: 'row' }}
-      spacing={1}
-      sx={{ py: 1.5, px: 1, borderBottom: '1px solid', borderColor: 'divider', alignItems: { sm: 'center' }, justifyContent: 'space-between' }}
-    >
+    <StatusItem sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 1, alignItems: { sm: 'center' }, justifyContent: 'space-between' }}>
       <Box sx={{ minWidth: 0 }}>
         <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 0.5 }}>
           <Typography variant="subtitle2">{t(`sensor.${period.sensor}` as SensorKey)}</Typography>
@@ -39,7 +35,7 @@ function PeriodRow({ period }: { period: SensorPeriod }) {
           {period.status !== 'ACTIVE' ? <StatusPill size="sm" variant="outline" label={t(`status.${period.status}` as StatusKey)} /> : null}
           {period.source === 'DETECTED' ? <StatusPill size="sm" variant="outline" label={t('periods.detected')} /> : null}
         </Stack>
-        {period.note ? <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.25 }}>{period.note}</Typography> : null}
+        {period.note ? <Typography color="text.secondary" variant="body2" sx={{ mt: 0.25 }}>{period.note}</Typography> : null}
       </Box>
       <Stack direction="row" spacing={0.75}>
         {proposed ? (
@@ -55,7 +51,7 @@ function PeriodRow({ period }: { period: SensorPeriod }) {
           </Button>
         )}
       </Stack>
-    </Stack>
+    </StatusItem>
   );
 }
 
@@ -87,7 +83,7 @@ function AddPeriodForm() {
       </Stack>
       <TextField size="small" label={t('form.note')} value={note} onChange={e => setNote(e.target.value)} />
       <FormControlLabel control={<Checkbox checked={strict} onChange={(_, checked) => setStrict(checked)} />} label={t('form.strict')} />
-      {create.isError ? <Typography role="alert" variant="body2" sx={{ color: 'error.main' }}>{t('form.error')}</Typography> : null}
+      {create.isError ? <Typography color="error.main" role="alert" variant="body2">{t('form.error')}</Typography> : null}
       <Box>
         <Button
           variant="outlined"
@@ -116,16 +112,16 @@ export default function SensorPeriodsSection() {
     <SettingsStack>
       {proposals.length > 0 ? (
         <SettingsSection title={t('periods.proposalsTitle')} description={t('periods.proposalsDescription')}>
-          {proposals.map(period => <PeriodRow key={period.id} period={period} />)}
+          <StatusList ariaLabel={t('periods.proposalsTitle')}>{proposals.map(period => <PeriodRow key={period.id} period={period} />)}</StatusList>
         </SettingsSection>
       ) : null}
       <SettingsSection title={t('periods.title')} description={t('periods.description')}>
         {periods.isLoading ? <LoadingState /> : null}
         {periods.isError ? <ErrorState message={t('activity.loadError')} onRetry={() => void periods.refetch()} /> : null}
         {periods.data && rest.length === 0 ? (
-          <Typography variant="body2" sx={{ color: 'text.secondary' }}>{t('periods.empty')}</Typography>
+          <Typography color="text.secondary" variant="body2">{t('periods.empty')}</Typography>
         ) : null}
-        {rest.map(period => <PeriodRow key={period.id} period={period} />)}
+        {rest.length > 0 ? <StatusList ariaLabel={t('periods.title')}>{rest.map(period => <PeriodRow key={period.id} period={period} />)}</StatusList> : null}
       </SettingsSection>
       <AddPeriodForm />
     </SettingsStack>

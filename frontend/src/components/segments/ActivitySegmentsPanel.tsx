@@ -6,7 +6,7 @@ import { useNavigate } from 'react-router-dom';
 
 import { useActivitySegments } from '@/hooks/useSegments';
 import { getLocale } from '@/i18n';
-import { EmptyState, ErrorState, LoadingState, Surface, useTokens } from '@/ui';
+import { EmptyState, ErrorState, LoadingState, StatusItem, StatusList, Surface, useTokens } from '@/ui';
 
 import { segmentComponentsMessages } from './messages';
 import SegmentRankTrophy from './SegmentRankTrophy';
@@ -41,7 +41,7 @@ export default function ActivitySegmentsPanel({ activityId }: ActivitySegmentsPa
   };
   return (
     <Stack spacing={2}>
-      {!data.personalBestConfirmed && <Typography variant="body2" sx={{ color: 'text.secondary' }}>{t('activityPanel.partialPbChip')}</Typography>}
+      {!data.personalBestConfirmed && <Typography color="text.secondary" variant="body2">{t('activityPanel.partialPbChip')}</Typography>}
       <Surface padding="none" sx={{ overflow: 'hidden' }}>
         <SegmentRouteMap
           routes={[
@@ -53,24 +53,21 @@ export default function ActivitySegmentsPanel({ activityId }: ActivitySegmentsPa
           ariaLabel={t('activityPanel.mapAriaLabel')}
         />
       </Surface>
-      <Box component="ol" aria-label={t('activityPanel.mapAriaLabel')} sx={{
-        listStyle: 'none', m: 0, p: 0, '& > li + li': { borderTop: `1px solid ${tokens.surfaceBorder}` },
-      }}>
+      <StatusList ordered ariaLabel={t('activityPanel.mapAriaLabel')}>
         {data.efforts.map((effort, index) => (
-          <Box
+          <StatusItem
             key={effort.id}
-            component="li"
+            highlighted={highlighted === effort.id}
             onMouseEnter={() => setHighlighted(effort.id)}
-            onMouseLeave={() => setHighlighted(null)}
-            sx={{ py: 1.5, px: 1, borderRadius: `${tokens.radius.control}px`, bgcolor: highlighted === effort.id ? tokens.hoverOverlay : undefined }}>
+            onMouseLeave={() => setHighlighted(null)}>
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 1, sm: 2 }} sx={{ alignItems: { sm: 'center' } }}>
               <Box sx={{ flex: 1, minWidth: 0 }}>
                 <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-                  <Typography variant="body2" sx={{ color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }}>{index + 1}.</Typography>
-                  <Typography variant="body1" sx={{ fontWeight: tokens.type.weight.label }}>{effort.segmentName}</Typography>
+                  <Typography color="text.secondary" variant="body2" sx={{ fontVariantNumeric: 'tabular-nums' }}>{index + 1}.</Typography>
+                  <Typography variant="subtitle1" component="p">{effort.segmentName}</Typography>
                   <SegmentRankTrophy rank={effort.personalRank} />
                 </Stack>
-                <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                <Typography color="text.secondary" variant="body2">
                   {[
                     effort.personalRank ? t('activityPanel.rankPosition', { rank: effort.personalRank }) : t('activityPanel.rankUnknown'),
                     effort.averagePowerW != null ? `${effort.averagePowerW} W` : null,
@@ -104,9 +101,9 @@ export default function ActivitySegmentsPanel({ activityId }: ActivitySegmentsPa
                 />
               </Box>
             </Collapse>
-          </Box>
+          </StatusItem>
         ))}
-      </Box>
+      </StatusList>
     </Stack>
   );
 }
