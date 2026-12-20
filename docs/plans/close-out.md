@@ -143,6 +143,7 @@ Redesign gates (5 approvals), grading the 20 AI cases, Suito hardware test, conf
 ## Found during work
 
 - [ ] Make `scripts/*.sh` executable in git (`git update-index --chmod=+x`); docs call `scripts/backup.sh` directly and it fails with permission denied
+- [ ] Free disk space (user): `/` is 99 % full (7.2 GB free of 556 GB, 2026-12-20); blocks pulling 2 more models for 8.1. `docker system df`: 5.1 GB reclaimable images, 3.9 GB build cache; `do_usuniecia/` 91 MB (phase 8)
 - [ ] Fix `StreakService` calendar skipping 1–5 Jan when 1 Jan is not a Monday (`StreakService.java:45-46`; test: `getActivityCalendar(2025)` should start on 2024-12-30 or 2025-01-01)
 - [ ] Fix `StreakService.currentStreak` ignoring today: a streak that ended a year ago is still "current" (`StreakService.java:74-82`)
 - [ ] Rename `tssByDay` in `StreakService` (it counts rides, not TSS) and fix the TSS comment in `SeasonWrappedService.java:49-55`
