@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 
 import { activityMessages } from '@/components/activity/messages';
-import PwaCapabilityBanner from '@/components/PwaCapabilityBanner';
 import MorningCheckInCard from '@/features/checkin/MorningCheckInCard';
 import { useReadiness } from '@/features/checkin/useReadiness';
 import { fitnessMessages } from '@/features/fitness/messages';
@@ -9,6 +8,7 @@ import { useLatestTrainingState } from '@/features/fitness/useFitness';
 import { useWeatherGradient, useWeatherLocations } from '@/features/weather/useWeather';
 import { useWeeklySummaries } from '@/hooks/useSummaries';
 import { getLocale, useI18n } from '@/i18n';
+import PwaCapabilityBanner from '@/pwa/PwaCapabilityBanner';
 import { ErrorState, LoadingState, Page, RouteTrace } from '@/ui';
 import { routeGeometryFromPolyline } from '@/utils/map';
 

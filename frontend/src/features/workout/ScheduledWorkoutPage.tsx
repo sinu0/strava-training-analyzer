@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router-dom';
 
-import PwaCapabilityBanner from '@/components/PwaCapabilityBanner';
+import PwaCapabilityBanner from '@/pwa/PwaCapabilityBanner';
 import { ErrorState, LoadingState, Page } from '@/ui';
 
 import { workoutMessages } from './messages';

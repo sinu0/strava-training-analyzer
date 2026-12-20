@@ -1,7 +1,8 @@
 import { Alert } from '@mui/material';
 
 import { useI18n } from '@/i18n';
-import { pwaCapability } from '@/pwa/registerPwa';
+
+import { pwaCapability } from './registerPwa';
 
 export default function PwaCapabilityBanner() {
   const capability = pwaCapability();
