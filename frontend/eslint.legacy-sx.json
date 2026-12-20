@@ -10,8 +10,6 @@
   "src/components/activity/LapsTab.tsx",
   "src/components/activity/LightweightRoutePreview.tsx",
   "src/components/analytics/MmpTrendChart.tsx",
-  "src/components/layout/MobileBottomNav.tsx",
-  "src/components/layout/Sidebar.tsx",
   "src/components/route-planner/RouteMap.tsx",
   "src/components/route/ElevationProfile.tsx",
   "src/components/route/RouteDrawingMap.tsx",
