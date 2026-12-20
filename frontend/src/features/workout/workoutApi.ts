@@ -10,6 +10,7 @@ import {
   removeQueuedWorkoutMutation,
   saveActiveExecution,
 } from './offlineStore';
+import { markAutoPaused } from './pedalClock';
 
 function isTransportUnavailable(error: unknown): boolean {
   if (typeof navigator !== 'undefined' && !navigator.onLine) return true;
@@ -49,7 +50,13 @@ export async function startExecution(planId: string, idempotencyKey: string): Pr
     deliveryMethod: 'ON_DEVICE',
   });
   await saveActiveExecution(data);
-  return data;
+  if (data.status !== 'RUNNING') return data;
+  // start paused: devices are paired in the cockpit, and pedalling starts the clock (pedalClock)
+  markAutoPaused(data.id);
+  const paused = await sendExecutionMutation(data.id, 'events', {
+    type: 'PAUSE', idempotencyKey: `${idempotencyKey}:pause`, occurredAt: new Date().toISOString(),
+  });
+  return paused ?? data;
 }
 
 export async function deliveryCapabilities(): Promise<WorkoutDeliveryCapability[]> {

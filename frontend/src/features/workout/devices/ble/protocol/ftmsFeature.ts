@@ -6,6 +6,8 @@ export interface FitnessMachineCapabilities {
   erg: boolean;
   resistance: boolean;
   simulation: boolean;
+  /** Spin-down calibration through the control point. */
+  spinDown: boolean;
 }
 
 /** Fitness Machine Feature (0x2ACC): machine features (uint32) + target setting features (uint32). */
@@ -19,6 +21,7 @@ export function parseFitnessMachineFeature(data: DataView): FitnessMachineCapabi
     resistance: (target & (1 << 2)) !== 0,
     erg: (target & (1 << 3)) !== 0,
     simulation: (target & (1 << 13)) !== 0,
+    spinDown: (target & (1 << 15)) !== 0,
   };
 }
 

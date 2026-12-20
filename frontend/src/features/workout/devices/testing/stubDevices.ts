@@ -21,6 +21,7 @@ export function stubDevice(kind: DeviceKind, capabilities: Partial<DeviceStatus[
     setTargetPower: vi.fn(async (watts: number) => { status = { ...status, targetWatts: watts }; }),
     setResistance: vi.fn(async () => undefined),
     release: vi.fn(async () => undefined),
+    startSpinDown: vi.fn(async () => undefined),
     push(reading: DeviceReading, at: number) { readingListeners.forEach((listener) => listener(reading, at)); },
     setStatus(patch: Partial<DeviceStatus>) { status = { ...status, ...patch }; statusListeners.forEach((listener) => listener(status)); },
   };

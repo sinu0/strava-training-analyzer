@@ -9,7 +9,9 @@ import FiberManualRecordIcon from '@mui/icons-material/FiberManualRecord';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import LayersOutlinedIcon from '@mui/icons-material/LayersOutlined';
 import LoopRoundedIcon from '@mui/icons-material/LoopRounded';
+import MovieOutlinedIcon from '@mui/icons-material/MovieOutlined';
 import PauseRoundedIcon from '@mui/icons-material/PauseRounded';
+import PictureInPictureAltRoundedIcon from '@mui/icons-material/PictureInPictureAltRounded';
 import PlayArrowRoundedIcon from '@mui/icons-material/PlayArrowRounded';
 import RemoveRoundedIcon from '@mui/icons-material/RemoveRounded';
 import ReplayRoundedIcon from '@mui/icons-material/ReplayRounded';
@@ -31,6 +33,7 @@ import {
 import { cockpitMessages } from './messages';
 
 import type { CockpitViewModel } from './cockpitModel';
+import type { FloatingHudControl } from './media/floatingHud';
 import type { ControlMode } from '../devices/trainerSession';
 
 /** Phone on the handlebar in landscape: wide but short, below the `md` breakpoint. */
@@ -45,6 +48,10 @@ export interface CockpitViewProps {
   sheet?: ReactNode;
   onBack(): void;
   onOpenDevices(): void;
+  /** Opens the media mode; no button without it. */
+  onOpenMedia?(): void;
+  /** Floating window with power, heart rate and target over other apps; no button when the browser cannot do it. */
+  floating?: FloatingHudControl;
   onTogglePause(): void;
   onPrevious(): void;
   onSkip(): void;
@@ -60,7 +67,7 @@ export interface CockpitViewProps {
  * Fullscreen, read from 1–2 m. Props only — `TrainerCockpit` maps the runner and the trainer session.
  */
 export default function CockpitView({
-  model, sheet, onBack, onOpenDevices, onTogglePause, onPrevious, onSkip, onIntensity, onAbort, onMode, onResistance,
+  model, sheet, onBack, onOpenDevices, onOpenMedia, floating, onTogglePause, onPrevious, onSkip, onIntensity, onAbort, onMode, onResistance,
 }: CockpitViewProps) {
   const t = cockpitMessages.useT();
   const resistanceId = useId();
@@ -85,11 +92,14 @@ export default function CockpitView({
           ))}
           {model.recording ? <StatusPill variant="solid" tone="error" icon={<FiberManualRecordIcon />} label={t('deviceBar.rec')} /> : null}
         </Stack>
+        {floating?.supported ? <RoundAction variant={floating.active ? 'accent' : 'outline'} size="md" aria-label={floating.active ? t('media.floatingClose') : t('media.floating')} icon={<PictureInPictureAltRoundedIcon />} onClick={() => void floating.toggle()} /> : null}
+        {onOpenMedia ? <RoundAction variant="outline" size="md" aria-label={t('media.open')} icon={<MovieOutlinedIcon />} onClick={onOpenMedia} /> : null}
         <RoundAction variant="outline" size="md" aria-label={t('deviceBar.devicesButton')} icon={<SettingsOutlinedIcon />} onClick={onOpenDevices} />
       </Box>
       <Divider />
 
       <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', px: { xs: 2, md: 3.5 }, pt: { xs: 2, md: 3 }, pb: 1 }}>
+        {floating?.error ? <Alert severity="warning" sx={{ mb: 2 }}>{t('media.floatingFailed', { reason: floating.error })}</Alert> : null}
         {model.noDevices ? (
           <Alert severity="info" sx={{ mb: 2 }}
             action={<Button color="inherit" size="small" onClick={onOpenDevices}>{t('trainerCockpit.connect')}</Button>}>
@@ -166,6 +176,7 @@ export default function CockpitView({
               next={step.next}
               aside={step.summary}
               note={step.note}
+              flash={step.flash}
             />
           </Box>
 

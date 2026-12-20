@@ -96,6 +96,7 @@ export const planMessages = defineMessages({
     intensityCaption: 'Intensywność',
     scheduleWorkout: 'Zaplanuj w planie',
     startWorkout: 'Uruchom na trenażerze',
+    freeRide: 'Jazda swobodna',
     startFailed: 'Nie udało się uruchomić treningu. Spróbuj ponownie.',
     workoutDetails: 'Szczegóły sesji',
     // Scenario
@@ -237,6 +238,7 @@ export const planMessages = defineMessages({
     intensityCaption: 'Intensity',
     scheduleWorkout: 'Add to plan',
     startWorkout: 'Start on the trainer',
+    freeRide: 'Free ride',
     startFailed: 'Could not start the workout. Try again.',
     workoutDetails: 'Session details',
     scenarioTitle: 'Load scenario',

@@ -12,22 +12,6 @@ type WakeNavigator = Navigator & { wakeLock?: { request: (type: 'screen') => Pro
 export type WorkoutAction = 'PAUSE' | 'RESUME' | 'SKIP_STEP' | 'PREVIOUS_STEP' | 'INTENSITY';
 export type WakeMode = 'ACTIVE' | 'FALLBACK' | 'OFF';
 
-function stepEndCue() {
-  navigator.vibrate?.([120, 80, 120]);
-  try {
-    const context = new window.AudioContext();
-    const oscillator = context.createOscillator();
-    const gain = context.createGain();
-    gain.gain.value = 0.05;
-    oscillator.frequency.value = 880;
-    oscillator.connect(gain).connect(context.destination);
-    oscillator.start();
-    oscillator.stop(context.currentTime + 0.12);
-  } catch {
-    // Vibration and the visible transition remain available if audio is blocked.
-  }
-}
-
 /**
  * Durable workout execution: restores from device or server, reconciles the
  * clock, persists offline, keeps the screen awake and syncs rider actions.
@@ -42,7 +26,6 @@ export function useWorkoutExecution(executionId: string) {
   const [locked, setLocked] = useState(false);
   const [wakeMode, setWakeMode] = useState<WakeMode>('OFF');
   const persistedBucket = useRef(-1);
-  const warnedStep = useRef(-1);
   const finalized = useRef(false);
   const activeExecutionId = execution?.id;
   const executionStatus = execution?.status;
@@ -106,13 +89,15 @@ export function useWorkoutExecution(executionId: string) {
     };
   }, []);
 
+  const reconcile = useCallback(() => {
+    setExecution((current) => (current?.status === 'RUNNING' ? reconcileWorkout(current, monotonicNow()) : current));
+  }, [monotonicNow]);
+
   useEffect(() => {
     if (executionStatus !== 'RUNNING') return;
-    const timer = window.setInterval(() => {
-      setExecution((current) => (current ? reconcileWorkout(current, monotonicNow()) : current));
-    }, 250);
+    const timer = window.setInterval(reconcile, 250);
     return () => window.clearInterval(timer);
-  }, [executionStatus, monotonicNow]);
+  }, [executionStatus, reconcile]);
 
   useEffect(() => {
     if (!execution) return;
@@ -120,17 +105,6 @@ export function useWorkoutExecution(executionId: string) {
     if (bucket !== persistedBucket.current || execution.status !== 'RUNNING') {
       persistedBucket.current = bucket;
       void saveActiveExecution(execution);
-    }
-  }, [execution]);
-
-  useEffect(() => {
-    if (!execution || execution.status !== 'RUNNING') return;
-    const step = execution.stepsSnapshot[execution.currentStepIndex];
-    if (!step?.durationSec) return;
-    const remaining = step.durationSec * 1000 - execution.stepElapsedMs;
-    if (remaining <= 3_000 && remaining > 0 && warnedStep.current !== execution.currentStepIndex) {
-      warnedStep.current = execution.currentStepIndex;
-      stepEndCue();
     }
   }, [execution]);
 
@@ -195,5 +169,9 @@ export function useWorkoutExecution(executionId: string) {
     setExecution((current) => (current ? workoutReducer(current, { type: 'ABORT', nowMs: monotonicNow() }) : current));
   }, [monotonicNow]);
 
-  return { execution, setExecution, loading, loadError, locked, online, saving, setSaving, wakeMode, sendAction, abort };
+  const complete = useCallback(() => {
+    setExecution((current) => (current ? workoutReducer(current, { type: 'COMPLETE', nowMs: monotonicNow() }) : current));
+  }, [monotonicNow]);
+
+  return { execution, setExecution, loading, loadError, locked, online, saving, setSaving, wakeMode, sendAction, abort, complete, reconcile };
 }

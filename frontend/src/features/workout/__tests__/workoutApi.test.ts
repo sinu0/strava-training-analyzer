@@ -11,7 +11,7 @@ vi.mock('../offlineStore', () => ({
   removeQueuedWorkoutMutation: store.remove,
 }));
 
-import { flushWorkoutQueue, sendExecutionMutation } from '../workoutApi';
+import { flushWorkoutQueue, sendExecutionMutation, startExecution } from '../workoutApi';
 
 const httpError = (status: number) => Object.assign(new Error(`HTTP ${status}`), { isAxiosError: true, response: { status } });
 const queued = (id: string) => ({ id, url: `/v2/workouts/executions/execution-1/events`, method: 'POST' as const, body: { idempotencyKey: id }, createdAt: '2026-11-11T10:00:00Z' });
@@ -95,5 +95,25 @@ describe('workout API queue flush', () => {
     await expect(flushWorkoutQueue()).resolves.toBe(0);
     expect(api.post).toHaveBeenCalledTimes(1);
     expect(store.remove).not.toHaveBeenCalled();
+  });
+});
+
+describe('workout API start', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    store.queued.mockResolvedValue([]);
+    store.save.mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: true });
+  });
+
+  it('starts paused: the clock waits for the rider to pedal (pause marked as automatic)', async () => {
+    api.post
+      .mockResolvedValueOnce({ data: { id: 'execution-1', status: 'RUNNING' } })
+      .mockResolvedValueOnce({ data: { id: 'execution-1', status: 'PAUSED' } });
+
+    await expect(startExecution('plan-1', 'start-1')).resolves.toMatchObject({ status: 'PAUSED' });
+    expect(api.post).toHaveBeenLastCalledWith('/v2/workouts/executions/execution-1/events', expect.objectContaining({ type: 'PAUSE', idempotencyKey: 'start-1:pause' }));
+    expect(localStorage.getItem('workout-auto-paused:execution-1')).toBe('1');
   });
 });

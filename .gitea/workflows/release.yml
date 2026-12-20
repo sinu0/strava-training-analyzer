@@ -1,0 +1,85 @@
+# A pushed tag vMAJOR.MINOR.PATCH publishes the three images (backend, frontend, db) under that tag and as latest,
+# then deploys them: pins each <image>:<tag>@<digest> in homelab-compose (strava/compose.yaml) and pushes; Arcane on
+# VM103 applies it within its 5 minute sync. Same pattern as rpggame/home-pump. Secrets: REGISTRY_TOKEN (packages
+# write) and DEPLOY_KEY (private half of a deploy key with write access to homelab-compose only).
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+env:
+  REGISTRY: git.mariuszpacek.pl
+  IMAGE_PREFIX: git.mariuszpacek.pl/mariusz.pacek/strava
+
+jobs:
+  images:
+    name: Images
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      # The job talks to VM103's daemon through the mounted socket (as home-pump and homelab-upgrade).
+      - name: Docker CLI
+        run: command -v docker >/dev/null || (apt-get update -qq && apt-get install -y -qq docker.io >/dev/null); docker version --format '{{.Client.Version}} -> {{.Server.Version}}'
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v4
+      - name: Log in to the Gitea registry
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ gitea.repository_owner }}
+          password: ${{ secrets.REGISTRY_TOKEN }}
+      - name: Backend
+        id: backend
+        uses: docker/build-push-action@v7
+        with:
+          context: backend
+          platforms: linux/amd64
+          push: true
+          tags: ${{ env.IMAGE_PREFIX }}-backend:${{ gitea.ref_name }},${{ env.IMAGE_PREFIX }}-backend:latest
+          cache-from: type=registry,ref=${{ env.IMAGE_PREFIX }}-backend:buildcache
+          cache-to: type=registry,ref=${{ env.IMAGE_PREFIX }}-backend:buildcache,mode=max
+      - name: Frontend
+        id: frontend
+        uses: docker/build-push-action@v7
+        with:
+          context: frontend
+          platforms: linux/amd64
+          push: true
+          tags: ${{ env.IMAGE_PREFIX }}-frontend:${{ gitea.ref_name }},${{ env.IMAGE_PREFIX }}-frontend:latest
+          cache-from: type=registry,ref=${{ env.IMAGE_PREFIX }}-frontend:buildcache
+          cache-to: type=registry,ref=${{ env.IMAGE_PREFIX }}-frontend:buildcache,mode=max
+      - name: Database
+        id: db
+        uses: docker/build-push-action@v7
+        with:
+          context: db
+          platforms: linux/amd64
+          push: true
+          tags: ${{ env.IMAGE_PREFIX }}-db:${{ gitea.ref_name }},${{ env.IMAGE_PREFIX }}-db:latest
+      - name: Deploy (pin the images in homelab-compose)
+        env:
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+          TAG: ${{ gitea.ref_name }}
+          BACKEND: ${{ steps.backend.outputs.digest }}
+          FRONTEND: ${{ steps.frontend.outputs.digest }}
+          DB: ${{ steps.db.outputs.digest }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          # Gitea's SSH host key, so nothing is trusted on first use.
+          echo "[git.mariuszpacek.pl]:2244 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKSubMHbX4jxHS5YiJjPEYecpuN8Ln4WmiSLy2gCneVd" > ~/.ssh/known_hosts
+          export GIT_SSH_COMMAND="ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes"
+          git clone --depth 1 ssh://git@git.mariuszpacek.pl:2244/mariusz.pacek/homelab-compose.git compose
+          cd compose
+          for pair in "backend:$BACKEND" "frontend:$FRONTEND" "db:$DB"; do
+            name=${pair%%:*}; digest=${pair#*:}
+            pin="$IMAGE_PREFIX-$name:$TAG@$digest"
+            sed -i "s|^    image: $IMAGE_PREFIX-$name:.*|    image: $pin|" strava/compose.yaml
+            grep -q "image: $pin" strava/compose.yaml
+          done
+          git -c user.name="Strava release" -c user.email=noreply@mariuszpacek.pl \
+            commit -m "Update strava Compose ($TAG)" strava/compose.yaml
+          git push origin HEAD

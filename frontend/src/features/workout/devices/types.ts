@@ -14,7 +14,20 @@ export interface DeviceCapabilities {
   /** Trainer accepts a resistance level. */
   resistance: boolean;
   simulation: boolean;
+  /** Trainer can run a spin-down calibration. */
+  spinDown: boolean;
 }
+
+/** Spin-down calibration as the rider sees it: speed up past the window, stop pedalling, wait for the result. */
+export type SpinDownState =
+  | { phase: 'starting' }
+  | { phase: 'speedUp'; targetKph: { low: number; high: number } | null }
+  | { phase: 'coast' }
+  | { phase: 'done' }
+  | { phase: 'failed'; message: string };
+
+export const spinDownActive = (state: SpinDownState | null | undefined) =>
+  state?.phase === 'starting' || state?.phase === 'speedUp' || state?.phase === 'coast';
 
 export interface DeviceStatus {
   kind: DeviceKind;
@@ -25,6 +38,8 @@ export interface DeviceStatus {
   capabilities: DeviceCapabilities;
   /** Target currently applied by the trainer, when known. */
   targetWatts: number | null;
+  /** Calibration in progress or its last result; absent when never started. */
+  spinDown?: SpinDownState | null;
 }
 
 export interface DeviceReading {
@@ -48,12 +63,14 @@ export interface TrainerControl {
   setResistance(percent: number): Promise<void>;
   /** Stops ERG/resistance control so the trainer spins freely (pause, finish). */
   release(): Promise<void>;
+  /** Starts a spin-down; progress and result arrive in `status().spinDown`. Rejects when unsupported or refused. */
+  startSpinDown(): Promise<void>;
 }
 
 export type Trainer = FitnessDevice & TrainerControl;
 
 export const NO_CAPABILITIES: DeviceCapabilities = {
-  power: false, cadence: false, heartRate: false, speed: false, erg: false, resistance: false, simulation: false,
+  power: false, cadence: false, heartRate: false, speed: false, erg: false, resistance: false, simulation: false, spinDown: false,
 };
 
 export function isTrainer(device: FitnessDevice | null | undefined): device is Trainer {

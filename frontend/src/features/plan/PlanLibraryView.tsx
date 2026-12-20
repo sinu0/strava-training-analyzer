@@ -1,5 +1,6 @@
 import AirRoundedIcon from '@mui/icons-material/AirRounded';
 import BoltRoundedIcon from '@mui/icons-material/BoltRounded';
+import DirectionsBikeRoundedIcon from '@mui/icons-material/DirectionsBikeRounded';
 import EventRoundedIcon from '@mui/icons-material/EventRounded';
 import FlashOnRoundedIcon from '@mui/icons-material/FlashOnRounded';
 import MoreHorizRoundedIcon from '@mui/icons-material/MoreHorizRounded';
@@ -30,6 +31,8 @@ export interface PlanLibraryViewProps {
   onSchedule: () => void;
   /** Plans the chosen session for today and opens it on the trainer. */
   onStart: () => void;
+  /** Opens an open-ended ride without targets on the trainer (plans it for today). */
+  onFreeRide: () => void;
   starting?: boolean;
   /** Opens the full session (steps, export, delete). */
   onDetails: () => void;
@@ -50,7 +53,7 @@ const CATEGORY_ICON: Record<WorkoutCategory | '', ReactNode> = {
 const BAND_KEYS = ['duration', 'tss', 'intensity'] as const;
 
 /** Plan → Library (mockup `plan-library.webp`): type list and filters, searchable session list, the chosen session. Props only. */
-export default function PlanLibraryView({ model, filters, onFilters, onSelect, onSchedule, onStart, starting, onDetails }: PlanLibraryViewProps) {
+export default function PlanLibraryView({ model, filters, onFilters, onSelect, onSchedule, onStart, onFreeRide, starting, onDetails }: PlanLibraryViewProps) {
   const t = planMessages.useT();
   const set = (patch: Partial<LibraryFilters>) => onFilters({ ...filters, ...patch });
   const hidden = (label: string) => <Box component="span" sx={visuallyHidden}>{label}</Box>;
@@ -91,6 +94,8 @@ export default function PlanLibraryView({ model, filters, onFilters, onSelect, o
               </Box>
             ) : null}
           </Stack>
+          <Divider />
+          <Button variant="outlined" startIcon={<DirectionsBikeRoundedIcon />} onClick={onFreeRide} disabled={starting}>{t('freeRide')}</Button>
         </Stack>
 
         <Stack spacing={2} sx={{ minWidth: 0 }}>

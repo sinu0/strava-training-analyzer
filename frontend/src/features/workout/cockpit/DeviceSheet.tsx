@@ -2,7 +2,7 @@ import BluetoothDisabledIcon from '@mui/icons-material/BluetoothDisabled';
 import CloseIcon from '@mui/icons-material/Close';
 import DirectionsBikeIcon from '@mui/icons-material/DirectionsBike';
 import FavoriteIcon from '@mui/icons-material/Favorite';
-import { Alert, Box, Button, CircularProgress, Drawer, FormControlLabel, IconButton, Stack, Switch, Typography } from '@mui/material';
+import { Alert, Box, Button, CircularProgress, Drawer, FormControlLabel, IconButton, Slider, Stack, Switch, Typography } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { useId } from 'react';
@@ -11,8 +11,9 @@ import { IconBubble, Panel, StatusPill } from '@/ui';
 
 import { DEVICE_TITLE, deviceStateText, deviceTone } from './deviceLabels';
 import { cockpitMessages } from './messages';
+import { spinDownActive, type DeviceKind, type DeviceStatus } from '../devices/types';
+import { playTone } from '../stepCues';
 
-import type { DeviceKind, DeviceStatus } from '../devices/types';
 import type { TrainerSessionApi } from '../devices/useTrainerSession';
 
 function capabilityPills(status: DeviceStatus) {
@@ -26,7 +27,7 @@ function capabilityPills(status: DeviceStatus) {
   ].filter((value): value is string => Boolean(value));
 }
 
-function DeviceCard({ kind, api }: { kind: DeviceKind; api: TrainerSessionApi }) {
+function DeviceCard({ kind, api, calibrationLocked = false }: { kind: DeviceKind; api: TrainerSessionApi; calibrationLocked?: boolean }) {
   const t = cockpitMessages.useT();
   const status = api.snapshot.devices[kind];
   const connected = status && status.state !== 'IDLE';
@@ -56,7 +57,43 @@ function DeviceCard({ kind, api }: { kind: DeviceKind; api: TrainerSessionApi })
         </Stack>
       ) : null}
       {status?.error ? <Alert severity="warning" sx={{ mt: 1.25 }}>{status.error}</Alert> : null}
+      {kind === 'trainer' ? <TrainerCalibration api={api} locked={calibrationLocked} /> : null}
     </Panel>
+  );
+}
+
+/** Spin-down calibration of a connected trainer: one button, then what to do now, step by step. */
+function TrainerCalibration({ api, locked }: { api: TrainerSessionApi; locked: boolean }) {
+  const t = cockpitMessages.useT();
+  const status = api.snapshot.devices.trainer;
+  if (status?.state !== 'CONNECTED') return null;
+  if (!status.capabilities.spinDown) {
+    return <Typography variant="body2" color="text.secondary" sx={{ mt: 1.25 }}>{t('deviceSheet.calibration.unsupported')}</Typography>;
+  }
+  const state = status.spinDown ?? null;
+  const active = spinDownActive(state);
+  const speed = api.snapshot.live.speedKph;
+  return (
+    <Box sx={{ mt: 1.5 }}>
+      <Typography variant="subtitle2" component="h4">{t('deviceSheet.calibration.title')}</Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
+        {locked && !active ? t('deviceSheet.calibration.locked') : t('deviceSheet.calibration.hint')}
+      </Typography>
+      {state?.phase === 'starting' ? <Alert severity="info" sx={{ mt: 1 }}>{t('deviceSheet.calibration.starting')}</Alert> : null}
+      {state?.phase === 'speedUp' ? (
+        <Alert severity="info" sx={{ mt: 1 }}>
+          {state.targetKph ? t('deviceSheet.calibration.speedUp', { speed: Math.ceil(state.targetKph.high) }) : t('deviceSheet.calibration.speedUpNoTarget')}
+          {speed != null ? ` ${t('deviceSheet.calibration.currentSpeed', { speed: Math.round(speed) })}` : null}
+        </Alert>
+      ) : null}
+      {state?.phase === 'coast' ? <Alert severity="warning" sx={{ mt: 1 }}>{t('deviceSheet.calibration.coast')}</Alert> : null}
+      {state?.phase === 'done' ? <Alert severity="success" sx={{ mt: 1 }}>{t('deviceSheet.calibration.done')}</Alert> : null}
+      {state?.phase === 'failed' ? <Alert severity="error" sx={{ mt: 1 }}>{state.message}</Alert> : null}
+      <Button size="small" variant="outlined" sx={{ mt: 1 }} disabled={locked || active} onClick={() => void api.startSpinDown()}
+        startIcon={active ? <CircularProgress size={14} color="inherit" /> : undefined}>
+        {state && !active ? t('deviceSheet.calibration.again') : t('deviceSheet.calibration.start')}
+      </Button>
+    </Box>
   );
 }
 
@@ -67,14 +104,21 @@ interface DeviceSheetProps {
   recording: boolean;
   onRecordingChange(value: boolean): void;
   recordingLocked: boolean;
+  autoPause: boolean;
+  onAutoPauseChange(value: boolean): void;
+  cueVolume: number;
+  onCueVolumeChange(value: number): void;
+  /** The ride is running: calibration waits for a pause (pedalling through it would also move the clock). */
+  calibrationLocked?: boolean;
 }
 
-/** Pairing and device health, plus the in-app recording switch. */
-export default function DeviceSheet({ open, onClose, api, recording, onRecordingChange, recordingLocked }: DeviceSheetProps) {
+/** Pairing and device health, plus the ride settings (auto-pause, cue volume, in-app recording). */
+export default function DeviceSheet({ open, onClose, api, recording, onRecordingChange, recordingLocked, autoPause, onAutoPauseChange, cueVolume, onCueVolumeChange, calibrationLocked = false }: DeviceSheetProps) {
   const t = cockpitMessages.useT();
   const theme = useTheme();
   const wide = useMediaQuery(theme.breakpoints.up('md'));
   const titleId = useId();
+  const volumeId = useId();
   const unsupported = api.sourceKind === 'bluetooth' && api.bluetoothAvailable === false;
 
   return (
@@ -96,13 +140,29 @@ export default function DeviceSheet({ open, onClose, api, recording, onRecording
         </Alert>
       ) : null}
       <Stack spacing={1.5}>
-        <DeviceCard kind="trainer" api={api} />
+        <DeviceCard kind="trainer" api={api} calibrationLocked={calibrationLocked} />
         <DeviceCard kind="heartRate" api={api} />
       </Stack>
       {api.connectError ? <Alert severity="error" sx={{ mt: 2 }}>{api.connectError}</Alert> : null}
       <Alert severity="info" variant="outlined" sx={{ mt: 2 }}>
         {t('deviceSheet.garminNote')}
       </Alert>
+      <Panel variant="inset" sx={{ mt: 2 }}>
+        <FormControlLabel
+          control={<Switch checked={autoPause} onChange={(event) => onAutoPauseChange(event.target.checked)} />}
+          label={t('deviceSheet.autoPauseSwitch')}
+        />
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+          {t('deviceSheet.autoPauseHint')}
+        </Typography>
+        <Stack direction="row" spacing={2} sx={{ alignItems: 'center', mt: 2 }}>
+          <Typography id={volumeId} variant="body2" sx={{ flexShrink: 0 }}>{t('deviceSheet.cueVolume')}</Typography>
+          <Slider aria-labelledby={volumeId} min={0} max={1} step={0.1} value={cueVolume}
+            valueLabelDisplay="auto" valueLabelFormat={(value) => `${Math.round(value * 100)}%`}
+            onChange={(_, value) => onCueVolumeChange(value as number)}
+            onChangeCommitted={(_, value) => playTone(value as number)} />
+        </Stack>
+      </Panel>
       <Panel variant="inset" sx={{ mt: 2 }}>
         <FormControlLabel
           control={<Switch checked={recording} disabled={recordingLocked} onChange={(event) => onRecordingChange(event.target.checked)} />}

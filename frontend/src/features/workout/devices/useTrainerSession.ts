@@ -5,10 +5,11 @@ import type { WorkoutExecution } from '@/types/training';
 import { resolveDeviceSource, type DeviceSource } from './deviceSource';
 import { devicesMessages } from './messages';
 import { TrainerSession, type ControlMode, type RideSample, type SessionSnapshot } from './trainerSession';
-
-import type { DeviceKind } from './types';
+import { isTrainer, type DeviceKind } from './types';
 
 const TICK_MS = 1_000;
+/** Fallback timer; trainer notifications usually tick first (they are not throttled in a hidden tab, timers are). */
+const FALLBACK_MS = 250;
 
 export interface TrainerSessionApi {
   snapshot: SessionSnapshot;
@@ -20,6 +21,8 @@ export interface TrainerSessionApi {
   disconnect(kind: DeviceKind): Promise<void>;
   setMode(mode: ControlMode): void;
   setResistance(percent: number): void;
+  /** Starts the trainer's spin-down; progress is in `snapshot.devices.trainer.spinDown`. */
+  startSpinDown(): Promise<void>;
 }
 
 function describeError(error: unknown): string | null {
@@ -29,16 +32,23 @@ function describeError(error: unknown): string | null {
 }
 
 /**
- * Connects the workout execution to live devices: ticks metrics at 1 Hz,
+ * Connects the workout execution to live devices: ticks metrics at 1 Hz (driven by trainer notifications, timer fallback),
  * applies ERG/resistance on every execution change and cleans up on exit.
  */
 export function useTrainerSession(
   execution: WorkoutExecution | null,
-  { search = typeof window === 'undefined' ? '' : window.location.search, onSample }: { search?: string; onSample?: (sample: RideSample) => void } = {},
+  { search = typeof window === 'undefined' ? '' : window.location.search, onSample, onHeartbeat }: {
+    search?: string;
+    onSample?: (sample: RideSample) => void;
+    /** Called right before each 1 Hz tick, e.g. to reconcile the workout clock when timers are throttled. */
+    onHeartbeat?: () => void;
+  } = {},
 ): TrainerSessionApi {
   const source = useMemo(() => resolveDeviceSource(search), [search]);
   const sampleRef = useRef(onSample);
   sampleRef.current = onSample;
+  const heartbeatRef = useRef(onHeartbeat);
+  heartbeatRef.current = onHeartbeat;
   const ftpWatts = execution?.ftpWatts ?? null;
   const session = useMemo(
     () => new TrainerSession({ ftpWatts, onSample: (sample) => sampleRef.current?.(sample) }),
@@ -86,11 +96,19 @@ export function useTrainerSession(
   const running = execution?.status === 'RUNNING';
   useEffect(() => {
     if (!running) return;
-    const timer = window.setInterval(() => {
+    let last = Date.now();
+    const tickIfDue = () => {
+      const now = Date.now();
+      if (now - last < TICK_MS) return;
+      // stay on the 1 s grid; after a long gap (no readings, throttled timer) restart it rather than burst
+      last = now - last >= 2 * TICK_MS ? now : last + TICK_MS;
+      heartbeatRef.current?.();
       const current = executionRef.current;
-      if (current) session.tick(current.currentStepIndex, current.workoutElapsedMs, Date.now());
-    }, TICK_MS);
-    return () => window.clearInterval(timer);
+      if (current) session.tick(current.currentStepIndex, current.workoutElapsedMs, now);
+    };
+    const unsubscribe = session.subscribe(tickIfDue); // every reading emits; tick() emits too but is then not due
+    const timer = window.setInterval(tickIfDue, FALLBACK_MS);
+    return () => { unsubscribe(); window.clearInterval(timer); };
   }, [running, session]);
 
   useEffect(() => {
@@ -118,6 +136,16 @@ export function useTrainerSession(
     }
   }, [session, source]);
 
+  const startSpinDown = useCallback(async () => {
+    const trainer = session.device('trainer');
+    if (!isTrainer(trainer)) return;
+    setConnectError(null);
+    await trainer.startSpinDown().catch((error: unknown) => {
+      // a refused start already shows as the failed spin-down state on the trainer card
+      if (trainer.status().spinDown?.phase !== 'failed') setConnectError(describeError(error));
+    });
+  }, [session]);
+
   const disconnect = useCallback(async (kind: DeviceKind) => {
     const device = session.device(kind);
     session.detach(kind);
@@ -134,5 +162,6 @@ export function useTrainerSession(
     disconnect,
     setMode: useCallback((mode: ControlMode) => session.setMode(mode), [session]),
     setResistance: useCallback((percent: number) => session.setResistance(percent), [session]),
+    startSpinDown,
   };
 }
