@@ -15,7 +15,8 @@ export interface RoundActionProps extends Omit<IconButtonProps, 'children' | 'si
   variant?: 'media' | 'accent' | 'bubble' | 'outline' | 'accentOutline';
   /** Outline variants default to a rounded square, the rest to a disc. */
   shape?: 'circle' | 'square';
-  size?: 'md' | 'lg' | 'xl';
+  /** xxl — the trainer cockpit's pause, read and hit from the saddle. */
+  size?: 'md' | 'lg' | 'xl' | 'xxl';
 }
 
 /** Circular call-to-action (the "↗" disc of hero cards, the play button of the player). */
@@ -35,7 +36,7 @@ export default function RoundAction({ icon, variant = 'media', size = 'lg', shap
           }[variant];
           // sheet "Ikonowy": a bordered rounded square beside the buttons (42×38), the player's controls 46 px squares
           const square = (shape ?? (variant === 'outline' || variant === 'accentOutline' ? 'square' : 'circle')) === 'square';
-          const dimension = { md: tokens.control.md, lg: square ? 46 : 56, xl: 72 }[size];
+          const dimension = { md: tokens.control.md, lg: square ? 46 : 56, xl: 72, xxl: 92 }[size];
           return {
             width: square && size === 'md' ? dimension + 4 : dimension,
             height: dimension,
@@ -47,7 +48,7 @@ export default function RoundAction({ icon, variant = 'media', size = 'lg', shap
             ...(variant === 'outline' && { border: `1px solid ${tokens.surfaceStrongBorder}` }),
             ...(variant === 'accentOutline' && { border: `1px solid ${tokens.action.primary}` }),
             transition: tokens.transition,
-            '& .MuiSvgIcon-root': { fontSize: size === 'xl' ? tokens.icon.xl + 8 : square ? tokens.icon.md + 2 : tokens.icon.lg },
+            '& .MuiSvgIcon-root': { fontSize: size === 'xxl' ? tokens.icon.xl + 18 : size === 'xl' ? tokens.icon.xl + 8 : square ? tokens.icon.md + 2 : tokens.icon.lg },
             '&:hover': { bgcolor: palette.bg, transform: 'translateY(-2px)', filter: 'brightness(0.96)' },
             '&:focus-visible': { boxShadow: tokens.focusRing },
           };

@@ -18,8 +18,7 @@ const ITEMS: StatRowItem[] = [
 ];
 
 /**
- * A strip of icon + value + unit items ("57.5 km · 2:06 h · 231 W"), used for session summaries such as
- * `features/workout/cockpit/SessionStats`.
+ * A strip of icon + value + unit items ("57.5 km · 2:06 h · 231 W"), used for session summaries.
  *
  * - `muted` (default): its own tinted panel, for a summary inside a card. `plain`: no panel, when the parent already frames it.
  * - Do: give each item a `label` — it becomes the accessible name, since the icon alone is decorative.

@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createAppTheme, getThemeTokens, type AppColorMode } from '@/theme/theme';
 import {
   CalendarDay, ChartFrame, CheckInScale, CompareChart, DataTable, Delta, DotMatrixChart, DotMatrixRow, EmptyValue, FilterSelect, HeroCard, KeyNumbersBand, IconRail, LegendStat, Metric, PageHeader, Panel,
-  PlayerReadout, PowerProfileThumb, ProfileBand, ProgressTrack, ReadinessGauge, RoundAction, SearchField, SegmentedTabs, StepProgress,
+  PlayerReadout, PlayerStep, PowerProfileThumb, ProfileBand, ProgressTrack, ReadinessGauge, RoundAction, SearchField, SegmentedTabs, StepList, StepProgress, ToggleGroup,
   WorkoutTile, ZoneBars, Sparkline, StatRow, StatusList,
   StatusPill, StatusRow, Surface, Widget, WidgetGrid, WidgetCell,
 } from '@/ui';
@@ -306,6 +306,55 @@ describe.each<AppColorMode>(['light', 'dark'])('@/ui in %s mode', (mode) => {
     ));
     expect(screen.getByRole('img', { name: 'Tempo 2×20' })).toBeInTheDocument();
     expect(container.querySelectorAll('rect:not([fill^="url"])')).toHaveLength(3);
+  });
+
+  it('PowerProfileThumb as the player profile: axis labels, playhead and ridden trace', () => {
+    const { container } = renderIn(mode, (
+      <PowerProfileThumb ariaLabel="Profil" max={130} ticks={[{ level: 100, label: '100%' }]} progress={0.25}
+        trace={[{ sec: 0, level: 50 }, { sec: 60, level: 300 }]} segments={[{ durationSec: 600, level: 97, zone: 'Z4' }]} />
+    ));
+    expect(screen.getByText('100%')).toBeInTheDocument();
+    expect(screen.getByTestId('profile-progress')).toHaveStyle({ left: '25%' });
+    // the ridden line is clamped to the scale
+    expect(container.querySelector('polyline')?.getAttribute('points')).toMatch(/^0,61\.538\d* 60,0$/);
+  });
+
+  it('PlayerStep is the page heading with the countdown and a named step bar', () => {
+    renderIn(mode, (
+      <PlayerStep title="Próg 1" duration="10 min" target="266–280" unit="W" countdown="05:48" countdownLabel="do końca kroku"
+        progress={0.42} progressLabel="Postęp kroku" scale={['04:12', '10:00']} next="Następny: Przerwa" note="Równo" />
+    ));
+    expect(screen.getByRole('heading', { level: 1, name: 'Próg 1' })).toBeInTheDocument();
+    expect(screen.getByText('266–280')).toBeInTheDocument();
+    expect(screen.getByText('05:48')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: 'Postęp kroku' })).toHaveAttribute('aria-valuenow', '42');
+    expect(screen.getByText('Równo')).toBeInTheDocument();
+  });
+
+  it('StepList is a named ordered list that marks the current step', () => {
+    renderIn(mode, (
+      <StepList ariaLabel="Kroki treningu" items={[
+        { name: 'Rozgrzewka', duration: '10 min', target: '140–196 W', zone: 'Z2', state: 'done' },
+        { name: 'Próg 1', duration: '10 min', target: '266–280 W', zone: 'Z4', state: 'current' },
+        { name: 'Swobodnie', duration: 'LAP', target: 'Dowolna', zone: null, state: 'upcoming' },
+      ]} />
+    ));
+    const list = screen.getByRole('list', { name: 'Kroki treningu' });
+    expect(list.tagName).toBe('OL');
+    expect(screen.getAllByRole('listitem')).toHaveLength(3);
+    expect(screen.getByText('Próg 1').closest('li')).toHaveAttribute('aria-current', 'step');
+  });
+
+  it('ToggleGroup does not report a disabled option', () => {
+    const onChange = vi.fn();
+    renderIn(mode, (
+      <ToggleGroup variant="segmented" ariaLabel="Tryb" value="free" onChange={onChange}
+        items={[{ value: 'erg', label: 'ERG', disabled: true }, { value: 'free', label: 'Wolna' }]} />
+    ));
+    expect(screen.getByRole('button', { name: 'ERG' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'ERG' }));
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Wolna' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('CheckInScale is a radiogroup that reports the picked value', () => {
