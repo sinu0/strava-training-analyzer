@@ -38,6 +38,7 @@ export const weightMessages = defineMessages({
       emptyDescription: 'Dodaj pierwszy pomiar wagi, aby zobaczyć trend zmian.',
       tooltipLabel: 'Waga',
       goalLabel: 'Cel: {weight} kg',
+      aria: 'Waga z kolejnych pomiarów',
     },
     history: {
       title: 'Pomiary',
@@ -110,6 +111,7 @@ export const weightMessages = defineMessages({
       emptyDescription: 'Add your first weight measurement to see the trend.',
       tooltipLabel: 'Weight',
       goalLabel: 'Goal: {weight} kg',
+      aria: 'Body weight over the measurements',
     },
     history: {
       title: 'Measurements',

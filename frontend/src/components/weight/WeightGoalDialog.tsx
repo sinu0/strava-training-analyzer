@@ -2,7 +2,7 @@
 import { Stack, TextField } from '@mui/material';
 
 import FormDialog from '@/components/common/FormDialog';
-import { weightMessages } from '@/components/weight/messages';
+import { weightMessages } from '@/features/weight/messages';
 import type { UseFormDialogResult } from '@/hooks/useFormDialog';
 
 import type { FormEvent } from 'react';

@@ -1,16 +1,11 @@
 
-import AddIcon from '@mui/icons-material/Add';
-import FlagIcon from '@mui/icons-material/Flag';
-import { Button, Stack } from '@mui/material';
+import { Stack } from '@mui/material';
 import { useQueryClient } from '@tanstack/react-query';
+import { useMemo } from 'react';
 
 import PullToRefreshPanel from '@/components/common/PullToRefreshPanel';
 import AddWeightDialog from '@/components/weight/AddWeightDialog';
-import { weightMessages } from '@/components/weight/messages';
-import WeightChart from '@/components/weight/WeightChart';
 import WeightGoalDialog from '@/components/weight/WeightGoalDialog';
-import WeightHistoryTable from '@/components/weight/WeightHistoryTable';
-import WeightOverview from '@/components/weight/WeightOverview';
 import { useFormDialog } from '@/hooks/useFormDialog';
 import {
   useAddWeight,
@@ -23,12 +18,17 @@ import { ErrorState, Page, SkeletonCard } from '@/ui';
 import { getApiErrorMessage } from '@/utils/errorHandling';
 import { localDate } from '@/utils/localDate';
 
+import { weightMessages } from './messages';
+import { buildWeightModel } from './weightModel';
+import WeightView from './WeightView';
+
 import type { FormEvent } from 'react';
 
 function getTodayDate(): string {
   return localDate();
 }
 
+/** Adapter of the weight screen: `useWeightOverview` + mutations in, `WeightView` props and the two form dialogs out (`buildWeightModel`). */
 export default function WeightPage() {
   const t = weightMessages.useT();
   const queryClient = useQueryClient();
@@ -49,21 +49,9 @@ export default function WeightPage() {
 
   const overview = overviewQuery.data;
   const goal = overview?.goal ?? null;
-  const history = overview?.history ?? [];
 
-  const weeklyChange = overview?.weeklyWeightChange ?? null;
-  const currentWeight = overview?.currentWeightKg ?? null;
-  const kg = new Intl.NumberFormat(getLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-  const verdict = (() => {
-    if (currentWeight == null) return t('page.verdictEmpty');
-    if (!goal) return t('page.verdictNoGoal');
-    const target = kg.format(Number(goal.targetWeightKg));
-    const remaining = Math.abs(Number(currentWeight) - Number(goal.targetWeightKg));
-    if (remaining < 0.05) return t('page.verdictGoalReached', { target });
-    return weeklyChange != null
-      ? t('page.verdictGoalPace', { target, remaining: kg.format(remaining), pace: new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 2, signDisplay: 'exceptZero' }).format(Number(weeklyChange)) })
-      : t('page.verdictGoal', { target, remaining: kg.format(remaining) });
-  })();
+  const locale = getLocale();
+  const model = useMemo(() => buildWeightModel(overview, t, locale), [overview, t, locale]);
 
   const openAddWeightDialog = () => {
     addWeightDialog.openDialog({ recordedDate: getTodayDate() });
@@ -168,48 +156,23 @@ export default function WeightPage() {
   return (
     <Page
       maxWidth={1200}
-      title={t('page.title')}
-      subtitle={verdict}
       breadcrumbs={[
         { label: t('page.breadcrumbDashboard'), href: '/' },
         { label: t('page.title') },
       ]}
-      actions={(
-        <Stack direction="row" spacing={1}>
-          <Button
-            variant="outlined"
-            startIcon={<FlagIcon />}
-            onClick={openGoalDialog}
-            size="small"
-          >
-            {goal ? t('page.changeGoal') : t('page.setGoal')}
-          </Button>
-          <Button
-            variant="contained"
-            startIcon={<AddIcon />}
-            onClick={openAddWeightDialog}
-            size="small"
-          >
-            {t('page.addWeight')}
-          </Button>
-        </Stack>
-      )}
     >
       <PullToRefreshPanel
         onRefresh={async () => {
           await queryClient.refetchQueries();
         }}
       >
-        <Stack spacing={{ xs: 4, md: 5 }}>
-          <WeightOverview
-            overview={overview}
-            isDeletingGoal={deleteGoal.isPending}
-            onOpenGoalDialog={openGoalDialog}
-            onDeleteGoal={handleDeleteGoal}
-          />
-          <WeightChart history={history} goal={goal} />
-          <WeightHistoryTable history={history} />
-        </Stack>
+        <WeightView
+          model={model}
+          onAddWeight={openAddWeightDialog}
+          onEditGoal={openGoalDialog}
+          onDeleteGoal={handleDeleteGoal}
+          deletingGoal={deleteGoal.isPending}
+        />
       </PullToRefreshPanel>
       <AddWeightDialog
         dialog={addWeightDialog}

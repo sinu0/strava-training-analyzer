@@ -13,7 +13,7 @@ const ActivityDetailPage = lazy(() => import('@/features/history/ActivityDetailV
 const AnalyticsPage = lazy(() => import('@/features/analysis/AnalysisPage'));
 const TrainingPlanPage = lazy(() => import('@/features/plan/PlanPage'));
 const HealthPage = lazy(() => import('@/pages/HealthPage'));
-const WeightPage = lazy(() => import('@/pages/WeightPage'));
+const WeightPage = lazy(() => import('@/features/weight/WeightPage'));
 const WeatherPage = lazy(() => import('@/pages/WeatherPage'));
 const DataJobsPage = lazy(() => import('@/features/data/DataJobsPage'));
 const RoutePlannerPage = lazy(() => import('@/pages/RoutePlannerPage'));

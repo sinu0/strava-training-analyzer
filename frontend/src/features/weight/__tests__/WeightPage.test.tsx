@@ -5,7 +5,7 @@ import { AxiosError } from 'axios';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import WeightPage from '@/pages/WeightPage';
+import WeightPage from '@/features/weight/WeightPage';
 import theme from '@/theme/theme';
 import type { WeightOverview } from '@/types/weight';
 

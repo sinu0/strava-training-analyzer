@@ -12,7 +12,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 
 /**
  * A `Widget` that owns the shared loading, error and empty states of a chart, so every chart in the
- * app fails and waits the same way (e.g. `features/sensors/CalibrationChart`, `components/weight/WeightChart`).
+ * app fails and waits the same way (e.g. `features/sensors/CalibrationChart`).
  * Pair it with `useChartVisuals()` to style Recharts grids, axes and tooltips from the theme.
  *
  * - Do: pass the query state straight in (`loading`, `error`, `empty`, `onRetry`) instead of branching around it.

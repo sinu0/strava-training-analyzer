@@ -11,8 +11,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  *
  * Data: `useWeightOverview` → `GET /weight` (key `['weightOverview']`); mutations `useAddWeight`
  * (`POST /weight`), `useSetWeightGoal` (`POST /weight/goal`), `useDeleteWeightGoal`.
- * Built from `@/ui` `Page`, `StatusList`, `Metric`, `ProgressTrack`, `ChartFrame`, `SkeletonCard`, `ErrorState` and `components/weight/*`
- * (`WeightOverview`, `WeightChart`, `WeightHistoryTable`, `AddWeightDialog`, `WeightGoalDialog`).
+ * Built from `@/ui` `Page`, `StatusList`, `Metric`, `ProgressTrack`, `Panel`, `TrendChart`, `SkeletonCard`, `ErrorState` via `WeightView` (`buildWeightModel`)
+ * and the form dialogs `components/weight/AddWeightDialog`, `WeightGoalDialog`.
  *
  * Do: show calorie advice only with its confidence pill. Don't: hide the add button when history is empty.
  */
