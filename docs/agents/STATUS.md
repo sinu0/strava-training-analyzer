@@ -9,13 +9,11 @@ Auto-loaded every Claude session — keep ≤ 25 lines. History is in `git log`.
 - Ready for review: `chore/close-out` (config cleanup, docs sync, tests, streak fix), `chore/close-out-frontend` (dead UI parts, 3.7 MB images, @dnd-kit; based on the redesign branch), `fix/route-planner` (easier overshoot, BRouter busy roads), `fix/pmc-chain` (**CTL/ATL/TSB were null everywhere**; needs a daily-metrics rebuild after merge), `feat/today-forecast`, `feat/ai-explain` (8.1 harness; qwen2.5:7b looks below the 80 % bar).
 - Blockers: disk 99 % full (no more models for 8.1); G6 gate; grading 8.1 (`ai-eval-out/` in the `ai-eval` worktree).
 - DB is at Flyway v73. Valhalla: compose profile `maps`, Poland, SRTM elevation; `MAP_MATCHING_ENABLED=true` in `.env`. Ollama + GPU work (CDI visible).
-- Done: audit stages 1–7; stage 8 = close-out phase 4.
 
 ## Recently finished (newest first)
 
 - 2026-11-13 — planner prefers own roads (heatmap) and OSM cycle routes, multi-waypoint routes chosen leg by leg among Valhalla alternates, cycle-route + cycle-path overlay (Waymarked Trails, CyclOSM lite; default on). On 40 own rides: 84 % overlap / 91 % own roads / 47 % cycle routes, +1 % km.
 - 2026-11-12 — route planner on local Valhalla: engine chain `ROUTING_ENGINES` (BRouter opt-in, OSRM removed), SRTM elevation + `/api/v2/elevation` (open-elevation removed), busy-road / unpaved scoring of alternates, loop generator penalises out-and-back; on 40 own rides 83 % overlap, main roads 19.5 → 7 km.
-- 2026-11-12 — road-matched route heatmap: full GPS snapped to OSM by local Valhalla, per-activity `heatmap_tracks` cache, in-memory aggregate, blurred density tiles (`?v=` versioned); OSM regions via `scripts/valhalla-regions.mjs`.
 
 ## Open
 
