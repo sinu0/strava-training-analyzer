@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 
 import PolishDateField from '@/components/common/PolishDateField';
-import SettingsSection, { SettingsStack } from '@/components/settings/SettingsSection';
 import { useProfile, useUpdateProfile } from '@/features/profile/useProfile';
 import {
   buildProfileUpdate,
@@ -16,7 +15,7 @@ import {
 } from '@/features/settings/athleteProfileForm';
 import { settingsMessages } from '@/features/settings/messages';
 import { getLocale } from '@/i18n';
-import { EmptyValue, Metric, SkeletonCard, StatusList, StatusRow } from '@/ui';
+import { SettingsSection, SettingsStack, EmptyValue, Metric, SkeletonCard, StatusList, StatusRow } from '@/ui';
 
 const NUMERIC_FIELDS: { field: NumericProfileField; label: 'ftp' | 'lthr' | 'maxHr' | 'restingHr'; unit: string }[] = [
   { field: 'ftpWatts', label: 'ftp', unit: 'W' },

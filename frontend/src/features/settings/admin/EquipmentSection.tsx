@@ -6,11 +6,10 @@ import DirectionsBikeIcon from '@mui/icons-material/DirectionsBikeOutlined';
 import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Divider, IconButton, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { useState } from 'react';
 
-import SettingsSection, { SettingsStack } from '@/components/settings/SettingsSection';
 import { adminMessages } from '@/features/settings/admin/messages';
 import { useCreateEquipment, useDeleteEquipment, useEquipment, type Equipment } from '@/hooks/useEquipment';
 import { getLocale, localized } from '@/i18n';
-import { Metric, ProgressTrack, StatusList, StatusPill, StatusRow } from '@/ui';
+import { SettingsSection, SettingsStack, Metric, ProgressTrack, StatusList, StatusPill, StatusRow } from '@/ui';
 
 const TYPE_LABELS = localized({
   pl: {

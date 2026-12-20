@@ -1,12 +1,12 @@
 import { useState } from 'react';
 
-import { SettingsStack } from '@/components/settings/SettingsSection';
 import { useCreateImportJob, useCreateRecalculationJob, useProcessingJob } from '@/features/data/useDataJobs';
 import BackgroundJobsInfo from '@/features/settings/admin/BackgroundJobsInfo';
 import { adminMessages } from '@/features/settings/admin/messages';
 import SyncStatusSection from '@/features/settings/admin/SyncStatusSection';
 import { useAutoSyncConfig, useResyncStreams, useSyncActivityPhotos, useSyncStatus, useUpdateAutoSyncConfig } from '@/features/settings/useSync';
 import { useCountdown } from '@/hooks/useCountdown';
+import { SettingsStack } from '@/ui';
 import { getApiErrorMessage } from '@/utils/errorHandling';
 
 interface MutationWithError {

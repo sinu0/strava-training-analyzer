@@ -13,7 +13,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  * `['v2','ai-settings']`, `['aiStatus']`, `['aiValidationReport']`; weather `['weatherJobStatus']`,
  * `['weatherLocations']`; equipment `['equipment']`; sensors `['v2','sensors','periods'|'calibration']`.
  * Built from `@/ui` `Page`, `PageHeader` (display title), a tab heading + `SectionNav` + `tabs/*Tab`;
- * tab content is `SettingsSection`s with `StatusList` rows (`components/settings/SettingsSection.tsx`), one primary action per tab.
+ * tab content is `SettingsSection`s with `StatusList` rows (`@/ui` `SettingsSection`), one primary action per tab.
  *
  * Do: add new settings as a tab in `settingsTabs.tsx`. Don't: mount inactive tabs.
  */

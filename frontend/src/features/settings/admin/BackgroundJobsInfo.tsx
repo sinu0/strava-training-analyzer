@@ -2,9 +2,8 @@ import CloudIcon from '@mui/icons-material/CloudOutlined';
 import LockIcon from '@mui/icons-material/LockOutlined';
 import SyncIcon from '@mui/icons-material/Sync';
 
-import SettingsSection from '@/components/settings/SettingsSection';
 import { adminMessages } from '@/features/settings/admin/messages';
-import { StatusList, StatusRow } from '@/ui';
+import { SettingsSection, StatusList, StatusRow } from '@/ui';
 
 /** How background sync, weather refresh and sign-in work — plain divided rows, no card. */
 export default function BackgroundJobsInfo() {
