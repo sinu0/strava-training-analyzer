@@ -51,6 +51,7 @@ Integration branch: `integration/backend-cleanup` (master + all backend fix/refa
 - [ ] Frontend: handle the nullable fields / export 4xx from `fix/no-fabricated-values`
 - [ ] ML sidecar receives `tss: 0.0` for a ride without TSS (`ForecastService:35-50`, `MlSidecarForecastAdapter:51-52`) — send null / skip; needs the sidecar contract to accept it
 - [ ] Repairs count per-activity failures as `skipped` (`StravaRepairService` ×3, `StravaSyncService:93,161`) — add a failed count / partial status
-- [ ] MCP tool failures reach the LLM as normal tool text (`McpToolService:127,215`) — `ToolResult` error flag
+- [x] (`f335dce`, `fix/ai-pmc-unknown`) MCP tool failures now an explicit TOOL ERROR; unknown ATL/TSB/CTL no longer 0 in MCP, AI context and the activity-note prompt
+- [ ] `AiPredictionService.LoadSnapshot.number()` turns a missing CTL/ATL/TSB into 0.0 for the productive-fatigue rule — make the snapshot nullable (after `fix/no-fabricated-values`, same file)
 - [ ] Decide (user): `DailyMetricsService` uses power-curve FTP estimate as "effective FTP" for today's NP-estimate TSS and writes it to the FTP series (same as the FTP backfill decision)
 
