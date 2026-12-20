@@ -2,7 +2,7 @@ import TimelineOutlinedIcon from '@mui/icons-material/TimelineOutlined';
 import { Box, Typography } from '@mui/material';
 
 import { getLocale } from '@/i18n';
-import { EmptyValue, Metric, StatusList, StatusPill, StatusRow, Widget } from '@/ui';
+import { EmptyValue, Metric, Panel, StatusList, StatusPill, StatusRow } from '@/ui';
 
 import { fitnessMessages } from './messages';
 import { useForecast } from './useFitness';
@@ -24,7 +24,7 @@ export default function ForecastCard() {
   if (!data) return null;
   const date = data.nextDate ? new Date(`${data.nextDate}T12:00:00Z`).toLocaleDateString(getLocale()) : '';
   return (
-    <Widget title={t('forecast.title')} icon={<TimelineOutlinedIcon />}>
+    <Panel title={t('forecast.title')} icon={<TimelineOutlinedIcon />}>
       {data.trusted && data.nextValue != null ? (
         <Box sx={{ mb: 2 }}>
           <Metric variant="stat" size="md" label={t('forecast.nextHint')} value={t('forecast.next', { date, value: format(data.nextValue, 1, true) })} />
@@ -47,6 +47,6 @@ export default function ForecastCard() {
         })}
       </StatusList>
       <Typography color="text.secondary" variant="caption" sx={{ display: 'block', mt: 1.5 }}>{t('forecast.subtitle')}</Typography>
-    </Widget>
+    </Panel>
   );
 }
