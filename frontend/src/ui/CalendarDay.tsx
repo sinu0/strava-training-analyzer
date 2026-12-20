@@ -2,9 +2,10 @@ import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
 import { Box, ButtonBase, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 
+import type { AppThemeTokens } from '@/theme/theme';
+
 import { useTokens } from './tokens';
 
-import type { AppThemeTokens } from '@/theme/theme';
 
 /** today — the current day; done — trained; planned — a session ahead; rest — recovery day; missed — planned, not done. */
 export type CalendarDayState = 'today' | 'done' | 'planned' | 'rest' | 'missed' | 'none';
