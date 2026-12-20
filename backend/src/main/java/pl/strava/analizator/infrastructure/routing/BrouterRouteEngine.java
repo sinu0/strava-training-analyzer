@@ -64,7 +64,14 @@ class BrouterRouteEngine implements RouteEngine {
                     .encode()
                     .toUri();
 
-            candidates.add(parseBrouterResponse(getJson(uri), profile, alternativeIndex));
+            try {
+                candidates.add(parseBrouterResponse(getJson(uri), profile, alternativeIndex));
+            } catch (IllegalStateException e) {
+                if (alternativeIndex == 0) {
+                    throw e;
+                }
+                // a missing alternative only narrows the choice; the main route is enough
+            }
         }
 
         if (candidates.isEmpty()) {
@@ -147,7 +154,7 @@ class BrouterRouteEngine implements RouteEngine {
         BigDecimal unpavedDistanceM = BigDecimal.ZERO;
         BigDecimal cyclewayDistanceM = BigDecimal.ZERO;
         BigDecimal quietDistanceM = BigDecimal.ZERO;
-        BigDecimal busyRoadDistanceM = BigDecimal.ZERO;
+        BigDecimal busyRoadDistanceM = null; // no road rows read → unknown, not 0
         BigDecimal cycleRouteDistanceM = null; // BRouter lists route tags only when present: none seen → unknown
 
         for (int index = 1; index < messages.size(); index++) {
@@ -157,6 +164,9 @@ class BrouterRouteEngine implements RouteEngine {
             }
 
             BigDecimal distance = decimal(row.get(3).asDouble(0));
+            if (busyRoadDistanceM == null) {
+                busyRoadDistanceM = BigDecimal.ZERO;
+            }
             Map<String, String> tags = parseTags(row.get(9).asText(""));
             String surface = tags.get("surface");
             String highway = tags.get("highway");
