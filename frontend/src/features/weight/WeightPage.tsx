@@ -112,7 +112,7 @@ export default function WeightPage() {
   };
 
   const handleDeleteGoal = () => {
-    if (!goal) {
+    if (!goal || !window.confirm(t('goalDialog.confirmDelete'))) {
       return;
     }
 

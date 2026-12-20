@@ -3,6 +3,8 @@ import { alpha } from '@mui/material/styles';
 import { useId } from 'react';
 import { Area, Bar, CartesianGrid, ComposedChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
+import { getLocale } from '@/i18n';
+
 import { useChartVisuals } from './ChartFrame';
 import { useTokens } from './tokens';
 
@@ -43,7 +45,11 @@ export default function TrendChart({
   const id = useId();
   const accent = tokens.chart.primary;
   const fill = (s: TrendChartSeries, index: number) => (s.muted ? tokens.chart.tick : alpha(accent, BAR_STEPS[index] ?? BAR_STEPS[BAR_STEPS.length - 1]!));
-  const withUnit = (value: unknown) => (unit ? `${String(value)} ${unit}` : String(value));
+  const number = (value: unknown) => {
+    const n = typeof value === 'number' ? value : Number(value);
+    return value !== '' && value != null && Number.isFinite(n) ? n.toLocaleString(getLocale(), { maximumFractionDigits: 1 }) : String(value);
+  };
+  const withUnit = (value: unknown) => (unit ? `${number(value)} ${unit}` : number(value));
   const label = (value: unknown) => (formatX ? formatX(String(value)) : String(value));
 
   return (
@@ -59,7 +65,7 @@ export default function TrendChart({
             </defs>
             <CartesianGrid {...visuals.grid} />
             <XAxis dataKey={xKey} tickFormatter={label} {...visuals.axis} />
-            <YAxis width={unit ? 64 : 40} domain={yDomain} tickFormatter={(value) => withUnit(value)} {...visuals.axis} />
+            <YAxis width={44} domain={yDomain} tickFormatter={number} {...visuals.axis} />
             <Tooltip {...visuals.tooltip} labelFormatter={label} formatter={(value, name) => [withUnit(value), String(name ?? '')]} />
             {reference ? (
               <ReferenceLine y={reference.value} stroke={tokens.chart.tick} strokeDasharray="5 5"
