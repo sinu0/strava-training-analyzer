@@ -33,6 +33,9 @@ class BrouterRouteEngine implements RouteEngine {
             "earth", "grass", "unpaved", "pebblestone", "rock");
     private static final Set<String> QUIET_HIGHWAYS = Set.of(
             "cycleway", "residential", "living_street", "service", "path", "track", "pedestrian", "footway");
+    /** Same classes as Valhalla's busy roads, plus their link roads. */
+    private static final Set<String> BUSY_HIGHWAYS = Set.of(
+            "motorway", "motorway_link", "trunk", "trunk_link", "primary", "primary_link");
     /** Way tags BRouter derives from OSM cycle route relations (international / national / regional / local). */
     private static final Set<String> CYCLE_ROUTE_TAGS = Set.of(
             "route_bicycle_icn", "route_bicycle_ncn", "route_bicycle_rcn", "route_bicycle_lcn",
@@ -105,6 +108,7 @@ class BrouterRouteEngine implements RouteEngine {
                 .unpavedDistanceM(surfaceStats.unpavedDistanceM)
                 .cyclewayDistanceM(surfaceStats.cyclewayDistanceM)
                 .quietDistanceM(surfaceStats.quietDistanceM)
+                .busyRoadDistanceM(surfaceStats.busyRoadDistanceM)
                 .cycleRouteDistanceM(surfaceStats.cycleRouteDistanceM)
                 .notices(List.of())
                 .build();
@@ -143,6 +147,7 @@ class BrouterRouteEngine implements RouteEngine {
         BigDecimal unpavedDistanceM = BigDecimal.ZERO;
         BigDecimal cyclewayDistanceM = BigDecimal.ZERO;
         BigDecimal quietDistanceM = BigDecimal.ZERO;
+        BigDecimal busyRoadDistanceM = BigDecimal.ZERO;
         BigDecimal cycleRouteDistanceM = null; // BRouter lists route tags only when present: none seen → unknown
 
         for (int index = 1; index < messages.size(); index++) {
@@ -169,13 +174,16 @@ class BrouterRouteEngine implements RouteEngine {
             if (isQuietSegment(highway, trafficClass, tags)) {
                 quietDistanceM = quietDistanceM.add(distance);
             }
+            if (highway != null && BUSY_HIGHWAYS.contains(highway)) {
+                busyRoadDistanceM = busyRoadDistanceM.add(distance);
+            }
             if (CYCLE_ROUTE_TAGS.stream().anyMatch(tag -> "yes".equals(tags.get(tag)))) {
                 cycleRouteDistanceM = (cycleRouteDistanceM == null ? BigDecimal.ZERO : cycleRouteDistanceM).add(distance);
             }
         }
 
         return new BrouterSurfaceStats(pavedDistanceM, unpavedDistanceM, cyclewayDistanceM, quietDistanceM,
-                cycleRouteDistanceM);
+                busyRoadDistanceM, cycleRouteDistanceM);
     }
 
     private boolean isCycleFriendly(Map<String, String> tags) {
@@ -231,7 +239,9 @@ class BrouterRouteEngine implements RouteEngine {
 
         boolean needsAlternatives =
                 preferences.getDistancePreference() == RoutePlanningPreferences.DistancePreference.LONGER
-                        || preferences.getClimbPreference() != RoutePlanningPreferences.ClimbPreference.BALANCED;
+                        || preferences.getClimbPreference() != RoutePlanningPreferences.ClimbPreference.BALANCED
+                        // the profile alone can keep a main road; RoutingChainAdapter scores busy metres among alternatives
+                        || preferences.getTrafficPreference() == RoutePlanningPreferences.TrafficPreference.QUIETER;
 
         if (!needsAlternatives) {
             return List.of(0);
@@ -278,6 +288,7 @@ class BrouterRouteEngine implements RouteEngine {
             BigDecimal unpavedDistanceM,
             BigDecimal cyclewayDistanceM,
             BigDecimal quietDistanceM,
+            BigDecimal busyRoadDistanceM,
             BigDecimal cycleRouteDistanceM
     ) {
     }

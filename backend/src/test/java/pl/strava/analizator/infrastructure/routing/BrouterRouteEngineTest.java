@@ -28,12 +28,14 @@ class BrouterRouteEngineTest {
     private MockRestServiceServer server;
     private BrouterRouteEngine engine;
 
+    private RoutingProperties properties;
+
     @BeforeEach
     void setUp() {
         RestTemplate restTemplate = new RestTemplate();
         server = MockRestServiceServer.bindTo(restTemplate).ignoreExpectOrder(true).build();
 
-        RoutingProperties properties = new RoutingProperties();
+        properties = new RoutingProperties();
         properties.getBrouter().setBaseUrl("https://routing.test/brouter");
         properties.getBrouter().setAlternativeCandidates(2);
 
@@ -42,6 +44,7 @@ class BrouterRouteEngineTest {
 
     @Test
     void parsesTheRouteAndSurfaceStats() {
+        properties.getBrouter().setAlternativeCandidates(1); // QUIETER (default) would fetch alternatives
         server.expect(requestTo(allOf(containsString("profile=safety"), containsString("alternativeidx=0"))))
                 .andExpect(method(GET))
                 .andRespond(withSuccess(brouterResponse(1500, 80, 300, "safety", 0), MediaType.APPLICATION_JSON));
@@ -65,6 +68,7 @@ class BrouterRouteEngineTest {
 
     @Test
     void cycleRouteDistanceComesFromRouteTags() {
+        properties.getBrouter().setAlternativeCandidates(1); // QUIETER (default) would fetch alternatives
         String response = brouterResponse(1500, 80, 300, "safety", 0)
                 .replace("highway=cycleway surface=asphalt", "highway=cycleway surface=asphalt route_bicycle_rcn=yes");
         server.expect(requestTo(containsString("alternativeidx=0")))
@@ -73,6 +77,34 @@ class BrouterRouteEngineTest {
         RoutePreview preview = engine.candidates(sampleWaypoints(), RoutePlanningPreferences.defaults()).get(0);
 
         assertThat(preview.getCycleRouteDistanceM().intValue()).isEqualTo(100);
+    }
+
+    @Test
+    void busyRoadDistanceComesFromMainRoadClasses() {
+        properties.getBrouter().setAlternativeCandidates(1); // QUIETER (default) would fetch alternatives
+        String response = brouterResponse(1500, 80, 300, "safety", 0)
+                .replace("highway=track surface=gravel", "highway=primary_link surface=asphalt");
+        server.expect(requestTo(containsString("alternativeidx=0")))
+                .andRespond(withSuccess(response, MediaType.APPLICATION_JSON));
+
+        RoutePreview preview = engine.candidates(sampleWaypoints(), RoutePlanningPreferences.defaults()).get(0);
+
+        assertThat(preview.getBusyRoadDistanceM().intValue()).isEqualTo(50);
+    }
+
+    @Test
+    void quieterRequestsAlternativesSoTheChainCanAvoidBusyRoads() {
+        RoutePlanningPreferences preferences = RoutePlanningPreferences.defaults().toBuilder()
+                .trafficPreference(TrafficPreference.QUIETER)
+                .climbPreference(ClimbPreference.BALANCED)
+                .build();
+        server.expect(requestTo(allOf(containsString("profile=safety"), containsString("alternativeidx=0"))))
+                .andRespond(withSuccess(brouterResponse(1200, 60, 260, "safety", 0), MediaType.APPLICATION_JSON));
+        server.expect(requestTo(allOf(containsString("profile=safety"), containsString("alternativeidx=1"))))
+                .andRespond(withSuccess(brouterResponse(1900, 90, 390, "safety", 1), MediaType.APPLICATION_JSON));
+
+        assertThat(engine.candidates(sampleWaypoints(), preferences)).hasSize(2);
+        server.verify();
     }
 
     @Test
