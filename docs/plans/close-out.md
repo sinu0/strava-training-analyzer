@@ -214,6 +214,8 @@ Dry run (2026-12-20, throw-away branch `integration/dry-run` from phase 2): `fix
 - [x] UI bug hunt on the production build (real data, 390/1440 px, PL and EN crawl) — fixed on `feat/redesign-phase2`: stream chart ticks wrapped ('1440 / W') + grey focus ring after a drag; calendar day dialog titled '2026-12-23'; English UI showed Polish record/achievement names (now mapped by type/id); 'by 1 pts'; Polish UI showed 'Power'; `FilterSelect` leaked `notched` to the DOM; a11y e2e waited for the old Plan heading
 - [ ] Backend rule texts are Polish-only (weather warnings, Today reasons, record labels): the frontend maps what has stable keys; the rest needs the `Accept-Language` backend (STATUS Open)
 - [x] Endpoint timing sweep (54 GET paths, live): slow ones were `/api/season-wrapped` 1.2 s and `/api/streak/stats` 1.0 s — both loaded full activities (streams jsonb ~285 kB/ride). Fixed on `perf/streak-start-dates` via `ActivityReadRepository.findCoresBetween` (summary projection)
-- [ ] Move the other summary-only callers of `findByStartedAtBetween`/`findAll` to the summary read model (Sonnet running on `perf/streak-start-dates`)
+- [x] Move the other summary-only callers of `findByStartedAtBetween`/`findAll` to the summary read model (`perf/streak-start-dates`: analytics, daily metrics, weight, gamification)
+- [ ] `fix/streams-dirty-check` ready: reads no longer rewrite activity rows. Live table holds 4.7 GB TOAST for 44 MB of data — reclaim with `VACUUM FULL activities` after a backup (**user**, takes a lock for ~seconds)
+- [ ] Architecture clean-up: audit results and branch checklist in `docs/plans/architecture-cleanup.md`
 
 Baseline 2026-12-20 on master `e7f1d6d`: `check-agent-docs` ok, `./gradlew test` green, `npm run quality` green; backup `backups/strava-20261220T021821Z-1260323.tar` verified (1143 activities, 73 migrations).
