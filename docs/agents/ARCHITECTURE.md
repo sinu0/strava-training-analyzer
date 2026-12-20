@@ -73,7 +73,7 @@ Tests: vitest (`src/__tests__/`, `features/*/__tests__`), Playwright `e2e/tests`
 
 ## Large files — read in ranges (grep + offset)
 
-Files over ~700 lines (`wc -l`): `AnalyticsService` (1208), `TrainingPlanService` (1043), `theme.ts` (915), `SyncService` (871), `AiActivityNoteService` (775), `AiPredictionService` (727); `schema.ts` (generated, grep only). Close behind: `TrainingDataAdapter` (695), `useRoutePlannerState.ts` (681), `RouteGeneratorService` (641), `WeatherService` (611), `PromptRegistry` (557).
+Files over ~700 lines (`wc -l`): `AnalyticsService` (1208), `TrainingPlanService` (1043), `theme.ts` (915), `SyncService` (871), `AiActivityNoteService` (775), `AiPredictionService` (727); `schema.ts` (generated, grep only). Close behind: `TrainingDataAdapter` (695), `useRoutePlannerState.ts` (681), `RouteGeneratorService` (641), `PromptRegistry` (557).
 
 ## Optional tooling setup
 
