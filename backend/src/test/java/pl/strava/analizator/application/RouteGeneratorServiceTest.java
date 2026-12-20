@@ -350,6 +350,39 @@ class RouteGeneratorServiceTest {
         assertThat(suggestion.getPreview().getProfile()).isEqualTo("loop");
     }
 
+    @Test
+    void easierStyleDoesNotPickAFlatTemplateMuchLongerThanTheTarget() {
+        PlannedRoute hillyOnTarget = loopTemplate("Hilly 40", 40_000, 600);
+        PlannedRoute flatTooLong = loopTemplate("Flat 48", 48_000, 50);
+
+        when(plannedRouteRepository.findAll()).thenReturn(List.of(hillyOnTarget, flatTooLong));
+        when(activityRepository.findRecentActivities(anyInt())).thenReturn(List.of());
+        when(routePlannerService.previewRoute(any(), any())).thenReturn(preview("Valhalla", "bicycle"));
+
+        for (long seed = 0; seed < 4; seed++) {
+            GeneratedRouteSuggestion suggestion = service.generateHistoricalRoute(new RouteGenerationRequestDto(
+                    startPoint(KRAKOW), 40, "easier", 20, seed, RoutePlanningPreferences.defaults()));
+            assertThat(suggestion.getSourceName()).as("seed %d", seed).isEqualTo("Hilly 40");
+        }
+    }
+
+    private static PlannedRoute loopTemplate(String name, int distanceM, int gainM) {
+        return PlannedRoute.builder()
+                .id(UUID.randomUUID())
+                .name(name)
+                .polyline(List.of(
+                        new double[]{50.0647, 19.9450},
+                        new double[]{50.0790, 19.9810},
+                        new double[]{50.0580, 20.0260},
+                        new double[]{50.0180, 19.9970},
+                        new double[]{50.0647, 19.9450}))
+                .totalDistanceM(BigDecimal.valueOf(distanceM))
+                .totalElevationGainM(BigDecimal.valueOf(gainM))
+                .createdAt(Instant.now())
+                .updatedAt(Instant.now())
+                .build();
+    }
+
     private static List<double[]> densePath(double[]... corners) {
         List<double[]> points = new ArrayList<>();
         points.add(corners[0]);

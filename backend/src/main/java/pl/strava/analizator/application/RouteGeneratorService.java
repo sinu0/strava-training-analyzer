@@ -250,6 +250,8 @@ public class RouteGeneratorService {
             score -= climbPerKm * 900d;
         } else if ("easier".equals(style)) {
             score += climbPerKm * 900d;
+            // an easier ride must not be bought with extra kilometres: templates are never shortened
+            score += Math.max(0d, template.distanceM() - targetDistanceM) * 3d;
         } else if ("longer".equals(style)) {
             score -= template.distanceM() * 0.25d;
         }
@@ -434,6 +436,7 @@ public class RouteGeneratorService {
         }
         if ("easier".equals(style)) {
             score += gain * 2.2d;
+            score += Math.max(0d, distance - targetDistanceM) * 1.5d;
         }
         if (preview.getPolyline() == null || preview.getPolyline().size() < 6) {
             score += 100_000d;
