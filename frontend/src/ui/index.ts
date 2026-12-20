@@ -86,6 +86,8 @@ export type { SectionHeaderProps } from './SectionHeader';
 export { default as SectionNav, sectionPanelId, sectionPanelProps, sectionTabId } from './SectionNav';
 export type { SectionNavItem, SectionNavProps } from './SectionNav';
 export { default as SegmentedTabs } from './SegmentedTabs';
+export { default as SelectableCard } from './SelectableCard';
+export type { SelectableCardProps } from './SelectableCard';
 export type { SegmentedTabsItem, SegmentedTabsProps } from './SegmentedTabs';
 export { default as Sparkline } from './Sparkline';
 export type { SparklineProps } from './Sparkline';
