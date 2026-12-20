@@ -1,7 +1,7 @@
 import { Box } from '@mui/material';
 
-import { weatherMessages } from '@/components/weather/messages';
 import { getWeatherIconConfig, type WeatherIconKind } from '@/constants/weatherIcons';
+import { weatherMessages } from '@/features/weather/messages';
 import { getAppThemeTokens } from '@/theme/theme';
 import { getWeatherUiIconPath } from '@/utils/illustrationAssets';
 

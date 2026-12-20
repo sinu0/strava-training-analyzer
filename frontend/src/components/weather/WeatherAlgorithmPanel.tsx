@@ -4,7 +4,7 @@ import OpacityIcon from '@mui/icons-material/Opacity';
 import ThermostatIcon from '@mui/icons-material/Thermostat';
 import { Box, Slider, Stack, TextField, Typography } from '@mui/material';
 
-import { weatherMessages } from '@/components/weather/messages';
+import { weatherMessages } from '@/features/weather/messages';
 
 interface WeatherAlgorithmPanelProps {
   profile: {

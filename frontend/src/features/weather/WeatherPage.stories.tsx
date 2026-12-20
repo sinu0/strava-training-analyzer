@@ -16,6 +16,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  * → `/weather/gradient/point` (`['weatherPointGradient',lat,lon,label]`); mutations add/activate/delete
  * location and refresh cache. Scoring profile and point live in localStorage.
  *
+ * Adapter `WeatherPage` → `buildWeatherModel` → `WeatherView` (scenic header, outdoor-score gauge, `HeroCallout`, `HourTile` strip).
+ *
  * Do: rescore on the client with the profile; orange is the only accent (score bars, best window). Don't: bring back
  * score-band gradients or coloured cards. Map tiles need network and may stay blank in Storybook.
  */
