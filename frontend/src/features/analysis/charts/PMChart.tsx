@@ -2,11 +2,11 @@ import { Box, Stack, Typography } from '@mui/material';
 import { memo } from 'react';
 import { ResponsiveContainer, ComposedChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, ReferenceLine } from 'recharts';
 
-import { pmChartMessages } from '@/components/PMChart.messages';
+import { pmChartMessages } from '@/features/analysis/charts/PMChart.messages';
 import { getLocale } from '@/i18n';
+import type { PmcData } from '@/types/analytics';
 import { ChartTooltipCard, EmptyValue, LegendDot, LegendStat, useChartVisuals, useTokens } from '@/ui';
 
-import type { PmcData } from '../types/analytics';
 
 interface PMChartProps {
   data: PmcData[];

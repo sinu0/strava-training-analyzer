@@ -12,8 +12,8 @@ import { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 import PolishDateField from '@/components/common/PolishDateField';
-import PMChart from '@/components/PMChart';
-import PowerCurveChart from '@/components/PowerCurveChart';
+import PMChart from '@/features/analysis/charts/PMChart';
+import PowerCurveChart from '@/features/analysis/charts/PowerCurveChart';
 import FitnessPanel from '@/features/fitness/FitnessPanel';
 import FormAnalysisPanel from '@/features/form/FormAnalysisPanel';
 import { getLocale } from '@/i18n';

@@ -2,10 +2,10 @@ import { Box, Stack, Typography } from '@mui/material';
 import { memo, useMemo } from 'react';
 import { ResponsiveContainer, ComposedChart, Area, Line, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
 
-import { powerCurveChartMessages } from '@/components/PowerCurveChart.messages';
+import { powerCurveChartMessages } from '@/features/analysis/charts/PowerCurveChart.messages';
+import type { PowerCurve as PowerCurveType } from '@/types/analytics';
 import { LegendDot, useChartVisuals, useTokens } from '@/ui';
 
-import type { PowerCurve as PowerCurveType } from '../types/analytics';
 
 export interface PowerCurveComparisonSeries {
   key: string;

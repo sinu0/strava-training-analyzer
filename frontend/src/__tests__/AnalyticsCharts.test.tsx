@@ -2,8 +2,8 @@ import { ThemeProvider } from '@mui/material/styles';
 import { render, screen } from '@testing-library/react';
 import { describe, it, expect, beforeAll, afterEach } from 'vitest';
 
-import PMChart from '../components/PMChart';
-import PowerCurveChart from '../components/PowerCurveChart';
+import PMChart from '../features/analysis/charts/PMChart';
+import PowerCurveChart from '../features/analysis/charts/PowerCurveChart';
 import { I18nProvider } from '../i18n';
 import theme from '../theme/theme';
 
