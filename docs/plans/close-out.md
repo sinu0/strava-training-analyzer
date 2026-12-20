@@ -93,7 +93,7 @@ Deliberately skipped: moving 20 controllers under `/api/v2`, splitting `Analytic
 - [ ] Route planner (`feat/route-planner-elevation`, after the routes screen moves in batch B): target elevation in the loop generator (`RouteGenerationRequestDto`, `RouteGeneratorService` — term in `templateScore`/`scoreGeneratedPreview`, field in `pages/route-planner/`, `hooks/useRoutePlanner.ts`)
 - [x] Route planner: `easier` style overshoots km — regression test in `RouteGeneratorServiceTest`, then fix scoring — `fix/route-planner` `f2d64c2`
 - [x] Route planner: BRouter has no busy-road penalty — reuse the alternates scoring (`RoutingChainAdapter`/`RoutePlannerService`); if not cheap, propose removing the BRouter engine — `fix/route-planner` `9829b74`
-- [ ] Day-form forecast on Today (`feat/today-forecast`): no new endpoint — `ForecastService` via `V2FitnessController` and `features/fitness/useFitness.ts`; mapping in `buildTodayModel` (`features/today/todayModel.tsx`) with a test; render in `TodayView` from existing `@/ui` parts
+- [x] Day-form forecast on Today (`feat/today-forecast`): no new endpoint — `ForecastService` via `V2FitnessController` and `features/fitness/useFitness.ts`; mapping in `buildTodayModel` (`features/today/todayModel.tsx`) with a test; render in `TodayView` from existing `@/ui` parts — `feat/today-forecast` (list row, test, FEATURE_MAP)
 
 ## Phase 7 — docs match the code
 
@@ -151,6 +151,7 @@ Redesign gates (5 approvals), grading the 20 AI cases, Suito hardware test, conf
 - [ ] Fix `StreakService.currentStreak` ignoring today: a streak that ended a year ago is still "current" (`StreakService.java:74-82`)
 - [ ] Rename `tssByDay` in `StreakService` (it counts rides, not TSS) and fix the TSS comment in `SeasonWrappedService.java:49-55`
 - [ ] Decide on `STRAVA_WEBHOOK_TOKEN`: build the Strava webhook endpoint or remove the token from config, Settings and `AdminController`
+- [ ] Prune old Playwright browsers in `~/.cache/ms-playwright` (2.1 GB, three Chromium versions; the repo needs 1243 for `shot.mjs`)
 - [ ] Watch the initial-JS budget: 206.85 / 210 kB gzip at baseline (2026-12-20), almost no headroom for the redesign
 
 Baseline 2026-12-20 on master `e7f1d6d`: `check-agent-docs` ok, `./gradlew test` green, `npm run quality` green; backup `backups/strava-20261220T021821Z-1260323.tar` verified (1143 activities, 73 migrations).
