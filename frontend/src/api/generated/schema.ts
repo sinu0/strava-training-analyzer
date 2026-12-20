@@ -1,20 +1,4 @@
 export interface paths {
-    "/api/activities": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["listActivities"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/activities/{activityId}/ai-note": {
         parameters: {
             query?: never;
@@ -4187,40 +4171,6 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    listActivities: {
-        parameters: {
-            query?: {
-                from?: string;
-                maxAvgHr?: number;
-                maxAvgPowerW?: number;
-                maxDistanceKm?: number;
-                maxDurationMin?: number;
-                minAvgHr?: number;
-                minAvgPowerW?: number;
-                minDistanceKm?: number;
-                minDurationMin?: number;
-                page?: number;
-                size?: number;
-                sportType?: string;
-                to?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ActivitySummaryPageDto"];
-                };
-            };
-        };
-    };
     getNote: {
         parameters: {
             query?: never;
