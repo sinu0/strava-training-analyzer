@@ -58,9 +58,10 @@ export default function Panel({ variant = 'default', title, description, icon, i
       ]}
     >
       {hasHeader ? (
-        <Stack direction="row" spacing={1.5} sx={{ alignItems: 'flex-start', minWidth: 0 }}>
+        <Stack direction="row" spacing={1.5} useFlexGap sx={{ alignItems: 'flex-start', flexWrap: 'wrap', minWidth: 0 }}>
           {icon ? <IconBubble tone={iconTone} sx={{ alignSelf: 'center' }}>{icon}</IconBubble> : null}
-          <Box sx={{ minWidth: 0, flex: 1 }}>
+          {/* 10rem basis + wrap: a wide action moves under the title instead of squeezing it */}
+          <Box sx={{ minWidth: 0, flex: '1 1 10rem' }}>
             {title ? <Typography id={titleId} variant="h4" component={headingComponent}>{title}</Typography> : null}
             {description ? <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.25 }}>{description}</Typography> : null}
           </Box>
