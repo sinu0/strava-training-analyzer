@@ -166,6 +166,8 @@ Backend dry run 2 (2026-12-20, throw-away `integration/backend-cleanup` from mas
 
 ## Decisions to review
 
+- **UI looks changed by clean-up** (easy to revert per commit on phase 2): Season Wrapped slides now use the shared `StorySlide` (gradient + icon, like the weekly story); weather map uses the standard OSM tiles/attribution; segment map refits on resize; Settings: three recalculation buttons → one "Przelicz wszystko" job. **PMC chart**: Analysis (lines + legend stats) and Plan (`ui/PmcChart`, areas) draw CTL/ATL/TSB differently — pick one.
+
 - **Recalculate after the backend merge** (user): zone time, lap NP, anaerobic TE and peak efforts now count seconds, not samples (smart recording 2–3 s gave too-low values, e.g. anaerobic TE 2.3 vs 2.8). Stored values change only after Settings → "Przelicz wszystko" (now one persistent job: metrics + training effect + CTL/ATL/TSB). The job needs an athlete profile (the old training-effect endpoint did not).
 
 (plain list, newest last: what and where, alternatives, why, how to revert)
