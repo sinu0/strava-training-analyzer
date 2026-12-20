@@ -11,7 +11,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  * Invisible wrapper that turns a horizontal touch swipe (≥ 56 px, mostly horizontal) into
  * `onSwipeLeft` / `onSwipeRight`. Renders only its children — use touch emulation to try it.
  *
- * Used by `HealthPage` to move between tabs together with `TabsNav`.
+ * Used by `HealthPage` to move between tabs.
  *
  * Key props: `onSwipeLeft` (next tab), `onSwipeRight` (previous tab), `children`.
  *
@@ -27,7 +27,7 @@ const meta = {
     children: (
       <Surface>
         <Typography variant="h6">HRV</Typography>
-        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+        <Typography variant="body2" color="text.secondary">
           Przesuń w lewo lub w prawo, aby zmienić zakładkę.
         </Typography>
       </Surface>

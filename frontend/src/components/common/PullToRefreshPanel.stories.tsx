@@ -27,7 +27,7 @@ const meta = {
     children: (
       <Surface>
         <Typography variant="h6">Waga</Typography>
-        <Typography variant="body2" sx={{ color: 'text.secondary' }}>72,4 kg · średnia 7-dniowa</Typography>
+        <Typography variant="body2" color="text.secondary">72,4 kg · średnia 7-dniowa</Typography>
       </Surface>
     ),
   },

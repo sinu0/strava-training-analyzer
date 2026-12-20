@@ -60,7 +60,7 @@ export default function StravaConfigSection({
     ? (value === 'db' ? t('stravaConfig.sourceDb') : t('stravaConfig.sourceEnv'))
     : undefined);
   const secret = (set: boolean | undefined) => (set
-    ? <Typography variant="body2" sx={{ fontWeight: 700 }}>{t('stravaConfig.valueSet')}</Typography>
+    ? <Typography variant="body2"><strong>{t('stravaConfig.valueSet')}</strong></Typography>
     : <EmptyValue label={t('stravaConfig.valueMissing')} showLabel />);
 
   return (
@@ -78,7 +78,7 @@ export default function StravaConfigSection({
               </StatusRow>
               <StatusRow icon={<KeyIcon />} label={t('stravaConfig.clientId')} description={source(stravaConfig?.clientIdSource)}>
                 {stravaConfig?.clientId
-                  ? <Typography variant="body2" sx={{ fontWeight: 700 }}>{`${stravaConfig.clientId.slice(0, 4)}…`}</Typography>
+                  ? <Typography variant="body2"><strong>{`${stravaConfig.clientId.slice(0, 4)}…`}</strong></Typography>
                   : <EmptyValue label={t('stravaConfig.valueMissing')} showLabel />}
               </StatusRow>
               <StatusRow icon={<KeyIcon />} label={t('stravaConfig.clientSecret')} description={source(stravaConfig?.clientSecretSource)}>

@@ -3,7 +3,7 @@ import FactCheckIcon from '@mui/icons-material/FactCheckOutlined';
 import MemoryIcon from '@mui/icons-material/MemoryOutlined';
 import MenuBookIcon from '@mui/icons-material/MenuBookOutlined';
 import NotesIcon from '@mui/icons-material/NotesOutlined';
-import { Box, Button, CircularProgress, Stack, Typography } from '@mui/material';
+import { Button, CircularProgress, Stack, Typography } from '@mui/material';
 
 import { adminMessages } from '@/components/admin/messages';
 import SettingsSection from '@/components/settings/SettingsSection';
@@ -102,7 +102,7 @@ export default function AiStatusSection({
 
   const value = (ready: boolean, label: string) => (ready
     ? <StatusPill label={label} tone="success" variant="outline" size="sm" dot />
-    : <Typography variant="body2" sx={{ color: 'text.secondary' }}>{label}</Typography>);
+    : <Typography variant="body2" color="text.secondary">{label}</Typography>);
 
   return (
     <SettingsSection
@@ -123,16 +123,16 @@ export default function AiStatusSection({
       </StatusList>
 
       {!!runAiBatchData && (
-        <Typography variant="body2" sx={{ color: 'text.secondary', mt: 2 }}>
-          <Box component="span" sx={{ color: 'text.primary', fontWeight: 700 }}>{runAiBatchData.message}</Box>
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
+          <Typography component="strong" variant="subtitle2" color="text.primary">{runAiBatchData.message}</Typography>
           {' · '}{t('dashboard.result.success', { count: runAiBatchData.success })}
           {' · '}{t('dashboard.result.skipped', { count: runAiBatchData.skipped })}
-          {runAiBatchData.failed > 0 ? <Box component="span" sx={{ color: 'error.main' }}>{' · '}{t('dashboard.result.failed', { count: runAiBatchData.failed })}</Box> : null}
+          {runAiBatchData.failed > 0 ? <Typography component="span" variant="inherit" color="error.main">{' · '}{t('dashboard.result.failed', { count: runAiBatchData.failed })}</Typography> : null}
         </Typography>
       )}
 
       {!!runAiBatchErrorMessage && (
-        <Typography role="alert" variant="body2" sx={{ color: 'error.main', mt: 1.5 }}>
+        <Typography role="alert" variant="body2" color="error.main" sx={{ mt: 1.5 }}>
           {t('dashboard.result.error', { message: runAiBatchErrorMessage })}
         </Typography>
       )}
