@@ -51,7 +51,7 @@ image-gen/__pycache__/
 
 # === Detached files ===
 materials/
-tools/
+tools/llm-svg-studio/
 PROMPT.md
 AI_PROMPT.md
 AI_PROGRESS.md
