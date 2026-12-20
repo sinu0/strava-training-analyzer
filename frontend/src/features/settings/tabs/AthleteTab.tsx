@@ -5,6 +5,7 @@ import { Link as RouterLink } from 'react-router-dom';
 
 import PolishDateField from '@/components/common/PolishDateField';
 import SettingsSection, { SettingsStack } from '@/components/settings/SettingsSection';
+import { useProfile, useUpdateProfile } from '@/features/profile/useProfile';
 import {
   buildProfileUpdate,
   PROFILE_LIMITS,
@@ -14,7 +15,6 @@ import {
   type ProfileForm,
 } from '@/features/settings/athleteProfileForm';
 import { settingsMessages } from '@/features/settings/messages';
-import { useProfile, useUpdateProfile } from '@/hooks/useAnalytics';
 import { getLocale } from '@/i18n';
 import { EmptyValue, Metric, SkeletonCard, StatusList, StatusRow } from '@/ui';
 

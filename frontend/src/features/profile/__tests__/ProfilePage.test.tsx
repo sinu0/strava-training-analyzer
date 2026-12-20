@@ -7,13 +7,17 @@ import { describe, it, expect, vi } from 'vitest';
 import ProfilePage from '@/features/profile/ProfilePage';
 import theme from '@/theme/theme';
 
-vi.mock('@/hooks/useAnalytics', () => ({
+vi.mock('@/features/profile/useProfile', () => ({
   useProfile: () => ({ data: { id: 'ath1', name: 'Test User', ftpWatts: 260, weightKg: 70, createdAt: '2020-01-01', stravaConnected: true } }),
-  useRecentActivities: () => ({ data: [{ id: 'a1', name: 'Morning Ride', startedAt: '2025-06-01', photoUrls: ['http://example.com/p1.jpg'] }] }),
   useFtpProgress: () => ({ data: { currentFtp: 260, trend: 'up', changePercent: 5.0, history: [] } }),
-  useWeeklySummaries: () => ({ data: [] }),
-  useReadiness: () => ({ data: { score: 72, level: 'good', tsb: 5, ctl: 55, atl: 50, description: 'Dobra forma' } }),
   useUpdateProfile: () => ({ mutate: vi.fn(), isPending: false }),
+}));
+vi.mock('@/hooks/useSummaries', () => ({
+  useRecentActivities: () => ({ data: [{ id: 'a1', name: 'Morning Ride', startedAt: '2025-06-01', photoUrls: ['http://example.com/p1.jpg'] }] }),
+  useWeeklySummaries: () => ({ data: [] }),
+}));
+vi.mock('@/features/checkin/useReadiness', () => ({
+  useReadiness: () => ({ data: { score: 72, level: 'good', tsb: 5, ctl: 55, atl: 50, description: 'Dobra forma' } }),
 }));
 
 function renderPage() {

@@ -7,7 +7,7 @@ import { forwardRef, useCallback, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { profileMessages } from '@/features/profile/messages';
-import { useRecentActivities } from '@/hooks/useAnalytics';
+import { useRecentActivities } from '@/hooks/useSummaries';
 import { getLocale } from '@/i18n';
 import { getAppThemeTokens } from '@/theme/theme';
 import type { ActivitySummary } from '@/types/activity';

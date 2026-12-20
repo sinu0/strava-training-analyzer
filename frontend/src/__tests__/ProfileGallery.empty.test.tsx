@@ -4,7 +4,7 @@ import { it, expect, vi } from 'vitest';
 
 import ProfileGallery from '../components/profile/ProfileGallery';
 
-vi.mock('../hooks/useAnalytics', () => ({
+vi.mock('@/hooks/useSummaries', () => ({
   useRecentActivities: () => ({ data: [] }),
 }));
 

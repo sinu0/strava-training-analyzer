@@ -11,7 +11,7 @@ vi.mock('@/components/weather/WeatherStudioMap', () => ({
   default: () => <div>Weather map</div>,
 }));
 
-vi.mock('@/hooks/useAnalytics', () => ({
+vi.mock('@/features/weather/useWeather', () => ({
   useWeatherLocations: () => ({
     data: [
       { id: 'krk', name: 'Kraków', latitude: 50.0614, longitude: 19.9366, active: true },

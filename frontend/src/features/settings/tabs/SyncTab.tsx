@@ -2,17 +2,7 @@ import BackgroundJobsInfo from '@/components/admin/BackgroundJobsInfo';
 import { adminMessages } from '@/components/admin/messages';
 import SyncStatusSection from '@/components/admin/SyncStatusSection';
 import { SettingsStack } from '@/components/settings/SettingsSection';
-import {
-  useAutoSyncConfig,
-  useRecalculateAllActivityMetrics,
-  useRecalculateMetrics,
-  useResyncStreams,
-  useSyncActivityPhotos,
-  useSyncFull,
-  useSyncRecent,
-  useSyncStatus,
-  useUpdateAutoSyncConfig,
-} from '@/hooks/useAnalytics';
+import { useAutoSyncConfig, useRecalculateAllActivityMetrics, useRecalculateMetrics, useResyncStreams, useSyncActivityPhotos, useSyncFull, useSyncRecent, useSyncStatus, useUpdateAutoSyncConfig } from '@/features/settings/useSync';
 import { useCountdown } from '@/hooks/useCountdown';
 import { getApiErrorMessage } from '@/utils/errorHandling';
 

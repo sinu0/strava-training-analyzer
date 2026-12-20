@@ -2,11 +2,11 @@ import { Box, Typography } from '@mui/material';
 import { useMemo } from 'react';
 
 import { profileMessages } from '@/features/profile/messages';
+import { useRecentActivities } from '@/hooks/useSummaries';
 import { getLocale, localized } from '@/i18n';
 import type { ActivitySummary } from '@/types/activity';
 import { DayDot, ProgressTrack } from '@/ui';
 
-import { useRecentActivities } from '../../hooks/useAnalytics';
 
 const DAY_LABELS = localized({
   pl: ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'So', 'Nd'],

@@ -4,8 +4,9 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useCreateImportJob, useProcessingJob } from '@/features/data/useDataJobs';
+import { useStravaConfig } from '@/features/settings/useStravaConfig';
+import { useCheckNewActivities, useSyncStatus } from '@/features/settings/useSync';
 import { invalidateAfterDataChange } from '@/hooks/queryInvalidation';
-import { useCheckNewActivities, useStravaConfig, useSyncStatus } from '@/hooks/useAnalytics';
 import { useI18n } from '@/i18n';
 import RoundAction from '@/ui/RoundAction';
 

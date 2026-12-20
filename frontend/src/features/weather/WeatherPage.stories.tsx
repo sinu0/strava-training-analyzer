@@ -11,7 +11,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  * (Leaflet, click to pick a point; save it as a location) next to the week as a `StatusList` (`WeekForecast`), and the
  * scoring profile (`WeatherAlgorithmPanel`) collapsed at the end. Location management and refresh are outline `RoundAction`s.
  *
- * Data (`hooks/useAnalytics`): `useWeatherLocations` → `GET /weather/locations` (`['weatherLocations']`),
+ * Data (`features/weather/useWeather`): `useWeatherLocations` → `GET /weather/locations` (`['weatherLocations']`),
  * `useWeatherGradient(name)` → `/weather/gradient` (`['weatherGradient',name]`), `useWeatherPointGradient`
  * → `/weather/gradient/point` (`['weatherPointGradient',lat,lon,label]`); mutations add/activate/delete
  * location and refresh cache. Scoring profile and point live in localStorage.

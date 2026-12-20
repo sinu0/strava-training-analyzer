@@ -3,9 +3,11 @@ import { useMemo } from 'react';
 import LightweightRoutePreview from '@/components/activity/LightweightRoutePreview';
 import PwaCapabilityBanner from '@/components/PwaCapabilityBanner';
 import MorningCheckInCard from '@/features/checkin/MorningCheckInCard';
+import { useReadiness } from '@/features/checkin/useReadiness';
 import { fitnessMessages } from '@/features/fitness/messages';
 import { useLatestTrainingState } from '@/features/fitness/useFitness';
-import { useReadiness, useWeatherGradient, useWeatherLocations, useWeeklySummaries } from '@/hooks/useAnalytics';
+import { useWeatherGradient, useWeatherLocations } from '@/features/weather/useWeather';
+import { useWeeklySummaries } from '@/hooks/useSummaries';
 import { getLocale, useI18n } from '@/i18n';
 import { ErrorState, LoadingState, Page } from '@/ui';
 

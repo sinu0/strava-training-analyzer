@@ -4,9 +4,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../features/checkin/MorningCheckInCard', () => ({ default: () => null }));
 vi.mock('../features/fitness/useFitness', () => ({ useLatestTrainingState: () => ({ data: undefined }) }));
-vi.mock('../hooks/useAnalytics', () => ({
+vi.mock('@/features/checkin/useReadiness', () => ({
   useReadiness: () => ({ data: undefined }),
+}));
+vi.mock('@/hooks/useSummaries', () => ({
   useWeeklySummaries: () => ({ data: undefined }),
+}));
+vi.mock('@/features/weather/useWeather', () => ({
   useWeatherLocations: () => ({ data: undefined }),
   useWeatherGradient: () => ({ data: undefined }),
 }));

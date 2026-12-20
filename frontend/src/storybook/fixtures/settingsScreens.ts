@@ -108,7 +108,7 @@ export const equipment: Equipment[] = [
   },
 ];
 
-/** Query seeds for every Settings tab (keys from hooks/useAnalytics, useAi, useEquipment, useUiPreferences). */
+/** Query seeds for every Settings tab (keys from settings/useSync, useStravaConfig, profile/useProfile, useAi, useEquipment, useUiPreferences). */
 export const settingsQueries = (): Array<[readonly unknown[], unknown]> => [
   [['v2', 'ui-preferences'], DEFAULT_UI_PREFERENCES],
   [['profile'], athleteProfile],
