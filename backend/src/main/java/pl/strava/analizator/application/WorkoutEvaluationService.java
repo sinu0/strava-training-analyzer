@@ -163,11 +163,13 @@ public class WorkoutEvaluationService {
             anaerobicStimulus += zoneTimeMin.getOrDefault(z, 0.0) * weights[z - 5];
         }
 
-        double peakBonus = computePeakPowerBonus(power, ftpWatts, movingSeconds);
+        // seconds, not samples: smart recording (2-3 s) would otherwise shrink the windows and the density
+        int[] oneHz = PowerTimeline.oneHz(activity.getTimeStream(), power);
+        double peakBonus = computePeakPowerBonus(oneHz, ftpWatts, movingSeconds);
 
         double totalTimeSec = Math.max(movingSeconds, 1);
         double timeAbove110 = 0;
-        for (int p : power) {
+        for (int p : oneHz) {
             if (p > ftpWatts * 1.10) timeAbove110++;
         }
         double densityBonus = 1.0 + (timeAbove110 / totalTimeSec) * 5.0;
