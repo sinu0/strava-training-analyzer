@@ -49,8 +49,8 @@ Integration branch: `integration/backend-cleanup` (master + all backend fix/refa
 
 - [x] `fix/no-fabricated-values` (merged into backend integration; FIT export targets were already % FTP — the 200 W only fed the watt hint, now omitted without FTP): recalculation job COMPLETED despite failures; sync counts failed pipeline as imported; durability 100 on unknown; **workout export FTP 200 W**; route TSS dead FTP 200; AI accuracy 0.5 on failure; PR power curves swallowed; VI 1.0; weather window score 0; AI `toJson` "N/A"
 - [x] (`74393ef`, phase 2) Frontend: failed-import count shown, tomorrow's window without a score
-- [ ] ML sidecar receives `tss: 0.0` for a ride without TSS (`ForecastService:35-50`, `MlSidecarForecastAdapter:51-52`) — send null / skip; needs the sidecar contract to accept it
-- [ ] Repairs count per-activity failures as `skipped` (`StravaRepairService` ×3, `StravaSyncService:93,161`) — add a failed count / partial status
+- [x] ML sidecar receives `tss: 0.0` for a ride without TSS (`ForecastService:35-50`, `MlSidecarForecastAdapter:51-52`) — send null / skip; needs the sidecar contract to accept it
+- [x] Repairs count per-activity failures as `skipped` (`StravaRepairService` ×3, `StravaSyncService:93,161`) — add a failed count / partial status
 - [x] (`f335dce`, `fix/ai-pmc-unknown`) MCP tool failures now an explicit TOOL ERROR; unknown ATL/TSB/CTL no longer 0 in MCP, AI context and the activity-note prompt
 - [x] (`6a3ab15`) `AiPredictionService.LoadSnapshot.number()` turns a missing CTL/ATL/TSB into 0.0 for the productive-fatigue rule — make the snapshot nullable (after `fix/no-fabricated-values`, same file)
 - [ ] Decide (user): `DailyMetricsService` uses power-curve FTP estimate as "effective FTP" for today's NP-estimate TSS and writes it to the FTP series (same as the FTP backfill decision)
