@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 import WeatherPage from '@/features/weather/WeatherPage';
 import theme from '@/theme/theme';
 
-vi.mock('@/components/weather/WeatherStudioMap', () => ({
+vi.mock('@/features/weather/components/WeatherStudioMap', () => ({
   default: () => <div>Weather map</div>,
 }));
 

@@ -1,5 +1,5 @@
-import type { CyclistType } from '@/components/weather/weatherWidgetUtils';
 import type { WeatherIconKind } from '@/constants/weatherIcons';
+import type { CyclistType } from '@/features/weather/weatherWidgetUtils';
 export type CyclingHeroIllustration = 'today' | 'analytics' | 'training' | 'routes';
 
 const WEATHER_FILE_MAP: Record<CyclistType, string> = {

@@ -1,4 +1,4 @@
-import { formatDayName } from '@/components/weather/weatherWidgetUtils';
+import { formatDayName } from '@/features/weather/weatherWidgetUtils';
 import type { WeatherGradient } from '@/types/analytics';
 import { buildWeatherComparison, buildWeatherDecision } from '@/utils/weatherScoring';
 

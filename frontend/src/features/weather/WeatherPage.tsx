@@ -1,9 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 
-import WeatherAlgorithmPanel from '@/components/weather/WeatherAlgorithmPanel';
-import WeatherLocationMenu from '@/components/weather/WeatherLocationMenu';
-import WeatherStudioMap from '@/components/weather/WeatherStudioMap';
+import WeatherAlgorithmPanel from '@/features/weather/components/WeatherAlgorithmPanel';
+import WeatherLocationMenu from '@/features/weather/components/WeatherLocationMenu';
+import WeatherStudioMap from '@/features/weather/components/WeatherStudioMap';
 import { useAddWeatherLocation, useActivateWeatherLocation, useDeleteWeatherLocation, useRefreshWeatherCache, useWeatherGradient, useWeatherLocations, useWeatherPointGradient } from '@/features/weather/useWeather';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { Page } from '@/ui';

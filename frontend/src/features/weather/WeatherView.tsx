@@ -11,7 +11,7 @@ import { Box, Button, Collapse, Divider, Stack, Typography } from '@mui/material
 import { useState, type ReactNode } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 
-import WeatherConditionIcon from '@/components/weather/WeatherConditionIcon';
+import WeatherConditionIcon from '@/features/weather/components/WeatherConditionIcon';
 import {
   Backdrop, EmptyValue, HeroCallout, HourTile, Metric, PageHeader, Panel, ProgressTrack, ReadinessGauge, RoundAction, StatusList, StatusPill, StatusRow,
 } from '@/ui';

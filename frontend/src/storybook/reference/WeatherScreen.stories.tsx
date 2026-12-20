@@ -2,7 +2,7 @@ import { Box } from '@mui/material';
 import { Route, Routes } from 'react-router-dom';
 
 import AppLayout from '@/components/layout/AppLayout';
-import WeatherAlgorithmPanel from '@/components/weather/WeatherAlgorithmPanel';
+import WeatherAlgorithmPanel from '@/features/weather/components/WeatherAlgorithmPanel';
 import { weatherMessages } from '@/features/weather/messages';
 import { buildWeatherModel, type WeatherModelInput } from '@/features/weather/weatherModel';
 import WeatherView from '@/features/weather/WeatherView';
