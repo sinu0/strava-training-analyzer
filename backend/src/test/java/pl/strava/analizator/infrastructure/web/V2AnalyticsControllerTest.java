@@ -15,6 +15,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import pl.strava.analizator.application.AnalyticsService;
+import pl.strava.analizator.application.TrainingLoadService;
 import pl.strava.analizator.application.dto.PmcDataDto;
 import pl.strava.analizator.domain.port.DailyMetricRepository;
 import pl.strava.analizator.domain.vo.DateRange;
@@ -37,7 +38,7 @@ class V2AnalyticsControllerTest {
                 org.mockito.ArgumentMatchers.any(DateRange.class)))
                 .thenReturn(Map.of(to, BigDecimal.valueOf(0.4)));
 
-        var result = new V2AnalyticsController(analyticsService, dailyMetricRepository).load(from, to);
+        var result = new V2AnalyticsController(analyticsService, new TrainingLoadService(dailyMetricRepository)).load(from, to);
 
         assertThat(result.getAvailability()).isEqualTo("PARTIAL");
         assertThat(result.getCoverage()).isEqualByComparingTo("0.4");
