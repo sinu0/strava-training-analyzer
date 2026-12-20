@@ -1,8 +1,8 @@
 import { useTheme } from '@mui/material/styles';
 
 import { useI18n } from '@/i18n';
-import { getChartVisuals } from '@/utils/chartStyles';
 
+import { getChartVisuals } from './chartVisuals';
 import EmptyState from './feedback/EmptyState';
 import ErrorState from './feedback/ErrorState';
 import LoadingState from './feedback/LoadingState';

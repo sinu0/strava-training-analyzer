@@ -2,6 +2,7 @@ import { fn } from 'storybook/test';
 
 import { routePolyline } from '@/storybook/fixtures/route';
 import { activityRoutePolyline, segmentEfforts } from '@/storybook/fixtures/segments';
+// eslint-disable-next-line no-restricted-imports -- story fixture, dark-token specimen
 import { tokens } from '@/theme/theme';
 
 import SegmentRouteMap from './SegmentRouteMap';

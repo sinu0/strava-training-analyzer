@@ -7,7 +7,7 @@ import { MAP_TILE_CONFIG, DEFAULT_MAP_TILE_VARIANT } from '@/constants/mapTiles'
 import { useI18n } from '@/i18n';
 import type { GeoJsonFeature } from '@/types/activity';
 import MapFrame from '@/ui/MapFrame';
-import { ROUTE_COLORS } from '@/utils/colors';
+import { useTokens } from '@/ui/tokens';
 import {
   extractActivityRoutePositions,
   getRouteBounds,
@@ -82,6 +82,7 @@ export default function ActivityMap({
   preview = false,
 }: ActivityMapProps) {
   const { t } = useI18n();
+  const tokens = useTokens();
   const positions = useMemo(
     () => extractActivityRoutePositions({ geoJson, latStream, lngStream, summaryPolyline }),
     [geoJson, latStream, lngStream, summaryPolyline],
@@ -132,7 +133,7 @@ export default function ActivityMap({
         <Polyline
           positions={positions}
           pathOptions={{
-            color: ROUTE_COLORS.path,
+            color: tokens.status.accent,
             weight: preview ? 4.5 : 4,
             opacity: 0.96,
           }}

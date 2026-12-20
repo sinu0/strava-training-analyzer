@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { createAppTheme } from '@/theme/theme';
-import { getChartVisuals } from '@/utils/chartStyles';
+import { getChartVisuals } from '@/ui/chartVisuals';
 
 describe('chart visual tokens', () => {
   it('uses the shared surface, subtle grid and compact type rhythm', () => {

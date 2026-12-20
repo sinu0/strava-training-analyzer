@@ -17,7 +17,7 @@ const actual = Array.from({ length: 41 }, (_, minute) => {
  * Used in `WorkoutDetailDialog`, `AddToCalendarDialog` and `CalendarDayDialog`.
  *
  * Props: `steps`, `compact` (card thumbnail), `actual` (ridden power overlay), `playheadSec`, `height`.
- * Empty `steps` renders nothing. Do take zone colours from `ZONE_COLORS_TRAINING`; don't hard-code
+ * Empty `steps` renders nothing. Do take zone colours from `tokens.chart.zone` (via `useTokens()`); don't hard-code
  * the width — it measures its container.
  */
 const meta = {

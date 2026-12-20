@@ -10,11 +10,9 @@ import { MAP_TILE_CONFIG } from '@/constants/mapTiles';
 import { useRouteHeatmap } from '@/hooks/useActivities';
 import ColorRamp from '@/ui/ColorRamp';
 import MapOverlay from '@/ui/MapOverlay';
-import { ROUTE_HEATMAP_COLORS } from '@/utils/colors';
+import { useTokens } from '@/ui/tokens';
 
 const DEFAULT_CENTER: [number, number] = [50.0647, 19.945];
-
-const COLOR_STOPS = ROUTE_HEATMAP_COLORS;
 
 // ── BoundsFitter ──────────────────────────────────────────────────────────────
 function BoundsFitter({ bounds }: { bounds: L.LatLngBoundsExpression }) {
@@ -89,9 +87,10 @@ function StatsOverlay({ routeCount, totalDistanceKm, uniqueKm, maxCount, pending
 
 function LegendOverlay() {
   const t = routePlannerControlsMessages.useT();
+  const tokens = useTokens();
   return (
     <MapOverlay placement="top-right" title={t('heatmap.intensityTitle')} minWidth={220}>
-      <ColorRamp colors={COLOR_STOPS.map(stop => stop.color)} scale={[t('heatmap.lessOften'), t('heatmap.moreOften')]} />
+      <ColorRamp colors={tokens.map.densityStops.map(stop => stop.color)} scale={[t('heatmap.lessOften'), t('heatmap.moreOften')]} />
     </MapOverlay>
   );
 }

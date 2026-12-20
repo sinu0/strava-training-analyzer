@@ -6,7 +6,7 @@ import { getAppThemeTokens } from '@/theme/theme';
 import ChartTooltipCard from '@/ui/ChartTooltipCard';
 
 import { stepsToSegments, formatTime, getTypeLabel } from './workoutChartUtils';
-import { getZoneForPower, ZONE_COLORS_TRAINING } from '../../types/training';
+import { getZoneForPower } from '../../types/training';
 
 import type { WorkoutStep } from '../../types/training';
 
@@ -109,7 +109,7 @@ export default function WorkoutPowerChart({ steps, compact = false, actual, play
           const w = Math.max(1, toX(seg.endSec) - x);
           const avgPower = (seg.powerLow + seg.powerHigh) / 2;
           const zone = getZoneForPower(avgPower);
-          const fill = ZONE_COLORS_TRAINING[zone] ?? ink.tick;
+          const fill = (tokens.chart.zone as Record<string, string>)[zone] ?? ink.tick;
 
           if (seg.type === 'warmup' || seg.type === 'cooldown') {
             const y0 = toY(seg.type === 'warmup' ? seg.powerLow : seg.powerHigh);

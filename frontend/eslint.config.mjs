@@ -98,8 +98,10 @@ export default [
           { name: '@mui/material', importNames: ['Card', 'CardContent', 'CardHeader', 'Paper'], message: 'Użyj Panel z @/ui.' },
           { name: '@mui/material/Card', message: 'Użyj Panel z @/ui.' },
           { name: '@mui/material/Paper', message: 'Użyj Panel z @/ui.' },
+          { name: '@/theme/theme', importNames: ['tokens'], message: 'Static tokens are dark-only: use useTokens() or getAppThemeTokens(theme).' },
         ],
         patterns: [
+          { group: ['@/utils/colors', '@/utils/chartStyles'], message: 'Removed: use useTokens() / getAppThemeTokens(theme) (chart styling: useChartVisuals from @/ui/ChartFrame).' },
           { group: ['@/components/v2/*', '@/components/common/DataCard', '@/components/common/MetricTile', '@/components/common/Section', '@/components/common/StatDisplay', '@/components/common/ScoreBadge', '@/components/common/EditorialHero', '@/components/common/ChartWrapper'], message: 'Komponent zastąpiony przez @/ui.' },
         ],
       }],

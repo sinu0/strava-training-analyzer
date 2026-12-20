@@ -1,5 +1,4 @@
 import { localized } from '@/i18n';
-import { TRAINING_ZONE_COLORS } from '@/utils/colors';
 
 // --- Workout Templates ---
 
@@ -57,8 +56,6 @@ export interface WorkoutTemplate {
   createdBy: string;
   createdAt: string;
 }
-
-export const ZONE_COLORS_TRAINING: Record<string, string> = TRAINING_ZONE_COLORS;
 
 export function getZoneForPower(pctFtp: number): string {
   if (pctFtp < 56) return 'Z1';
