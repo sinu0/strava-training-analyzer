@@ -3,6 +3,7 @@ import { useTheme } from '@mui/material/styles';
 import { useRef, useEffect, useState } from 'react';
 
 import { getAppThemeTokens } from '@/theme/theme';
+import ChartTooltipCard from '@/ui/ChartTooltipCard';
 
 import { stepsToSegments, formatTime, getTypeLabel } from './workoutChartUtils';
 import { getZoneForPower, ZONE_COLORS_TRAINING } from '../../types/training';
@@ -243,27 +244,11 @@ export default function WorkoutPowerChart({ steps, compact = false, actual, play
 
       {/* Tooltip */}
       {!!tooltip && (
-        <Box
-          sx={{
-            position: 'fixed',
-            left: tooltip.x + 12,
-            top: tooltip.y - 8,
-            bgcolor: 'background.paper',
-            border: '1px solid',
-            borderColor: 'divider',
-            borderRadius: `${tokens.radius.control}px`,
-            boxShadow: tokens.cardShadow,
-            px: 1.5,
-            py: 1,
-            pointerEvents: 'none',
-            zIndex: 9999,
-            fontSize: 12,
-            color: 'text.primary',
-          }}
-        >
-          <div style={{ fontWeight: 600 }}>{tooltip.label}</div>
-          <Box sx={{ color: 'text.secondary' }}>{tooltip.power}% FTP</Box>
-          <Box sx={{ color: 'text.secondary' }}>{formatTime(tooltip.duration)}</Box>
+        <Box sx={{ position: 'fixed', left: tooltip.x + 12, top: tooltip.y - 8, pointerEvents: 'none', zIndex: 9999 }}>
+          <ChartTooltipCard title={tooltip.label} rows={[
+            { key: 'power', label: `${tooltip.power}% FTP` },
+            { key: 'duration', label: formatTime(tooltip.duration) },
+          ]} />
         </Box>
       )}
     </Box>

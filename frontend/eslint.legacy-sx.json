@@ -41,18 +41,11 @@
   "src/components/settings/MobileNavigationSettings.tsx",
   "src/components/settings/MobileShortcutPinButton.tsx",
   "src/components/settings/SettingsSection.tsx",
-  "src/components/training/AddToCalendarDialog.tsx",
-  "src/components/training/CalendarDayDialog.tsx",
-  "src/components/training/WorkoutDetailDialog.tsx",
-  "src/components/training/WorkoutPowerChart.tsx",
   "src/components/weather/WeatherAlgorithmPanel.tsx",
   "src/components/weather/WeatherLocationMenu.tsx",
   "src/components/weather/WeatherStudioMap.tsx",
-  "src/features/feedback/FeedbackForm.tsx",
-  "src/features/feedback/RpeRequiredDialog.tsx",
   "src/features/sensors/SensorPeriodsSection.tsx",
   "src/features/settings/tabs/AthleteTab.tsx",
   "src/features/settings/tabs/GeneralTab.tsx",
-  "src/features/settings/tabs/MaintenanceTab.tsx",
-  "src/features/workout/WorkoutSummary.tsx"
+  "src/features/settings/tabs/MaintenanceTab.tsx"
 ]
