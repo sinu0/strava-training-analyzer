@@ -31,6 +31,16 @@ public class CtlAtlTsbCalculator implements TimeSeriesMetricCalculator<List<CtlA
         return "pmc";
     }
 
+    /** Fitness (CTL) after a day with this TSS: exponential average over 42 days. */
+    public static double nextCtl(double ctl, double tss) {
+        return ctl + (tss - ctl) / TAU_CHRONIC;
+    }
+
+    /** Fatigue (ATL) after a day with this TSS: exponential average over 7 days. */
+    public static double nextAtl(double atl, double tss) {
+        return atl + (tss - atl) / TAU_ACUTE;
+    }
+
     @Override
     public List<PmcDataPoint> calculate(List<DailyTrainingLoad> history, AthleteProfile profile) {
         if (history == null || history.isEmpty()) {
@@ -53,8 +63,8 @@ public class CtlAtlTsbCalculator implements TimeSeriesMetricCalculator<List<CtlA
         for (LocalDate date = start; !date.isAfter(end); date = date.plusDays(1)) {
             double tss = tssMap.getOrDefault(date, BigDecimal.ZERO).doubleValue();
             double tsb = ctl - atl;
-            ctl = ctl + (tss - ctl) / TAU_CHRONIC;
-            atl = atl + (tss - atl) / TAU_ACUTE;
+            ctl = nextCtl(ctl, tss);
+            atl = nextAtl(atl, tss);
 
             result.add(PmcDataPoint.builder()
                     .date(date)
