@@ -54,7 +54,7 @@ export function decodePolyline(encoded: string): [number, number][] {
   return coordinates;
 }
 
-export function extractGeoJsonRoutePositions(geoJson?: GeoJsonFeature | null): [number, number][] {
+function extractGeoJsonRoutePositions(geoJson?: GeoJsonFeature | null): [number, number][] {
   if (!geoJson) {
     return [];
   }
@@ -72,7 +72,7 @@ export function extractGeoJsonRoutePositions(geoJson?: GeoJsonFeature | null): [
   return [];
 }
 
-export function extractStreamRoutePositions(
+function extractStreamRoutePositions(
   latStream?: number[] | null,
   lngStream?: number[] | null,
   maxPoints = 1800,

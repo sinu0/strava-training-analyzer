@@ -1,7 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 
 const PROFILE_QUERY_KEYS = [['profile'], ['achievements']] as const;
-const WEIGHT_QUERY_KEYS = [['weightOverview'], ['weightHistory']] as const;
+const WEIGHT_QUERY_KEYS = [['weightOverview']] as const;
 
 function invalidateKeys(queryClient: QueryClient, queryKeys: readonly (readonly string[])[]): void {
   queryKeys.forEach((queryKey) => {

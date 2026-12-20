@@ -13,7 +13,10 @@ import { formatDuration, formatDistance, formatPower } from '@/utils/formatters'
 import LapCard from './LapCard';
 import { activityMessages } from './messages';
 
-import type { BrushRange } from './InteractiveStreamsChart';
+export interface BrushRange {
+  startIndex: number;
+  endIndex: number;
+}
 
 interface LapsTabProps {
   laps: ActivityLap[];

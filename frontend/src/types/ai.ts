@@ -57,16 +57,6 @@ export type PredictionType =
   | 'RACE_READINESS'
   | 'TRAINING_COACH_SUMMARY';
 
-export interface AiNoteAskRequest {
-  question: string;
-}
-
-export interface AiNoteAskResponse {
-  answer: string;
-  modelId: string;
-  providerName: string;
-}
-
 /** Preferred language of AI-generated text (`/v2/ai/settings`). */
 export type AiSettings = components['schemas']['AiSettingsDto'];
 export type AiLanguage = 'pl' | 'en';
