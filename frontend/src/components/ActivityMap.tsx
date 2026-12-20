@@ -4,6 +4,7 @@ import { MapContainer, TileLayer, Polyline, useMap } from 'react-leaflet';
 
 import LeafletTeardownGuard from '@/components/common/LeafletTeardownGuard';
 import { useI18n } from '@/i18n';
+import MapFrame from '@/ui/MapFrame';
 
 import { MAP_TILE_CONFIG, DEFAULT_MAP_TILE_VARIANT } from '../constants/mapTiles';
 import { ROUTE_COLORS } from '../utils/colors';
@@ -98,20 +99,18 @@ export default function ActivityMap({
           justifyContent: 'center',
         }}
       >
-        <Typography sx={{
-          color: "text.secondary"
-        }}>{t('common.noMapData')}</Typography>
+        <Typography color="text.secondary">{t('common.noMapData')}</Typography>
       </Box>
     );
   }
 
   return (
-    <Box
+    <MapFrame
       data-testid="activity-map-shell"
+      rounded={!preview}
       sx={{
         height: minHeight > 0 ? minHeight : '100%',
         minHeight: minHeight > 0 ? minHeight : 0,
-        '.leaflet-container': { height: '100%', borderRadius: preview ? 0 : 1 },
       }}
     >
       <MapContainer
@@ -143,6 +142,6 @@ export default function ActivityMap({
         <MapLifecycleSync positions={positions} />
         <LeafletTeardownGuard />
       </MapContainer>
-    </Box>
+    </MapFrame>
   );
 }

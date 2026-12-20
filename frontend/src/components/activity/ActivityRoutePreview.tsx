@@ -1,10 +1,11 @@
 import MapOutlinedIcon from '@mui/icons-material/MapOutlined';
 import RouteOutlinedIcon from '@mui/icons-material/RouteOutlined';
-import { Box, Skeleton, Stack, Typography } from '@mui/material';
+import { Skeleton, Stack, Typography } from '@mui/material';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 
 import { activityMessages } from '@/components/activity/messages';
-import { getAppThemeTokens } from '@/theme/theme';
+import MapFrame from '@/ui/MapFrame';
+import MapOverlay from '@/ui/MapOverlay';
 
 const ActivityMap = lazy(() => import('@/components/ActivityMap'));
 
@@ -51,17 +52,17 @@ export default function ActivityRoutePreview({
   if (!hasRoute && !showEmptyState) return null;
 
   return (
-    <Box
+    <MapFrame
       ref={rootRef}
       role="img"
       aria-label={t('routePreview.mapAriaLabel', { name: activityName })}
       data-map-overlay="none"
+      surface="page"
       sx={{
         position: 'relative',
         height,
         minHeight: typeof height === 'number' ? height : 160,
         overflow: 'hidden',
-        bgcolor: 'background.default',
         isolation: 'isolate',
       }}
     >
@@ -86,37 +87,18 @@ export default function ActivityRoutePreview({
             alignItems: "center",
             justifyContent: "center",
             height: '100%',
-            color: 'text.secondary'
           }}>
-          <RouteOutlinedIcon sx={{ fontSize: 34, opacity: 0.5 }} />
-          <Typography variant="caption">{t('noRoute')}</Typography>
+          <RouteOutlinedIcon fontSize="large" color="disabled" />
+          <Typography color="text.secondary" variant="caption">{t('noRoute')}</Typography>
         </Stack>
       )}
 
       {hasRoute ? (
-        <Stack
-          direction="row"
-          spacing={0.65}
-          sx={{
-            alignItems: "center",
-            position: 'absolute',
-            left: 12,
-            bottom: 10,
-            zIndex: 420,
-            px: 1,
-            py: 0.55,
-            borderRadius: 999,
-            bgcolor: 'background.paper',
-            border: '1px solid',
-            borderColor: 'divider',
-            boxShadow: (theme) => getAppThemeTokens(theme).cardShadow
-          }}>
-          <MapOutlinedIcon sx={{ fontSize: 15, color: 'primary.main' }} />
-          <Typography variant="caption" sx={{ fontWeight: 750, color: 'text.primary' }}>
-            Trasa GPS
-          </Typography>
-        </Stack>
+        <MapOverlay placement="bottom-left" shape="pill">
+          <MapOutlinedIcon fontSize="inherit" color="primary" />
+          <Typography variant="caption">{t('routePreview.gpsBadge')}</Typography>
+        </MapOverlay>
       ) : null}
-    </Box>
+    </MapFrame>
   );
 }

@@ -6,14 +6,12 @@ import { MapContainer, TileLayer, useMap } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import LeafletTeardownGuard from '@/components/common/LeafletTeardownGuard';
 import { routePlannerControlsMessages } from '@/components/route-planner/messages';
+import ColorRamp from '@/ui/ColorRamp';
+import MapOverlay from '@/ui/MapOverlay';
 
 import { MAP_TILE_CONFIG } from '../constants/mapTiles';
 import { useRouteHeatmap } from '../hooks/useActivities';
-import {
-  ROUTE_HEATMAP_COLORS,
-  STATUS_COLORS,
-  alphaColor,
-} from '../utils/colors';
+import { ROUTE_HEATMAP_COLORS } from '../utils/colors';
 
 const DEFAULT_CENTER: [number, number] = [50.0647, 19.945];
 
@@ -69,95 +67,33 @@ function StatsOverlay({ routeCount, totalDistanceKm, uniqueKm, maxCount, pending
   ];
 
   return (
-    <Box
-      data-testid="heatmap-stats"
-      sx={{
-        position: 'absolute',
-        bottom: 20,
-        left: 12,
-        zIndex: 1000,
-        bgcolor: (t) => alphaColor(t.palette.background.default, 0.88),
-        border: `1px solid ${alphaColor(STATUS_COLORS.accent, 0.35)}`,
-        borderRadius: 2.5,
-        p: 1.5,
-        backdropFilter: 'blur(8px)',
-        minWidth: 160,
-      }}
-    >
+    <MapOverlay data-testid="heatmap-stats" placement="bottom-left" minWidth={160}>
       <Stack spacing={0.5}>
         {rows.map(({ label, value }) => (
-          <Stack key={label} direction="row" spacing={2} sx={{
-            justifyContent: "space-between"
-          }}>
-            <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.7rem' }}>
-              {label}
-            </Typography>
-            <Typography variant="caption" sx={{ color: 'primary.main', fontWeight: 600, fontSize: '0.7rem' }}>
-              {value}
-            </Typography>
+          <Stack key={label} direction="row" spacing={2} sx={{ justifyContent: 'space-between' }}>
+            <Typography color="text.secondary" variant="caption">{label}</Typography>
+            <Typography color="primary.main" variant="caption">{value}</Typography>
           </Stack>
         ))}
         {pendingCount > 0 || rebuilding ? (
           <Stack data-testid="heatmap-pending" role="status" direction="row" spacing={1} sx={{ alignItems: 'center', pt: 0.5 }}>
-            <CircularProgress size={10} sx={{ color: STATUS_COLORS.accent }} />
-            <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.7rem' }}>
+            <CircularProgress size={10} color="primary" />
+            <Typography color="text.secondary" variant="caption">
               {pendingCount > 0 ? t('heatmap.pending', { count: pendingCount }) : t('heatmap.rebuilding')}
             </Typography>
           </Stack>
         ) : null}
       </Stack>
-    </Box>
+    </MapOverlay>
   );
 }
 
 function LegendOverlay() {
   const t = routePlannerControlsMessages.useT();
   return (
-    <Box
-      sx={{
-        position: 'absolute',
-        top: 12,
-        right: 12,
-        zIndex: 1000,
-        bgcolor: (t) => alphaColor(t.palette.background.default, 0.88),
-        border: `1px solid ${alphaColor(STATUS_COLORS.accent, 0.2)}`,
-        borderRadius: 2.5,
-        p: 1.5,
-        backdropFilter: 'blur(8px)',
-        minWidth: 220,
-      }}
-    >
-      <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1 }}>
-        {t('heatmap.intensityTitle')}
-      </Typography>
-      <Stack direction="row" spacing={0.75} sx={{ mb: 1 }}>
-        {COLOR_STOPS.map((stop) => (
-          <Box
-            key={stop.stop}
-            sx={{
-              flex: 1,
-              height: 10,
-              borderRadius: 999,
-              bgcolor: stop.color,
-            }}
-          />
-        ))}
-      </Stack>
-      <Stack direction="row" sx={{
-        justifyContent: "space-between"
-      }}>
-        <Typography variant="caption" sx={{
-          color: "text.secondary"
-        }}>
-          {t('heatmap.lessOften')}
-        </Typography>
-        <Typography variant="caption" sx={{
-          color: "text.secondary"
-        }}>
-          {t('heatmap.moreOften')}
-        </Typography>
-      </Stack>
-    </Box>
+    <MapOverlay placement="top-right" title={t('heatmap.intensityTitle')} minWidth={220}>
+      <ColorRamp colors={COLOR_STOPS.map(stop => stop.color)} scale={[t('heatmap.lessOften'), t('heatmap.moreOften')]} />
+    </MapOverlay>
   );
 }
 
@@ -175,10 +111,8 @@ export default function RouteHeatmap() {
         <Stack spacing={2} sx={{
           alignItems: "center"
         }}>
-          <CircularProgress size={40} sx={{ color: STATUS_COLORS.accent }} />
-          <Typography variant="body2" sx={{
-            color: "text.secondary"
-          }}>
+          <CircularProgress size={40} color="primary" />
+          <Typography color="text.secondary" variant="body2">
             {t('heatmap.loadingMap')}
           </Typography>
         </Stack>
@@ -197,12 +131,8 @@ export default function RouteHeatmap() {
         <Stack spacing={1} sx={{
           alignItems: "center"
         }}>
-          <Typography variant="h6" sx={{
-            color: "text.secondary"
-          }}>{t('heatmap.emptyTitle')}</Typography>
-          <Typography variant="body2" sx={{
-            color: "text.secondary"
-          }}>
+          <Typography color="text.secondary" variant="h6">{t('heatmap.emptyTitle')}</Typography>
+          <Typography color="text.secondary" variant="body2">
             {t('heatmap.emptyDescription')}
           </Typography>
         </Stack>
