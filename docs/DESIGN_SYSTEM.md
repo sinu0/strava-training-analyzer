@@ -33,7 +33,7 @@ npm run test:stories       # every story renders in headless Chromium and passes
 | Group | Components |
 |---|---|
 | Surfaces | `Panel` (default / hero / inset / band — the card of v2, header with icon, title, description, action), legacy `Surface`, `Widget`, `HeroCard`, `GlassStat` (replaced by `Panel` over time), `WidgetGrid` + `WidgetCell` |
-| Navigation | `AppTopBar` (brand, menu, search, actions), `IconRail` (desktop app nav, tooltip labels), `SegmentedTabs` (in-screen views) |
+| Navigation | `AppTopBar` (brand, menu, search, actions), `IconRail` (desktop app nav, tooltip labels), `SegmentedTabs` (in-screen views), `SectionNav` (sections of a long screen: divided vertical list on desktop, tab strip on phones — Settings) |
 | Headers | `PageHeader` (eyebrow + display-italic h1 + description + `meta`), `Page`, `SectionHeader`, `WidgetHeader`, `IconBubble`, `BrandMark` |
 | Values | `Metric` (readout / stat / hero / kpi), `KeyNumbersBand` (ride figures in an accent band), `PlayerReadout` (live player figure), `LegendStat`, `StatRow`, `GlassStat`, `EmptyValue` (calm dash for missing data) |
 | Tables | `DataTable` (hairline rows, one accent-framed row) + `Delta` (green better / red worse) |

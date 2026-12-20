@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createAppTheme, getThemeTokens, type AppColorMode } from '@/theme/theme';
 import {
   CalendarDay, ChartFrame, CheckInScale, CompareChart, DataTable, Delta, DotMatrixChart, DotMatrixRow, EmptyValue, FilterSelect, HeroCard, KeyNumbersBand, IconRail, LegendStat, Metric, PageHeader, Panel,
-  PlayerReadout, PlayerStep, PowerProfileThumb, ProfileBand, ProgressTrack, ReadinessGauge, RoundAction, SearchField, SegmentedTabs, StepList, StepProgress, ToggleGroup,
+  PlayerReadout, PlayerStep, PowerProfileThumb, ProfileBand, ProgressTrack, ReadinessGauge, RoundAction, SearchField, SectionNav, SegmentedTabs, StepList, StepProgress, ToggleGroup,
   WorkoutTile, ZoneBars, Sparkline, StatRow, StatusList,
   StatusPill, StatusRow, Surface, Widget, WidgetGrid, WidgetCell,
 } from '@/ui';
@@ -366,6 +366,17 @@ describe.each<AppColorMode>(['light', 'dark'])('@/ui in %s mode', (mode) => {
     rerender(<ThemeProvider theme={createAppTheme(mode)}><CheckInScale label="Sen" value={4} onChange={onChange} /></ThemeProvider>);
     expect(screen.getByRole('radio', { name: 'Sen 4' })).toHaveAttribute('aria-checked', 'true');
     expect(screen.getByRole('radio', { name: 'Sen 3' })).toHaveAttribute('aria-checked', 'false');
+  });
+
+  it('SectionNav is a named tablist that marks the current section and reports the picked one', () => {
+    const onChange = vi.fn();
+    renderIn(mode, <SectionNav ariaLabel="Sekcje" idPrefix="s" value="a" onChange={onChange}
+      items={[{ value: 'a', label: 'Ogólne', description: 'Motyw' }, { value: 'b', label: 'Sync' }]} />);
+    expect(screen.getByRole('tablist', { name: 'Sekcje' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Ogólne' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Ogólne' })).toHaveAttribute('aria-controls', 's-panel-a');
+    fireEvent.click(screen.getByRole('tab', { name: 'Sync' }));
+    expect(onChange).toHaveBeenCalledWith('b');
   });
 
   it('SegmentedTabs reports the clicked tab value', () => {
