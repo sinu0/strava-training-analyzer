@@ -50,7 +50,6 @@
   "src/components/weather/WeatherAlgorithmPanel.tsx",
   "src/components/weather/WeatherLocationMenu.tsx",
   "src/components/weather/WeatherStudioMap.tsx",
-  "src/features/checkin/MorningCheckInCard.tsx",
   "src/features/feedback/FeedbackForm.tsx",
   "src/features/feedback/RpeRequiredDialog.tsx",
   "src/features/fitness/FitnessPanel.tsx",
@@ -64,9 +63,5 @@
   "src/features/settings/tabs/AthleteTab.tsx",
   "src/features/settings/tabs/GeneralTab.tsx",
   "src/features/settings/tabs/MaintenanceTab.tsx",
-  "src/features/workout/WorkoutSummary.tsx",
-  "src/storybook/Foundations.stories.tsx",
-  "src/storybook/RedesignProposals.stories.tsx",
-  "src/storybook/Showcase.stories.tsx",
-  "src/storybook/fixtures/MediaBackdrop.tsx"
+  "src/features/workout/WorkoutSummary.tsx"
 ]
