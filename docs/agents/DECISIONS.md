@@ -54,5 +54,6 @@ Every item is binding until the user changes it. A new decision = a new item (1�
 - **Trainer cockpit** is built only from `@/ui`, layout inspired by a TrainingPeaks Virtual HUD — controls and numbers only, no video or avatars.
 - **Polish comments/docs in code**: translate to English when touching the file.
 - **No long transactions over activities**: a `@Transactional` method that loads `Activity` rows makes Hibernate flush them (streams included) before every query; bulk rebuilds (`DailyMetricsService.recalculateAll`) use short per-call transactions.
+- **New JPA rows get their id from the insert** (decided 2026-12-20): an entity with `@GeneratedValue(strategy = GenerationType.UUID)` must reach `save()` with `id == null`; an id set in code makes Spring Data `merge()` a missing row and Hibernate throws `ObjectOptimisticLockingFailureException` (planned routes and the first health entry of a day were never saved). JDBC adapters may assign ids.
 - **Trainer/BLE**: Web Bluetooth (FTMS + HR), needs a secure origin (localhost or HTTPS on the LAN); ride recordings export as FIT.
 - **HTTP security**: `SecurityConfig` = `permitAll`; cross-site writes (`Sec-Fetch-Site: cross-site`) are rejected by `frontend/nginx.conf`; a new endpoint that needs protection ⇒ change the rules explicitly.
