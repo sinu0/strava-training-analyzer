@@ -15,7 +15,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  * Data (`features/profile/useProfile`): `useProfile` → `GET /profile` (`['profile']`), `useFtpProgress` →
  * `/analytics/ftp-progress` (`['ftpProgress',undefined,undefined]`), `useWeeklySummaries(12)` →
  * `/analytics/weekly` (`['weeklySummaries',12]`), `useReadiness` → `/analytics/readiness` (`['readiness']`),
- * `useRecentActivities(200)` → `/activities` (`['recentActivities',200]`); `useStreakCalendar`/`useStreakStats`
+ * `useRecentActivities(200)` → `/v2/activities` (`['recentActivities',200]`); `useStreakCalendar`/`useStreakStats`
  * → `/streak/*` (`['streak-calendar',year]`, `['streak-stats']`); `useAchievements` → `/gamification/achievements`
  * (`['achievements']`); `usePersonalRecords` → `/personal-records` (`['personal-records']`); `useWeeklyMmp` →
  * `/analytics/weekly-mmp` (`['weeklyMmp',from,to]`, last 12 weeks); `useUpdateProfile` → `PUT /profile`.

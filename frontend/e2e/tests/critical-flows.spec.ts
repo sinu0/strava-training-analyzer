@@ -31,9 +31,6 @@ async function mockApi(page: Page) {
     // broad glob also matches that module, so only mock actual backend calls.
     if (!path.startsWith('/api/')) return route.continue();
 
-    if (path === '/api/activities') {
-      return route.fulfill({ json: { items: [activity], total: 1, page: 0, size: 20, totalPages: 1 } });
-    }
     if (path === '/api/v2/activities') {
       return route.fulfill({ json: { items: [activity], total: 1, page: 0, size: 20, totalPages: 1 } });
     }

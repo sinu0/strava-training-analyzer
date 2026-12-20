@@ -18,7 +18,7 @@ export function useRecentActivities(size = 5) {
   return useQuery<ActivitySummary[]>({
     queryKey: ['recentActivities', size],
     queryFn: async () => {
-      const { data } = await apiClient.get<ActivitySummaryPage>('/activities', {
+      const { data } = await apiClient.get<ActivitySummaryPage>('/v2/activities', {
         params: { page: 0, size },
       });
       return data.items;

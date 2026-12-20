@@ -63,8 +63,8 @@ test.describe('Profile gallery', () => {
       });
     });
 
-    // Mock recent activities endpoint (ProfileGallery uses /api/activities?page=0&size=200)
-    await page.route('**/api/activities**', (route) => {
+    // Mock recent activities endpoint (ProfileGallery uses /api/v2/activities?page=0&size=200)
+    await page.route(/\/api\/v2\/activities(\?|$)/, (route) => {
       route.fulfill({
         status: 200,
         contentType: 'application/json',
