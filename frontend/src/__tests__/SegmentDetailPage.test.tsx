@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import SegmentDetailPage from '@/features/segments/SegmentDetailPage';
 import theme from '@/theme/theme';
 
-vi.mock('@/components/segments/SegmentRouteMap', () => ({ default: () => <div data-testid="segment-map" /> }));
+vi.mock('@/features/segments/components/SegmentRouteMap', () => ({ default: () => <div data-testid="segment-map" /> }));
 vi.mock('@/features/segments/components/SegmentComparisonVisual', () => ({ default: () => <div data-testid="segment-comparison" /> }));
 vi.mock('@/hooks/useSegments', () => ({
   useSegment: () => ({ data: { segment: { id: 7, name: 'Klasztorna fragment', distanceM: 790, averageGrade: 0.1, effortCount: 1, bestElapsedTimeSec: 85, localFavorite: false, routePolyline: 'abc' }, efforts: [{ id: 'effort-1', segmentId: 7, segmentName: 'Klasztorna fragment', activityId: 'activity-1', activityName: 'Morning Ride', startedAt: '2026-09-01T08:00:00Z', sequence: 0, elapsedTimeSec: 85, personalRank: 1, recordAtTime: true, achievementLabel: 'Najlepszy w dostępnych danych' }], backfillStatus: 'RUNNING', personalBestConfirmed: false }, isLoading: false, isError: false }),

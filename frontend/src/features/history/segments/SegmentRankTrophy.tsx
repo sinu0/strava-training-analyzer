@@ -1,4 +1,4 @@
-import { segmentComponentsMessages } from '@/components/segments/messages';
+import { segmentComponentsMessages } from '@/features/segments/components/messages';
 import { RankTrophy } from '@/ui';
 
 

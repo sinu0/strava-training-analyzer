@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 
-import SegmentRouteMap from '@/components/segments/SegmentRouteMap';
 import SegmentComparisonVisual from '@/features/segments/components/SegmentComparisonVisual';
 import SegmentProgressChart from '@/features/segments/components/SegmentProgressChart';
+import SegmentRouteMap from '@/features/segments/components/SegmentRouteMap';
 import { useSegment, useSegmentComparison } from '@/hooks/useSegments';
 import { getLocale } from '@/i18n';
 import { ErrorState, LoadingState, Page } from '@/ui';
