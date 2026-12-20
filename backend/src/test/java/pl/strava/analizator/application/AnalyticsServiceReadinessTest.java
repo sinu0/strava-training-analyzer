@@ -196,6 +196,30 @@ class AnalyticsServiceReadinessTest {
                 .containsExactly(120, 80);
     }
 
+    @Test
+    void getDurabilityInsights_withoutDecouplingAndFadeLeavesScoreUnknown() {
+        UUID activityId = UUID.randomUUID();
+        ActivityCoreView activity = ActivityCoreView.builder()
+                .id(activityId)
+                .name("No power ride")
+                .sportType("Ride")
+                .startedAt(OffsetDateTime.now(ZoneOffset.UTC).minusDays(3))
+                .movingTimeSec(2 * 60 * 60)
+                .build();
+        when(activityReadRepository.findCoresBetween(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
+                .thenReturn(List.of(activity));
+        when(activityMetricRepository.findNumericValues(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyString()))
+                .thenReturn(Map.of());
+
+        DurabilityInsightDto durability = analyticsService.getDurabilityInsights();
+
+        assertThat(durability.getTrend()).isEqualTo("NO_DATA");
+        assertThat(durability.getAvgAerobicDecoupling()).isNull();
+        assertThat(durability.getAvgPowerFade()).isNull();
+        assertThat(durability.getAvgDurabilityScore()).isNull();
+        assertThat(durability.getWorkouts()).singleElement().extracting("durabilityScore").isNull();
+    }
+
     private LocalDate stubReadiness(BigDecimal tsb, BigDecimal ctl, BigDecimal atl) {
         LocalDate today = LocalDate.now();
         when(dailyMetricRepository.findNumericValue(eq(today), eq("tsb"))).thenReturn(Optional.of(tsb));
