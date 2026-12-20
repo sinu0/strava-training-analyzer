@@ -52,10 +52,10 @@ Merge order into `feat/ui-redesign-v2`; each: rebase on master → `tsc`, `lint`
 
 Each screen: `*View.tsx` (props only) + `*Model.ts` with a test + story in `storybook/reference/`, its legacy-list entries removed, replaced components deleted. Four batches, each with a gate:
 
-- [ ] Batch A (list like History): segments, matched rides
+- [ ] Batch A (list like History): segments, matched rides — in progress on `feat/redesign-batch-a`
 - [ ] Batch B (like ride detail): segment detail, routes (`pages/RoutePlannerPage`), `ScheduledWorkoutPage`
 - [ ] Batch C (hero + list / chart panel): weather, profile, health, weight
-- [ ] Batch D (split list): settings, more, data, `NotFoundPage`, Plan tabs `context`/`review`
+- [ ] Batch D (split list, in progress on `feat/redesign-batch-d`): settings, more, data, `NotFoundPage`, Plan tabs `context`/`review`
 - [ ] Open v2 items: hero illustration (`TODAY_BACKDROP` in `features/today/todayModel.tsx:23`, also imported by a story), Manrope text face (`theme/theme.ts:6`, `components/route/RouteDrawingMap.tsx:80,112`)
 - [ ] Legacy list = 0 → delete `eslint.legacy-sx.json` and its handling in `eslint.config.mjs`; retire `Surface`/`Widget`/`WidgetGrid` (84 uses)
 
@@ -166,6 +166,7 @@ Independent review (Opus agent, 2026-12-20) of the fix branches, all findings fi
 - **Today hero: four columns only from xl (1536 px)** (`a57298a`): below that the check-in goes under the hero row. Alternative: narrower check-in column (488 → ~360 px) — the 4 rating rows would wrap. Revert: the two `gridTemplateColumns`/`gridColumn` values in `TodayView.tsx:52,77`.
 - **v2 mockups tracked in git** (`chore/close-out` `c1aa35a`, 300 KB, `.gitignore` exception): reference stories use them. Revert: delete the exception + files.
 - **Elevation target overrides the style's climb pull** (`feat/route-planner-elevation` `601e2fb`): with a target, `harder`/`easier` no longer push climb up/down (routing prefs and the easier overshoot penalty stay). Weights: 1 m climb off ≈ 50 m distance off (template), 15 m (routed attempt). Alternative: add the target on top of the style — the two would fight. Revert: drop the commit.
+- **Phase 2 started before the G6 gate** (2026-12-20, `feat/redesign-batch-a` segments + matched rides, `feat/redesign-batch-d` settings/more/data/404/Plan context+review; both from `feat/ui-redesign-v2`): waiting on the gate left the work idle. Nothing merges before the user's G6 OK. If the gate changes the pattern, the branches get adjusted or deleted (`git branch -D`).
 
 ## Found during work
 
