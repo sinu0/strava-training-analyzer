@@ -1,3 +1,4 @@
+import type { ApiShape, Schemas } from '@/types/schema';
 export const DASHBOARD_WIDGET_TYPES = [
   'decision',
   'recovery',
@@ -16,15 +17,12 @@ export interface DashboardWidgetSettings {
   compact?: boolean;
 }
 
-export interface DashboardWidget {
-  id: string;
+export type DashboardWidget = ApiShape<Schemas['DashboardWidgetDto'], {
   type: DashboardWidgetType;
-  order: number;
-  span: number;
   settings: DashboardWidgetSettings;
-}
+}>;
 
-export interface UiPreferences {
+export type UiPreferences = ApiShape<Schemas['UiPreferencesDto'], {
   schemaVersion: number;
   revision: number;
   dashboard: {
@@ -32,4 +30,4 @@ export interface UiPreferences {
   };
   mobileNavigation: string[];
   warnings?: string[];
-}
+}>;

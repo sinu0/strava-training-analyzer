@@ -1,7 +1,6 @@
+import type { ApiShape, Schemas } from '@/types/schema';
 
-export interface ActivityTrainingEffect {
-  id: string;
-  activityId: string;
+export type ActivityTrainingEffect = ApiShape<Schemas['ActivityTrainingEffectDto'], {
   trainingScore: number | null;
   aerobicTe: number | null;
   anaerobicTe: number | null;
@@ -11,7 +10,5 @@ export interface ActivityTrainingEffect {
   secondaryBenefit: string | null;
   recoveryTimeHours: number | null;
   qualityScore: number | null;
-  calculatedAt: string;
-  dataQuality: string;
   details: Record<string, unknown> | null;
-}
+}>;
