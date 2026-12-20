@@ -41,9 +41,9 @@ class TrainingDecisionEngineTest {
     }
 
     @Test void reasonsNameTheGoalAndEnvironmentInWordsNotCodes() {
-        var result = engine.decide(AthleteSnapshot.builder().date(LocalDate.of(2026,9,5)).goalType("CONSISTENCY")
+        var result = engine.decide(AthleteSnapshot.builder().date(LocalDate.of(2026,9,5)).goalType("CONSISTENCY").goalDeadline(LocalDate.of(2027, 2, 26))
                 .environment("INDOOR").dataGaps(List.of()).build());
-        assertThat(result.getReasons()).contains("Cel treningowy: regularność.", "Preferowane środowisko: trenażer.");
+        assertThat(result.getReasons()).contains("Cel treningowy: regularność, termin 26.02.2027.", "Preferowane środowisko: trenażer.");
         assertThat(String.join(" ", result.getReasons())).doesNotContain("CONSISTENCY", "INDOOR");
     }
 }
