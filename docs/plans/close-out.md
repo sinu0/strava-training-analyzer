@@ -209,4 +209,7 @@ Independent review (Opus agent, 2026-12-20) of the fix branches, all findings fi
 - [x] Route planner map: the "Profil rowerowy · OpenStreetMap" badge covered the zoom "+" button — moved top-right (legacy-1)
 - [x] Route planner alternatives overlay, Settings tab contents — cleared by the legacy branches; `FormModelCard` Widget → in the retire-widget task
 
+- [x] UI bug hunt on the production build (real data, 390/1440 px, PL and EN crawl) — fixed on `feat/redesign-phase2`: stream chart ticks wrapped ('1440 / W') + grey focus ring after a drag; calendar day dialog titled '2026-12-23'; English UI showed Polish record/achievement names (now mapped by type/id); 'by 1 pts'; Polish UI showed 'Power'; `FilterSelect` leaked `notched` to the DOM; a11y e2e waited for the old Plan heading
+- [ ] Backend rule texts are Polish-only (weather warnings, Today reasons, record labels): the frontend maps what has stable keys; the rest needs the `Accept-Language` backend (STATUS Open)
+
 Baseline 2026-12-20 on master `e7f1d6d`: `check-agent-docs` ok, `./gradlew test` green, `npm run quality` green; backup `backups/strava-20261220T021821Z-1260323.tar` verified (1143 activities, 73 migrations).
