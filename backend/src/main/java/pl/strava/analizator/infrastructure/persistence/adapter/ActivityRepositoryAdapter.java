@@ -137,6 +137,11 @@ public class ActivityRepositoryAdapter implements ActivityRepository {
     }
 
     @Override
+    public List<OffsetDateTime> findAllStartTimes() {
+        return jpaRepository.findAllStartTimes();
+    }
+
+    @Override
     public List<Activity> findByIds(List<UUID> ids) {
         if (ids == null || ids.isEmpty()) return List.of();
         return jpaRepository.findAllById(ids).stream().map(mapper::toDomain).toList();

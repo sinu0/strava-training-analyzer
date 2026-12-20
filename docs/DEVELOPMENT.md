@@ -21,12 +21,14 @@ Details: [agents/ARCHITECTURE.md](agents/ARCHITECTURE.md), where things live: [a
 ```bash
 cd backend && ./gradlew test               # unit tests
 cd backend && ./gradlew integrationTest    # PostgreSQL in Docker + OpenAPI contract
-cd frontend && npm run test                # vitest
+cd frontend && npm run test                # vitest (unit project)
 cd frontend && npm run quality             # lint + typecheck + tests + build + bundle budget
-cd frontend && npm run test:e2e            # Playwright
+cd frontend && npm run test:stories        # Storybook story tests (render + axe)
+cd frontend && npm run test:e2e            # Playwright (mocked API); test:e2e:critical = critical flows only
+cd frontend && npm run test:e2e:real       # Playwright against the real API (docker-compose.test.yml)
 ```
 
-CI (`.github/workflows`) runs the same plus E2E against the real API (`docker-compose.test.yml`).
+CI (`.github/workflows/quality.yml`, Node 24, JDK 21) runs: `scripts/check-agent-docs.mjs`, `./gradlew test integrationTest`, `npm run api:check && npm run quality`, `test:stories` + `storybook:build`, then `test:e2e:real` against `docker-compose.test.yml` and `scripts/check-lan-access.sh`.
 
 ## API contract
 

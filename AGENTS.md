@@ -29,7 +29,8 @@ Context-saving rules (the only copy):
 ## Commands
 
 ```bash
-# backend
+# backend (Gradle needs JDK 21: the sdkman default 25 breaks the Kotlin DSL)
+export JAVA_HOME=/usr/lib/jvm/java-21-openjdk
 cd backend && ./gradlew compileJava  # compile
 ./gradlew test  # unit (no Docker)
 ./gradlew test --tests '*NameTest'  # single test

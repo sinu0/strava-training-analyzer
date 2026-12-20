@@ -16,9 +16,9 @@ import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.application.dto.AchievementDto;
 import pl.strava.analizator.domain.gamification.Achievement;
 import pl.strava.analizator.domain.gamification.AchievementType;
-import pl.strava.analizator.domain.model.Activity;
+import pl.strava.analizator.domain.model.ActivityCoreView;
 import pl.strava.analizator.domain.port.AchievementRepository;
-import pl.strava.analizator.domain.port.ActivityRepository;
+import pl.strava.analizator.domain.port.ActivityReadRepository;
 import pl.strava.analizator.domain.port.AthleteProfileRepository;
 
 @Service
@@ -26,7 +26,7 @@ import pl.strava.analizator.domain.port.AthleteProfileRepository;
 public class GamificationService {
 
     private final AchievementRepository achievementRepository;
-    private final ActivityRepository activityRepository;
+    private final ActivityReadRepository activityReadRepository;
     private final AthleteProfileRepository profileRepository;
 
     private static final List<Achievement> ALL_DEFINITIONS = buildDefinitions();
@@ -42,7 +42,7 @@ public class GamificationService {
     }
 
     public List<AchievementDto> evaluateAll() {
-        List<Activity> activities = activityRepository.findAll();
+        List<ActivityCoreView> activities = activityReadRepository.findAllCores();
         Map<LocalDate, WeekStats> weeklyStats = computeWeeklyStats(activities);
         int ftp = getFtp();
 
@@ -69,7 +69,7 @@ public class GamificationService {
         return getAchievements();
     }
 
-    private Map<String, Boolean> evaluateConditions(List<Activity> activities,
+    private Map<String, Boolean> evaluateConditions(List<ActivityCoreView> activities,
             Map<LocalDate, WeekStats> weeklyStats, int ftp) {
         double totalElevation = weeklyStats.values().stream()
                 .mapToDouble(WeekStats::totalElevationM).sum();
@@ -88,7 +88,7 @@ public class GamificationService {
         );
     }
 
-    private Map<LocalDate, WeekStats> computeWeeklyStats(List<Activity> activities) {
+    private Map<LocalDate, WeekStats> computeWeeklyStats(List<ActivityCoreView> activities) {
         return activities.stream()
                 .filter(a -> a.getStartedAt() != null)
                 .collect(Collectors.groupingBy(
@@ -117,7 +117,7 @@ public class GamificationService {
         return false;
     }
 
-    private boolean hasConsecutiveDays(List<Activity> activities, int count) {
+    private boolean hasConsecutiveDays(List<ActivityCoreView> activities, int count) {
         Set<LocalDate> activeDays = activities.stream()
                 .filter(a -> a.getStartedAt() != null)
                 .map(a -> a.getStartedAt().toLocalDate())

@@ -11,7 +11,7 @@ Read only the section your task needs. Feature details → `FEATURE_MAP.md`.
 | Frontend | React 19, TS, Vite, MUI 9, TanStack Query, Recharts, Leaflet | `frontend/` |
 | ML sidecar (optional) | Python 3.12, FastAPI, LightGBM, PyTorch CPU — stateless walk-forward training of the day-form model | `ml/` (compose profile `ml`, :8000) |
 | AI (optional) | Ollama/OpenAI/Anthropic/Gemini/Azure, prompts as files | `backend/src/main/resources/ai/prompts/` |
-| Graphics (GPU) | Python + Z-Image-Turbo; Node asset studio (SVG from LLM, Z-Image sets) | `image-gen/`, `tools/llm-svg-studio/` (local, not in git) |
+| Graphics (GPU) | Python + Z-Image-Turbo; Node asset studio (SVG from LLM, Z-Image sets) | `image-gen/` (scripts tracked in git; caches ignored), `tools/llm-svg-studio/` (local, not in git) |
 
 Compose: `db` :5432, `backend` :8080, `frontend` (nginx) :80, `ollama` (profile `ai`) :11435, `ml` (profile `ml`) :8000 — all bound to `127.0.0.1`; `valhalla` (profile `maps`: route planner, elevation, heatmap map matching) internal only, routing + SRTM elevation tiles in volume `valhalla_data`.
 Dev: frontend `npm run dev` → :5173 with proxy `/api` → :8080. Swagger: `:8080/swagger-ui.html`.
@@ -73,7 +73,7 @@ Tests: vitest (`src/__tests__/`, `features/*/__tests__`), Playwright `e2e/tests`
 
 ## Large files — read in ranges (grep + offset)
 
-`schema.ts` (208 kB, grep only), `AnalyticsService` (56 kB), `TrainingPlanService` (52 kB), `SyncService` (40 kB), `application/ai/` `AiActivityNoteService`, `AiPredictionService`, `TrainingDataAdapter` (~35 kB each), `PromptRegistry`, `McpToolService` (27–30 kB), `theme.ts` (33 kB), `HealthPage.tsx` (28 kB), `WeatherService`, `RouteGeneratorService` (27 kB).
+Files over ~700 lines (`wc -l`): `AnalyticsService` (1208), `TrainingPlanService` (1043), `theme.ts` (915), `SyncService` (871), `AiActivityNoteService` (775), `AiPredictionService` (727); `schema.ts` (generated, grep only). Close behind: `TrainingDataAdapter` (695), `useRoutePlannerState.ts` (681), `RouteGeneratorService` (641), `WeatherService` (611), `PromptRegistry` (557).
 
 ## Optional tooling setup
 

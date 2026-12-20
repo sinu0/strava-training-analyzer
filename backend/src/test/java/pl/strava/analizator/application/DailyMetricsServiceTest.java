@@ -29,11 +29,11 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import pl.strava.analizator.domain.metrics.calculator.CtlAtlTsbCalculator;
 import pl.strava.analizator.domain.metrics.calculator.TrainingMonotonyCalculator;
-import pl.strava.analizator.domain.model.Activity;
+import pl.strava.analizator.domain.model.ActivityCoreView;
 import pl.strava.analizator.domain.model.AthleteProfile;
 import pl.strava.analizator.domain.model.MetricResult;
 import pl.strava.analizator.domain.port.ActivityMetricRepository;
-import pl.strava.analizator.domain.port.ActivityRepository;
+import pl.strava.analizator.domain.port.ActivityReadRepository;
 import pl.strava.analizator.domain.port.AthleteProfileRepository;
 import pl.strava.analizator.domain.port.DailyMetricRepository;
 
@@ -43,7 +43,7 @@ class DailyMetricsServiceTest {
     private static final Clock CLOCK = Clock.fixed(
             Instant.parse("2026-09-09T10:00:00Z"), ZoneOffset.UTC);
 
-    @Mock private ActivityRepository activityRepository;
+    @Mock private ActivityReadRepository activityReadRepository;
     @Mock private ActivityMetricRepository activityMetricRepository;
     @Mock private AthleteProfileRepository athleteProfileRepository;
     @Mock private DailyMetricRepository dailyMetricRepository;
@@ -53,7 +53,7 @@ class DailyMetricsServiceTest {
     @BeforeEach
     void setUp() {
         service = new DailyMetricsService(CLOCK,
-                activityRepository,
+                activityReadRepository,
                 activityMetricRepository,
                 athleteProfileRepository,
                 dailyMetricRepository,
@@ -64,12 +64,12 @@ class DailyMetricsServiceTest {
     @Test
     void recalculateAll_savesDerivedDailyMetrics() {
         UUID activityId = UUID.randomUUID();
-        Activity activity = Activity.builder().deviceWatts(true)
+        ActivityCoreView activity = ActivityCoreView.builder().deviceWatts(true)
                 .id(activityId)
                 .startedAt(OffsetDateTime.of(2024, 6, 1, 8, 0, 0, 0, ZoneOffset.UTC))
                 .build();
 
-        when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(List.of(activity));
+        when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of(activity));
         when(activityMetricRepository.findNumericValues(List.of(activityId), "training_stress_score"))
                 .thenReturn(Map.of(activityId, BigDecimal.valueOf(75)));
         when(athleteProfileRepository.findFirst())
@@ -85,9 +85,9 @@ class DailyMetricsServiceTest {
     void recalculateAll_dropsStaleDerivedRowsBeforeWritingThemAgain() {
         // a day that became incomplete is skipped by the rebuild; its old tsb must not survive
         UUID activityId = UUID.randomUUID();
-        Activity activity = Activity.builder().deviceWatts(true).id(activityId)
+        ActivityCoreView activity = ActivityCoreView.builder().deviceWatts(true).id(activityId)
                 .startedAt(OffsetDateTime.of(2024, 6, 1, 8, 0, 0, 0, ZoneOffset.UTC)).build();
-        when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(List.of(activity));
+        when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of(activity));
         when(activityMetricRepository.findNumericValues(List.of(activityId), "training_stress_score"))
                 .thenReturn(Map.of(activityId, BigDecimal.valueOf(75)));
 
@@ -112,7 +112,7 @@ class DailyMetricsServiceTest {
     @Test
     void recalculateAll_savesEstimatedFtpFromPowerCurves_evenWhenProfileFtpIsSet() {
         UUID activityId = UUID.randomUUID();
-        Activity activity = Activity.builder().deviceWatts(true)
+        ActivityCoreView activity = ActivityCoreView.builder().deviceWatts(true)
                 .id(activityId)
                 .startedAt(OffsetDateTime.of(2024, 6, 1, 8, 0, 0, 0, ZoneOffset.UTC))
                 .build();
@@ -120,9 +120,9 @@ class DailyMetricsServiceTest {
         // Profile has old Strava FTP = 200W
         AthleteProfile profile = AthleteProfile.builder().ftpWatts((short) 200).build();
         when(athleteProfileRepository.findFirst()).thenReturn(Optional.of(profile));
-        when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(List.of(activity));
+        when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of(activity));
 
-        // Activity has power_curve with a 20-min best of 300W → estimated FTP ≈ 300 * 0.87 = 261W
+        // ActivityCoreView has power_curve with a 20-min best of 300W → estimated FTP ≈ 300 * 0.87 = 261W
         Map<String, Object> powerCurve = Map.of("efforts", Map.of("1200", 300.0));
         when(activityMetricRepository.findJsonValue(activityId, "power_curve"))
                 .thenReturn(Optional.of(powerCurve));
@@ -146,7 +146,7 @@ class DailyMetricsServiceTest {
     @Test
     void recalculateAll_doesNotApplyTodaysFtpToHistoricalMissingTss() {
         UUID activityId = UUID.randomUUID();
-        Activity activity = Activity.builder().deviceWatts(true)
+        ActivityCoreView activity = ActivityCoreView.builder().deviceWatts(true)
                 .id(activityId)
                 .movingTimeSec(3600)
                 .startedAt(OffsetDateTime.of(2024, 6, 1, 8, 0, 0, 0, ZoneOffset.UTC))
@@ -156,7 +156,7 @@ class DailyMetricsServiceTest {
         // Effective FTP for TSS should use max(300, 217) = 300W
         AthleteProfile profile = AthleteProfile.builder().ftpWatts((short) 300).build();
         when(athleteProfileRepository.findFirst()).thenReturn(Optional.of(profile));
-        when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(List.of(activity));
+        when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of(activity));
 
         Map<String, Object> powerCurve = Map.of("efforts", Map.of("1200", 250.0));
         when(activityMetricRepository.findJsonValue(activityId, "power_curve"))
@@ -195,7 +195,7 @@ class DailyMetricsServiceTest {
     @Test
     void recalculateAll_usesProfileFtpAsFloor_whenEstimateIsLowerThanProfileFtp() {
         UUID activityId = UUID.randomUUID();
-        Activity activity = Activity.builder().deviceWatts(true)
+        ActivityCoreView activity = ActivityCoreView.builder().deviceWatts(true)
                 .id(activityId)
                 .startedAt(OffsetDateTime.of(2024, 6, 1, 8, 0, 0, 0, ZoneOffset.UTC))
                 .build();
@@ -203,7 +203,7 @@ class DailyMetricsServiceTest {
         // Profile FTP = 320W (formal test), 20-min best = 300W → estimate 261W < profile
         AthleteProfile profile = AthleteProfile.builder().ftpWatts((short) 320).build();
         when(athleteProfileRepository.findFirst()).thenReturn(Optional.of(profile));
-        when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(List.of(activity));
+        when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of(activity));
 
         Map<String, Object> powerCurve = Map.of("efforts", Map.of("1200", 300.0));
         when(activityMetricRepository.findJsonValue(activityId, "power_curve"))
@@ -227,13 +227,13 @@ class DailyMetricsServiceTest {
     @Test
     void recalculateAll_doesNotSaveFtp_whenNoPowerDataAndNoProfileFtp() {
         UUID activityId = UUID.randomUUID();
-        Activity activity = Activity.builder().deviceWatts(true)
+        ActivityCoreView activity = ActivityCoreView.builder().deviceWatts(true)
                 .id(activityId)
                 .startedAt(OffsetDateTime.of(2024, 6, 1, 8, 0, 0, 0, ZoneOffset.UTC))
                 .build();
 
         when(athleteProfileRepository.findFirst()).thenReturn(Optional.empty());
-        when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(List.of(activity));
+        when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of(activity));
         when(activityMetricRepository.findJsonValue(activityId, "power_curve"))
                 .thenReturn(Optional.empty());
         service.recalculateAll();
@@ -247,9 +247,9 @@ class DailyMetricsServiceTest {
     void recalculateAll_doesNotAggregatePowerMetricsFromUnverifiedActivity() {
         UUID activityId = UUID.randomUUID();
         LocalDate date = LocalDate.now();
-        Activity activity = Activity.builder().id(activityId)
+        ActivityCoreView activity = ActivityCoreView.builder().id(activityId)
                 .startedAt(date.atStartOfDay().atOffset(ZoneOffset.UTC)).build();
-        when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(List.of(activity));
+        when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of(activity));
         when(athleteProfileRepository.findFirst()).thenReturn(Optional.empty());
         when(activityMetricRepository.findNumericValues(List.of(activityId), "training_stress_score"))
                 .thenReturn(Map.of());
@@ -272,10 +272,10 @@ class DailyMetricsServiceTest {
         UUID knownId = UUID.randomUUID();
         UUID unknownId = UUID.randomUUID();
         LocalDate date = LocalDate.of(2026, 8, 20);
-        Activity known = Activity.builder().deviceWatts(true).id(knownId).startedAt(date.atStartOfDay().atOffset(ZoneOffset.UTC)).build();
-        Activity unknown = Activity.builder().deviceWatts(true).id(unknownId).startedAt(date.atTime(18, 0).atOffset(ZoneOffset.UTC)).build();
+        ActivityCoreView known = ActivityCoreView.builder().deviceWatts(true).id(knownId).startedAt(date.atStartOfDay().atOffset(ZoneOffset.UTC)).build();
+        ActivityCoreView unknown = ActivityCoreView.builder().deviceWatts(true).id(unknownId).startedAt(date.atTime(18, 0).atOffset(ZoneOffset.UTC)).build();
         List<UUID> ids = List.of(knownId, unknownId);
-        when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(List.of(known, unknown));
+        when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of(known, unknown));
         when(athleteProfileRepository.findFirst()).thenReturn(Optional.empty());
         when(activityMetricRepository.findNumericValues(ids, "training_stress_score"))
                 .thenReturn(Map.of(knownId, BigDecimal.valueOf(60)));
@@ -297,7 +297,7 @@ class DailyMetricsServiceTest {
     void backfillFtpHistory_doesNotLeakCurrentProfileFtpIntoHistoricalDates() {
         UUID activityId = UUID.randomUUID();
         LocalDate historicalDate = LocalDate.of(2024, 6, 1);
-        Activity activity = Activity.builder().deviceWatts(true)
+        ActivityCoreView activity = ActivityCoreView.builder().deviceWatts(true)
                 .id(activityId)
                 .startedAt(historicalDate.atStartOfDay().atOffset(ZoneOffset.UTC))
                 .build();

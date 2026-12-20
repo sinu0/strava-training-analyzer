@@ -23,10 +23,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import pl.strava.analizator.application.dto.AchievementDto;
 import pl.strava.analizator.domain.gamification.Achievement;
-import pl.strava.analizator.domain.model.Activity;
+import pl.strava.analizator.domain.model.ActivityCoreView;
 import pl.strava.analizator.domain.model.AthleteProfile;
 import pl.strava.analizator.domain.port.AchievementRepository;
-import pl.strava.analizator.domain.port.ActivityRepository;
+import pl.strava.analizator.domain.port.ActivityReadRepository;
 import pl.strava.analizator.domain.port.AthleteProfileRepository;
 
 @ExtendWith(MockitoExtension.class)
@@ -35,7 +35,7 @@ class GamificationServiceTest {
     @Mock
     private AchievementRepository achievementRepository;
     @Mock
-    private ActivityRepository activityRepository;
+    private ActivityReadRepository activityReadRepository;
     @Mock
     private AthleteProfileRepository profileRepository;
 
@@ -43,7 +43,7 @@ class GamificationServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new GamificationService(achievementRepository, activityRepository, profileRepository);
+        service = new GamificationService(achievementRepository, activityReadRepository, profileRepository);
     }
 
     @Test
@@ -76,12 +76,12 @@ class GamificationServiceTest {
     @Test
     void evaluateAll_unlocksWeekly100km_whenWeekHasAtLeast100km() {
         LocalDate monday = LocalDate.now().with(DayOfWeek.MONDAY);
-        Activity activity = Activity.builder()
+        ActivityCoreView activity = ActivityCoreView.builder()
                 .startedAt(monday.atStartOfDay().atOffset(ZoneOffset.UTC))
                 .distanceM(BigDecimal.valueOf(110_000))
                 .build();
 
-        when(activityRepository.findAll()).thenReturn(List.of(activity));
+        when(activityReadRepository.findAllCores()).thenReturn(List.of(activity));
         when(profileRepository.findFirst()).thenReturn(Optional.empty());
         when(achievementRepository.findById(anyString())).thenReturn(Optional.empty());
         when(achievementRepository.findAll()).thenReturn(List.of());
@@ -93,12 +93,12 @@ class GamificationServiceTest {
 
     @Test
     void evaluateAll_doesNotUnlockWeekly100km_whenNoWeekReaches100km() {
-        Activity activity = Activity.builder()
+        ActivityCoreView activity = ActivityCoreView.builder()
                 .startedAt(LocalDate.now().atStartOfDay().atOffset(ZoneOffset.UTC))
                 .distanceM(BigDecimal.valueOf(50_000))
                 .build();
 
-        when(activityRepository.findAll()).thenReturn(List.of(activity));
+        when(activityReadRepository.findAllCores()).thenReturn(List.of(activity));
         when(profileRepository.findFirst()).thenReturn(Optional.empty());
         when(achievementRepository.findById(anyString())).thenReturn(Optional.empty());
         when(achievementRepository.findAll()).thenReturn(List.of());
@@ -110,7 +110,7 @@ class GamificationServiceTest {
 
     @Test
     void evaluateAll_unlocksFtp200_whenFtpAtLeast200() {
-        when(activityRepository.findAll()).thenReturn(List.of());
+        when(activityReadRepository.findAllCores()).thenReturn(List.of());
         when(profileRepository.findFirst()).thenReturn(Optional.of(
                 AthleteProfile.builder().ftpWatts((short) 210).build()));
         when(achievementRepository.findById(anyString())).thenReturn(Optional.empty());
@@ -123,7 +123,7 @@ class GamificationServiceTest {
 
     @Test
     void evaluateAll_doesNotUnlockFtp250_whenFtpBelow250() {
-        when(activityRepository.findAll()).thenReturn(List.of());
+        when(activityReadRepository.findAllCores()).thenReturn(List.of());
         when(profileRepository.findFirst()).thenReturn(Optional.of(
                 AthleteProfile.builder().ftpWatts((short) 240).build()));
         when(achievementRepository.findById(anyString())).thenReturn(Optional.empty());
@@ -137,13 +137,13 @@ class GamificationServiceTest {
     @Test
     void evaluateAll_unlocksStreak7days_when7ConsecutiveDays() {
         LocalDate start = LocalDate.of(2024, 6, 3); // Monday
-        List<Activity> activities = java.util.stream.IntStream.range(0, 7)
-                .mapToObj(i -> Activity.builder()
+        List<ActivityCoreView> activities = java.util.stream.IntStream.range(0, 7)
+                .mapToObj(i -> ActivityCoreView.builder()
                         .startedAt(start.plusDays(i).atStartOfDay().atOffset(ZoneOffset.UTC))
                         .build())
                 .toList();
 
-        when(activityRepository.findAll()).thenReturn(activities);
+        when(activityReadRepository.findAllCores()).thenReturn(activities);
         when(profileRepository.findFirst()).thenReturn(Optional.empty());
         when(achievementRepository.findById(anyString())).thenReturn(Optional.empty());
         when(achievementRepository.findAll()).thenReturn(List.of());
@@ -156,16 +156,16 @@ class GamificationServiceTest {
     @Test
     void evaluateAll_doesNotUnlockStreak7days_whenLessThan7ConsecutiveDays() {
         LocalDate start = LocalDate.of(2024, 6, 3);
-        List<Activity> activities = List.of(
-                Activity.builder().startedAt(start.atStartOfDay().atOffset(ZoneOffset.UTC)).build(),
-                Activity.builder().startedAt(start.plusDays(1).atStartOfDay().atOffset(ZoneOffset.UTC)).build(),
-                Activity.builder().startedAt(start.plusDays(2).atStartOfDay().atOffset(ZoneOffset.UTC)).build(),
-                Activity.builder().startedAt(start.plusDays(4).atStartOfDay().atOffset(ZoneOffset.UTC)).build(), // gap!
-                Activity.builder().startedAt(start.plusDays(5).atStartOfDay().atOffset(ZoneOffset.UTC)).build(),
-                Activity.builder().startedAt(start.plusDays(6).atStartOfDay().atOffset(ZoneOffset.UTC)).build()
+        List<ActivityCoreView> activities = List.of(
+                ActivityCoreView.builder().startedAt(start.atStartOfDay().atOffset(ZoneOffset.UTC)).build(),
+                ActivityCoreView.builder().startedAt(start.plusDays(1).atStartOfDay().atOffset(ZoneOffset.UTC)).build(),
+                ActivityCoreView.builder().startedAt(start.plusDays(2).atStartOfDay().atOffset(ZoneOffset.UTC)).build(),
+                ActivityCoreView.builder().startedAt(start.plusDays(4).atStartOfDay().atOffset(ZoneOffset.UTC)).build(), // gap!
+                ActivityCoreView.builder().startedAt(start.plusDays(5).atStartOfDay().atOffset(ZoneOffset.UTC)).build(),
+                ActivityCoreView.builder().startedAt(start.plusDays(6).atStartOfDay().atOffset(ZoneOffset.UTC)).build()
         );
 
-        when(activityRepository.findAll()).thenReturn(activities);
+        when(activityReadRepository.findAllCores()).thenReturn(activities);
         when(profileRepository.findFirst()).thenReturn(Optional.empty());
         when(achievementRepository.findById(anyString())).thenReturn(Optional.empty());
         when(achievementRepository.findAll()).thenReturn(List.of());
@@ -184,12 +184,12 @@ class GamificationServiceTest {
                 .build();
 
         LocalDate monday = LocalDate.now().with(DayOfWeek.MONDAY);
-        Activity activity = Activity.builder()
+        ActivityCoreView activity = ActivityCoreView.builder()
                 .startedAt(monday.atStartOfDay().atOffset(ZoneOffset.UTC))
                 .distanceM(BigDecimal.valueOf(110_000))
                 .build();
 
-        when(activityRepository.findAll()).thenReturn(List.of(activity));
+        when(activityReadRepository.findAllCores()).thenReturn(List.of(activity));
         when(profileRepository.findFirst()).thenReturn(Optional.empty());
         when(achievementRepository.findById(anyString())).thenReturn(Optional.empty());
         when(achievementRepository.findById("weekly-100km")).thenReturn(Optional.of(alreadyUnlocked));
@@ -203,12 +203,12 @@ class GamificationServiceTest {
     @Test
     void evaluateAll_unlocksElevation10000m_whenTotalElevationSufficent() {
         LocalDate monday = LocalDate.now().with(DayOfWeek.MONDAY);
-        Activity activity = Activity.builder()
+        ActivityCoreView activity = ActivityCoreView.builder()
                 .startedAt(monday.atStartOfDay().atOffset(ZoneOffset.UTC))
                 .elevationGainM(BigDecimal.valueOf(11_000))
                 .build();
 
-        when(activityRepository.findAll()).thenReturn(List.of(activity));
+        when(activityReadRepository.findAllCores()).thenReturn(List.of(activity));
         when(profileRepository.findFirst()).thenReturn(Optional.empty());
         when(achievementRepository.findById(anyString())).thenReturn(Optional.empty());
         when(achievementRepository.findAll()).thenReturn(List.of());
@@ -220,7 +220,7 @@ class GamificationServiceTest {
 
     @Test
     void evaluateAll_returnsAllAchievements() {
-        when(activityRepository.findAll()).thenReturn(List.of());
+        when(activityReadRepository.findAllCores()).thenReturn(List.of());
         when(profileRepository.findFirst()).thenReturn(Optional.empty());
         when(achievementRepository.findById(anyString())).thenReturn(Optional.empty());
         when(achievementRepository.findAll()).thenReturn(List.of());

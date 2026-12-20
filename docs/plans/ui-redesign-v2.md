@@ -1,6 +1,6 @@
 # UI redesign v2 — plan
 
-Status: approved 2026-11-12; Phase 0 done, G1 built and awaiting the user's OK (2026-11-13). Supersedes `docs/plans/ui-redesign.md` (rounds 1–2).
+Status: approved 2026-11-12; Phase 0 done, G1 built and awaiting the user's OK (2026-11-13). Supersedes the earlier rounds 1–2 plan (deleted).
 Start a session with the kickoff prompt at the end of this file.
 
 ## Context

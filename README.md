@@ -9,7 +9,8 @@ A private, self-hosted app for cycling training analysis. It imports activities 
 - **History & Analysis** — list, calendar, map, period comparison, power and recovery
 - **Plan** — calendar, workout library, load scenario
 - **Trainer mode** — Bluetooth (FTMS + HR strap), ERG, ride recording and FIT export
-- **More** — weather, route planner with heatmap, segments, health, weight, optional AI
+- **Routes** — route planner with heatmap
+- **More** — weather, segments, health, weight, optional AI
 
 Runs locally (bound to `127.0.0.1`), dark theme, mobile-first. The UI is in Polish (default) and English.
 
@@ -18,7 +19,7 @@ Runs locally (bound to `127.0.0.1`), dark theme, mobile-first. The UI is in Poli
 Requires Docker 24+ with Compose and a Strava API application ([how to](docs/INSTALLATION.md#1-strava-api-application)).
 
 ```bash
-cp .env.example .env        # fill in DB_PASSWORD, STRAVA_*, JWT_SECRET, ENCRYPTION_KEY
+cp .env.example .env        # fill in DB_PASSWORD, STRAVA_*, ENCRYPTION_KEY
 docker compose up -d --build
 ```
 

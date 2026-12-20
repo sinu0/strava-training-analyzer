@@ -23,11 +23,11 @@ import lombok.extern.slf4j.Slf4j;
 import pl.strava.analizator.domain.metrics.DailyTrainingLoad;
 import pl.strava.analizator.domain.metrics.calculator.CtlAtlTsbCalculator;
 import pl.strava.analizator.domain.metrics.calculator.TrainingMonotonyCalculator;
-import pl.strava.analizator.domain.model.Activity;
+import pl.strava.analizator.domain.model.ActivityCoreView;
 import pl.strava.analizator.domain.model.AthleteProfile;
 import pl.strava.analizator.domain.model.MetricResult;
 import pl.strava.analizator.domain.port.ActivityMetricRepository;
-import pl.strava.analizator.domain.port.ActivityRepository;
+import pl.strava.analizator.domain.port.ActivityReadRepository;
 import pl.strava.analizator.domain.port.AthleteProfileRepository;
 import pl.strava.analizator.domain.port.DailyMetricRepository;
 
@@ -56,7 +56,7 @@ public class DailyMetricsService {
     private static final double FACTOR_FROM_30MIN = 0.91; // ~91% of best training 30-min effort
     private static final double FACTOR_FROM_60MIN = 1.00; // 60-min best IS FTP by definition
 
-    private final ActivityRepository activityRepository;
+    private final ActivityReadRepository activityReadRepository;
     private final ActivityMetricRepository activityMetricRepository;
     private final AthleteProfileRepository athleteProfileRepository;
     private final DailyMetricRepository dailyMetricRepository;
@@ -85,7 +85,7 @@ public class DailyMetricsService {
      * locks for minutes; the price is a few seconds in which the derived rows are being rewritten.
      */
     public synchronized void recalculateAll() {
-        List<Activity> activities = activityRepository.findByStartedAtBetween(
+        List<ActivityCoreView> activities = activityReadRepository.findCoresBetween(
                 OffsetDateTime.now(clock).minusYears(20),
                 OffsetDateTime.now(clock).plusDays(1));
         if (activities.isEmpty()) {
@@ -120,7 +120,7 @@ public class DailyMetricsService {
      * to populate the full historical FTP trend. Normal syncs just update today's value.
      */
     public void rebuildFtpHistory() {
-        List<Activity> all = activityRepository.findByStartedAtBetween(
+        List<ActivityCoreView> all = activityReadRepository.findCoresBetween(
                 OffsetDateTime.now(clock).minusYears(20),
                 OffsetDateTime.now(clock).plusDays(1));
         if (all.isEmpty()) return;
@@ -134,14 +134,14 @@ public class DailyMetricsService {
     /**
      * Aggregate per-activity numeric metrics (EF, NP) into daily values (average per day).
      */
-    private void saveDailyActivityMetrics(List<Activity> activities) {
+    private void saveDailyActivityMetrics(List<ActivityCoreView> activities) {
         Map<LocalDate, List<BigDecimal>> efByDate = new TreeMap<>();
         Map<LocalDate, List<BigDecimal>> npByDate = new TreeMap<>();
-        List<UUID> activityIds = activities.stream().map(Activity::getId).filter(java.util.Objects::nonNull).toList();
+        List<UUID> activityIds = activities.stream().map(ActivityCoreView::getId).filter(java.util.Objects::nonNull).toList();
         Map<UUID, BigDecimal> efValues = activityMetricRepository.findNumericValues(activityIds, EF_METRIC);
         Map<UUID, BigDecimal> npValues = activityMetricRepository.findNumericValues(activityIds, NP_METRIC);
 
-        for (Activity activity : activities) {
+        for (ActivityCoreView activity : activities) {
             if (activity.getStartedAt() == null || !Boolean.TRUE.equals(activity.getDeviceWatts())) continue;
             LocalDate date = activity.getStartedAt().atZoneSameInstant(clock.getZone()).toLocalDate();
 
@@ -164,17 +164,17 @@ public class DailyMetricsService {
         });
     }
 
-    private DailyLoadBuild buildDailyLoads(List<Activity> activities, double effectiveFtp) {
+    private DailyLoadBuild buildDailyLoads(List<ActivityCoreView> activities, double effectiveFtp) {
         Map<LocalDate, BigDecimal> byDate = new TreeMap<>();
         Map<LocalDate, Integer> activityCountByDate = new TreeMap<>();
         Map<LocalDate, Integer> knownCountByDate = new TreeMap<>();
         Map<LocalDate, Map<String, Integer>> sourcesByDate = new TreeMap<>();
-        List<UUID> activityIds = activities.stream().map(Activity::getId).filter(java.util.Objects::nonNull).toList();
+        List<UUID> activityIds = activities.stream().map(ActivityCoreView::getId).filter(java.util.Objects::nonNull).toList();
         Map<UUID, BigDecimal> powerTss = activityMetricRepository.findNumericValues(activityIds, TSS_METRIC);
         Map<UUID, BigDecimal> heartRateTss = activityMetricRepository.findNumericValues(activityIds, HR_TSS_METRIC);
         Map<UUID, BigDecimal> normalizedPower = activityMetricRepository.findNumericValues(activityIds, NP_METRIC);
 
-        for (Activity activity : activities) {
+        for (ActivityCoreView activity : activities) {
             if (activity.getStartedAt() == null) {
                 continue;
             }
@@ -236,7 +236,7 @@ public class DailyMetricsService {
      * Estimate TSS from NP: TSS = (duration × NP × IF) / (FTP × 3600) × 100
      * where IF = NP / FTP
      */
-    private BigDecimal estimateTssFromNp(Activity activity, double ftp, BigDecimal normalizedPower) {
+    private BigDecimal estimateTssFromNp(ActivityCoreView activity, double ftp, BigDecimal normalizedPower) {
         if (normalizedPower == null || activity.getMovingTimeSec() == null) {
             return null;
         }
@@ -277,14 +277,14 @@ public class DailyMetricsService {
      *   <li>2-parameter Critical Power model across 5/10/20/30-min durations</li>
      * </ol>
      */
-    private double estimateFtpFromPowerCurves(List<Activity> activities) {
+    private double estimateFtpFromPowerCurves(List<ActivityCoreView> activities) {
         double best5min  = 0;
         double best10min = 0;
         double best20min = 0;
         double best30min = 0;
         double best60min = 0;
 
-        for (Activity activity : activities) {
+        for (ActivityCoreView activity : activities) {
             if (!Boolean.TRUE.equals(activity.getDeviceWatts())) continue;
             Optional<Map<String, Object>> curveOpt =
                     activityMetricRepository.findJsonValue(activity.getId(), POWER_CURVE_METRIC);
@@ -425,7 +425,7 @@ public class DailyMetricsService {
      * For each date D, FTP is estimated from all activities on or before D.
      * This gives a meaningful trend line in the FTP chart instead of a flat line.
      */
-    public void backfillFtpHistory(List<Activity> allActivities, double currentProfileFtp) {
+    public void backfillFtpHistory(List<ActivityCoreView> allActivities, double currentProfileFtp) {
         // Collect unique dates (one per calendar day), sorted ascending
         List<LocalDate> activityDates = allActivities.stream()
                 .filter(a -> a.getStartedAt() != null && Boolean.TRUE.equals(a.getDeviceWatts()))
@@ -437,7 +437,7 @@ public class DailyMetricsService {
         if (activityDates.isEmpty()) return;
 
         // For efficiency: sort activities by date and process incrementally
-        List<Activity> sorted = allActivities.stream()
+        List<ActivityCoreView> sorted = allActivities.stream()
                 .filter(a -> a.getStartedAt() != null && Boolean.TRUE.equals(a.getDeviceWatts()))
                 .sorted(Comparator.comparing(a -> a.getStartedAt().atZoneSameInstant(clock.getZone()).toLocalDate()))
                 .toList();
@@ -450,7 +450,7 @@ public class DailyMetricsService {
             // Accumulate activities up to and including this date
             while (actIdx < sorted.size()
                     && !sorted.get(actIdx).getStartedAt().atZoneSameInstant(clock.getZone()).toLocalDate().isAfter(date)) {
-                Activity a = sorted.get(actIdx++);
+                ActivityCoreView a = sorted.get(actIdx++);
                 Optional<Map<String, Object>> curveOpt =
                         activityMetricRepository.findJsonValue(a.getId(), POWER_CURVE_METRIC);
                 if (curveOpt.isPresent()) {

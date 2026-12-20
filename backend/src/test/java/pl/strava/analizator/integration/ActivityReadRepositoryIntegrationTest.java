@@ -1,0 +1,85 @@
+package pl.strava.analizator.integration;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.math.BigDecimal;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
+import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.utility.DockerImageName;
+
+import pl.strava.analizator.domain.model.ActivityCoreView;
+import pl.strava.analizator.domain.port.ActivityReadRepository;
+import pl.strava.analizator.infrastructure.persistence.adapter.ActivityReadRepositoryAdapter;
+import pl.strava.analizator.infrastructure.persistence.entity.ActivityEntity;
+import pl.strava.analizator.infrastructure.persistence.jpa.ActivityJpaRepository;
+
+/** Summary rows over a date range: totals over many rides must not load (and parse) every ride's streams. */
+@Tag("integration")
+@Testcontainers
+@DataJpaTest
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@Import(ActivityReadRepositoryAdapter.class)
+class ActivityReadRepositoryIntegrationTest {
+
+    @Container
+    static final PostgreSQLContainer<?> database = new PostgreSQLContainer<>(DockerImageName.parse(
+            System.getenv().getOrDefault("TEST_DATABASE_IMAGE", "stravaanalizator-db:latest"))
+            .asCompatibleSubstituteFor("postgres"));
+
+    @DynamicPropertySource
+    static void databaseProperties(DynamicPropertyRegistry properties) {
+        properties.add("spring.datasource.url", database::getJdbcUrl);
+        properties.add("spring.datasource.username", database::getUsername);
+        properties.add("spring.datasource.password", database::getPassword);
+    }
+
+    @Autowired
+    private ActivityJpaRepository jpaRepository;
+    @Autowired
+    private ActivityReadRepository readRepository;
+
+    private static final OffsetDateTime FROM = OffsetDateTime.of(2024, 1, 1, 0, 0, 0, 0, ZoneOffset.UTC);
+    private static final OffsetDateTime TO = OffsetDateTime.of(2025, 1, 1, 0, 0, 0, 0, ZoneOffset.UTC);
+
+    @Test
+    void returnsEveryRideInTheRangeNewestFirstWithoutPaging() {
+        save("before", FROM.minusSeconds(1));
+        save("first", FROM);
+        for (int day = 1; day <= 30; day++) save("ride " + day, FROM.plusDays(day));
+        save("last", TO);
+        save("after", TO.plusSeconds(1));
+
+        var rides = readRepository.findCoresBetween(FROM, TO);
+
+        assertThat(rides).hasSize(32);
+        assertThat(rides.getFirst().getName()).isEqualTo("last");
+        assertThat(rides.getLast().getName()).isEqualTo("first");
+        assertThat(rides).extracting(ActivityCoreView::getName).doesNotContain("before", "after");
+        assertThat(rides.getFirst().getDistanceM()).isEqualByComparingTo("40000");
+    }
+
+    @Test
+    void findAllCoresReturnsEveryRideNewestFirst() {
+        save("old", OffsetDateTime.of(1999, 5, 1, 0, 0, 0, 0, ZoneOffset.UTC));
+        save("new", OffsetDateTime.of(2031, 5, 1, 0, 0, 0, 0, ZoneOffset.UTC));
+
+        assertThat(readRepository.findAllCores()).extracting(ActivityCoreView::getName).containsExactly("new", "old");
+    }
+
+    private void save(String name, OffsetDateTime startedAt) {
+        jpaRepository.save(ActivityEntity.builder().name(name).source("STRAVA").sportType("Ride")
+                .externalId(name).startedAt(startedAt).distanceM(BigDecimal.valueOf(40_000)).movingTimeSec(3_600).build());
+    }
+}

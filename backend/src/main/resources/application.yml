@@ -49,15 +49,10 @@ strava:
 
 app:
   timezone: ${APP_TIMEZONE:Europe/Warsaw}
-  jwt-secret: ${JWT_SECRET:dev-jwt-secret-32-chars-minimum!!}
-  jwt-expiration: 7d
   # no default on purpose: the app refuses to start without a real key (EncryptionUtil)
   encryption-key: ${ENCRYPTION_KEY:}
   encryption-key-previous: ${ENCRYPTION_KEY_PREVIOUS:}
   frontend-url: http://localhost:5173
-
-  enabled: ${GARMIN_ENABLED:false}
-  sync-interval-hours: ${GARMIN_SYNC_INTERVAL:6}
 
 ai:
   enabled: ${AI_ENABLED:false}
