@@ -150,7 +150,7 @@ Trial integration on 2026-12-20 (throwaway branch, deleted): all green — tsc, 
 12. `fix/today-reason-labels` (from master): Today's recommendation reasons showed raw codes (AVAILABLE, CONSISTENCY, INDOOR) — now Polish words. Unit tests green.
 13. `fix/streams-dirty-check` (from master): reads no longer rewrite activity rows + TOAST — **merge early**, then (user) backup + `VACUUM FULL activities` to free ~4.7 GB
 14. `perf/streak-start-dates` now also carries the summary read model (season wrapped 1.2 s, calendar, analytics, daily metrics, weight, gamification)
-15. Architecture clean-up branches (`docs/plans/architecture-cleanup.md`): `fix/query-invalidation` (from phase 2, ready), `fix/sport-type` (from master, ready; records need a rebuild — see the clean-up plan), `fix/not-found-404` (from master, running)
+15. Architecture clean-up branches (`docs/plans/architecture-cleanup.md`): `fix/query-invalidation` (from phase 2, ready), `fix/sport-type` (from master, ready; records need a rebuild — see the clean-up plan), `fix/not-found-404` (from master, ready: one `NotFoundException`, 12 throw sites 400→404, route-not-found 500→404)
 
 Found in the live backend log (2026-12-20): the nightly route suggestions failed every run; root cause — services set ids on entities with generated UUIDs, so planned routes (0 in the DB) and the first health entry of a day never saved. Fixed on `fix/generated-id-save` `d90d3a7` with a PostgreSQL integration test; rule in DECISIONS.
 
