@@ -94,8 +94,8 @@ const GAPS: TodayViewModel = {
     primary: { label: 'Ustal czas jazdy', to: '/plan' },
   },
   list: [
-    { key: 'recovery', icon: 'recovery', label: 'Regeneracja', value: 'Brak oceny' },
-    { key: 'load', icon: 'load', label: 'Obciążenie', value: '7/42 dni' },
+    { key: 'recovery', icon: 'recovery', label: 'Regeneracja', value: 'Brak oceny', progress: 0 },
+    { key: 'load', icon: 'load', label: 'Obciążenie', value: '7/42 dni', progress: 17 },
     { key: 'next', icon: 'next', label: 'Następny trening', value: 'Brak zaplanowanej sesji.' },
     { key: 'weather', icon: 'weather', label: 'Pogoda treningowa', description: 'Sprawdź okno pogodowe, wiatr i opady.', to: '/weather' },
   ],

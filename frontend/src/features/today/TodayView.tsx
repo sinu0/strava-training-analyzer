@@ -17,7 +17,7 @@ import { Link as RouterLink } from 'react-router-dom';
 
 import type { WeatherIconKind } from '@/constants/weatherIcons';
 import {
-  Backdrop, Delta, EmptyValue, HeroCallout, HourTile, Metric, PageHeader, Panel, PowerProfileThumb, ProfileBand, ReadinessGauge, StatusList,
+  Backdrop, Delta, EmptyValue, HeroCallout, HourTile, Metric, PageHeader, Panel, PowerProfileThumb, ProfileBand, ProgressTrack, ReadinessGauge, StatusList,
   StatusPill, StatusRow, WorkoutTile,
 } from '@/ui';
 
@@ -134,7 +134,9 @@ export default function TodayView({ model, checkIn, route }: TodayViewProps) {
           <Box data-section="list" id="today-list">
             <StatusList ariaLabel={t('todayList')}>
               {model.list.map((row) => <StatusRow key={row.key} icon={LIST_ICON[row.icon]} label={row.label} description={row.description} to={row.to}>
-                {row.value === undefined ? null : row.value === null ? <EmptyValue label={t('lastActivity.noValue')} /> : <Typography variant="body2">{row.value}</Typography>}
+                {row.progress != null ? (
+                  <Box sx={{ width: 250 }}><Typography variant="body2">{row.value}</Typography><ProgressTrack value={row.progress} ariaLabel={row.label} /></Box>
+                ) : row.value === undefined ? null : row.value === null ? <EmptyValue label={t('lastActivity.noValue')} /> : <Typography variant="body2">{row.value}</Typography>}
               </StatusRow>)}
             </StatusList>
           </Box>
