@@ -101,4 +101,17 @@ class WorkoutEvaluationServiceTest {
         assertThat(effect.getDetails().get("if")).isNull();
         assertThat(effect.getAerobicTe()).isNotNull();
     }
+
+    @Test
+    void unknownTsbAndHrvBaselineLeaveRecoveryUnbent() {
+        Activity activity = ride(steady(3600, 250), null);
+        Integer unknown = service.calculateRecoveryTime(activity, (short) 250, null, null, null);
+        Integer neutral = service.calculateRecoveryTime(activity, (short) 250,
+                java.math.BigDecimal.valueOf(-5), java.math.BigDecimal.valueOf(90), java.math.BigDecimal.valueOf(100));
+        Integer fresh = service.calculateRecoveryTime(activity, (short) 250,
+                java.math.BigDecimal.valueOf(5), null, null);
+
+        assertThat(unknown).isEqualTo(neutral);
+        assertThat(fresh).isLessThan(unknown);
+    }
 }

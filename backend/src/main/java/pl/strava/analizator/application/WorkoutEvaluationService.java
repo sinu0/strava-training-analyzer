@@ -21,7 +21,6 @@ import pl.strava.analizator.domain.model.DailySummary;
 public class WorkoutEvaluationService {
 
     private static final NormalizedPowerCalculator NORMALIZED_POWER = new NormalizedPowerCalculator();
-    private static final BigDecimal DEFAULT_BASELINE_HRV = BigDecimal.valueOf(50);
 
     // ──────────────────────────────────────────────
     //  Training Effect calculation (post-workout auto-scoring)
@@ -71,11 +70,10 @@ public class WorkoutEvaluationService {
         }
 
         // 7. Recovery Time
-        BigDecimal tsb = resolveTsb(daySummary);
-        BigDecimal hrvCurrent = (daySummary != null && daySummary.getHrvRmssd() != null)
-                ? daySummary.getHrvRmssd() : null;
+        // No TSB or personal HRV baseline reaches this calculator yet: both factors stay neutral
+        // (a guessed baseline of 50 ms or TSB 0 would bend the recovery time as if they were data).
         Integer recoveryHours = loadKnown
-                ? calculateRecoveryTime(activity, ftpWatts, tsb, hrvCurrent, DEFAULT_BASELINE_HRV) : null;
+                ? calculateRecoveryTime(activity, ftpWatts, null, null, null) : null;
 
         // Diagnostic details
         Map<String, Object> details = new HashMap<>();
@@ -261,11 +259,14 @@ public class WorkoutEvaluationService {
                         ifVal <= 0.95 ? 1.3 :
                                 ifVal <= 1.05 ? 1.7 : 2.0;
 
-        double tsbVal = tsb != null ? tsb.doubleValue() : 0;
-        double fatigueMultiplier = tsbVal >= 0 ? 0.85 :
-                tsbVal >= -10 ? 1.0 :
-                        tsbVal >= -20 ? 1.2 :
-                                tsbVal >= -30 ? 1.5 : 2.0;
+        double fatigueMultiplier = 1.0;
+        if (tsb != null) {
+            double tsbVal = tsb.doubleValue();
+            fatigueMultiplier = tsbVal >= 0 ? 0.85 :
+                    tsbVal >= -10 ? 1.0 :
+                            tsbVal >= -20 ? 1.2 :
+                                    tsbVal >= -30 ? 1.5 : 2.0;
+        }
 
         double hrvMultiplier = 1.0;
         if (hrvCurrent != null && baselineHrv != null && baselineHrv.doubleValue() > 0) {
@@ -483,10 +484,6 @@ public class WorkoutEvaluationService {
     }
 
     // ── TSB resolution ──
-
-    private BigDecimal resolveTsb(DailySummary daySummary) {
-        return null; // TSB is computed externally via PMC; caller should provide or we use 0
-    }
 
     // ── Stats helpers ──
 
