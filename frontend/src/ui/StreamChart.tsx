@@ -3,6 +3,8 @@ import { alpha } from '@mui/material/styles';
 import { useId, useMemo, useState, type ReactNode } from 'react';
 import { Area, ComposedChart, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
+import { getLocale } from '@/i18n';
+
 import { useChartVisuals } from './ChartFrame';
 import Panel from './Panel';
 import { strideIndices } from './streamSample';
@@ -90,7 +92,7 @@ export default function StreamChart({
             </defs>
             <XAxis dataKey="t" type="number" domain={[0, end]} ticks={ticks} tickFormatter={formatTime} {...visuals.axis} />
             <YAxis width={48} ticks={yTicks} domain={[0, step * 8]} interval={0}
-              tickFormatter={(v: number) => `${v} ${active?.unit ?? ''}`} {...visuals.axis} />
+              tickFormatter={(v: number) => (v === 0 ? `0 ${active?.unit ?? ''}` : v.toLocaleString(getLocale()))} {...visuals.axis} />
             {intervals.map((iv) => (
               <ReferenceArea key={iv.start} x1={iv.start} x2={iv.end} y1={0} y2={peakOf(iv.start, iv.end)} fill={alpha(tokens.tone.info.fill, 0.26)} stroke={alpha(tokens.tone.info.fill, 0.5)} ifOverflow="hidden" />
             ))}
