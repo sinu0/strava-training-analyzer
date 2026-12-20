@@ -61,7 +61,7 @@ public class V2TodayService {
         if (load != null) {
             evidence.add(TodayDto.EvidenceDto.builder()
                     .code("TRAINING_LOAD")
-                    .message("Obciążenie 7/42 dni: " + loadAnalytics.getAvailability())
+                    .message("Obciążenie 7/42 dni: " + dataLabel(loadAnalytics.getAvailability()))
                     .source("daily_metrics")
                     .asOf(load.getAsOf())
                     .build());
@@ -224,6 +224,15 @@ public class V2TodayService {
                 || recommendation == null || "LOW".equals(recommendation.getConfidence()) || "failed".equals(sync.status())
                 || "rate_limited".equals(sync.status())) return "PARTIAL";
         return "AVAILABLE";
+    }
+
+    private static String dataLabel(String availability) {
+        return switch (availability == null ? "" : availability) {
+            case "AVAILABLE" -> "dane pełne";
+            case "PARTIAL" -> "dane częściowe";
+            case "UNKNOWN" -> "brak danych";
+            default -> String.valueOf(availability);
+        };
     }
 
     private static String qualityLabel(String status) {
