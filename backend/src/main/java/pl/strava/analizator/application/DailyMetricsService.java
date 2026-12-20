@@ -109,9 +109,11 @@ public class DailyMetricsService {
         DailyLoadBuild loadBuild = buildDailyLoads(activities, effectiveFtp);
         saveDailyLoadQuality(loadBuild);
         saveDailyTss(loadBuild.dailyLoads());
-        if (!loadBuild.pmcLoads().isEmpty()) {
-            savePmc(loadBuild.pmcLoads(), loadBuild.pmcPublishFrom());
-            saveTrainingMonotony(loadBuild.pmcLoads(), profile);
+        for (PmcSegment segment : loadBuild.pmcSegments()) {
+            if (!segment.loads().isEmpty()) {
+                savePmc(segment.loads(), segment.publishFrom());
+                saveTrainingMonotony(segment.loads(), profile);
+            }
         }
         // Write today's effective FTP; full history is backfilled once by backfillFtpHistory()
         saveFtp(effectiveFtp);
@@ -206,21 +208,22 @@ public class DailyMetricsService {
         }
 
         if (activityCountByDate.isEmpty()) {
-            return new DailyLoadBuild(List.of(), List.of(), null, Map.of(), Map.of());
+            return new DailyLoadBuild(List.of(), List.of(), Map.of(), Map.of());
         }
 
         LocalDate start = activityCountByDate.keySet().iterator().next();
         LocalDate end = LocalDate.now(clock);
         List<DailyTrainingLoad> dailyLoads = new ArrayList<>();
-        List<DailyTrainingLoad> pmcLoads = new ArrayList<>();
         // the first ride starts the chain from a true zero; after an unknown day it restarts from an unknown seed
-        LocalDate pmcPublishFrom = start;
+        List<PmcSegment> pmcSegments = new ArrayList<>();
+        PmcSegment segment = new PmcSegment(new ArrayList<>(), start);
+        pmcSegments.add(segment);
         for (LocalDate date = start; !date.isAfter(end); date = date.plusDays(1)) {
             int activityCount = activityCountByDate.getOrDefault(date, 0);
             boolean dayComplete = knownCountByDate.getOrDefault(date, 0) == activityCount;
             if (!dayComplete) {
-                pmcLoads = new ArrayList<>();
-                pmcPublishFrom = date.plusDays(1 + PMC_WARMUP_DAYS);
+                segment = new PmcSegment(new ArrayList<>(), date.plusDays(1 + PMC_WARMUP_DAYS));
+                pmcSegments.add(segment);
                 continue;
             }
             DailyTrainingLoad load = DailyTrainingLoad.builder()
@@ -228,13 +231,13 @@ public class DailyMetricsService {
                     .tss(byDate.getOrDefault(date, BigDecimal.ZERO))
                     .build();
             dailyLoads.add(load);
-            pmcLoads.add(load);
+            segment.loads().add(load);
         }
         Map<LocalDate, BigDecimal> coverageByDate = new TreeMap<>();
         activityCountByDate.forEach((date, total) -> coverageByDate.put(date,
                 BigDecimal.valueOf(knownCountByDate.getOrDefault(date, 0))
                         .divide(BigDecimal.valueOf(total), 4, RoundingMode.HALF_UP)));
-        return new DailyLoadBuild(dailyLoads, pmcLoads, pmcPublishFrom, coverageByDate, sourcesByDate);
+        return new DailyLoadBuild(dailyLoads, pmcSegments, coverageByDate, sourcesByDate);
     }
 
     /**
@@ -264,11 +267,13 @@ public class DailyMetricsService {
 
     private record DailyLoadBuild(
             List<DailyTrainingLoad> dailyLoads,
-            List<DailyTrainingLoad> pmcLoads,
-            /* first day whose CTL/ATL/TSB is published: the chain start, or the end of the warm-up after an unknown day */
-            LocalDate pmcPublishFrom,
+            List<PmcSegment> pmcSegments,
             Map<LocalDate, BigDecimal> coverageByDate,
             Map<LocalDate, Map<String, Integer>> sourcesByDate) {
+    }
+
+    /** Unbroken run of complete days; CTL/ATL/TSB published from the chain start or the end of the warm-up after an unknown day. */
+    private record PmcSegment(List<DailyTrainingLoad> loads, LocalDate publishFrom) {
     }
 
     /**
