@@ -16,7 +16,6 @@ Base package: `backend/src/main/java/pl/strava/analizator/`.
 ## Verify
 
 ```bash
-export JAVA_HOME=/usr/lib/jvm/java-21-openjdk
 cd backend && ./gradlew test --tests '*AdapterTest' && ./gradlew test
 ```
 
