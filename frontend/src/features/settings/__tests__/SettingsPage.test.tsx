@@ -137,7 +137,6 @@ vi.mock('@/hooks/useAnalytics', () => ({
     isError: false,
     error: null,
   }),
-  useClearSyncData: () => ({ mutate: vi.fn(), isPending: false }),
   useRecalculateMetrics: () => ({ mutate: vi.fn(), isPending: false }),
   useRecalculateAllActivityMetrics: () => ({ mutate: vi.fn(), isPending: false }),
   useRecalculateAllTrainingEffects: () => ({ mutate: vi.fn(), isPending: false, data: undefined, error: null }),

@@ -150,7 +150,6 @@ export const adminMessages = defineMessages({
       syncFull: 'Pełny sync (cała historia)',
       syncPhotos: 'Pobierz zdjęcia z istniejących aktywności',
       resyncStreams: 'Resync strumieni (GPS, prędkość, dystans)',
-      clearData: 'Wyczyść dane',
       recalculateMetrics: 'Przelicz metryki dzienne (CTL/ATL/TSB)',
       recalculateActivityMetrics: 'Przelicz metryki aktywności (TSS, strefy)',
       actions: {
@@ -159,12 +158,10 @@ export const adminMessages = defineMessages({
         recalcTitle: 'Przeliczenia',
         recalcDescription: 'Bez połączenia ze Stravą — liczone z danych zapisanych w bazie.',
         run: 'Uruchom',
-        clear: 'Wyczyść',
         hints: {
           syncFull: 'Importuje całą historię; trwa długo.',
           syncPhotos: 'Uzupełnia zdjęcia aktywności zapisanych w bazie.',
           resyncStreams: 'Pobiera ponownie strumienie GPS, prędkości i dystansu.',
-          clearData: 'Usuwa zsynchronizowane aktywności i metryki — z potwierdzeniem.',
           recalculateMetrics: 'Dzienne CTL, ATL i TSB.',
           recalculateActivityMetrics: 'TSS i strefy każdej aktywności.',
         },
@@ -176,11 +173,6 @@ export const adminMessages = defineMessages({
         intervalLabel: 'Interwał auto-sync w minutach',
         saving: 'Zapisywanie...',
         save: 'Zapisz',
-      },
-      clearDialog: {
-        title: 'Wyczyścić wszystkie dane?',
-        message: 'Ta operacja usunie wszystkie zsynchronizowane aktywności, metryki i dane dzienne. Aby ponownie pobrać dane, wykonaj pełny sync po wyczyszczeniu.',
-        confirm: 'Wyczyść',
       },
     },
     weatherJob: {
@@ -358,7 +350,6 @@ export const adminMessages = defineMessages({
       syncFull: 'Full sync (entire history)',
       syncPhotos: 'Fetch photos from existing activities',
       resyncStreams: 'Resync streams (GPS, speed, distance)',
-      clearData: 'Clear data',
       recalculateMetrics: 'Recalculate daily metrics (CTL/ATL/TSB)',
       recalculateActivityMetrics: 'Recalculate activity metrics (TSS, zones)',
       actions: {
@@ -367,12 +358,10 @@ export const adminMessages = defineMessages({
         recalcTitle: 'Recalculations',
         recalcDescription: 'No Strava connection needed — computed from data stored in the database.',
         run: 'Run',
-        clear: 'Clear',
         hints: {
           syncFull: 'Imports the whole history; takes a while.',
           syncPhotos: 'Fills in photos of activities already stored.',
           resyncStreams: 'Downloads GPS, speed and distance streams again.',
-          clearData: 'Removes synced activities and metrics — asks first.',
           recalculateMetrics: 'Daily CTL, ATL and TSB.',
           recalculateActivityMetrics: 'TSS and zones of every activity.',
         },
@@ -384,11 +373,6 @@ export const adminMessages = defineMessages({
         unit: 'minutes',
         saving: 'Saving...',
         save: 'Save',
-      },
-      clearDialog: {
-        title: 'Clear all data?',
-        message: 'This operation removes all synced activities, metrics and daily data. To fetch data again, run a full sync afterwards.',
-        confirm: 'Clear',
       },
     },
     weatherJob: {

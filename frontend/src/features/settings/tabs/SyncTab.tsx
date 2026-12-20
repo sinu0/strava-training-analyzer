@@ -4,7 +4,6 @@ import SyncStatusSection from '@/components/admin/SyncStatusSection';
 import { SettingsStack } from '@/components/settings/SettingsSection';
 import {
   useAutoSyncConfig,
-  useClearSyncData,
   useRecalculateAllActivityMetrics,
   useRecalculateMetrics,
   useResyncStreams,
@@ -33,7 +32,6 @@ export default function SyncTab() {
   const syncRecent = useSyncRecent();
   const syncPhotos = useSyncActivityPhotos();
   const resyncStreams = useResyncStreams();
-  const clearSyncData = useClearSyncData();
   const recalculateMetrics = useRecalculateMetrics();
   const recalculateActivityMetrics = useRecalculateAllActivityMetrics();
   const { data: autoSyncConfig } = useAutoSyncConfig();
@@ -56,13 +54,13 @@ export default function SyncTab() {
         isRateLimited={isRateLimited} rateLimitCountdown={rateLimitCountdown.label}
         syncDisabled={syncDisabled} syncErrorMessage={syncErrorMessage}
         syncPhotosPending={syncPhotos.isPending} resyncStreamsPending={resyncStreams.isPending}
-        clearSyncDataPending={clearSyncData.isPending} recalculateMetricsPending={recalculateMetrics.isPending}
+        recalculateMetricsPending={recalculateMetrics.isPending}
         recalculateActivityMetricsPending={recalculateActivityMetrics.isPending}
         autoSyncIntervalMinutes={autoSyncConfig?.intervalMinutes}
         updateAutoSyncPending={updateAutoSyncConfig.isPending}
         onSyncRecent={() => syncRecent.mutate()} onSyncFull={() => syncFull.mutate()}
         onSyncPhotos={() => syncPhotos.mutate()} onResyncStreams={() => resyncStreams.mutate()}
-        onClearSyncData={() => clearSyncData.mutate()} onRecalculateMetrics={() => recalculateMetrics.mutate()}
+        onRecalculateMetrics={() => recalculateMetrics.mutate()}
         onRecalculateActivityMetrics={() => recalculateActivityMetrics.mutate()}
         onUpdateAutoSyncInterval={(minutes) => updateAutoSyncConfig.mutate(minutes)}
       />

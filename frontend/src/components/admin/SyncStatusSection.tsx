@@ -1,6 +1,5 @@
 import CalculateIcon from '@mui/icons-material/CalculateOutlined';
 import CloudSyncIcon from '@mui/icons-material/CloudSyncOutlined';
-import DeleteIcon from '@mui/icons-material/DeleteOutlined';
 import ImageIcon from '@mui/icons-material/ImageOutlined';
 import RouteIcon from '@mui/icons-material/RouteOutlined';
 import TimerIcon from '@mui/icons-material/TimerOutlined';
@@ -9,7 +8,6 @@ import { useState } from 'react';
 
 import { formatTimestamp, StatusChip } from '@/components/admin/adminUtils';
 import { adminMessages } from '@/components/admin/messages';
-import ConfirmDialog from '@/components/common/ConfirmDialog';
 import SettingsSection, { ActionRow, SettingsStack } from '@/components/settings/SettingsSection';
 import { Metric, StatusList, StatusPill, StatusRow } from '@/ui';
 
@@ -32,7 +30,6 @@ export interface SyncStatusSectionProps {
   syncErrorMessage: string | null;
   syncPhotosPending: boolean;
   resyncStreamsPending: boolean;
-  clearSyncDataPending: boolean;
   recalculateMetricsPending: boolean;
   recalculateActivityMetricsPending: boolean;
   autoSyncIntervalMinutes: number | undefined;
@@ -41,7 +38,6 @@ export interface SyncStatusSectionProps {
   onSyncFull: () => void;
   onSyncPhotos: () => void;
   onResyncStreams: () => void;
-  onClearSyncData: () => void;
   onRecalculateMetrics: () => void;
   onRecalculateActivityMetrics: () => void;
   onUpdateAutoSyncInterval: (minutes: number) => void;
@@ -58,7 +54,6 @@ export default function SyncStatusSection({
   syncErrorMessage,
   syncPhotosPending,
   resyncStreamsPending,
-  clearSyncDataPending,
   recalculateMetricsPending,
   recalculateActivityMetricsPending,
   autoSyncIntervalMinutes,
@@ -67,20 +62,13 @@ export default function SyncStatusSection({
   onSyncFull,
   onSyncPhotos,
   onResyncStreams,
-  onClearSyncData,
   onRecalculateMetrics,
   onRecalculateActivityMetrics,
   onUpdateAutoSyncInterval,
 }: SyncStatusSectionProps) {
   const t = adminMessages.useT();
-  const [clearDialogOpen, setClearDialogOpen] = useState(false);
   const [intervalInput, setIntervalInput] = useState(String(autoSyncIntervalMinutes ?? 30));
   const run = t('syncStatus.actions.run');
-
-  const handleConfirmClear = () => {
-    onClearSyncData();
-    setClearDialogOpen(false);
-  };
 
   return (
     <>
@@ -136,9 +124,6 @@ export default function SyncStatusSection({
               actionLabel={run} onClick={onSyncPhotos} disabled={syncDisabled} pending={syncPhotosPending} />
             <ActionRow icon={<RouteIcon />} label={t('syncStatus.resyncStreams')} description={t('syncStatus.actions.hints.resyncStreams')}
               actionLabel={run} onClick={onResyncStreams} disabled={syncDisabled} pending={resyncStreamsPending} />
-            <ActionRow icon={<DeleteIcon />} label={t('syncStatus.clearData')} description={t('syncStatus.actions.hints.clearData')}
-              actionLabel={t('syncStatus.actions.clear')} destructive onClick={() => setClearDialogOpen(true)}
-              disabled={syncDisabled} pending={clearSyncDataPending} />
           </StatusList>
         </SettingsSection>
 
@@ -181,15 +166,6 @@ export default function SyncStatusSection({
           </Stack>
         </SettingsSection>
       </SettingsStack>
-
-      <ConfirmDialog
-        open={clearDialogOpen}
-        title={t('syncStatus.clearDialog.title')}
-        message={t('syncStatus.clearDialog.message')}
-        confirmLabel={t('syncStatus.clearDialog.confirm')}
-        onConfirm={handleConfirmClear}
-        onClose={() => setClearDialogOpen(false)}
-      />
     </>
   );
 }

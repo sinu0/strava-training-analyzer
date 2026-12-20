@@ -254,18 +254,6 @@ export function useResyncStreams() {
   });
 }
 
-export function useClearSyncData() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async () => {
-      await apiClient.delete('/sync/data');
-    },
-    onSuccess: () => {
-      invalidateAfterDataChange(queryClient);
-    },
-  });
-}
-
 export function useCheckNewActivities(enabled = true) {
   return useQuery<NewActivitiesCheck>({
     queryKey: ['newActivitiesCheck'],
