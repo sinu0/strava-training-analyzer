@@ -15,7 +15,7 @@ const KEY = ['season-wrapped', YEAR];
  * Data from `useSeasonWrapped(year)`; renders nothing while loading or without data.
  * Used by `features/profile/ProfilePage.tsx`.
  *
- * Props: `year`, `onClose`. Do: add a slide to `SLIDES` with i18n keys under `wrapped.slides.<id>`.
+ * Slides are `ui/StorySlide`s. Props: `year`, `onClose`. Do: add a slide to `SLIDE_IDS` / `slideContent` with i18n keys under `wrapped.slides.<id>`.
  * Don't: show a slide with a missing optional value as 0 — skip or show "no data".
  */
 const meta = {

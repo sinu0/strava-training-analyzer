@@ -1,9 +1,11 @@
 import { render, screen } from '@testing-library/react';
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 
-import ElevationProfile from '../features/routes/map/ElevationProfile';
+import type { ElevationPoint } from '@/types/route';
 
-import type { ElevationPoint } from '../types/route';
+import ElevationProfile from '../ElevationProfile';
+
+const labels = { emptyLabel: 'Add points on the map', elevationLabel: 'Elevation' };
 
 beforeAll(() => {
   globalThis.ResizeObserver = class {
@@ -15,8 +17,8 @@ beforeAll(() => {
 
 describe('ElevationProfile', () => {
   it('shows empty message when no points', () => {
-    render(<ElevationProfile points={[]} />);
-    expect(screen.getByText('Dodaj punkty na mapie, aby zobaczyć profil wysokości')).toBeDefined();
+    render(<ElevationProfile points={[]} {...labels} />);
+    expect(screen.getByText('Add points on the map')).toBeDefined();
   });
 
   it('renders chart with elevation data', () => {
@@ -26,7 +28,7 @@ describe('ElevationProfile', () => {
       { distance: 2000, elevation: 230, gradient: -2 },
     ];
     const onHover = vi.fn();
-    const { container } = render(<ElevationProfile points={points} onHover={onHover} />);
+    const { container } = render(<ElevationProfile points={points} onHover={onHover} {...labels} />);
     const svg = container.querySelector('svg');
     expect(svg).toBeDefined();
   });

@@ -1,11 +1,11 @@
 import { Route, Routes } from 'react-router-dom';
 
 import AppLayout from '@/components/layout/AppLayout';
-import ElevationProfile from '@/features/routes/map/ElevationProfile';
+import { routePlannerControlsMessages } from '@/components/route-planner/messages';
 import RouteMap from '@/features/routes/map/RouteMap';
 import RoutePlannerView from '@/features/routes/RoutePlannerView';
 import { elevationPoints, plannerState, routePolyline, routeWaypoints } from '@/storybook/fixtures/route';
-import { Page } from '@/ui';
+import { ElevationProfile, Page } from '@/ui';
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
@@ -22,6 +22,7 @@ type Story = StoryObj<typeof meta>;
 const noop = () => undefined;
 
 function Screen({ drawn = true }: { drawn?: boolean }) {
+  const tr = routePlannerControlsMessages.useT();
   const planner = plannerState(drawn ? {} : { waypoints: [], routeName: '', savedRoutes: [] });
   return (
     <Routes>
@@ -36,7 +37,7 @@ function Screen({ drawn = true }: { drawn?: boolean }) {
                   createRoutePending={false} onAddWaypoint={noop} onMoveWaypoint={noop} onRemoveWaypoint={noop} onCycleAlternative={noop}
                   onSelectAlternative={noop} onSaveAlternative={noop} />
               )}
-              elevation={<ElevationProfile points={drawn ? elevationPoints : []} onHover={noop} />}
+              elevation={<ElevationProfile points={drawn ? elevationPoints : []} emptyLabel={tr('elevationProfile.emptyHint')} elevationLabel={tr('elevationProfile.elevation')} onHover={noop} />}
             />
           </Page>
         )} />

@@ -143,7 +143,7 @@ vi.mock('@/features/routes/map/RouteMap', () => ({
   ),
 }));
 
-vi.mock('@/features/routes/map/ElevationProfile', () => ({
+vi.mock('@/ui/ElevationProfile', () => ({
   default: () => <div data-testid="elevation-profile">ElevationMock</div>,
 }));
 

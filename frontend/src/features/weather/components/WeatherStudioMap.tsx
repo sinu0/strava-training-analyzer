@@ -1,10 +1,8 @@
-import { CircleMarker, MapContainer, TileLayer, useMapEvents } from 'react-leaflet';
+import { CircleMarker, useMapEvents } from 'react-leaflet';
 
-import LeafletTeardownGuard from '@/components/common/LeafletTeardownGuard';
 import type { WeatherLocation } from '@/types/analytics';
 import { MapFrame, useTokens } from '@/ui';
-
-import 'leaflet/dist/leaflet.css';
+import LeafletMap from '@/ui/LeafletMap';
 
 interface WeatherStudioMapProps {
   selectedPoint: { lat: number; lon: number; label: string };
@@ -40,16 +38,7 @@ export default function WeatherStudioMap({
   const tokens = useTokens();
   return (
     <MapFrame framed sx={{ height: 420 }}>
-      <MapContainer
-        center={[selectedPoint.lat, selectedPoint.lon]}
-        zoom={9}
-        style={{ width: '100%', height: '100%' }}
-      >
-        <TileLayer
-          key="base-map"
-          attribution='&copy; OpenStreetMap'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-        />
+      <LeafletMap center={[selectedPoint.lat, selectedPoint.lon]} zoom={9} tile="standard">
         <ClickHandler key="click-handler" onSelectPoint={onSelectPoint} />
         {locations.map((location) => (
           <CircleMarker
@@ -80,8 +69,7 @@ export default function WeatherStudioMap({
             fillOpacity: 0.85,
           }}
         />
-        <LeafletTeardownGuard />
-      </MapContainer>
+      </LeafletMap>
     </MapFrame>
   );
 }

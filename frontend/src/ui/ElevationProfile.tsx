@@ -2,14 +2,22 @@ import { Box, Typography } from '@mui/material';
 import { useMemo } from 'react';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 
-import { routePlannerControlsMessages } from '@/components/route-planner/messages';
-import type { ElevationPoint } from '@/types/route';
-import { useChartVisuals, useTokens } from '@/ui';
+import { useChartVisuals } from './ChartFrame';
+import { useTokens } from './tokens';
 
+export interface ElevationProfilePoint {
+  /** Metres from the start. */
+  distance: number;
+  /** Metres above sea level. */
+  elevation: number;
+}
 
-interface ElevationProfileProps {
-  points: ElevationPoint[];
-  highlightIndex?: number;
+export interface ElevationProfileProps {
+  points: ElevationProfilePoint[];
+  /** Shown instead of the chart without points. */
+  emptyLabel: string;
+  /** Tooltip name of the elevation series. */
+  elevationLabel: string;
   onHover?: (index: number | null) => void;
 }
 
@@ -18,8 +26,8 @@ function formatDistance(meters: number): string {
   return `${(meters / 1000).toFixed(1)} km`;
 }
 
-export default function ElevationProfile({ points, onHover }: ElevationProfileProps) {
-  const t = routePlannerControlsMessages.useT();
+/** Elevation over distance as a soft area; `onHover` reports the index under the cursor. Fills its parent's height. */
+export default function ElevationProfile({ points, emptyLabel, elevationLabel, onHover }: ElevationProfileProps) {
   const chart = useChartVisuals();
   const color = useTokens().chart.primary;
   const data = useMemo(
@@ -34,7 +42,7 @@ export default function ElevationProfile({ points, onHover }: ElevationProfilePr
   if (points.length === 0) {
     return (
       <Typography variant="body2" color="text.secondary">
-        {t('elevationProfile.emptyHint')}
+        {emptyLabel}
       </Typography>
     );
   }
@@ -72,7 +80,7 @@ export default function ElevationProfile({ points, onHover }: ElevationProfilePr
             formatter={(value, name) => {
               const numericValue = Number(value ?? 0);
               const seriesName = String(name ?? '');
-              if (seriesName === 'elevation') return [`${Math.round(numericValue)} m`, t('elevationProfile.elevation')];
+              if (seriesName === 'elevation') return [`${Math.round(numericValue)} m`, elevationLabel];
               return [numericValue, seriesName];
             }}
           />

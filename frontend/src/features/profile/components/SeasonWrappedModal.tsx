@@ -1,106 +1,64 @@
+import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
+import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import CloseIcon from '@mui/icons-material/Close';
-import { Box, Button, Chip, Dialog, DialogContent, IconButton, Stack, Typography } from '@mui/material';
-import { useState, useCallback, useId } from 'react';
+import DirectionsBikeIcon from '@mui/icons-material/DirectionsBike';
+import EmojiEventsIcon from '@mui/icons-material/EmojiEvents';
+import ScheduleIcon from '@mui/icons-material/Schedule';
+import TrendingUpIcon from '@mui/icons-material/TrendingUp';
+import WhatshotIcon from '@mui/icons-material/Whatshot';
+import { Box, Button, Dialog, DialogContent, IconButton, Stack, Typography } from '@mui/material';
+import { useState, useCallback, useId, type ComponentProps, type ReactNode } from 'react';
 
 import { profileMessages, type ProfileTranslator } from '@/features/profile/messages';
 import { useSeasonWrapped, type SeasonWrappedData } from '@/hooks/useSeasonWrapped';
-import { PageDots, Panel } from '@/ui';
+import { PageDots, Panel, StorySlide } from '@/ui';
 
 type SlideId = 'numbers' | 'bestMonth' | 'favoriteTime' | 'records' | 'consistency' | 'average' | 'funFacts';
 
-interface Slide {
-  id: SlideId;
-  render: (data: SeasonWrappedData, t: ProfileTranslator) => React.ReactNode;
-}
+const SLIDE_IDS: SlideId[] = ['numbers', 'bestMonth', 'favoriteTime', 'records', 'consistency', 'average', 'funFacts'];
 
-const SLIDES: Slide[] = [
-  {
-    id: 'numbers',
-    render: (d, t) => (
-      <Stack spacing={1} sx={{
-        alignItems: "center"
-      }}>
-        <Typography color="primary.main" variant="h3">{d.totalKm.toFixed(0)} km</Typography>
-        <Typography color="text.secondary" variant="body2">{t('wrapped.totalOnBike')}</Typography>
-        <Stack direction="row" spacing={2}>
-          <Chip label={`${d.totalElevation.toFixed(0)} m ↑`} variant="outlined" />
-          <Chip label={`${d.totalHours.toFixed(0)} h`} variant="outlined" />
-          <Chip label={t('wrapped.rides', { count: d.totalRides })} variant="outlined" />
-        </Stack>
-      </Stack>
-    ),
-  },
-  {
-    id: 'bestMonth',
-    render: (d) => (
-      <Typography color="secondary.main" variant="h4">{d.bestMonth}</Typography>
-    ),
-  },
-  {
-    id: 'favoriteTime',
-    render: (d, t) => (
-      <Stack spacing={1} sx={{
-        alignItems: "center"
-      }}>
-        <Chip label={d.favoriteTime} size="medium" color="primary" />
-        <Typography color="text.secondary" variant="body2">{t('wrapped.favoriteDay', { day: d.favoriteDay })}</Typography>
-      </Stack>
-    ),
-  },
-  {
-    id: 'records',
-    render: (d) => (
-      <Stack
-        spacing={1.5}
-        sx={{
-          alignItems: "center",
-          width: "100%"
-        }}>
-        {!!d.longestRideName && (
-          <Box sx={{ textAlign: 'center' }}>
-            <Typography color="warning.main" variant="h5">{d.longestRideKm?.toFixed(0)} km</Typography>
-            <Typography color="text.secondary" variant="caption">{d.longestRideName}</Typography>
-          </Box>
-        )}
-        {!!d.mostElevationName && (
-          <Box sx={{ textAlign: 'center' }}>
-            <Typography color="error.main" variant="h5">{d.mostElevationM?.toFixed(0)} m</Typography>
-            <Typography color="text.secondary" variant="caption">{d.mostElevationName}</Typography>
-          </Box>
-        )}
-      </Stack>
-    ),
-  },
-  {
-    id: 'consistency',
-    render: (d, t) => (
-      <Stack spacing={1} sx={{
-        alignItems: "center"
-      }}>
-        <Typography color="success.main" variant="h3">{d.longestStreak}</Typography>
-        <Typography color="text.secondary" variant="body2">{t('wrapped.longestStreak')}</Typography>
-        <Chip label={t('wrapped.activeDays', { count: d.totalActiveDays })} variant="outlined" />
-      </Stack>
-    ),
-  },
-  {
-    id: 'average',
-    render: (d) => (
-      <Typography color="info.main" variant="h4">{d.averageKmPerRide.toFixed(0)} km</Typography>
-    ),
-  },
-  {
-    id: 'funFacts',
-    render: (d) => (
-      <Stack spacing={1.5} sx={{
-        alignItems: "center"
-      }}>
-        <Chip label={d.distanceFun} color="primary" variant="outlined" />
-        <Chip label={d.elevationFun} color="secondary" variant="outlined" />
-      </Stack>
-    ),
-  },
-];
+const ICONS: Record<SlideId, ReactNode> = {
+  numbers: <DirectionsBikeIcon />,
+  bestMonth: <CalendarMonthIcon />,
+  favoriteTime: <ScheduleIcon />,
+  records: <EmojiEventsIcon />,
+  consistency: <WhatshotIcon />,
+  average: <TrendingUpIcon />,
+  funFacts: <AutoAwesomeIcon />,
+};
+
+/** The figures of a slide, as the `StorySlide` parts (big value, its caption, small stats, closing note). */
+function slideContent(id: SlideId, d: SeasonWrappedData, t: ProfileTranslator): Partial<ComponentProps<typeof StorySlide>> {
+  switch (id) {
+    case 'numbers':
+      return {
+        value: `${d.totalKm.toFixed(0)} km`,
+        valueCaption: t('wrapped.totalOnBike'),
+        stats: [
+          { label: t('wrapped.elevation'), value: `${d.totalElevation.toFixed(0)} m` },
+          { label: t('wrapped.hours'), value: `${d.totalHours.toFixed(0)} h` },
+          { label: t('wrapped.ridesLabel'), value: d.totalRides },
+        ],
+      };
+    case 'bestMonth':
+      return { value: d.bestMonth };
+    case 'favoriteTime':
+      return { value: d.favoriteTime, valueCaption: t('wrapped.favoriteDay', { day: d.favoriteDay }) };
+    case 'records':
+      return {
+        stats: [
+          ...(d.longestRideName ? [{ label: d.longestRideName, value: `${d.longestRideKm?.toFixed(0)} km` }] : []),
+          ...(d.mostElevationName ? [{ label: d.mostElevationName, value: `${d.mostElevationM?.toFixed(0)} m` }] : []),
+        ],
+      };
+    case 'consistency':
+      return { value: d.longestStreak, valueCaption: t('wrapped.longestStreak'), note: t('wrapped.activeDays', { count: d.totalActiveDays }) };
+    case 'average':
+      return { value: `${d.averageKmPerRide.toFixed(0)} km` };
+    case 'funFacts':
+      return { valueCaption: d.distanceFun, note: d.elevationFun };
+  }
+}
 
 export default function SeasonWrappedModal({ year, onClose }: { year: number; onClose: () => void }) {
   const t = profileMessages.useT();
@@ -109,13 +67,13 @@ export default function SeasonWrappedModal({ year, onClose }: { year: number; on
   const headingId = useId();
 
   const goNext = useCallback(() => {
-    if (data && slide < SLIDES.length - 1) setSlide((s) => s + 1);
+    if (data && slide < SLIDE_IDS.length - 1) setSlide((s) => s + 1);
     else onClose();
   }, [slide, data, onClose]);
 
   if (isLoading || !data) return null;
 
-  const current = SLIDES[slide];
+  const current = SLIDE_IDS[slide];
   if (!current) return null;
 
   return (
@@ -131,18 +89,20 @@ export default function SeasonWrappedModal({ year, onClose }: { year: number; on
               {t('wrapped.heading', { year: data.year })}
             </Typography>
 
-            <Box sx={{ minHeight: 160, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 1 }}>
-              <Typography color="text.secondary" variant="subtitle1">
-                {t(`wrapped.slides.${current.id}.subtitle`)}
-              </Typography>
-              <Typography variant="h4" component="p">{t(`wrapped.slides.${current.id}.title`)}</Typography>
-              <Box sx={{ mt: 2 }}>{current.render(data, t)}</Box>
+            <Box sx={{ width: '100%', maxWidth: 520, height: 380 }}>
+              <StorySlide
+                gradient={SLIDE_IDS.indexOf(current)}
+                icon={ICONS[current]}
+                eyebrow={t(`wrapped.slides.${current}.title`)}
+                caption={t(`wrapped.slides.${current}.subtitle`)}
+                {...slideContent(current, data, t)}
+              />
             </Box>
 
-            <PageDots count={SLIDES.length} current={slide} surface="panel" />
+            <PageDots count={SLIDE_IDS.length} current={slide} surface="panel" />
 
             <Button variant="contained" size="large" onClick={goNext} sx={{ minWidth: 200 }}>
-              {slide < SLIDES.length - 1 ? t('wrapped.next') : t('wrapped.close')}
+              {slide < SLIDE_IDS.length - 1 ? t('wrapped.next') : t('wrapped.close')}
             </Button>
           </Stack>
         </Panel>

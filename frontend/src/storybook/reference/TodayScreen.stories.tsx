@@ -3,12 +3,12 @@ import { Box, Button, Divider, Stack, Typography } from '@mui/material';
 import { useState } from 'react';
 import { Route, Routes } from 'react-router-dom';
 
-import LightweightRoutePreview from '@/components/activity/LightweightRoutePreview';
 import AppLayout from '@/components/layout/AppLayout';
 import TodayView from '@/features/today/TodayView';
 import type { TodayViewModel } from '@/features/today/types';
 import { demoPolyline } from '@/storybook/fixtures/activity';
-import { CheckInScale, Panel, type PowerProfileSegment } from '@/ui';
+import { CheckInScale, Panel, RouteTrace, type PowerProfileSegment } from '@/ui';
+import { routeGeometryFromPolyline } from '@/utils/map';
 
 import type { MockupCrop } from './crops';
 import type { Meta, StoryObj } from '@storybook/react-vite';
@@ -26,6 +26,9 @@ const meta = {
 
 export default meta;
 type Story = StoryObj<typeof meta>;
+
+const trace = routeGeometryFromPolyline(demoPolyline);
+const demoTrace = { path: trace?.path ?? null, start: trace?.start, end: trace?.end };
 
 const MIX: MockupCrop = { src: 'redesign/today-mix-1-2.webp', rect: [0, 0, 1586, 992] };
 const FULL: MockupCrop = { src: 'redesign/today-full.webp', rect: [0, 0, 1586, 992] };
@@ -154,7 +157,7 @@ function Screen({ model, filled }: { model: TodayViewModel; filled: boolean }) {
       <Route element={<AppLayout />}>
         <Route index element={(
           <TodayView model={model} checkIn={<CheckInPreview filled={filled} />}
-            route={<LightweightRoutePreview activityName="Morning Ride" summaryPolyline={demoPolyline} height={200} />} />
+            route={<RouteTrace variant="panel" ariaLabel="Route trace: Morning Ride" height={200} {...demoTrace} />} />
         )} />
       </Route>
     </Routes>

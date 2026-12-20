@@ -1,19 +1,16 @@
 import { Box, Typography } from '@mui/material';
-import { useEffect, useMemo } from 'react';
-import { MapContainer, TileLayer, Polyline, useMap } from 'react-leaflet';
+import { useMemo } from 'react';
+import { Polyline } from 'react-leaflet';
 
-import LeafletTeardownGuard from '@/components/common/LeafletTeardownGuard';
-import { MAP_TILE_CONFIG, DEFAULT_MAP_TILE_VARIANT } from '@/constants/mapTiles';
 import { useI18n } from '@/i18n';
 import type { GeoJsonFeature } from '@/types/activity';
+import LeafletMap from '@/ui/LeafletMap';
 import MapFrame from '@/ui/MapFrame';
 import { useTokens } from '@/ui/tokens';
 import {
   extractActivityRoutePositions,
   getRouteBounds,
 } from '@/utils/map';
-
-import 'leaflet/dist/leaflet.css';
 
 interface ActivityMapProps {
   geoJson?: GeoJsonFeature | null;
@@ -24,51 +21,6 @@ interface ActivityMapProps {
   interactive?: boolean;
   showAttribution?: boolean;
   preview?: boolean;
-}
-
-function MapLifecycleSync({ positions }: { positions: [number, number][] }) {
-  const map = useMap();
-
-  useEffect(() => {
-    const bounds = getRouteBounds(positions);
-    let resizeFrameId: number | null = null;
-
-    const syncMapSize = () => {
-      map.invalidateSize(false);
-      if (bounds) {
-        map.fitBounds(bounds, { padding: [25, 25], maxZoom: 15 });
-      }
-    };
-
-    const scheduleMapSync = () => {
-      if (resizeFrameId != null) {
-        window.cancelAnimationFrame(resizeFrameId);
-      }
-      resizeFrameId = window.requestAnimationFrame(syncMapSize);
-    };
-
-    const frameId = window.requestAnimationFrame(syncMapSize);
-    const timeoutId = window.setTimeout(syncMapSize, 180);
-    const resizeObserver = typeof ResizeObserver === 'undefined'
-      ? null
-      : new ResizeObserver(scheduleMapSync);
-
-    resizeObserver?.observe(map.getContainer());
-
-    window.addEventListener('resize', scheduleMapSync);
-
-    return () => {
-      window.cancelAnimationFrame(frameId);
-      if (resizeFrameId != null) {
-        window.cancelAnimationFrame(resizeFrameId);
-      }
-      window.clearTimeout(timeoutId);
-      resizeObserver?.disconnect();
-      window.removeEventListener('resize', scheduleMapSync);
-    };
-  }, [map, positions]);
-
-  return null;
 }
 
 export default function ActivityMap({
@@ -87,6 +39,11 @@ export default function ActivityMap({
     () => extractActivityRoutePositions({ geoJson, latStream, lngStream, summaryPolyline }),
     [geoJson, latStream, lngStream, summaryPolyline],
   );
+
+  const fit = useMemo(() => {
+    const bounds = getRouteBounds(positions);
+    return bounds ? { bounds, padding: 25, maxZoom: 15 } : null;
+  }, [positions]);
 
   if (positions.length < 2) {
     return (
@@ -112,10 +69,10 @@ export default function ActivityMap({
         minHeight: minHeight > 0 ? minHeight : 0,
       }}
     >
-      <MapContainer
+      <LeafletMap
         center={positions[Math.floor(positions.length / 2)] ?? [50.0, 19.9]}
         zoom={13}
-        style={{ height: '100%', width: '100%' }}
+        fit={fit}
         preferCanvas={true}
         zoomControl={interactive}
         dragging={interactive}
@@ -126,10 +83,6 @@ export default function ActivityMap({
         keyboard={interactive}
         attributionControl={showAttribution}
       >
-        <TileLayer
-          attribution={MAP_TILE_CONFIG[DEFAULT_MAP_TILE_VARIANT].attribution}
-          url={MAP_TILE_CONFIG[DEFAULT_MAP_TILE_VARIANT].url}
-        />
         <Polyline
           positions={positions}
           pathOptions={{
@@ -138,9 +91,7 @@ export default function ActivityMap({
             opacity: 0.96,
           }}
         />
-        <MapLifecycleSync positions={positions} />
-        <LeafletTeardownGuard />
-      </MapContainer>
+      </LeafletMap>
     </MapFrame>
   );
 }

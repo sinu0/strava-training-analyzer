@@ -1,9 +1,8 @@
-import { toRouteGeometry } from '@/components/activity/LightweightRoutePreview';
 import type { ActivitySummary } from '@/types/activity';
 import type { Tone } from '@/ui';
 import { formatDuration } from '@/utils/formatters';
 import { parseLocalDate } from '@/utils/localDate';
-import { decodePolyline } from '@/utils/map';
+import { routeGeometryFromPolyline } from '@/utils/map';
 import { CATEGORY_LABELS } from '@/utils/workoutCategory';
 
 /** One ride of the history table, display-ready (`HistoryView` turns it into cells). */
@@ -32,13 +31,8 @@ const BENEFIT_TONE: Record<string, Tone> = { RECOVERY: 'info', ENDURANCE: 'info'
 const clock = (seconds: number) => formatDuration(seconds, 'clockHms');
 
 function route(polyline?: string | null): HistoryRow['route'] {
-  if (!polyline?.trim()) return null;
-  try {
-    const geometry = toRouteGeometry(decodePolyline(polyline));
-    return geometry ? { path: geometry.path, start: geometry.start } : null;
-  } catch {
-    return null;
-  }
+  const geometry = routeGeometryFromPolyline(polyline);
+  return geometry ? { path: geometry.path, start: geometry.start } : null;
 }
 
 /** Maps API rides onto table rows; `virtualLabel` names trainer rides in the meta line. */

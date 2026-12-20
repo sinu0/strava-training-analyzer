@@ -2,7 +2,7 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
 // the @/ui chart parts: they travel with recharts in the lazy charts chunk
-const CHART_PARTS = /src[\\/]ui[\\/]((StreamChart|CompareChart|PmcChart|TrendChart)\.tsx|streamSample\.ts)$/;
+const CHART_PARTS = /src[\\/]ui[\\/]((StreamChart|CompareChart|PmcChart|TrendChart|ElevationProfile)\.tsx|streamSample\.ts)$/;
 
 export default defineConfig({
   plugins: [react()],

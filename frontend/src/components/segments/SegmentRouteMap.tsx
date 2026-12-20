@@ -1,15 +1,12 @@
 import { Box, Typography } from '@mui/material';
-import { useEffect, useMemo } from 'react';
-import { CircleMarker, MapContainer, Polyline, TileLayer, Tooltip, useMap } from 'react-leaflet';
+import { useMemo } from 'react';
+import { CircleMarker, Polyline, Tooltip } from 'react-leaflet';
 
-import LeafletTeardownGuard from '@/components/common/LeafletTeardownGuard';
-import { DEFAULT_MAP_TILE_VARIANT, MAP_TILE_CONFIG } from '@/constants/mapTiles';
 import { EmptyValue, MapFrame, useTokens } from '@/ui';
+import LeafletMap from '@/ui/LeafletMap';
 import { decodePolyline } from '@/utils/map';
 
 import { segmentComponentsMessages } from './messages';
-
-import 'leaflet/dist/leaflet.css';
 
 interface RouteItem {
   id: string | number;
@@ -30,15 +27,6 @@ interface SegmentRouteMapProps {
   ariaLabel?: string;
 }
 
-function FitRoutes({ positions }: { positions: [number, number][] }) {
-  const map = useMap();
-  useEffect(() => {
-    if (positions.length > 1) map.fitBounds(positions, { padding: [24, 24], maxZoom: 16 });
-    window.requestAnimationFrame(() => map.invalidateSize(false));
-  }, [map, positions]);
-  return null;
-}
-
 export default function SegmentRouteMap({
   routes,
   highlightedId,
@@ -55,6 +43,7 @@ export default function SegmentRouteMap({
     positions: route.positions ?? (route.polyline ? decodePolyline(route.polyline) : []),
   })).filter(route => route.positions.length > 1), [routes]);
   const allPositions = useMemo(() => decoded.flatMap(route => route.positions), [decoded]);
+  const fit = useMemo(() => ({ bounds: allPositions, padding: 24, maxZoom: 16 }), [allPositions]);
 
   if (allPositions.length < 2) {
     return (
@@ -66,8 +55,7 @@ export default function SegmentRouteMap({
 
   return (
     <MapFrame role="region" aria-label={resolvedAriaLabel} rounded sx={{ height }}>
-      <MapContainer center={allPositions[0]} zoom={14} style={{ height: '100%', width: '100%' }}>
-        <TileLayer {...MAP_TILE_CONFIG[DEFAULT_MAP_TILE_VARIANT]} />
+      <LeafletMap center={allPositions[0]} zoom={14} fit={fit}>
         {decoded.map((route) => {
           const active = route.interactive !== false && String(route.id) === String(highlightedId);
           return (
@@ -80,9 +68,7 @@ export default function SegmentRouteMap({
           );
         })}
         {markers.map(marker => <CircleMarker key={marker.id} center={marker.position} radius={7} pathOptions={{ color: marker.color, fillOpacity: 1 }} />)}
-        <FitRoutes positions={allPositions} />
-        <LeafletTeardownGuard />
-      </MapContainer>
+      </LeafletMap>
     </MapFrame>
   );
 }
