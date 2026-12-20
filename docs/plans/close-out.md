@@ -166,6 +166,8 @@ Backend dry run 2 (2026-12-20, throw-away `integration/backend-cleanup` from mas
 
 ## Decisions to review
 
+- **Recalculate after the backend merge** (user): zone time, lap NP, anaerobic TE and peak efforts now count seconds, not samples (smart recording 2–3 s gave too-low values, e.g. anaerobic TE 2.3 vs 2.8). Stored values change only after Settings → "Przelicz wszystko" (now one persistent job: metrics + training effect + CTL/ATL/TSB). The job needs an athlete profile (the old training-effect endpoint did not).
+
 (plain list, newest last: what and where, alternatives, why, how to revert)
 
 - **G6 merged with `--no-ff` merges, not rebases** (`feat/ui-redesign-v2`). The plan said rebase each worktree on master; merging kept the agents' WIP commits intact and resolved the same conflicts once. Revert one screen with `git revert -m 1 <merge>`.
