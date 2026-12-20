@@ -22,14 +22,14 @@ function execution(overrides: Record<string, unknown> = {}) {
   };
 }
 
-async function mockWorkoutApi(page: Page) {
+async function mockWorkoutApi(page: Page, overrides: Record<string, unknown> = {}) {
   const calls: Array<{ path: string; body: unknown }> = [];
   await page.route('**/api/**', async (route) => {
     const url = new URL(route.request().url());
     if (!url.pathname.startsWith('/api/')) return route.continue();
     const body = route.request().postDataJSON?.() ?? null;
     calls.push({ path: url.pathname, body });
-    if (url.pathname.endsWith('/executions/active') || url.pathname.endsWith('/executions/exec-e2e')) return route.fulfill({ json: execution() });
+    if (url.pathname.endsWith('/executions/active') || url.pathname.endsWith('/executions/exec-e2e')) return route.fulfill({ json: execution(overrides) });
     if (url.pathname.endsWith('/events') || url.pathname.endsWith('/complete') || url.pathname.endsWith('/abort')) return route.fulfill({ status: 204, body: '' });
     return route.fulfill({ json: {} });
   });
@@ -98,6 +98,21 @@ test.describe('Tryb trenażera', () => {
     await pedal(true);
     await expect(page.getByRole('button', { name: 'Pauza' })).toBeVisible({ timeout: 10_000 });
     expect(events()).toContain('RESUME');
+  });
+
+  test('jazda swobodna: jeden otwarty krok bez celu, "Zakończ" kończy trening jako ukończony', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const calls = await mockWorkoutApi(page, {
+      workoutNameSnapshot: 'Jazda swobodna', stepsSnapshot: [{ type: 'freeRide', name: 'Jazda swobodna', durationType: 'OPEN' }],
+    });
+    await page.goto('/workout/exec-e2e?devices=sim');
+    await expect(page.getByRole('heading', { level: 1, name: 'Jazda swobodna' })).toBeVisible();
+    await connectSimulatedDevices(page);
+    await expect(page.getByText(/^ERG \d+ W$/)).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Zakończ' }).click();
+    await expect(page.getByText('Trening ukończony')).toBeVisible();
+    expect(calls.some((call) => call.path.endsWith('/complete'))).toBe(true);
   });
 
   test('nagrywa przejazd w aplikacji i po treningu udostępnia plik FIT', async ({ page }) => {

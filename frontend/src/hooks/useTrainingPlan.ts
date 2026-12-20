@@ -91,9 +91,12 @@ export function useRecordAdjustmentFeedback() {
 // --- Programs ---
 
 export interface WorkoutCalendarEntry {
-  workoutTemplateId: string;
+  /** Absent for a session without a template (free ride: `name` + `scaledSteps`). */
+  workoutTemplateId?: string;
   date: string;
-  durationMin: number;
+  durationMin?: number;
+  /** Plan entry name when there is no template. */
+  name?: string;
   scaledSteps?: WorkoutStep[];
   notes?: string;
 }
@@ -107,6 +110,7 @@ export function useCreateWorkoutEntry() {
         date: entry.date,
         workoutTemplateId: entry.workoutTemplateId,
         plannedDurationMin: entry.durationMin,
+        plannedDescription: entry.name,
         scaledSteps: entry.scaledSteps,
         notes: entry.notes ?? null,
       };

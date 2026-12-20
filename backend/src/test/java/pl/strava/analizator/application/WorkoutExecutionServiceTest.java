@@ -91,6 +91,26 @@ class WorkoutExecutionServiceTest {
     }
 
     @Test
+    void startsFreeRideWithOneOpenStepAndNoTemplate() {
+        UUID planId = UUID.randomUUID();
+        TrainingPlan freeRide = TrainingPlan.builder().id(planId).date(LocalDate.of(2026, 9, 3))
+                .plannedDescription("Jazda swobodna").ftpWatts(280)
+                .workoutStepsSnapshot(List.of(WorkoutStep.builder().type("freeRide").name("Jazda swobodna")
+                        .durationType("OPEN").build()))
+                .status(TrainingPlanStatus.PLANNED).build();
+        when(executionRepository.findByStartIdempotencyKey("free-1")).thenReturn(Optional.empty());
+        when(executionRepository.findActive()).thenReturn(Optional.empty());
+        when(planRepository.findById(planId)).thenReturn(Optional.of(freeRide));
+
+        WorkoutExecution started = service.start(planId, "free-1", NOW, null);
+
+        assertThat(started.getStatus()).isEqualTo(WorkoutExecutionStatus.RUNNING);
+        assertThat(started.getWorkoutNameSnapshot()).isEqualTo("Jazda swobodna");
+        assertThat(started.getStepsSnapshot()).singleElement()
+                .satisfies(step -> assertThat(step.getDurationType()).isEqualTo("OPEN"));
+    }
+
+    @Test
     void refusesSecondActiveExecution() {
         UUID planId = UUID.randomUUID();
         when(executionRepository.findByStartIdempotencyKey("start-2")).thenReturn(Optional.empty());

@@ -136,11 +136,16 @@ function LibraryTab() {
       { onSuccess: (plan) => navigate(`/training/workouts/${plan.id}`) });
   };
 
+  // one open step without a target: no template needed, so no seed migration
+  const freeRide = () => createEntry.mutate({
+    date: localDate(), name: t('freeRide'), scaledSteps: [{ type: 'freeRide', name: t('freeRide'), durationType: 'OPEN' }],
+  }, { onSuccess: (plan) => navigate(`/training/workouts/${plan.id}`) });
+
   return (
     <>
       {createEntry.isError ? <Alert severity="error" sx={{ mb: 2 }}>{t('startFailed')}</Alert> : null}
       <PlanLibraryView model={model} filters={filters} onFilters={setFilters} onSelect={setSelectedId}
-        onSchedule={() => setScheduling(picked)} onStart={start} starting={createEntry.isPending} onDetails={() => setDetail(picked)} />
+        onSchedule={() => setScheduling(picked)} onStart={start} onFreeRide={freeRide} starting={createEntry.isPending} onDetails={() => setDetail(picked)} />
       <WorkoutDetailDialog template={detail} open={detail !== null} onClose={() => setDetail(null)}
         onDelete={(id) => { deleteMutation.mutate(id); setDetail(null); }} />
       <AddToCalendarDialog template={scheduling} open={scheduling !== null} onClose={() => setScheduling(null)} />
