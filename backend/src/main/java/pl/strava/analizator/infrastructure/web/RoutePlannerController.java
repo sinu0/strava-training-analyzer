@@ -86,11 +86,6 @@ public class RoutePlannerController {
         return ResponseEntity.ok(routePlannerService.listRoutes());
     }
 
-    @GetMapping("/{id}")
-    public ResponseEntity<PlannedRoute> getRoute(@PathVariable UUID id) {
-        return ResponseEntity.ok(routePlannerService.getRoute(id));
-    }
-
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteRoute(@PathVariable UUID id) {
         routePlannerService.deleteRoute(id);

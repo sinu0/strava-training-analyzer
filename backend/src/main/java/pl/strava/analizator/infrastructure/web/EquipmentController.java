@@ -8,7 +8,6 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -31,21 +30,9 @@ public class EquipmentController {
         return ResponseEntity.ok(equipmentService.getAll());
     }
 
-    @GetMapping("/{id}")
-    public ResponseEntity<EquipmentDto> getById(@PathVariable UUID id) {
-        var dto = equipmentService.getById(id);
-        return dto != null ? ResponseEntity.ok(dto) : ResponseEntity.notFound().build();
-    }
-
     @PostMapping
     public ResponseEntity<EquipmentDto> create(@Valid @RequestBody SaveEquipmentRequest request) {
         return ResponseEntity.ok(equipmentService.save(request));
-    }
-
-    @PutMapping("/{id}")
-    public ResponseEntity<EquipmentDto> update(@PathVariable UUID id, @Valid @RequestBody SaveEquipmentRequest request) {
-        var dto = equipmentService.update(id, request);
-        return dto != null ? ResponseEntity.ok(dto) : ResponseEntity.notFound().build();
     }
 
     @DeleteMapping("/{id}")

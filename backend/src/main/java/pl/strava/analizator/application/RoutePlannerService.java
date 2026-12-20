@@ -215,7 +215,7 @@ public class RoutePlannerService {
             List<Double> elevations
     ) {}
 
-    public static class RouteNotFoundException extends RuntimeException {
+    public static class RouteNotFoundException extends NotFoundException {
         public RouteNotFoundException(String message) {
             super(message);
         }

@@ -137,7 +137,7 @@ public class WorkoutActivityMatchingService {
 
     private WorkoutExecution find(UUID id) {
         return executionRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Workout execution not found: " + id));
+                .orElseThrow(() -> new NotFoundException("Workout execution not found: " + id));
     }
 
     private record Compliance(String status, Integer score) {

@@ -33,7 +33,7 @@ public class WorkoutExportService {
 
     private TrainingPlan findScheduled(UUID id) {
         return trainingPlanRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Scheduled workout not found: " + id));
+                .orElseThrow(() -> new NotFoundException("Scheduled workout not found: " + id));
     }
 
     private WorkoutTemplate snapshot(TrainingPlan plan) {

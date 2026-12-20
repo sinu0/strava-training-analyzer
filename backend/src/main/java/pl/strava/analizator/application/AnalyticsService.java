@@ -218,44 +218,6 @@ public class AnalyticsService {
         return result;
     }
 
-    /**
-     * Aggregate summary for a period (last week/month/year).
-     */
-    public Map<String, Object> getSummary(String period) {
-        LocalDate now = LocalDate.now(clock);
-        LocalDate from = switch (period) {
-            case "week" -> now.minusWeeks(1);
-            case "month" -> now.minusMonths(1);
-            case "year" -> now.minusYears(1);
-            default -> now.minusMonths(1);
-        };
-
-        List<Activity> activities = activityRepository.findByStartedAtBetween(
-                startOfDay(from),
-                startOfNextDay(now));
-
-        BigDecimal totalDist = BigDecimal.ZERO;
-        int totalTime = 0;
-        BigDecimal totalElev = BigDecimal.ZERO;
-        int count = activities.size();
-
-        for (Activity a : activities) {
-            if (a.getDistanceM() != null) totalDist = totalDist.add(a.getDistanceM());
-            if (a.getMovingTimeSec() != null) totalTime += a.getMovingTimeSec();
-            if (a.getElevationGainM() != null) totalElev = totalElev.add(a.getElevationGainM());
-        }
-
-        return Map.of(
-                "period", period,
-                "from", from.toString(),
-                "to", now.toString(),
-                "activityCount", count,
-                "totalDistanceM", totalDist,
-                "totalTimeSec", totalTime,
-                "totalElevationM", totalElev
-        );
-    }
-
     public PeriodComparisonDto comparePeriodsTyped(
             LocalDate p1From, LocalDate p1To, LocalDate p2From, LocalDate p2To) {
         PeriodSummaryDto period1 = getTypedSummaryForRange(p1From, p1To);

@@ -15,16 +15,7 @@ public class DateRange {
     private final LocalDate from;
     private final LocalDate to;
 
-    public static DateRange lastDays(int days) {
-        LocalDate now = LocalDate.now();
-        return new DateRange(now.minusDays(days), now);
-    }
-
     public static DateRange of(LocalDate from, LocalDate to) {
         return new DateRange(from, to);
-    }
-
-    public long dayCount() {
-        return java.time.temporal.ChronoUnit.DAYS.between(from, to) + 1;
     }
 }

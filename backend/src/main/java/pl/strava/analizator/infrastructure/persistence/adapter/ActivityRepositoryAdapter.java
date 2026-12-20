@@ -16,7 +16,6 @@ import pl.strava.analizator.domain.model.Activity;
 import pl.strava.analizator.domain.port.ActivityRepository;
 import pl.strava.analizator.domain.vo.ActivityFilter;
 import pl.strava.analizator.domain.vo.ActivityPage;
-import pl.strava.analizator.domain.vo.ActivityTimelineEntry;
 import pl.strava.analizator.infrastructure.persistence.ActivitySpecifications;
 import pl.strava.analizator.infrastructure.persistence.entity.ActivityEntity;
 import pl.strava.analizator.infrastructure.persistence.jpa.ActivityJpaRepository;
@@ -85,11 +84,6 @@ public class ActivityRepositoryAdapter implements ActivityRepository {
         org.springframework.data.domain.Page<ActivityEntity> result = jpaRepository.findAll(spec, pr);
         List<Activity> items = result.getContent().stream().map(mapper::toDomain).toList();
         return new ActivityPage(items, result.getTotalElements(), filter.page(), filter.size(), result.getTotalPages());
-    }
-
-    @Override
-    public List<ActivityTimelineEntry> getTimeline() {
-        return jpaRepository.findTimeline();
     }
 
     @Override

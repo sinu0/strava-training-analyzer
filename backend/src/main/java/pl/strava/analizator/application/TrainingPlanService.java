@@ -78,11 +78,6 @@ public class TrainingPlanService {
 
     // Mon=0%, Tue=15%, Wed=20%, Thu=0%, Fri=15%, Sat=30%, Sun=20%
     static final double[] DEFAULT_DAY_WEIGHTS = {0.0, 0.15, 0.20, 0.0, 0.15, 0.30, 0.20};
-    static final short DEFAULT_FTP_WATTS = 200;
-    static final int DEFAULT_WEEKDAY_AVAILABILITY_MINUTES = 75;
-    static final int DEFAULT_WEEKEND_AVAILABILITY_MINUTES = 180;
-    static final int OUTDOOR_BLOCK_THRESHOLD = 45;
-    static final String DEFAULT_ENVIRONMENT_PREFERENCE = "MIXED";
     private static final int COACH_MEMORY_LOOKBACK_DAYS = 120;
     private static final int COACH_MEMORY_MIN_SIGNALS = 2;
     private static final double COACH_MEMORY_CLEAR_PREFERENCE = 0.65;
@@ -119,7 +114,7 @@ public class TrainingPlanService {
 
         if (request.getWorkoutTemplateId() != null) {
             template = workoutTemplateRepository.findById(request.getWorkoutTemplateId())
-                    .orElseThrow(() -> new IllegalArgumentException(
+                    .orElseThrow(() -> new NotFoundException(
                             "Workout template not found: " + request.getWorkoutTemplateId()));
             if (plannedType == null) {
                 plannedType = template.getCategory().name();

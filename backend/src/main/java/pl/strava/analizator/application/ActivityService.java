@@ -2,7 +2,6 @@ package pl.strava.analizator.application;
 
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -10,39 +9,20 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 
 import lombok.RequiredArgsConstructor;
-import pl.strava.analizator.application.dto.ActivityDetailDto;
 import pl.strava.analizator.application.dto.ActivitySummaryDto;
 import pl.strava.analizator.application.dto.ActivitySummaryPageDto;
-import pl.strava.analizator.application.dto.ActivityTrainingEffectDto;
-import pl.strava.analizator.application.dto.LapDto;
 import pl.strava.analizator.domain.model.Activity;
 import pl.strava.analizator.domain.model.ActivityTrainingEffect;
-import pl.strava.analizator.domain.model.MetricResult;
-import pl.strava.analizator.domain.port.ActivityMetricRepository;
 import pl.strava.analizator.domain.port.ActivityRepository;
 import pl.strava.analizator.domain.port.ActivityTrainingEffectRepository;
 import pl.strava.analizator.domain.vo.ActivityFilter;
 import pl.strava.analizator.domain.vo.ActivityPage;
-import pl.strava.analizator.domain.vo.ActivityTimelineEntry;
 
 @Service
 @RequiredArgsConstructor
 public class ActivityService {
 
-    private static final Map<String, String> METRIC_ALIASES = Map.of(
-            "normalized_power", "normalizedPower",
-            "training_stress_score", "tss",
-            "intensity_factor", "if",
-            "efficiency_factor", "ef",
-            "aerobic_decoupling", "aerobicDecoupling",
-            "power_fade", "powerFade",
-            "power_curve", "powerCurve",
-            "time_in_zones", "timeInZones",
-            "hr_training_stress_score", "hrTss"
-    );
-
     private final ActivityRepository activityRepository;
-    private final ActivityMetricRepository metricRepository;
     private final ActivityTrainingEffectRepository trainingEffectRepository;
 
     public ActivitySummaryPageDto findAll(String sportType, OffsetDateTime from, OffsetDateTime to,
@@ -74,26 +54,6 @@ public class ActivityService {
                 .build();
     }
 
-    public List<ActivityTimelineEntry> getTimeline() {
-        return activityRepository.getTimeline();
-    }
-
-    public ActivityDetailDto findById(UUID id) {
-        Activity activity = activityRepository.findById(id)
-                .orElseThrow(() -> new ActivityNotFoundException("Activity not found: " + id));
-
-        List<MetricResult> metrics = metricRepository.findAllByActivityId(id);
-        Map<String, Object> metricsMap = new HashMap<>();
-        for (MetricResult m : metrics) {
-            Object value = m.isNumeric() ? m.getNumericValue() : m.getJsonValue();
-            String alias = METRIC_ALIASES.get(m.getMetricName());
-            String displayName = alias != null ? alias : m.getMetricName();
-            metricsMap.put(displayName, value);
-        }
-
-        return toDetail(activity, metricsMap);
-    }
-
     private ActivitySummaryDto toSummary(Activity a, ActivityTrainingEffect effect) {
         return ActivitySummaryDto.builder()
                 .id(a.getId())
@@ -114,95 +74,4 @@ public class ActivityService {
                 .trainingScore(effect != null ? effect.getTrainingScore() : null)
                 .build();
     }
-
-    private ActivityDetailDto toDetail(Activity a, Map<String, Object> metrics) {
-        ActivityTrainingEffect effect = trainingEffectRepository.findByActivityId(a.getId()).orElse(null);
-        ActivityTrainingEffectDto effectDto = effect != null ? toTrainingEffectDto(effect) : null;
-        return ActivityDetailDto.builder()
-                .id(a.getId())
-                .externalId(a.getExternalId())
-                .source(a.getSource())
-                .sportType(a.getSportType())
-                .name(a.getName())
-                .description(a.getDescription())
-                .startedAt(a.getStartedAt())
-                .elapsedTimeSec(a.getElapsedTimeSec())
-                .movingTimeSec(a.getMovingTimeSec())
-                .distanceM(a.getDistanceM())
-                .elevationGainM(a.getElevationGainM())
-                .elevationLossM(a.getElevationLossM())
-                .avgSpeedMs(a.getAvgSpeedMs())
-                .maxSpeedMs(a.getMaxSpeedMs())
-                .avgHeartrate(a.getAvgHeartrate())
-                .maxHeartrate(a.getMaxHeartrate())
-                .avgPowerW(a.getAvgPowerW())
-                .maxPowerW(a.getMaxPowerW())
-                .avgCadence(a.getAvgCadence())
-                .maxCadence(a.getMaxCadence())
-                .calories(a.getCalories())
-                .avgTempC(a.getAvgTempC())
-                .summaryPolyline(a.getSummaryPolyline())
-                .photoUrls(a.getPhotoUrls())
-                .powerStream(a.getPowerStream())
-                .heartrateStream(a.getHeartrateStream())
-                .cadenceStream(a.getCadenceStream())
-                .altitudeStream(a.getAltitudeStream())
-                .timeStream(a.getTimeStream())
-                .latStream(a.getLatStream())
-                .lngStream(a.getLngStream())
-                .distanceStream(a.getDistanceStream())
-                .velocityStream(a.getVelocityStream())
-                .laps(mapLaps(a))
-                .metrics(metrics)
-                .trainingEffect(effectDto)
-                .createdAt(a.getCreatedAt())
-                .updatedAt(a.getUpdatedAt())
-                .build();
-    }
-
-    private List<LapDto> mapLaps(Activity a) {
-        if (a.getLaps() == null || a.getLaps().isEmpty()) return List.of();
-        return a.getLaps().stream().map(lap -> LapDto.builder()
-                .lapIndex(lap.getLapIndex() != null ? lap.getLapIndex() : 0)
-                .name(lap.getName())
-                .startIndex(lap.getStartIndex())
-                .endIndex(lap.getEndIndex())
-                .distanceM(lap.getDistanceM())
-                .elapsedTimeSec(lap.getElapsedTimeSec())
-                .movingTimeSec(lap.getMovingTimeSec())
-                .avgSpeedMs(lap.getAvgSpeedMs())
-                .maxSpeedMs(lap.getMaxSpeedMs())
-                .avgHeartrate(lap.getAvgHeartrate())
-                .maxHeartrate(lap.getMaxHeartrate())
-                .avgPowerW(lap.getAvgPowerW())
-                .maxPowerW(lap.getMaxPowerW())
-                .avgCadence(lap.getAvgCadence())
-                .totalElevationGain(lap.getTotalElevationGain())
-                .normalizedPowerW(lap.getNormalizedPowerW())
-                .variabilityIndex(lap.getVariabilityIndex())
-                .powerDropPct(lap.getPowerDropPct())
-                .intensityClass(lap.getIntensityClass())
-                .build()
-        ).toList();
-    }
-
-    private ActivityTrainingEffectDto toTrainingEffectDto(ActivityTrainingEffect effect) {
-        return ActivityTrainingEffectDto.builder()
-                .id(effect.getId())
-                .activityId(effect.getActivityId())
-                .trainingScore(effect.getTrainingScore())
-                .aerobicTe(effect.getAerobicTe())
-                .anaerobicTe(effect.getAnaerobicTe())
-                .aerobicLabel(effect.getAerobicLabel())
-                .anaerobicLabel(effect.getAnaerobicLabel())
-                .primaryBenefit(effect.getPrimaryBenefit())
-                .secondaryBenefit(effect.getSecondaryBenefit())
-                .recoveryTimeHours(effect.getRecoveryTimeHours())
-                .qualityScore(effect.getQualityScore())
-                .calculatedAt(effect.getCalculatedAt())
-                .dataQuality(effect.getDataQuality())
-                .details(effect.getDetails())
-                .build();
-    }
-
 }

@@ -14,13 +14,11 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import pl.strava.analizator.application.ActivityNotFoundException;
 import pl.strava.analizator.application.ActivityService;
 import pl.strava.analizator.application.SyncService;
 import pl.strava.analizator.application.WorkoutEvaluationService;
 import pl.strava.analizator.application.heatmap.HeatmapService;
 import pl.strava.analizator.application.dto.ActivityHeatmapDto;
-import pl.strava.analizator.application.dto.ActivityDetailDto;
 import pl.strava.analizator.application.dto.ActivityHeatmapBoundsDto;
 import pl.strava.analizator.application.dto.HeatmapSegmentDto;
 import pl.strava.analizator.application.dto.ActivitySummaryDto;
@@ -102,16 +100,6 @@ class ActivityControllerTest {
                 .andExpect(jsonPath("$.items[0].name", is("Morning Ride")))
                 .andExpect(jsonPath("$.items[0].sportType", is("cycling")))
                 .andExpect(jsonPath("$.total", is(1)));
-    }
-
-    @Test
-    void getActivity_notFound_returns404() throws Exception {
-        UUID id = UUID.randomUUID();
-        when(activityService.findById(id))
-                .thenThrow(new ActivityNotFoundException("Activity not found: " + id));
-
-        mockMvc.perform(get("/api/activities/{id}", id))
-                .andExpect(status().isNotFound());
     }
 
     @Test
