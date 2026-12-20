@@ -32,15 +32,16 @@ npm run test:stories       # every story renders in headless Chromium and passes
 
 | Group | Components |
 |---|---|
-| Surfaces | `Panel` (default / hero / inset / band — the card of v2, header with icon, title, description, action), legacy `Surface`, `Widget`, `HeroCard`, `GlassStat` (replaced by `Panel` over time), `WidgetGrid` + `WidgetCell` |
+| Surfaces | `Panel` (default / hero / inset / band — the card of v2, header with icon, title, description, action), `SelectableCard` (hover/click card in a list of comparable items, category stripe, `record`), legacy `Surface`, `Widget`, `HeroCard`, `GlassStat` (replaced by `Panel` over time), `WidgetGrid` + `WidgetCell` |
 | Navigation | `AppTopBar` (brand, menu, search, actions), `IconRail` (desktop app nav, tooltip labels), `SegmentedTabs` (in-screen views), `SectionNav` (sections of a long screen: divided vertical list on desktop, tab strip on phones — Settings) |
-| Headers | `PageHeader` (eyebrow + display-italic h1 + description + `meta`), `Page`, `SectionHeader`, `WidgetHeader`, `IconBubble`, `BrandMark` |
+| Headers | `PageHeader` (eyebrow + display-italic h1 + description + `meta`; `headingComponent="h2"` for a tab's lead block), `Page`, `SectionHeader`, `WidgetHeader`, `IconBubble`, `BrandMark` |
 | Values | `Metric` (readout / stat / hero / kpi), `KeyNumbersBand` (ride figures in an accent band), `PlayerReadout` (live player figure), `LegendStat`, `StatRow`, `GlassStat`, `EmptyValue` (calm dash for missing data) |
 | Tables | `DataTable` (hairline rows, one accent-framed row) + `Delta` (green better / red worse) |
-| Lists | `StatusList` + `StatusRow`: `divided` (hairline rows in a panel) or `cards` (each row a framed box with icon bubble, status chip, chevron) |
-| Inputs | `CheckInScale` (1–5 radio pills, `framed` row), `SearchField` (pill search), `FilterSelect` (icon + dropdown) |
-| Status and progress | `StatusPill` (chips: soft = status with icon/dot, solid = selected filter, outline = tag, glass; `tone` or `color`), `ProgressTrack` (bar / marker / segments), `ReadinessGauge` (270° arc, value or no score), `StepProgress` (current workout step), `CalendarDay` (today / done / planned / rest / missed) |
-| Charts | `StreamChart` (ride streams with series toggles, interval bands, value card), `TrendChart` (one accent trend with a reference line, or stacked parts per day), `ZoneBars` (time in zones), `DotMatrixRow`, `DotMatrixChart`, `Sparkline`, `ProfileBand` (elevation-style trend), `PowerProfileThumb` (zone-coloured workout profile), `WorkoutTile` (planned workout with its profile), `ChartFrame` + `useChartVisuals()` for Recharts |
+| Lists | `StatusList` + `StatusRow`: `divided` (hairline rows in a panel) or `cards` (each row a framed box with icon bubble, status chip, chevron); `ordered` renders an `ol`; `StatusItem` = free-form row (wrapping pills, several actions, `highlighted`) |
+| Inputs | `CheckInScale` (1–5 radio pills, `framed` row), `SearchField` (pill search), `FilterSelect` (icon + dropdown), `ToggleGroup` (pills / segmented; `multiple` for several chart series) |
+| Status and progress | `PageDots` (slide-show position), `StatusPill` (chips: soft = status with icon/dot, solid = selected filter, outline = tag, glass; `tone` or `color`), `ProgressTrack` (bar / marker / segments), `ReadinessGauge` (270° arc, value or no score), `StepProgress` (current workout step), `CalendarDay` (today / done / planned / rest / missed) |
+| Charts | `StreamChart` (ride streams with series toggles, interval bands, value card), `TrendChart` (one accent trend with a reference line, or stacked parts per day), `ZoneBars` (time in zones), `DotMatrixRow`, `DotMatrixChart`, `Sparkline`, `ProfileBand` (elevation-style trend), `PowerProfileThumb` (zone-coloured workout profile), `WorkoutTile` (planned workout with its profile), `ChartFrame` + `useChartVisuals()` for Recharts, `LegendDot` (series key), `ChartTooltipCard` (custom tooltip content) |
+| Maps | `MapFrame` (box a Leaflet map or SVG route renders into: background, rounded Leaflet corners), `MapOverlay` (panel / pill over a map corner), `ColorRamp` (legend of a colour scale) |
 | Actions | `RoundAction` (media / accent / bubble / outline = icon action beside buttons / accentOutline = engaged control; `shape`) |
 | States | `LoadingState`, `ErrorState`, `EmptyState`, `SkeletonCard` |
 
