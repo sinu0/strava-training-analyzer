@@ -9,11 +9,9 @@ import GlassStat from './GlassStat';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 /**
- * Frosted figure tile for photography. `HeroCard` places a `lg` one in its top-right corner (`stat`) and
- * `sm` ones under the description (`metrics`) — e.g. the hero cards of `features/plan/PlanPage`.
+ * Frosted figure tile for photography: a `lg` one in a photo's corner, `sm` ones under its caption.
  *
  * - Do: use it only over a photo or a dark scrim; its ink is always white (`tokens.media.ink`).
- * - Do: prefer passing `stat`/`metrics` to `HeroCard` over placing it by hand.
  * - Don't: use it on a plain card — use `Metric` there (white ink on a light card is unreadable).
  * - Don't: show a missing value as 0 — use "—" without a unit.
  */

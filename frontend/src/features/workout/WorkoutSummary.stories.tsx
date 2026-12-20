@@ -13,7 +13,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  * Data: props from `WorkoutPlayerPage` — `execution` (`useWorkoutExecution`), `ride` from the trainer
  * session metrics, `recordingState`/`fitDownloadUrl` from `useRideRecording`
  * (`/v2/workouts/executions/{id}/samples`, `…/export/activity.fit`); `onSave` → `PUT …/feedback`.
- * Built from `@/ui` `Surface`, `Metric` (stat) and MUI `Slider`, `ToggleButtonGroup`, `TextField`.
+ * Built from `@/ui` `Panel`, `Metric` (stat) and MUI `Slider`, `ToggleButtonGroup`, `TextField`.
  *
  * Do: keep RPE optional here (the global RPE dialog asks later). Don't: lose the notes on a failed save.
  */

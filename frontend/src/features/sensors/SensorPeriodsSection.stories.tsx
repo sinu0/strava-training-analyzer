@@ -11,7 +11,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  *
  * Data: `useSensorPeriods` → `GET /v2/sensors/periods` (key `['v2','sensors','periods']`);
  * mutations `POST /v2/sensors/periods`, `PUT /v2/sensors/periods/{id}/status`, `DELETE /v2/sensors/periods/{id}`.
- * Built from `@/ui` `Widget`, `StatusPill`, `LoadingState`, `ErrorState`; `PolishDateField`; MUI form fields.
+ * Built from `@/ui` `Panel`, `StatusPill`, `LoadingState`, `ErrorState`; `PolishDateField`; MUI form fields.
  *
  * Do: keep proposals in their own card above the list. Don't: let a proposal be deleted — only confirmed or rejected.
  */

@@ -8,7 +8,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  * Interface language picker (Polski / English) built on `ChoiceCardGroup`. Reads and writes the
  * language from `useI18n()`, so choosing here switches the whole story (like the toolbar).
  *
- * Used in Settings → General (`features/settings/tabs/GeneralTab.tsx`), inside a `Surface`.
+ * Used in Settings → General (`features/settings/tabs/GeneralTab.tsx`), inside a `Panel`.
  *
  * No props. Do: add a language here only together with a locale file. Don't: confuse it with
  * `AiLanguageSettings` — AI text language is stored on the backend separately.

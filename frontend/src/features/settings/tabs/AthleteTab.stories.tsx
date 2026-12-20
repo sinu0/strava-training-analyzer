@@ -8,7 +8,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  * Settings → Athlete: FTP, LTHR, max / resting HR, weight link and date of birth, validated against `PROFILE_LIMITS`; saves only changed fields.
  *
  * Data: `useProfile` → `GET /profile` (key `['profile']`), `useUpdateProfile` → `PUT /profile`.
- * Built from `@/ui` `Widget`, `SkeletonCard`; `PolishDateField`; MUI `TextField`, `Alert`.
+ * Built from `@/ui` `Panel`, `SkeletonCard`; `PolishDateField`; MUI `TextField`, `Alert`.
  *
  * Do: validate on the client before saving. Don't: send unchanged fields (partial update).
  */

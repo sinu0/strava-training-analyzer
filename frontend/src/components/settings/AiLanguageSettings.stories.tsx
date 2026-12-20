@@ -11,7 +11,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  * Language of AI-generated text (notes, predictions, answers), stored on the backend via
  * `useAiSettings()` / `useUpdateAiSettings()` — independent of the UI language.
  *
- * Used in Settings → AI (`features/settings/tabs/AiTab.tsx`), inside a `Surface`.
+ * Used in Settings → AI (`features/settings/tabs/AiTab.tsx`), inside a `Panel`.
  *
  * No props. The group is disabled while loading or after a load error; a load error also shows an alert.
  * Do: keep options in step with `availableLanguages` from the backend. Don't: write the UI

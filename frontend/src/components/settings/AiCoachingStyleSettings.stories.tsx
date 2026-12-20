@@ -11,7 +11,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  * Default coaching persona for AI notes and answers (balanced / conservative / aggressive), stored
  * on the backend via `useAiSettings()` / `useUpdateAiSettings()`. Three-column `ChoiceCardGroup`.
  *
- * Used in Settings → AI (`features/settings/tabs/AiTab.tsx`), inside a `Surface`.
+ * Used in Settings → AI (`features/settings/tabs/AiTab.tsx`), inside a `Panel`.
  *
  * No props. Disabled while loading, after a load error and while saving; a save error shows an alert.
  * Do: add a persona on the backend first (`availableCoachingStyles`), then here with messages.
