@@ -10,7 +10,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 /**
  * The route planner's map surface: `RouteDrawingMap` plus a floating carousel of generated route
  * suggestions (style chip, distance/elevation, previous/next, save). Used in
- * `pages/RoutePlannerPage.tsx`. Tiles load from the network — offline the map stays grey.
+ * `features/routes/RoutePlannerPage.tsx`. Tiles load from the network — offline the map stays grey.
  *
  * Key props: drawing props passed to `RouteDrawingMap`; `generatedAlternatives` (empty hides the
  * carousel), `selectedAlternativeIndex`, `onCycleAlternative(±1)`, `onSelectAlternative`,

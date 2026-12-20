@@ -3476,6 +3476,8 @@ export interface components {
             /** Format: int32 */
             targetDistanceKm?: number;
             /** Format: int32 */
+            targetElevationM?: number;
+            /** Format: int32 */
             variationLevel?: number;
         };
         RouteGroupDetailDto: {

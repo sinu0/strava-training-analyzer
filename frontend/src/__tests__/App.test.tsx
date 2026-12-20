@@ -57,7 +57,7 @@ function mockStaticPages(importedPages: string[] = [], options?: { skipToday?: b
     importedPages.push('health');
     return { default: () => <div>Health page</div> };
   });
-  vi.doMock('../pages/RoutePlannerPage', () => {
+  vi.doMock('../features/routes/RoutePlannerPage', () => {
     importedPages.push('route-planner');
     return { default: () => <div>Route planner page</div> };
   });

@@ -9,11 +9,12 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  * waypoints and generated alternatives (with weather stops), sidebar with routing preferences, route
  * generator, stats and saved routes, and the elevation chart linked to the map by hover.
  *
- * Data: `useRoutePlannerState` (`pages/route-planner/`) → `useRoutes` → `GET /routes` (`['routes']`),
+ * Data: `useRoutePlannerState` (`features/routes/`) → `useRoutes` → `GET /routes` (`['routes']`),
  * create/delete/GPX export mutations, `useRouteWeather` → `/weather/current` per stop (only when weather is
  * shown); `useUiPreferences` → `GET /v2/ui-preferences` (`['v2','ui-preferences']`).
- * Built from `@/ui` `Page`, `PageHeader` and `components/route-planner/*` (`RouteMap`, `RouteElevationChart`),
- * `pages/route-planner/RoutePlannerSidebar`, `components/settings/MobileShortcutPinButton`.
+ * Adapter over `RoutePlannerView` (`routePlannerModel`): `PageHeader`, `KeyNumbersBand`, `Panel`s (generator, new route,
+ * preferences, saved routes as a `DataTable`); slots `components/route-planner/RouteMap`, `components/route/ElevationProfile`,
+ * `components/settings/MobileShortcutPinButton`.
  *
  * Do: keep planner state in the reducer hook. Don't: fetch inside map children. Map tiles need network and
  * may stay blank in Storybook.

@@ -53,6 +53,8 @@ export interface RoutePlannerState {
   generatorDistanceKm: number;
   generatorStyle: GeneratedRouteStyle;
   generatorVariationLevel: number;
+  /** Optional climbing target of the loop generator (m); null = not sent. */
+  generatorElevationM: number | null;
   isGenerating: boolean;
   generationInfo: RouteGenerationInfo | null;
   generatedAlternatives: GeneratedRouteSuggestion[];
@@ -71,6 +73,7 @@ export type RoutePlannerAction =
   | { type: 'set-generator-distance-km'; generatorDistanceKm: number }
   | { type: 'set-generator-style'; generatorStyle: GeneratedRouteStyle }
   | { type: 'set-generator-variation-level'; generatorVariationLevel: number }
+  | { type: 'set-generator-elevation-m'; generatorElevationM: number | null }
   | { type: 'set-highlight-index'; highlightIdx: number | null }
   | { type: 'set-selected-route-id'; selectedRouteId: string | null }
   | { type: 'set-routing'; isRouting: boolean }
@@ -130,6 +133,7 @@ export function createRoutePlannerInitialState(showWeather: boolean): RoutePlann
     generatorDistanceKm: DEFAULT_GENERATOR_DISTANCE_KM,
     generatorStyle: DEFAULT_GENERATOR_STYLE,
     generatorVariationLevel: DEFAULT_GENERATOR_VARIATION,
+    generatorElevationM: null,
     isGenerating: false,
     generationInfo: null,
     generatedAlternatives: [],
@@ -219,6 +223,11 @@ export function routePlannerReducer(
       return {
         ...state,
         generatorVariationLevel: action.generatorVariationLevel,
+      };
+    case 'set-generator-elevation-m':
+      return {
+        ...state,
+        generatorElevationM: action.generatorElevationM,
       };
     case 'set-highlight-index':
       return {
@@ -335,6 +344,7 @@ export function routePlannerReducer(
         generatorDistanceKm: state.generatorDistanceKm,
         generatorStyle: state.generatorStyle,
         generatorVariationLevel: state.generatorVariationLevel,
+        generatorElevationM: state.generatorElevationM,
       };
     }
     default:

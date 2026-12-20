@@ -68,6 +68,7 @@ export const routePlannerControlsMessages = defineMessages({
       styleHarder: 'Trudniejsza',
       styleEasier: 'Łagodniejsza',
       generatorVariationLabel: 'Losowość (%)',
+      generatorElevationLabel: 'Przewyższenie (m)',
       generating: 'Generowanie…',
       generateButton: 'Generuj 3 warianty',
       generatorHint: 'Generator bazuje na Twoich zapisanych trasach i wcześniejszych aktywnościach. Jeśli ustawisz pierwszy punkt na mapie, potraktuje go jako preferowany start i przygotuje kilka wariantów do porównania.',
@@ -118,6 +119,7 @@ export const routePlannerControlsMessages = defineMessages({
       emptyDescription: 'Zaplanuj trasę, aby ją tu zobaczyć.',
       downloadGpx: 'Pobierz GPX',
       delete: 'Usuń',
+      actions: 'Akcje',
     },
     elevationProfile: {
       emptyHint: 'Dodaj punkty na mapie, aby zobaczyć profil wysokości',
@@ -218,6 +220,7 @@ export const routePlannerControlsMessages = defineMessages({
       styleHarder: 'Harder',
       styleEasier: 'Easier',
       generatorVariationLabel: 'Randomness (%)',
+      generatorElevationLabel: 'Elevation (m)',
       generating: 'Generating…',
       generateButton: 'Generate 3 variants',
       generatorHint: 'The generator draws on your saved routes and past activities. If you set the first point on the map, it treats it as the preferred start and prepares several variants to compare.',
@@ -268,6 +271,7 @@ export const routePlannerControlsMessages = defineMessages({
       emptyDescription: 'Plan a route to see it here.',
       downloadGpx: 'Download GPX',
       delete: 'Delete',
+      actions: 'Actions',
     },
     elevationProfile: {
       emptyHint: 'Add points on the map to see the elevation profile',

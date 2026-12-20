@@ -3,7 +3,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
 
-import RoutePlannerPage from '@/pages/RoutePlannerPage';
+import RoutePlannerPage from '@/features/routes/RoutePlannerPage';
 
 const { fetchRouteMock, generateRouteAlternativesFromHistoryMock } = vi.hoisted(() => ({
   fetchRouteMock: vi.fn().mockResolvedValue({
@@ -143,7 +143,7 @@ vi.mock('@/components/route-planner/RouteMap', () => ({
   ),
 }));
 
-vi.mock('@/components/route-planner/RouteElevationChart', () => ({
+vi.mock('@/components/route/ElevationProfile', () => ({
   default: () => <div data-testid="elevation-profile">ElevationMock</div>,
 }));
 

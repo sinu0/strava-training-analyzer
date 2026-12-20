@@ -9,7 +9,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 
 /**
  * Elevation-over-distance area chart of a planned route (Recharts, fills its parent's height).
- * Used inside `RouteElevationChart` on the route planner (`pages/RoutePlannerPage.tsx`).
+ * Used in the elevation panel of the route planner (`features/routes/RoutePlannerView.tsx`).
  *
  * Props: `points` (distance m, elevation m, gradient %), `onHover(index | null)` drives the
  * highlighted point on the map.

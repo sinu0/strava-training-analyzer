@@ -4,8 +4,6 @@ import SaveIcon from '@mui/icons-material/Save';
 import { Box, Stack, Typography, Chip, IconButton, Button } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 
-import { Surface } from '@/ui';
-
 import { formatRoutingProfile, routePlannerControlsMessages } from './messages';
 import { getAppThemeTokens, tokens } from '../../theme/theme';
 import RouteDrawingMap, { type RouteWeatherMarker } from '../route/RouteDrawingMap';
@@ -69,7 +67,7 @@ export default function RouteMap({
 }: RouteMapProps) {
   const t = routePlannerControlsMessages.useT();
   return (
-    <Surface padding="none" sx={{ height: '100%' }}>
+    <Box sx={{ height: '100%', position: 'relative' }}>
       <RouteDrawingMap
         waypoints={waypoints}
         polyline={polyline}
@@ -219,6 +217,6 @@ export default function RouteMap({
           </Stack>
         </Box>
       ) : null}
-    </Surface>
+    </Box>
   );
 }

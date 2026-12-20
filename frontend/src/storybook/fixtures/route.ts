@@ -1,3 +1,4 @@
+import type { RoutePlannerViewState } from '@/features/routes/RoutePlannerView';
 import type { ElevationPoint, GeneratedRouteSuggestion, PlannedRoute, RoutePlanningPreferences, RoutePreview } from '@/types/route';
 
 /** A 12 km ride west out of Kraków along the Vistula — small enough to render fast. */
@@ -62,3 +63,21 @@ export const savedRoutes: PlannedRoute[] = [
     createdAt: '2026-09-14T07:30:00Z', updatedAt: '2026-09-20T07:30:00Z',
   },
 ];
+
+/** `RoutePlannerView` state: a drawn 12 km route, default generator settings, two saved routes; callbacks are no-ops. */
+export function plannerState(overrides: Partial<RoutePlannerViewState> = {}): RoutePlannerViewState {
+  const noop = () => undefined;
+  return {
+    waypoints: routeWaypoints, routeName: 'Tyniec loop', routeDesc: '', isRouting: false, createRoutePending: false,
+    totalDistance: 12_400, totalGain: 118, estimatedTimeSec: 1_740, estimatedTss: 24, routeProviderLabel: 'Valhalla',
+    routeWeatherStops: [], savedRoutes, routesLoading: false, selectedRouteId: null,
+    mapVariant: 'standard', showWeather: false, showCycleRoutes: true, routingPreferences: routePreferences, routePreview,
+    generatorDistanceKm: 40, generatorStyle: 'balanced', generatorVariationLevel: 35, generatorElevationM: null, isGenerating: false,
+    generationInfo: null, generationError: null, defaultGeneratorDistanceKm: 40, defaultGeneratorVariation: 35,
+    setRouteName: noop, setRouteDesc: noop, setMapVariant: noop, setShowWeather: noop, setShowCycleRoutes: noop, setRoutingPreferences: noop,
+    setGeneratorDistanceKm: noop, setGeneratorStyle: noop, setGeneratorVariationLevel: noop, setGeneratorElevationM: noop,
+    handleUndo: noop, handleClear: noop, handleSave: noop, handleSelectRoute: noop, handleDeleteRoute: noop, handleExportGpx: noop,
+    handleGenerateFromHistory: async () => undefined,
+    ...overrides,
+  };
+}

@@ -11,13 +11,6 @@ import {
   useRouteWeather,
   useRoutes,
 } from '@/hooks/useRoutePlanner';
-import {
-  createRoutePlannerInitialState,
-  DEFAULT_GENERATOR_DISTANCE_KM,
-  DEFAULT_GENERATOR_VARIATION,
-  routePlannerReducer,
-  type RoutePoint,
-} from '@/pages/route-planner/routePlannerReducer';
 import type { WeatherData } from '@/types/analytics';
 import type {
   ElevationPoint,
@@ -27,6 +20,14 @@ import type {
   RouteWaypoint,
 } from '@/types/route';
 import { buildRouteWeatherStops } from '@/utils/routePlannerMap';
+
+import {
+  createRoutePlannerInitialState,
+  DEFAULT_GENERATOR_DISTANCE_KM,
+  DEFAULT_GENERATOR_VARIATION,
+  routePlannerReducer,
+  type RoutePoint,
+} from './routePlannerReducer';
 
 type RouteWeatherStopWithStatus = ReturnType<typeof buildRouteWeatherStops>[number] & {
   weather: WeatherData | null;
@@ -173,6 +174,7 @@ export function useRoutePlannerState() {
     generatorDistanceKm,
     generatorStyle,
     generatorVariationLevel,
+    generatorElevationM,
     isGenerating,
     generationInfo,
     generatedAlternatives,
@@ -265,6 +267,14 @@ export function useRoutePlannerState() {
     dispatch({
       type: 'set-generator-variation-level',
       generatorVariationLevel: value,
+    });
+  }, []);
+
+  const setGeneratorElevationM = useCallback((value: number | null) => {
+    dispatch({
+      type: 'set-generator-elevation-m',
+      // backend accepts 0–5000 m
+      generatorElevationM: value == null || !Number.isFinite(value) ? null : Math.min(5000, Math.max(0, Math.round(value))),
     });
   }, []);
 
@@ -530,6 +540,7 @@ export function useRoutePlannerState() {
         targetDistanceKm: generatorDistanceKm,
         style: generatorStyle,
         variationLevel: generatorVariationLevel,
+        ...(generatorElevationM != null ? { targetElevationM: generatorElevationM } : {}),
         seed: Date.now(),
         routePlanningPreferences: routingPreferences,
       });
@@ -566,6 +577,7 @@ export function useRoutePlannerState() {
     }
   }, [
     generatorDistanceKm,
+    generatorElevationM,
     generatorStyle,
     generatorVariationLevel,
     handleApplyGeneratedAlternative,
@@ -642,6 +654,7 @@ export function useRoutePlannerState() {
     generatorDistanceKm,
     generatorStyle,
     generatorVariationLevel,
+    generatorElevationM,
     isGenerating,
     generationInfo,
     generatedAlternatives,
@@ -663,6 +676,7 @@ export function useRoutePlannerState() {
     setGeneratorDistanceKm,
     setGeneratorStyle,
     setGeneratorVariationLevel,
+    setGeneratorElevationM,
     setHighlightIdx,
     handleAddWaypoint,
     handleRemoveWaypoint,
@@ -679,3 +693,5 @@ export function useRoutePlannerState() {
     handleSaveAlternative,
   };
 }
+
+export type RoutePlanner = ReturnType<typeof useRoutePlannerState>;

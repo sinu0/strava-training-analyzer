@@ -14,8 +14,8 @@ const id = String(DEMO_SEGMENT_ID);
  *
  * Data: `useSegment` → `GET /v2/segments/{id}` (`['v2','segment',id]`); `useSegmentComparison` →
  * `/v2/segments/{id}/comparison` (`['v2','segment',id,'comparison',effortIds,referenceId]`, first effort preselected).
- * Built from `@/ui` `Page`, `PageHeader` (display title), `Surface`, `Metric`, `LoadingState`/`ErrorState`/`EmptyState`;
- * `components/segments/{SegmentRouteMap,SegmentProgressChart,SegmentComparisonVisual,SegmentRankTrophy}`.
+ * Adapter over `SegmentDetailView` (`buildSegmentDetailModel`): `PageHeader`, `KeyNumbersBand`, `Panel`s, `DataTable` of efforts with
+ * `RankTrophy`; map, progress chart and comparison come from `components/segments/{SegmentRouteMap,SegmentProgressChart,SegmentComparisonVisual}`.
  *
  * Do: cap the comparison at 3 efforts. Don't: lose `?fromActivity=` — it drives the back link.
  */

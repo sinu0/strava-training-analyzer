@@ -5,7 +5,7 @@ import {
   routePlannerReducer,
   type RoutePlannerState,
   type RoutePoint,
-} from '@/pages/route-planner/routePlannerReducer';
+} from '@/features/routes/routePlannerReducer';
 
 describe('routePlannerReducer', () => {
   it('applies generated alternatives and keeps selected index in sync', () => {
@@ -214,5 +214,11 @@ describe('routePlannerReducer', () => {
     const hidden = routePlannerReducer(initialState, { type: 'set-show-cycle-routes', showCycleRoutes: false });
     expect(hidden.showCycleRoutes).toBe(false);
     expect(routePlannerReducer(hidden, { type: 'clear-route' }).showCycleRoutes).toBe(false);
+  });
+
+  it('keeps the target elevation when the route is cleared', () => {
+    const withTarget = routePlannerReducer(createRoutePlannerInitialState(false), { type: 'set-generator-elevation-m', generatorElevationM: 900 });
+    expect(withTarget.generatorElevationM).toBe(900);
+    expect(routePlannerReducer(withTarget, { type: 'clear-route' }).generatorElevationM).toBe(900);
   });
 });

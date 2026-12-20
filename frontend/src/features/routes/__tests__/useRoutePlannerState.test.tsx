@@ -3,7 +3,7 @@ import { act, renderHook } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { useRoutePlannerState } from '@/pages/route-planner/useRoutePlannerState';
+import { useRoutePlannerState } from '@/features/routes/useRoutePlannerState';
 
 import type { ReactNode } from 'react';
 
@@ -97,5 +97,44 @@ describe('useRoutePlannerState', () => {
         cycleRoutePreference: 'prefer',
       },
     );
+  });
+
+  it('sends the target elevation only when it is filled', async () => {
+    const { result } = renderHook(() => useRoutePlannerState(), { wrapper: Wrapper });
+
+    await act(async () => {
+      await result.current.handleGenerateFromHistory();
+    });
+    expect(generateRouteAlternativesFromHistoryMock.mock.calls[0]![0]).not.toHaveProperty('targetElevationM');
+
+    act(() => {
+      result.current.setGeneratorElevationM(850);
+    });
+    await act(async () => {
+      await result.current.handleGenerateFromHistory();
+    });
+    expect(generateRouteAlternativesFromHistoryMock.mock.calls[1]![0]).toMatchObject({ targetElevationM: 850, targetDistanceKm: 40 });
+
+    act(() => {
+      result.current.setGeneratorElevationM(null);
+    });
+    await act(async () => {
+      await result.current.handleGenerateFromHistory();
+    });
+    expect(generateRouteAlternativesFromHistoryMock.mock.calls[2]![0]).not.toHaveProperty('targetElevationM');
+  });
+
+  it('keeps the target elevation within 0–5000 m', () => {
+    const { result } = renderHook(() => useRoutePlannerState(), { wrapper: Wrapper });
+
+    act(() => {
+      result.current.setGeneratorElevationM(9000);
+    });
+    expect(result.current.generatorElevationM).toBe(5000);
+
+    act(() => {
+      result.current.setGeneratorElevationM(-20);
+    });
+    expect(result.current.generatorElevationM).toBe(0);
   });
 });
