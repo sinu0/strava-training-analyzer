@@ -185,7 +185,7 @@ Independent review (Opus agent, 2026-12-20) of the fix branches, all findings fi
   - checked read-only on live `daily_tss` from 2023-06-22: CTL 42 (2023-09-14), 37.5 (2026-09-06, last ride), 3.1 today — sane. Not run against the DB: a backend on a restored copy would also start Strava sync with the real tokens
 - [x] Check why the last ride in the DB is from 2026-09-06 — sync works (`Auto-sync: no new activities found`); no rides since
 - [x] Fix Today on 1200–1535 px: the check-in card covered the recommendation (four-column hero left it ~0 px wide) — `a57298a` on `feat/ui-redesign-v2`
-- [ ] Free disk space (user): `/` is 99 % full (7.2 GB free of 556 GB, 2026-12-20); blocks pulling 2 more models for 8.1. `docker system df`: 5.1 GB reclaimable images, 3.9 GB build cache; `do_usuniecia/` 91 MB (phase 8)
+- [ ] Free disk space (user): `/` is 99 % full (7.2 GB free of 556 GB, 2026-12-20); blocks pulling 2 more models for 8.1. `docker system df`: 5.1 GB reclaimable images, 3.9 GB build cache; `do_usuniecia/` 91 MB (phase 8) — 2026-12-20 noon: 5.1 GB free. Safe to reclaim without touching data: `docker builder prune` (~1.5 GB build cache, shared with other projects), `docker image prune` (11 dangling images), Playwright browsers (2.1 GB, below)
 - [x] Fix `StreakService` calendar skipping 1–5 Jan when 1 Jan is not a Monday (`StreakService.java:45-46`; test: `getActivityCalendar(2025)` should start on 2024-12-30 or 2025-01-01)
 - [x] Fix `StreakService.currentStreak` ignoring today: a streak that ended a year ago is still "current" (`StreakService.java:74-82`)
 - [x] ~~Rename `tssByDay`~~ (done in the streak fix); fix the TSS comment in `SeasonWrappedService.java:49-55`
