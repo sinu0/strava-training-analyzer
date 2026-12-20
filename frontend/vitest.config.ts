@@ -9,7 +9,7 @@ import { defineConfig } from 'vitest/config';
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 
 /**
- * Deep MUI imports (one file per icon) and leaflet used anywhere in src. Vite cannot know them before a
+ * Deep MUI imports (one file per icon), leaflet and every runtime package imported anywhere in src. Vite cannot know them before a
  * story imports them and reloads the browser mid-run when it finds one; listing them up front keeps the
  * story run stable on a cold cache (CI).
  */
@@ -19,6 +19,11 @@ function lateDiscoveredDeps(): string[] {
     if (!entry.isFile() || !/\.tsx?$/.test(entry.name)) continue;
     const source = readFileSync(path.join(entry.parentPath, entry.name), 'utf8');
     for (const match of source.matchAll(/from '(@mui\/(?:icons-material|material)\/[\w/]+)'/g)) found.add(match[1]!);
+    // every other runtime package import (type-only imports have nothing to pre-bundle)
+    for (const match of source.matchAll(/^import (?!type )[^'\n]*from '((?:@[\w.-]+\/)?[\w.-]+)(?:\/[^']*)?'/gm)) {
+      const name = match[1]!;
+      if (!name.startsWith('@/') && !name.startsWith('.') && !/^(vitest|storybook|@testing-library)/.test(name) && !entry.name.includes('.test.')) found.add(name);
+    }
   }
   return [...found].sort();
 }
