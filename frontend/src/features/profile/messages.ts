@@ -79,7 +79,7 @@ export const profileMessages = defineMessages({
       },
     },
     records: {
-      power: 'Power',
+      power: 'Moc',
       distance: 'Dystans',
       elevation: 'Przewyższenie',
       speed: 'Prędkość',
