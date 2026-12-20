@@ -99,12 +99,7 @@ public class PersonalRecordService {
     }
 
     private Map<UUID, BestEfforts> loadPowerCurves(List<ActivityCoreView> activities) {
-        try {
-            return metricRepository.findPowerCurves(activities.stream().map(ActivityCoreView::getId).toList());
-        } catch (RuntimeException exception) {
-            log.debug("Could not read power curves: {}", exception.getMessage());
-            return Map.of();
-        }
+        return metricRepository.findPowerCurves(activities.stream().map(ActivityCoreView::getId).toList());
     }
 
     private Double effort(Map<UUID, BestEfforts> curves, ActivityCoreView activity, int durationSeconds) {
