@@ -17,4 +17,7 @@ public interface PersonalRecordRepository {
     void save(PersonalRecord record);
 
     void deleteById(UUID id);
+
+    /** Removes every record immediately (bulk delete), so rows saved afterwards in the same transaction do not clash. */
+    void deleteAll();
 }

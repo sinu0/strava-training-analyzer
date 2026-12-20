@@ -17,6 +17,7 @@ public class RecalculationJobRunner {
     private final ActivityRecalculationService recalculationService;
     private final DailyMetricsService dailyMetricsService;
     private final ActivityDataQualityService dataQualityService;
+    private final PersonalRecordService personalRecordService;
 
     @Async
     public void start(UUID jobId) {
@@ -30,6 +31,7 @@ public class RecalculationJobRunner {
                     .stage(SyncStage.UPDATE_DAILY.name()).updatedAt(Instant.now()).build());
             dailyMetricsService.recalculateAll();
             dataQualityService.assessMissing();
+            personalRecordService.rebuildRecords();
             if (failed > 0) {
                 // the rest was recalculated, but the job must not look clean
                 throw new IllegalStateException(failed + " activities failed to recalculate (see the log)");

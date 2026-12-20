@@ -48,6 +48,32 @@ public class PersonalRecordService {
                         PersonalRecord::getRecordValue,
                         Math::max));
 
+        List<PersonalRecord> newRecords = detect(currentBests);
+        for (PersonalRecord pr : newRecords) {
+            recordRepository.save(pr);
+        }
+
+        if (!newRecords.isEmpty()) {
+            log.info("Detected {} new personal records", newRecords.size());
+        }
+
+        return newRecords;
+    }
+
+    /**
+     * Drops every stored record and recomputes them from rides only, oldest first, so each row keeps its
+     * "set on" date and previous value. One transaction: a failure leaves the old records in place.
+     */
+    @Transactional
+    public List<PersonalRecord> rebuildRecords() {
+        List<PersonalRecord> rebuilt = detect(new java.util.HashMap<>());
+        recordRepository.deleteAll();
+        rebuilt.forEach(recordRepository::save);
+        log.info("Rebuilt personal records: {} rows", rebuilt.size());
+        return rebuilt;
+    }
+
+    private List<PersonalRecord> detect(Map<PersonalRecordType, Double> currentBests) {
         List<ActivityCoreView> activities = activityReadRepository.findAllCores();
         List<PersonalRecord> newRecords = new ArrayList<>();
 
@@ -67,15 +93,6 @@ public class PersonalRecordService {
         checkWeeklyRecords(bikeActivities, currentBests, newRecords);
         checkStreakRecords(bikeActivities, currentBests, newRecords);
         checkTssRecords(bikeActivities, currentBests, newRecords);
-
-        for (PersonalRecord pr : newRecords) {
-            recordRepository.save(pr);
-        }
-
-        if (!newRecords.isEmpty()) {
-            log.info("Detected {} new personal records", newRecords.size());
-        }
-
         return newRecords;
     }
 

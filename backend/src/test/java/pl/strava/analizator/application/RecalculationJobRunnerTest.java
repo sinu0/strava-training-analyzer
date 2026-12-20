@@ -21,7 +21,8 @@ class RecalculationJobRunnerTest {
     private final ActivityRecalculationService recalculation = mock(ActivityRecalculationService.class);
     private final DailyMetricsService daily = mock(DailyMetricsService.class);
     private final ActivityDataQualityService quality = mock(ActivityDataQualityService.class);
-    private final RecalculationJobRunner runner = new RecalculationJobRunner(jobs, recalculation, daily, quality);
+    private final PersonalRecordService records = mock(PersonalRecordService.class);
+    private final RecalculationJobRunner runner = new RecalculationJobRunner(jobs, recalculation, daily, quality, records);
 
     @Test
     void failedActivitiesMakeTheJobFailedAfterTheDailyRebuild() {
@@ -33,6 +34,7 @@ class RecalculationJobRunnerTest {
         runner.start(id);
 
         verify(daily).recalculateAll();
+        verify(records).rebuildRecords();
         ArgumentCaptor<ProcessingJob> saved = ArgumentCaptor.forClass(ProcessingJob.class);
         verify(jobs, org.mockito.Mockito.atLeastOnce()).save(saved.capture());
         ProcessingJob last = saved.getAllValues().get(saved.getAllValues().size() - 1);

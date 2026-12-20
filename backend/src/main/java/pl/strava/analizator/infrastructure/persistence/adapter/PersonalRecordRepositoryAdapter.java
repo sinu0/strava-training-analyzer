@@ -46,4 +46,9 @@ public class PersonalRecordRepositoryAdapter implements PersonalRecordRepository
     public void deleteById(UUID id) {
         jpa.deleteById(id);
     }
+
+    @Override
+    public void deleteAll() {
+        jpa.deleteAllInBatch();
+    }
 }

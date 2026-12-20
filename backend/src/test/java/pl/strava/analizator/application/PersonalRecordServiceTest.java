@@ -120,6 +120,32 @@ class PersonalRecordServiceTest {
                 .extracting(PersonalRecord::getRecordValue).containsExactly(330.0);
     }
 
+    @Test
+    void rebuildRecords_replacesStoredRecordsWithRideOnlyOnesAndIsIdempotent() {
+        ActivityCoreView strength = withSport("WeightTraining", 1, 0, 0).toBuilder().movingTimeSec(7 * 3600).build();
+        ActivityCoreView walk = withSport("Walk", 2, 5_000, 900);
+        ActivityCoreView ride1 = withSport("Ride", 3, 50_000, 300).toBuilder().movingTimeSec(7200).build();
+        ActivityCoreView ride2 = withSport("Ride", 4, 80_000, 500).toBuilder().movingTimeSec(10800).build();
+        when(activityReadRepository.findAllCores()).thenReturn(List.of(ride2, strength, walk, ride1));
+        when(metricRepository.findPowerCurves(any())).thenReturn(Map.of());
+        when(metricRepository.findNumericValues(any(), any())).thenReturn(Map.of());
+
+        List<PersonalRecord> first = service.rebuildRecords();
+        List<PersonalRecord> second = service.rebuildRecords();
+
+        assertThat(first).noneMatch(r -> r.getRecordValue() == 420.0 || r.getRecordValue() == 900.0);
+        assertThat(first).filteredOn(r -> r.getRecordType() == PersonalRecordType.LONGEST_DURATION)
+                .extracting(PersonalRecord::getRecordValue).containsExactly(120.0, 180.0);
+        // chronological history: the second ride improves on the first
+        assertThat(first).filteredOn(r -> r.getRecordType() == PersonalRecordType.LONGEST_RIDE)
+                .extracting(PersonalRecord::getPreviousValue).containsExactly(null, 50.0);
+        assertThat(first).filteredOn(r -> r.getRecordType() == PersonalRecordType.MOST_ELEVATION_SINGLE)
+                .extracting(PersonalRecord::getRecordValue).containsExactly(300.0, 500.0);
+        assertThat(second).usingRecursiveComparison().isEqualTo(first);
+        org.mockito.Mockito.verify(recordRepository, org.mockito.Mockito.times(2)).deleteAll();
+        org.mockito.Mockito.verify(recordRepository, org.mockito.Mockito.never()).findAll();
+    }
+
     private ActivityCoreView withSport(String sport, int day, int distanceM, int elevationM) {
         return activity(UUID.randomUUID(), 2024, 6, day).toBuilder().sportType(sport)
                 .distanceM(java.math.BigDecimal.valueOf(distanceM))
