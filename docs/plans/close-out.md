@@ -53,9 +53,9 @@ Merge order into `feat/ui-redesign-v2`; each: rebase on master → `tsc`, `lint`
 Each screen: `*View.tsx` (props only) + `*Model.ts` with a test + story in `storybook/reference/`, its legacy-list entries removed, replaced components deleted. Four batches, each with a gate:
 
 - [x] Batch A (list like History): segments, matched rides — `feat/redesign-batch-a` (4 commits; 544 tests, 724 story tests, budget ok; shots `reference-screens-segments--*`, `matched-rides--*`); also fixes `DataTable` widening phone pages (History was 1231 px wide at 390 px). Merges after the gate
-- [ ] Batch B (like ride detail): segment detail, routes (`pages/RoutePlannerPage`), `ScheduledWorkoutPage`
-- [ ] Batch C (hero + list / chart panel): weather, profile, health, weight
-- [ ] Batch D (split list, in progress on `feat/redesign-batch-d`): settings, more, data, `NotFoundPage`, Plan tabs `context`/`review`
+- [x] Batch B (like ride detail, `feat/redesign-batch-b`, + elevation field): segment detail, routes (`pages/RoutePlannerPage`), `ScheduledWorkoutPage`
+- [x] Batch C (hero + list / chart panel, `feat/redesign-batch-c`; weight goal delete now confirms): weather, profile, health, weight
+- [x] Batch D (split list, `feat/redesign-batch-d`; `StatusRow` wraps on phones): settings, more, data, `NotFoundPage`, Plan tabs `context`/`review`
 - [ ] Open v2 items: hero illustration (`TODAY_BACKDROP` in `features/today/todayModel.tsx:23`, also imported by a story), Manrope text face (`theme/theme.ts:6`, `components/route/RouteDrawingMap.tsx:80,112`)
 - [ ] Legacy list = 0 → delete `eslint.legacy-sx.json` and its handling in `eslint.config.mjs`; retire `Surface`/`Widget`/`WidgetGrid` (84 uses)
 
@@ -141,7 +141,7 @@ Trial integration on 2026-12-20 (throwaway branch, deleted): all green — tsc, 
 5. `feat/ai-explain` only after the 8.1 decision
 6. `chore/deps-patch` (from master): npm audit fix (prod advisories 3 → 0) + Spring Boot 3.5.16 / springdoc 2.8.17; regenerates `schema.ts` — after merging it, rerun `integrationTest` + `npm run api:generate` on the merged tree (the elevation branch also touches `schema.ts`)
 7. `fix/generated-id-save` (from master): planned routes and the day's first health entry were never saved — **user-facing, merge early**
-8. Phase 2 batches `feat/redesign-batch-{a,b,c,d}` (from the redesign branch) after the G6 gate
+8. Phase 2: **`feat/redesign-phase2`** = redesign branch + batches A, D, C, B (conflicts in legacy list / FEATURE_MAP / ui test resolved); 589 tests, 728 story tests, e2e 5/5, budget 205 kB — merge after the G6 gate instead of the four batch branches
 
 Found in the live backend log (2026-12-20): the nightly route suggestions failed every run; root cause — services set ids on entities with generated UUIDs, so planned routes (0 in the DB) and the first health entry of a day never saved. Fixed on `fix/generated-id-save` `d90d3a7` with a PostgreSQL integration test; rule in DECISIONS.
 
