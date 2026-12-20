@@ -17,7 +17,7 @@ import { useCalendarView, useCreateWorkoutEntry, useDeleteWorkoutTemplate, useUp
 import { getLocale } from '@/i18n';
 import type { CalendarDay, WorkoutTemplate } from '@/types/training';
 import { EmptyState, LoadingState, Page, SegmentedTabs } from '@/ui';
-import { localDate, parseLocalDate } from '@/utils/localDate';
+import { localDate } from '@/utils/localDate';
 
 import { buildCalendarModel, loadWindow, monthRange } from './calendarModel';
 import { buildReviewModel } from './contextModel';
@@ -26,7 +26,7 @@ import { planMessages } from './messages';
 import PlanCalendarView from './PlanCalendarView';
 import PlanContextView from './PlanContextView';
 import PlanLibraryView from './PlanLibraryView';
-import { plannedTss, simulateLoad } from './planMath';
+import { dayOrEmpty, estimatedScenario, numericDate, shiftMonth, utcDayLabel } from './planMath';
 import PlanReviewView from './PlanReviewView';
 import PlanScenarioView from './PlanScenarioView';
 import { buildScenarioModel, presetEnd, rangePreset, type RangePreset } from './scenarioModel';
@@ -96,13 +96,11 @@ function CalendarTab() {
   if (gridDays.isLoading) return <LoadingState message={t('loadingCalendar')} />;
 
   const moveMonth = (step: -1 | 1) => {
-    const next = parseLocalDate(month);
-    next.setMonth(next.getMonth() + step);
-    const first = localDate(next).slice(0, 8) + '01';
-    setMonth(first);
-    setSelected(today.slice(0, 7) === first.slice(0, 7) ? today : first);
+    const next = shiftMonth(month, step, today);
+    setMonth(next.month);
+    setSelected(next.selected);
   };
-  const openDay = () => setDialogDay(days.find((day) => day.date === selected) ?? { date: selected, planned: null, actual: null, compliance: null });
+  const openDay = () => setDialogDay(dayOrEmpty(days, selected));
 
   return (
     <>
@@ -168,15 +166,8 @@ function ScenarioTab() {
   const source = useMemo<{ scenario: LoadScenario; startCtl?: number } | null>(() => {
     if (scenario.data?.availability === 'AVAILABLE') return { scenario: scenario.data };
     if (!noStart || !calendar.data) return null;
-    const tss = new Map(calendar.data.map((day) => [day.date, plannedTss(day)]));
-    return {
-      startCtl,
-      scenario: {
-        from, to, availability: 'AVAILABLE',
-        assumptions: [t('estimatedAssumptions.start', { ctl: startCtl }), t('estimatedAssumptions.model'), t('estimatedAssumptions.rest')],
-        points: simulateLoad(from, to, { ctl: startCtl, atl: startCtl }, tss),
-      },
-    };
+    return estimatedScenario(from, to, startCtl, calendar.data,
+      [t('estimatedAssumptions.start', { ctl: startCtl }), t('estimatedAssumptions.model'), t('estimatedAssumptions.rest')]);
   }, [scenario.data, noStart, calendar.data, from, to, startCtl, t]);
   const model = useMemo(() => (source && source.scenario.points.length
     ? buildScenarioModel({ ...source, target, t, locale }) : null), [source, target, t, locale]);
@@ -188,7 +179,7 @@ function ScenarioTab() {
     setParams(next);
   };
   const active = noStart ? calendar : scenario;
-  const numeric = (date: string) => parseLocalDate(date).toLocaleDateString(locale, { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const numeric = (date: string) => numericDate(date, locale);
 
   return (
     <PlanScenarioView
@@ -228,7 +219,7 @@ function ContextTab() {
       onSave={(form, onSaved) => save.mutate(form, { onSuccess: onSaved })}
       save={{ pending: save.isPending, error: save.isError, success: save.isSuccess }}
       today={localDate()}
-      formatDay={(value) => new Date(`${value}T12:00:00Z`).toLocaleDateString(locale, { timeZone: 'UTC' })}
+      formatDay={(value) => utcDayLabel(value, locale)}
     />
   );
 }
