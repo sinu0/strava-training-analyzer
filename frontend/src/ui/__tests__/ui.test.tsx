@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { createAppTheme, getThemeTokens, type AppColorMode } from '@/theme/theme';
 import {
-  CalendarDay, ChartFrame, ChartTooltipCard, HourTile, TrendChart, CheckInScale, CompareChart, DataTable, Delta, DotMatrixChart, DotMatrixRow, EmptyValue, FilterSelect, HeroCard, KeyNumbersBand, IconRail, LegendDot, LegendStat, Metric, PageHeader, Panel,
+  CalendarDay, ChartFrame, ChartTooltipCard, ColorRamp, HourTile, TrendChart, CheckInScale, CompareChart, DataTable, Delta, DotMatrixChart, DotMatrixRow, EmptyValue, FilterSelect, HeroCard, KeyNumbersBand, IconRail, LegendDot, LegendStat, MapFrame, MapOverlay, Metric, PageHeader, Panel,
   PlayerReadout, PlayerStep, PowerProfileThumb, ProfileBand, ProgressTrack, RankTrophy, ReadinessGauge, RoundAction, SearchField, SectionNav, SegmentedTabs, StepList, StepProgress, ToggleGroup,
   WorkoutTile, ZoneBars, Sparkline, StatRow, StatusList,
   StatusItem, StatusPill, StatusRow, Surface, Widget, WidgetGrid, WidgetCell,
@@ -395,6 +395,18 @@ describe.each<AppColorMode>(['light', 'dark'])('@/ui in %s mode', (mode) => {
     const list = screen.getByRole('list', { name: 'Segmenty' });
     expect(list.tagName).toBe('OL');
     expect(screen.getAllByRole('listitem')).toHaveLength(2);
+  });
+
+  it('MapFrame passes the role and name through; MapOverlay shows its title over the map with a ColorRamp', () => {
+    renderIn(mode, (
+      <MapFrame role="region" aria-label="Mapa" rounded surface="canvas">
+        <MapOverlay placement="top-right" title="Intensywność">
+          <ColorRamp colors={['currentColor', 'currentColor']} scale={['Rzadziej', 'Częściej']} />
+        </MapOverlay>
+      </MapFrame>
+    ));
+    expect(screen.getByRole('region', { name: 'Mapa' })).toBeInTheDocument();
+    for (const text of ['Intensywność', 'Rzadziej', 'Częściej']) expect(screen.getByText(text)).toBeInTheDocument();
   });
 
   it('ChartTooltipCard shows the title, figures with notes and note-only lines', () => {
