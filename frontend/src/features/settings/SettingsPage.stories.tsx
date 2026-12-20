@@ -5,14 +5,14 @@ import SettingsPage from './SettingsPage';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 /**
- * `/settings?tab=` — `SettingsNav` (vertical on desktop, scrollable strip on phones) next to the active
- * tab panel with its `SectionHeader`. Only the active tab mounts, so only its queries run.
+ * `/settings?tab=` — `SettingsView`: `@/ui` `SectionNav` in a `Panel` (divided list on desktop, scrollable strip on phones)
+ * next to the active tab panel. Only the active tab mounts, so only its queries run.
  *
  * Data per tab (all seeded here via `settingsQueries()`): general `['v2','ui-preferences']`; athlete /
  * integrations `['profile']`, `['stravaConfig']`; sync `['syncStatus']`, `['autoSyncConfig']`; ai
  * `['v2','ai-settings']`, `['aiStatus']`, `['aiValidationReport']`; weather `['weatherJobStatus']`,
  * `['weatherLocations']`; equipment `['equipment']`; sensors `['v2','sensors','periods'|'calibration']`.
- * Built from `@/ui` `Page`, `PageHeader` (display title), a display tab heading + `SettingsNav` + `tabs/*Tab`;
+ * Built from `@/ui` `Page`, `PageHeader` (display title), a tab heading + `SectionNav` + `tabs/*Tab`;
  * tab content is `SettingsSection`s with `StatusList` rows (`components/settings/SettingsSection.tsx`), one primary action per tab.
  *
  * Do: add new settings as a tab in `settingsTabs.tsx`. Don't: mount inactive tabs.

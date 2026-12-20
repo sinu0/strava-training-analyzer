@@ -74,8 +74,6 @@
   "src/features/more/MorePage.tsx",
   "src/features/segments/SegmentDetailPage.tsx",
   "src/features/sensors/SensorPeriodsSection.tsx",
-  "src/features/settings/SettingsNav.tsx",
-  "src/features/settings/SettingsPage.tsx",
   "src/features/settings/tabs/AthleteTab.tsx",
   "src/features/settings/tabs/GeneralTab.tsx",
   "src/features/settings/tabs/MaintenanceTab.tsx",

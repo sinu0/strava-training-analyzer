@@ -1,9 +1,6 @@
-import { Box, Typography } from '@mui/material';
 import { useSearchParams } from 'react-router-dom';
 
 import SensorsTab from '@/features/sensors/SensorsTab';
-import { settingsMessages } from '@/features/settings/messages';
-import SettingsNav, { settingsPanelId, settingsTabId } from '@/features/settings/SettingsNav';
 import { DEFAULT_SETTINGS_TAB, parseSettingsTab, type SettingsTab } from '@/features/settings/settingsTabs';
 import AiTab from '@/features/settings/tabs/AiTab';
 import AthleteTab from '@/features/settings/tabs/AthleteTab';
@@ -13,7 +10,9 @@ import IntegrationsTab from '@/features/settings/tabs/IntegrationsTab';
 import MaintenanceTab from '@/features/settings/tabs/MaintenanceTab';
 import SyncTab from '@/features/settings/tabs/SyncTab';
 import WeatherTab from '@/features/settings/tabs/WeatherTab';
-import { Page, useTokens } from '@/ui';
+import { Page } from '@/ui';
+
+import SettingsView from './SettingsView';
 
 import type { ComponentType } from 'react';
 
@@ -29,12 +28,8 @@ const TAB_CONTENT: Record<SettingsTab, ComponentType> = {
   maintenance: MaintenanceTab,
 };
 
-/**
- * Settings grouped into tabs (`?tab=`). Only the active tab mounts, so its queries run on demand.
- */
+/** Adapter of `/settings`: the `?tab=` param in, `SettingsView` with the active tab out. Only the active tab mounts, so its queries run on demand. */
 export default function SettingsPage() {
-  const t = settingsMessages.useT();
-  const tokens = useTokens();
   const [params, setParams] = useSearchParams();
   const tab = parseSettingsTab(params.get('tab'));
   const Content = TAB_CONTENT[tab];
@@ -46,24 +41,8 @@ export default function SettingsPage() {
   };
 
   return (
-    <Page maxWidth={1320} title={t('page.title')} subtitle={t('page.subtitle')}>
-      <Box
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: '280px minmax(0, 1fr)' },
-          gap: { xs: 2, md: 3 },
-          alignItems: 'start',
-        }}
-      >
-        <SettingsNav value={tab} onChange={changeTab} />
-        <Box component="section" role="tabpanel" id={settingsPanelId(tab)} aria-labelledby={settingsTabId(tab)} sx={{ minWidth: 0 }}>
-          <Box sx={{ mb: { xs: 2.5, md: 3.5 } }}>
-            <Typography component="h2" variant="h4" sx={tokens.type.display}>{t(`tabs.${tab}.label`)}</Typography>
-            <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>{t(`tabs.${tab}.description`)}</Typography>
-          </Box>
-          <Content />
-        </Box>
-      </Box>
+    <Page maxWidth={1320}>
+      <SettingsView tab={tab} onTab={changeTab}><Content /></SettingsView>
     </Page>
   );
 }
