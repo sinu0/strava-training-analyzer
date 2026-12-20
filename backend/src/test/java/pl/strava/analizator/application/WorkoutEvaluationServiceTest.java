@@ -89,4 +89,16 @@ class WorkoutEvaluationServiceTest {
         assertThat(effect.getRecoveryTimeHours()).isNull();
         assertThat(effect.getAerobicTe()).isNotNull();
     }
+
+    @Test
+    void allZeroPowerGivesNoLoadInsteadOfTss30() {
+        AthleteProfile profile = AthleteProfile.builder().ftpWatts((short) 250).maxHrBpm((short) 190).build();
+
+        ActivityTrainingEffect effect = service.calculateTrainingEffect(ride(steady(3600, 0), steady(3600, 150)), profile, null);
+
+        assertThat(effect.getTrainingScore()).isNull();
+        assertThat(effect.getRecoveryTimeHours()).isNull();
+        assertThat(effect.getDetails().get("if")).isNull();
+        assertThat(effect.getAerobicTe()).isNotNull();
+    }
 }

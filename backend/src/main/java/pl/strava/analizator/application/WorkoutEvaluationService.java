@@ -105,9 +105,10 @@ public class WorkoutEvaluationService {
 
     // ── Training Score (0-100) ──
 
-    int calculateTrainingScore(Activity activity, short ftpWatts) {
-        double tss = estimateTss(activity, ftpWatts);
-        double ifVal = estimateIf(activity, ftpWatts);
+    Integer calculateTrainingScore(Activity activity, short ftpWatts) {
+        Double tss = estimateTss(activity, ftpWatts);
+        Double ifVal = estimateIf(activity, ftpWatts);
+        if (tss == null || ifVal == null) return null;
         double vi = estimateVariabilityIndex(activity);
 
         double tssScore = Math.min(100, 20.0 * Math.log(1 + tss / 10.0));
@@ -247,10 +248,11 @@ public class WorkoutEvaluationService {
 
     // ── Recovery Time (hours) ──
 
-    int calculateRecoveryTime(Activity activity, short ftpWatts, BigDecimal tsb,
+    Integer calculateRecoveryTime(Activity activity, short ftpWatts, BigDecimal tsb,
                               BigDecimal hrvCurrent, BigDecimal baselineHrv) {
-        double tss = estimateTss(activity, ftpWatts);
-        double ifVal = estimateIf(activity, ftpWatts);
+        Double tss = estimateTss(activity, ftpWatts);
+        Double ifVal = estimateIf(activity, ftpWatts);
+        if (tss == null || ifVal == null) return null;
 
         double baseHours = tss / 7.0;
 
@@ -386,7 +388,8 @@ public class WorkoutEvaluationService {
 
     // ── TSS / IF / VI estimation from raw data ──
 
-    private double estimateTss(Activity activity, short ftpWatts) {
+    /** {@code null} when the power data cannot give a load (no stream and no measured average, or all-zero power). */
+    private Double estimateTss(Activity activity, short ftpWatts) {
         int[] power = activity.getPowerStream();
         Integer movingSec = activity.getMovingTimeSec();
         if (power == null || power.length == 0) {
@@ -394,22 +397,22 @@ public class WorkoutEvaluationService {
                 double ifVal = activity.getAvgPowerW() / (double) ftpWatts;
                 return (movingSec / 3600.0) * ifVal * ifVal * 100.0;
             }
-            return 30;
+            return null;
         }
         double np = normalizedPower(activity);
-        if (np <= 0) return 30;
+        if (np <= 0) return null;
         double intensity = np / ftpWatts;
         double hours = (movingSec != null ? movingSec : power.length) / 3600.0;
         return hours * intensity * intensity * 100.0;
     }
 
-    private double estimateIf(Activity activity, short ftpWatts) {
+    private Double estimateIf(Activity activity, short ftpWatts) {
         int[] power = activity.getPowerStream();
         if (power == null || power.length == 0) {
-            return activity.getAvgPowerW() != null ? activity.getAvgPowerW() / (double) ftpWatts : 0.70;
+            return activity.getAvgPowerW() != null ? activity.getAvgPowerW() / (double) ftpWatts : null;
         }
         double np = normalizedPower(activity);
-        return np > 0 ? np / ftpWatts : 0.70;
+        return np > 0 ? np / ftpWatts : null;
     }
 
     private double estimateVariabilityIndex(Activity activity) {
