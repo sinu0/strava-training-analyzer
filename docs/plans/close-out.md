@@ -46,7 +46,7 @@ Merge order into `feat/ui-redesign-v2`; each: rebase on master → `tsc`, `lint`
 - [x] Player cockpit (`agent-a120…`): BLE/runner/recording unchanged — check the diff for that — diff touches no BLE/runner/recording file; all control callbacks kept
 - [x] Plan (`agent-ac33…`): **finish** — `PlanPage` as adapter over `PlanCalendarView` + `calendarModel`/`libraryModel`/`scenarioModel`, library and scenario views, delete replaced `PlanCalendar`/`PlanLibrary`, fix `PlanPage.test.tsx` — `feat/g6-plan` → merged `2fbfec3`; tsc 0, 536 unit + 719 story tests green
 - [ ] G6 gate: screenshots of the 4 screens next to mockups → user's OK (shots ready in `frontend/.shots/reference-screens-{activity-detail,analysis,player,plan}--*-overlay.png`)
-- [ ] `npm run test:e2e:critical`; remove worktrees and `worktree-agent-*` branches
+- [ ] `npm run test:e2e:critical`; remove worktrees and `worktree-agent-*` branches — e2e 5/5 green on `feat/ui-redesign-v2` `a57298a` (Today failed on master too: layout bug, fixed); removal waits for the gate
 
 ## Phase 2 — remaining screens on the View + adapter pattern
 
@@ -65,9 +65,9 @@ Each screen: `*View.tsx` (props only) + `*Model.ts` with a test + story in `stor
 - [x] Delete unused images in `public/` (~8 MB: `readiness-*`, `hero-*`, `bg-*`, `weather-*`, some `empty-*`, `badge-*`) — `rg` each name, badges and weather are looked up by name at runtime — 3.7 MB; `empty-*`, `weather-ui-*`, live `badge-*` kept
 - [x] Remove `@dnd-kit/*`; move `@testing-library/dom` to `devDependencies`
 - [ ] After phase 2: delete new `@/ui` parts still unused; keep one implementation each of streams chart, route preview, elevation profile, tabs
-- [ ] Rename "V2": `ActivityDetailV2Page`, `useV2Analytics`, `HistoryPageV2.test`, `v2-critical-flows.spec.ts` (+ script `test:e2e:critical`)
+- [x] Rename "V2": `ActivityDetailV2Page`, `useV2Analytics`, `HistoryPageV2.test`, `v2-critical-flows.spec.ts` (+ script `test:e2e:critical`) — `chore/close-out-frontend` (`useV2Analytics` → `useAnalyticsQueries`)
 - [ ] Move what finished screens take from `@/components` into `features/*` or `@/ui`; delete emptied folders
-- [ ] Record visual baselines for `Reference/Screens/*`; fix the guard message ("Surface / Widget" → `Panel`) and `aria-label` in `ui/Page.tsx:63`
+- [ ] Record visual baselines for `Reference/Screens/*` (after the gate); ~~fix the guard message~~ done ("Surface / Widget" → `Panel`) and `aria-label` in `ui/Page.tsx:63`
 
 ## Phase 4 — AI: evaluate, then execute the decision (`feat/ai-explain`)
 
@@ -153,6 +153,7 @@ Redesign gates (5 approvals), grading the 20 AI cases, Suito hardware test, conf
 - [ ] Rebuild daily metrics after merging `fix/pmc-chain` (RECALCULATION job or `recalculateAll`) and check `/api/v2/analytics/load` and Today's load section
   - checked read-only on live `daily_tss` from 2023-06-22: CTL 42 (2023-09-14), 37.5 (2026-09-06, last ride), 3.1 today — sane. Not run against the DB: a backend on a restored copy would also start Strava sync with the real tokens
 - [x] Check why the last ride in the DB is from 2026-09-06 — sync works (`Auto-sync: no new activities found`); no rides since
+- [x] Fix Today on 1200–1535 px: the check-in card covered the recommendation (four-column hero left it ~0 px wide) — `a57298a` on `feat/ui-redesign-v2`
 - [ ] Free disk space (user): `/` is 99 % full (7.2 GB free of 556 GB, 2026-12-20); blocks pulling 2 more models for 8.1. `docker system df`: 5.1 GB reclaimable images, 3.9 GB build cache; `do_usuniecia/` 91 MB (phase 8)
 - [x] Fix `StreakService` calendar skipping 1–5 Jan when 1 Jan is not a Monday (`StreakService.java:45-46`; test: `getActivityCalendar(2025)` should start on 2024-12-30 or 2025-01-01)
 - [x] Fix `StreakService.currentStreak` ignoring today: a streak that ended a year ago is still "current" (`StreakService.java:74-82`)
