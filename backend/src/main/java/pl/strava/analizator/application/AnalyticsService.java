@@ -40,6 +40,7 @@ import pl.strava.analizator.application.dto.SaveReadinessCheckInRequest;
 import pl.strava.analizator.application.dto.WeeklyMmpDto;
 import pl.strava.analizator.application.dto.WeeklySummaryDto;
 import pl.strava.analizator.application.dto.ZoneDistributionDto;
+import pl.strava.analizator.domain.metrics.MetricNames;
 import pl.strava.analizator.domain.model.ActivityCoreView;
 import pl.strava.analizator.domain.model.AthleteProfile;
 import pl.strava.analizator.domain.model.DailySummary;
@@ -49,6 +50,7 @@ import pl.strava.analizator.domain.port.ActivityReadRepository;
 import pl.strava.analizator.domain.port.AthleteProfileRepository;
 import pl.strava.analizator.domain.port.DailyMetricRepository;
 import pl.strava.analizator.domain.port.DailySummaryRepository;
+import pl.strava.analizator.domain.vo.BestEfforts;
 import pl.strava.analizator.domain.vo.DateRange;
 
 @Service
@@ -57,9 +59,8 @@ public class AnalyticsService {
 
     private final java.time.Clock clock;
 
-    private static final String POWER_CURVE_METRIC = "power_curve";
-    private static final String TIME_IN_ZONES_METRIC = "time_in_zones";
-    private static final String TSS_METRIC = "training_stress_score";
+    private static final String TIME_IN_ZONES_METRIC = MetricNames.TIME_IN_ZONES;
+    private static final String TSS_METRIC = MetricNames.TSS;
 
     private static final Map<Integer, String> DURATION_LABELS = Map.ofEntries(
             Map.entry(1, "1s"), Map.entry(5, "5s"), Map.entry(10, "10s"),
@@ -95,22 +96,11 @@ public class AnalyticsService {
 
         Map<Integer, Double> bestEfforts = new TreeMap<>();
 
-        for (ActivityCoreView a : activities) {
-            if (!includeUnverified && !Boolean.TRUE.equals(a.getDeviceWatts())) continue;
-            List<MetricResult> metrics = activityMetricRepository.findAllByActivityId(a.getId());
-            for (MetricResult m : metrics) {
-                if (POWER_CURVE_METRIC.equals(m.getMetricName()) && m.getJsonValue() != null) {
-                    Map<String, Object> curveJson = m.getJsonValue();
-                    Object effortsObj = curveJson.get("efforts");
-                    if (effortsObj instanceof Map<?, ?> effortsMap) {
-                        for (Map.Entry<?, ?> e : effortsMap.entrySet()) {
-                            int duration = Integer.parseInt(String.valueOf(e.getKey()));
-                            double watts = Double.parseDouble(String.valueOf(e.getValue()));
-                            bestEfforts.merge(duration, watts, (current, candidate) -> Double.max(current, candidate));
-                        }
-                    }
-                }
-            }
+        List<UUID> ids = activities.stream()
+                .filter(a -> includeUnverified || Boolean.TRUE.equals(a.getDeviceWatts()))
+                .map(ActivityCoreView::getId).toList();
+        for (BestEfforts curve : activityMetricRepository.findPowerCurves(ids).values()) {
+            curve.getEfforts().forEach((duration, watts) -> bestEfforts.merge(duration, watts, Double::max));
         }
 
         return PowerCurveDto.builder().efforts(bestEfforts).source(includeUnverified ? "MIXED_UNVERIFIED" : "MEASURED_ONLY")
@@ -1079,25 +1069,17 @@ public class AnalyticsService {
 
         Map<LocalDate, Map<Integer, Double>> weekBests = new TreeMap<>();
 
+        Map<UUID, BestEfforts> curves = activityMetricRepository.findPowerCurves(
+                activities.stream().map(ActivityCoreView::getId).toList());
         for (ActivityCoreView a : activities) {
-            if (a.getStartedAt() == null) {
+            BestEfforts curve = curves.get(a.getId());
+            if (a.getStartedAt() == null || curve == null) {
                 continue;
             }
             LocalDate weekStart = a.getStartedAt().toLocalDate()
                     .with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
-
-            activityMetricRepository.findJsonValue(a.getId(), POWER_CURVE_METRIC)
-                    .ifPresent(curveJson -> {
-                        Object effortsObj = curveJson.get("efforts");
-                        if (effortsObj instanceof Map<?, ?> effortsMap) {
-                            Map<Integer, Double> best = weekBests.computeIfAbsent(weekStart, k -> new TreeMap<>());
-                            for (Map.Entry<?, ?> e : effortsMap.entrySet()) {
-                                int duration = Integer.parseInt(String.valueOf(e.getKey()));
-                                double watts = Double.parseDouble(String.valueOf(e.getValue()));
-                                best.merge(duration, watts, Double::max);
-                            }
-                        }
-                    });
+            Map<Integer, Double> best = weekBests.computeIfAbsent(weekStart, k -> new TreeMap<>());
+            curve.getEfforts().forEach((duration, watts) -> best.merge(duration, watts, Double::max));
         }
 
         List<WeeklyMmpDto> result = new ArrayList<>();

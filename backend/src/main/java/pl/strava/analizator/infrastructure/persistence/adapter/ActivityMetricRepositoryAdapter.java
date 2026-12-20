@@ -1,6 +1,7 @@
 package pl.strava.analizator.infrastructure.persistence.adapter;
 
 import java.math.BigDecimal;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -11,8 +12,10 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import lombok.RequiredArgsConstructor;
+import pl.strava.analizator.domain.metrics.MetricNames;
 import pl.strava.analizator.domain.model.MetricResult;
 import pl.strava.analizator.domain.port.ActivityMetricRepository;
+import pl.strava.analizator.domain.vo.BestEfforts;
 import pl.strava.analizator.infrastructure.persistence.entity.ActivityMetricEntity;
 import pl.strava.analizator.infrastructure.persistence.jpa.ActivityMetricJpaRepository;
 import pl.strava.analizator.infrastructure.persistence.mapper.ActivityMetricEntityMapper;
@@ -76,6 +79,20 @@ public class ActivityMetricRepositoryAdapter implements ActivityMetricRepository
     public Optional<Map<String, Object>> findJsonValue(UUID activityId, String metricName) {
         return jpaRepository.findByActivityIdAndMetricName(activityId, metricName)
                 .map(ActivityMetricEntity::getValueJson);
+    }
+
+    @Override
+    public Map<UUID, BestEfforts> findPowerCurves(Collection<UUID> activityIds) {
+        if (activityIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<UUID, BestEfforts> result = new HashMap<>();
+        for (ActivityMetricEntity e : jpaRepository.findByActivityIdInAndMetricName(List.copyOf(activityIds), MetricNames.POWER_CURVE)) {
+            if (e.getValueJson() != null) {
+                result.put(e.getActivityId(), BestEfforts.fromJson(e.getValueJson()));
+            }
+        }
+        return result;
     }
 
     @Override

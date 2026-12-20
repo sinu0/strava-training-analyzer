@@ -60,20 +60,18 @@ class AnalyticsServicePowerCurveRangeTest {
         var estimated = pl.strava.analizator.domain.model.ActivityCoreView.builder().id(java.util.UUID.randomUUID()).deviceWatts(false).build();
         var unknown = pl.strava.analizator.domain.model.ActivityCoreView.builder().id(java.util.UUID.randomUUID()).build();
         when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of(measured, estimated, unknown));
-        when(activityMetricRepository.findAllByActivityId(measured.getId())).thenReturn(List.of(
-                pl.strava.analizator.domain.model.MetricResult.json("power_curve", java.util.Map.of("efforts", java.util.Map.of("1200", 200)))));
+        when(activityMetricRepository.findPowerCurves(List.of(measured.getId()))).thenReturn(java.util.Map.of(
+                measured.getId(), pl.strava.analizator.domain.vo.BestEfforts.fromJson(java.util.Map.of("efforts", java.util.Map.of("1200", 200)))));
         var curve = analyticsService.getPowerCurve(LocalDate.now(), LocalDate.now());
         assertThat(curve.getEfforts()).containsEntry(1200, 200.0);
-        org.mockito.Mockito.verify(activityMetricRepository, org.mockito.Mockito.never()).findAllByActivityId(estimated.getId());
-        org.mockito.Mockito.verify(activityMetricRepository, org.mockito.Mockito.never()).findAllByActivityId(unknown.getId());
     }
 
     @Test
     void unverifiedHistoryRequiresOptInAndIsExplicitlyLabeled() {
         var unknown = pl.strava.analizator.domain.model.ActivityCoreView.builder().id(java.util.UUID.randomUUID()).build();
         when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of(unknown));
-        when(activityMetricRepository.findAllByActivityId(unknown.getId())).thenReturn(List.of(
-                pl.strava.analizator.domain.model.MetricResult.json("power_curve", java.util.Map.of("efforts", java.util.Map.of("1200", 200)))));
+        when(activityMetricRepository.findPowerCurves(List.of(unknown.getId()))).thenReturn(java.util.Map.of(
+                unknown.getId(), pl.strava.analizator.domain.vo.BestEfforts.fromJson(java.util.Map.of("efforts", java.util.Map.of("1200", 200)))));
         var curve = analyticsService.getPowerCurve(LocalDate.now(), LocalDate.now(), true);
         assertThat(curve.getEfforts()).containsEntry(1200, 200.0);
         assertThat(curve.getSource()).isEqualTo("MIXED_UNVERIFIED");

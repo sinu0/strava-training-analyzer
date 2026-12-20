@@ -20,6 +20,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import pl.strava.analizator.domain.gamification.PersonalRecord;
+import pl.strava.analizator.domain.vo.BestEfforts;
 import pl.strava.analizator.domain.gamification.PersonalRecordType;
 import pl.strava.analizator.domain.model.Activity;
 import pl.strava.analizator.domain.port.ActivityMetricRepository;
@@ -57,10 +58,9 @@ class PersonalRecordServiceTest {
         Activity newer = activity(newerId, 2024, 6, 2);
         Activity older = activity(olderId, 2024, 6, 1);
         when(activityRepository.findAll()).thenReturn(List.of(newer, older));
-        when(metricRepository.findJsonValue(olderId, "power_curve"))
-                .thenReturn(Optional.of(Map.of("efforts", Map.of("300", 290.0))));
-        when(metricRepository.findJsonValue(newerId, "power_curve"))
-                .thenReturn(Optional.of(Map.of("efforts", Map.of("300", 310.0))));
+        when(metricRepository.findPowerCurves(any())).thenReturn(Map.of(
+                olderId, BestEfforts.fromJson(Map.of("efforts", Map.of("300", 290.0))),
+                newerId, BestEfforts.fromJson(Map.of("efforts", Map.of("300", 310.0)))));
 
         List<PersonalRecord> records = service.detectNewRecords();
 
@@ -78,8 +78,8 @@ class PersonalRecordServiceTest {
         UUID activityId = UUID.randomUUID();
         Activity activity = activity(activityId, 2024, 6, 1);
         when(activityRepository.findAll()).thenReturn(List.of(activity));
-        when(metricRepository.findJsonValue(activityId, "power_curve"))
-                .thenReturn(Optional.of(Map.of("efforts", Map.of("5", 5000.0))));
+        when(metricRepository.findPowerCurves(any())).thenReturn(Map.of(
+                activityId, BestEfforts.fromJson(Map.of("efforts", Map.of("5", 5000.0)))));
 
         List<PersonalRecord> records = service.detectNewRecords();
 
@@ -93,10 +93,8 @@ class PersonalRecordServiceTest {
         Activity zwift = withSport("virtual_ride", 2, 100_000, 2000);
         Activity run = withSport("running", 3, 42_000, 900);
         when(activityRepository.findAll()).thenReturn(List.of(ride, zwift, run));
-        when(metricRepository.findJsonValue(any(), eq("power_curve")))
-                .thenAnswer(inv -> inv.getArgument(0).equals(zwift.getId())
-                        ? Optional.of(Map.of("efforts", Map.of("300", 330.0)))
-                        : Optional.empty());
+        when(metricRepository.findPowerCurves(any())).thenReturn(Map.of(
+                zwift.getId(), BestEfforts.fromJson(Map.of("efforts", Map.of("300", 330.0)))));
 
         List<PersonalRecord> records = service.detectNewRecords();
 

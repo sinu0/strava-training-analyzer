@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
@@ -18,11 +19,13 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import pl.strava.analizator.domain.gamification.PersonalRecord;
 import pl.strava.analizator.domain.gamification.PersonalRecordType;
+import pl.strava.analizator.domain.metrics.MetricNames;
 import pl.strava.analizator.domain.model.Activity;
 import pl.strava.analizator.domain.model.ActivityDataQualityPolicy;
 import pl.strava.analizator.domain.port.ActivityMetricRepository;
 import pl.strava.analizator.domain.port.ActivityRepository;
 import pl.strava.analizator.domain.port.PersonalRecordRepository;
+import pl.strava.analizator.domain.vo.BestEfforts;
 
 @Service
 @RequiredArgsConstructor
@@ -81,14 +84,29 @@ public class PersonalRecordService {
 
     private void checkPowerRecords(List<Activity> activities, Map<PersonalRecordType, Double> bests,
                                    List<PersonalRecord> newRecords) {
+        Map<UUID, BestEfforts> curves = loadPowerCurves(activities);
         checkSingleActivityRecord(activities, bests, newRecords, PersonalRecordType.BEST_5S_POWER,
-                a -> findPowerCurveEffort(a, 5), "best 5s power");
+                a -> effort(curves, a, 5), "best 5s power");
         checkSingleActivityRecord(activities, bests, newRecords, PersonalRecordType.BEST_1MIN_POWER,
-                a -> findPowerCurveEffort(a, 60), "best 1min power");
+                a -> effort(curves, a, 60), "best 1min power");
         checkSingleActivityRecord(activities, bests, newRecords, PersonalRecordType.BEST_5MIN_POWER,
-                a -> findPowerCurveEffort(a, 300), "best 5min power");
+                a -> effort(curves, a, 300), "best 5min power");
         checkSingleActivityRecord(activities, bests, newRecords, PersonalRecordType.BEST_20MIN_POWER,
-                a -> findPowerCurveEffort(a, 1200), "best 20min power");
+                a -> effort(curves, a, 1200), "best 20min power");
+    }
+
+    private Map<UUID, BestEfforts> loadPowerCurves(List<Activity> activities) {
+        try {
+            return metricRepository.findPowerCurves(activities.stream().map(Activity::getId).toList());
+        } catch (RuntimeException exception) {
+            log.debug("Could not read power curves: {}", exception.getMessage());
+            return Map.of();
+        }
+    }
+
+    private Double effort(Map<UUID, BestEfforts> curves, Activity activity, int durationSeconds) {
+        BestEfforts curve = curves.get(activity.getId());
+        return curve != null ? curve.getEffort(durationSeconds) : null;
     }
 
     private void checkDistanceRecords(List<Activity> activities, Map<PersonalRecordType, Double> bests,
@@ -248,7 +266,7 @@ public class PersonalRecordService {
     private void checkTssRecords(List<Activity> activities, Map<PersonalRecordType, Double> bests,
                                  List<PersonalRecord> newRecords) {
         var activityIds = activities.stream().map(Activity::getId).toList();
-        var tssMap = metricRepository.findNumericValues(activityIds, "training_stress_score");
+        var tssMap = metricRepository.findNumericValues(activityIds, MetricNames.TSS);
 
         for (var a : activities) {
             var tss = tssMap.get(a.getId());
@@ -330,21 +348,6 @@ public class PersonalRecordService {
             }
         }
         return bestKmh > 0 ? bestKmh : null;
-    }
-
-    private Double findPowerCurveEffort(Activity activity, int durationSeconds) {
-        try {
-            Optional<Map<String, Object>> curve = metricRepository.findJsonValue(activity.getId(), "power_curve");
-            if (curve.isEmpty()) return null;
-            Object effortsValue = curve.get().get("efforts");
-            if (!(effortsValue instanceof Map<?, ?> efforts)) return null;
-            Object value = efforts.get(String.valueOf(durationSeconds));
-            if (value == null) value = efforts.get(durationSeconds);
-            return value instanceof Number number ? number.doubleValue() : null;
-        } catch (RuntimeException exception) {
-            log.debug("Could not read power curve for activity {}: {}", activity.getId(), exception.getMessage());
-            return null;
-        }
     }
 
     private double toDouble(BigDecimal value) {

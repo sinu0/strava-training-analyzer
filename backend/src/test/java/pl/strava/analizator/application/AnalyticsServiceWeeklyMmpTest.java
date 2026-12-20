@@ -20,6 +20,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import pl.strava.analizator.application.dto.WeeklyMmpDto;
+import pl.strava.analizator.domain.vo.BestEfforts;
 import pl.strava.analizator.domain.model.ActivityCoreView;
 import pl.strava.analizator.domain.port.ActivityMetricRepository;
 import pl.strava.analizator.domain.port.ActivityReadRepository;
@@ -83,14 +84,11 @@ class AnalyticsServiceWeeklyMmpTest {
         when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of(a1, a2));
 
         // ActivityCoreView 1: 5min best = 300W
-        Map<String, Object> curve1 = Map.of("efforts", Map.of("300", 300.0));
-        when(activityMetricRepository.findJsonValue(eq(id1), eq("power_curve")))
-                .thenReturn(Optional.of(curve1));
 
         // ActivityCoreView 2: 5min best = 320W (higher)
-        Map<String, Object> curve2 = Map.of("efforts", Map.of("300", 320.0));
-        when(activityMetricRepository.findJsonValue(eq(id2), eq("power_curve")))
-                .thenReturn(Optional.of(curve2));
+        when(activityMetricRepository.findPowerCurves(any())).thenReturn(Map.of(
+                id1, BestEfforts.fromJson(Map.of("efforts", Map.of("300", 300.0))),
+                id2, BestEfforts.fromJson(Map.of("efforts", Map.of("300", 320.0)))));
 
         List<WeeklyMmpDto> result = analyticsService.getWeeklyMmp(
                 LocalDate.of(2024, 7, 1), LocalDate.of(2024, 7, 14));
@@ -117,9 +115,8 @@ class AnalyticsServiceWeeklyMmpTest {
 
         when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of(a1, a2));
 
-        Map<String, Object> curve = Map.of("efforts", Map.of("60", 400.0, "300", 280.0));
-        when(activityMetricRepository.findJsonValue(any(), eq("power_curve")))
-                .thenReturn(Optional.of(curve));
+        BestEfforts curve = BestEfforts.fromJson(Map.of("efforts", Map.of("60", 400.0, "300", 280.0)));
+        when(activityMetricRepository.findPowerCurves(any())).thenReturn(Map.of(id1, curve, id2, curve));
 
         List<WeeklyMmpDto> result = analyticsService.getWeeklyMmp(
                 LocalDate.of(2024, 7, 1), LocalDate.of(2024, 7, 21));
@@ -139,8 +136,7 @@ class AnalyticsServiceWeeklyMmpTest {
 
         ActivityCoreView a1 = ActivityCoreView.builder().id(id1).startedAt(time).build();
         when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of(a1));
-        when(activityMetricRepository.findJsonValue(eq(id1), eq("power_curve")))
-                .thenReturn(Optional.empty());
+        when(activityMetricRepository.findPowerCurves(any())).thenReturn(Map.of());
 
         List<WeeklyMmpDto> result = analyticsService.getWeeklyMmp(
                 LocalDate.of(2024, 7, 1), LocalDate.of(2024, 7, 14));

@@ -28,6 +28,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import pl.strava.analizator.domain.metrics.calculator.CtlAtlTsbCalculator;
+import pl.strava.analizator.domain.vo.BestEfforts;
 import pl.strava.analizator.domain.metrics.calculator.TrainingMonotonyCalculator;
 import pl.strava.analizator.domain.model.ActivityCoreView;
 import pl.strava.analizator.domain.model.AthleteProfile;
@@ -124,8 +125,8 @@ class DailyMetricsServiceTest {
 
         // ActivityCoreView has power_curve with a 20-min best of 300W → estimated FTP ≈ 300 * 0.87 = 261W
         Map<String, Object> powerCurve = Map.of("efforts", Map.of("1200", 300.0));
-        when(activityMetricRepository.findJsonValue(activityId, "power_curve"))
-                .thenReturn(Optional.of(powerCurve));
+        when(activityMetricRepository.findPowerCurves(any()))
+                .thenReturn(Map.of(activityId, BestEfforts.fromJson(powerCurve)));
 
         service.recalculateAll();
 
@@ -159,8 +160,8 @@ class DailyMetricsServiceTest {
         when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of(activity));
 
         Map<String, Object> powerCurve = Map.of("efforts", Map.of("1200", 250.0));
-        when(activityMetricRepository.findJsonValue(activityId, "power_curve"))
-                .thenReturn(Optional.of(powerCurve));
+        when(activityMetricRepository.findPowerCurves(any()))
+                .thenReturn(Map.of(activityId, BestEfforts.fromJson(powerCurve)));
 
         // TSS and HR-TSS not available; NP available for TSS estimation (lenient: may not be reached)
         when(activityMetricRepository.findNumericValues(List.of(activityId), "training_stress_score"))
@@ -206,8 +207,8 @@ class DailyMetricsServiceTest {
         when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of(activity));
 
         Map<String, Object> powerCurve = Map.of("efforts", Map.of("1200", 300.0));
-        when(activityMetricRepository.findJsonValue(activityId, "power_curve"))
-                .thenReturn(Optional.of(powerCurve));
+        when(activityMetricRepository.findPowerCurves(any()))
+                .thenReturn(Map.of(activityId, BestEfforts.fromJson(powerCurve)));
 
         service.recalculateAll();
 
@@ -234,8 +235,7 @@ class DailyMetricsServiceTest {
 
         when(athleteProfileRepository.findFirst()).thenReturn(Optional.empty());
         when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of(activity));
-        when(activityMetricRepository.findJsonValue(activityId, "power_curve"))
-                .thenReturn(Optional.empty());
+        when(activityMetricRepository.findPowerCurves(any())).thenReturn(Map.of());
         service.recalculateAll();
 
         // No FTP should be saved if estimation returns 0 and no profile FTP
@@ -301,8 +301,8 @@ class DailyMetricsServiceTest {
                 .id(activityId)
                 .startedAt(historicalDate.atStartOfDay().atOffset(ZoneOffset.UTC))
                 .build();
-        when(activityMetricRepository.findJsonValue(activityId, "power_curve"))
-                .thenReturn(Optional.of(Map.of("efforts", Map.of("1200", 300.0))));
+        when(activityMetricRepository.findPowerCurves(any())).thenReturn(Map.of(
+                activityId, BestEfforts.fromJson(Map.of("efforts", Map.of("1200", 300.0)))));
 
         service.backfillFtpHistory(List.of(activity), 320.0);
 
