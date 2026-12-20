@@ -18,7 +18,7 @@ Approved by the user 2026-12-20 (plan by Fable; full assessment below). Branch `
 - [x] F0.5 Drive the 1 Hz tick and the clock reconcile from trainer notifications (timer stays as fallback)
 - [ ] Measure on hardware: cockpit hidden 7 min, then count FIT samples and time a step change (checklist in `docs/WORKOUT_EXECUTION_PWA.md`)
 - [x] F0.6 Audible 3-2-1 cues with volume setting and a visual flash
-- [ ] F0.7 Extend the hardware checklist (Android over LAN HTTPS, Chromium flags, readability from the saddle)
+- [x] F0.7 Extend the hardware checklist (Android over LAN HTTPS, Chromium flags, readability from the saddle)
 - [ ] Set up LAN HTTPS for the Android device (user + docs/LAN_ACCESS.md)
 - [ ] F1 Media mode: YouTube / local file / page next to a compact band; pause with the ride; Android portrait + split screen
 - [ ] Replace the cockpit line in DECISIONS.md (media next to the cockpit, never over it)

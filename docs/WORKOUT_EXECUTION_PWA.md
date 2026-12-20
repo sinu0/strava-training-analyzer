@@ -61,6 +61,16 @@ Devices connect via Web Bluetooth:
 After a disconnect the app reconnects with backoff (1 → 30 s) and restores the ERG target.
 Pause and workout end release the trainer resistance.
 
+The clock follows the pedals (`pedalClock.ts`): a new execution starts paused, ≥ 10 W for 3 s
+starts it, and 5 s without power (stopped or link lost) pauses it. A pause the rider pressed
+stays until the rider resumes; without a paired trainer the clock is manual. "Auto-pauza" in
+the devices panel switches it off. "Zakończ" completes the workout when the step is open-ended
+or ≥ 90 % of the planned time is ridden, otherwise it asks and aborts. Free ride: Plan →
+Library → "Jazda swobodna" (one open step, no target). Cues: 3-2-1 beeps before a timed step
+ends, a higher tone on the next step and a blinking step block; volume slider in the devices
+panel. Trainer notifications drive the 1 Hz tick and the clock (timers are only a fallback),
+so a hidden cockpit tab should keep its pace — confirm with the hidden-tab check below.
+
 Browser requirements: Chrome/Edge on desktop (Linux with BlueZ; if the device picker does not
 open, enable `chrome://flags/#enable-web-bluetooth`) or Chrome on Android over HTTPS (see the
 LAN section). Safari/iOS does not support Web Bluetooth.
@@ -82,7 +92,7 @@ from the Suito — the trainer listens to one controlling app.
 
 - install the CA and verify HTTPS without a warning;
 - install the PWA on Android and iOS;
-- start a workout, turn off the screen or switch apps for 2–3 minutes and come back;
+- start a workout, turn off the screen or switch apps for 7 minutes and come back (timers are throttled hard after 5 min hidden);
 - reload the page and restart the phone, then resume the same step and time;
 - disconnect the network, pause, LAP and change intensity, restore the network and check sync;
 - confirm sound, vibration and Wake Lock or an explicit device fallback;
@@ -96,3 +106,18 @@ from the Suito — the trainer listens to one controlling app.
 - pause releases resistance, resume restores the target;
 - remove the strap / turn off the trainer for ~10 s — status "utracono — ponawiam…" (lost — retrying), then automatic recovery;
 - enable recording, ride a few minutes, finish, download the FIT and open it in Garmin Connect or upload it to Strava.
+
+### First rides on Android (tablet/phone over LAN HTTPS)
+
+- Open the app over `https://<LAN IP>` in Chrome on Android with no certificate warning (LAN section above); the devices panel must not say Web Bluetooth is unavailable (no flag is needed on Android over HTTPS).
+- Reload the cockpit: do the Suito and the strap reconnect without the chooser? If not, auto-reconnect (`navigator.bluetooth.getDevices()`) is behind a flag in this Chrome — try `chrome://flags/#enable-web-bluetooth-new-permissions-backend`, else `#enable-experimental-web-platform-features`, and note which one worked here.
+- Desktop Chromium on Linux: note whether `#enable-web-bluetooth` or `#enable-experimental-web-platform-features` was needed (the app's hint names the first).
+- Start a workout: the clock stays at 0:00 while pairing and starts ~3 s after you pedal.
+- Suito residual power: stop pedalling and watch the power figure — it must fall below 10 W (`PEDALLING_MIN_WATTS`), else auto-pause never fires; report the value seen.
+- Stop pedalling for 10 s mid-interval: the clock pauses after ~5–8 s and resumes ~3 s after you pedal again; a pause you press stays paused while you pedal.
+- Hidden screen: switch to another app (or another tab) for 7 min mid-workout, with recording on; back in the cockpit the step changes happened on time (ERG followed) and the FIT has ~1 sample per second for that period.
+- Reload the page mid-ride: the same step and time come back; a ride auto-paused before the reload resumes when you pedal.
+- Cues: with a film or a fan running, the 3-2-1 beeps are audible at the chosen volume and the step block blinks; the slider plays a test beep.
+- Readability from the saddle: power, countdown and step name readable at riding distance on this screen, in portrait and landscape; note what is too small.
+- "Zakończ" on a free ride or after ≥ 90 % of the workout shows "Trening ukończony"; earlier it asks before aborting.
+- Edge 530 records in parallel: confirm it only reads the Suito (the app controls ERG) and the ride is matched after the Strava sync.
