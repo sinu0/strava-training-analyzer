@@ -43,9 +43,9 @@ export default function TrainingBlocksCard() {
           </StatusRow>
         ))}
       </StatusList>
-      <Typography variant="subtitle2" component="h3" sx={{ color: 'text.secondary', mt: 2.5 }}>{t('blocks.associations')}</Typography>
+      <Typography color="text.secondary" variant="subtitle2" component="h3" sx={{ mt: 2.5 }}>{t('blocks.associations')}</Typography>
       {ranked.length === 0 ? (
-        <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
+        <Typography color="text.secondary" variant="body2" sx={{ mt: 0.5 }}>
           {t('blocks.notEnough', { blocks: measured, min: data.minBlocks ?? 6 })}
         </Typography>
       ) : (

@@ -42,7 +42,7 @@ export default function FormValidationCard({ validation }: { validation: FormVal
           </StatusList>
         </WidgetCell>
         <WidgetCell span={5} tablet={12}>
-          <Typography variant="subtitle2" component="h3" sx={{ color: 'text.secondary', mt: 1 }}>{t('validation.restDays')}</Typography>
+          <Typography color="text.secondary" variant="subtitle2" component="h3" sx={{ mt: 1 }}>{t('validation.restDays')}</Typography>
           <StatusList ariaLabel={t('validation.restDays')}>
             {(validation.restDays ?? []).map(rest => (
               <StatusRow key={rest.fromDays}
@@ -61,7 +61,7 @@ export default function FormValidationCard({ validation }: { validation: FormVal
         </WidgetCell>
       </WidgetGrid>
       <Box sx={{ mt: 2 }}>
-        <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+        <Typography color="text.secondary" variant="caption">
           {t('validation.classes', {
             good: classes.GOOD ?? 0, normal: classes.NORMAL ?? 0, bad: classes.BAD ?? 0, unknown: classes.UNKNOWN ?? 0,
           })}

@@ -5,8 +5,8 @@ import { Link as RouterLink } from 'react-router-dom';
 
 import { getLocale } from '@/i18n';
 import {
-  ChartFrame, EmptyState, ErrorState, LoadingState, Metric, StatusList, StatusPill, StatusRow, Surface, Widget, WidgetCell,
-  WidgetGrid, useTokens,
+  ChartFrame, EmptyState, ErrorState, LoadingState, Metric, PageHeader, StatusList, StatusPill, StatusRow, Surface, Widget, WidgetCell,
+  WidgetGrid,
 } from '@/ui';
 
 import { formatSignedPct, formTone, toFormClass } from './formFormat';
@@ -26,9 +26,9 @@ function RideRows({ title, rides }: { title: string; rides: ActivityFormSummary[
   const t = formMessages.useT();
   return (
     <Box>
-      <Typography variant="subtitle2" component="h3" sx={{ color: 'text.secondary', mt: 1 }}>{title}</Typography>
+      <Typography color="text.secondary" variant="subtitle2" component="h3" sx={{ mt: 1 }}>{title}</Typography>
       {rides.length === 0 ? (
-        <Typography variant="body2" sx={{ color: 'text.secondary', py: 1.5 }}>{t('panel.noHighlights')}</Typography>
+        <Typography color="text.secondary" variant="body2" sx={{ py: 1.5 }}>{t('panel.noHighlights')}</Typography>
       ) : (
         <StatusList ariaLabel={title}>
           {rides.map(ride => (
@@ -52,7 +52,6 @@ function RideRows({ title, rides }: { title: string; rides: ActivityFormSummary[
 /** Analysis → Form tab: the latest day as the verdict, daily form chart, best/worst rides, the model and its validity. */
 export default function FormAnalysisPanel({ from, to }: { from: string; to: string }) {
   const t = formMessages.useT();
-  const tokens = useTokens();
   const model = useFormModel();
   const train = useTrainFormModel();
   const trained = Boolean(model.data?.trainedAt);
@@ -96,22 +95,17 @@ export default function FormAnalysisPanel({ from, to }: { from: string; to: stri
     <WidgetGrid>
       {latest ? (
         <WidgetCell span={12}>
-          <Stack direction={{ xs: 'column', md: 'row' }} sx={{ gap: { xs: 2, md: 5 }, alignItems: { md: 'flex-end' } }}>
-            <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Typography variant="overline" sx={{ color: tokens.action.primaryInk, display: 'block' }}>
-                {t('panel.latestEyebrow', { date: day(latest.date) ?? '' })}
-              </Typography>
-              <Typography component="h2" variant="h4" sx={tokens.type.display}>{t(`classes.${latestClass}`)}</Typography>
-              <Typography variant="body1" sx={{ color: 'text.secondary', mt: 0.5 }}>
-                {t('panel.latestVerdict', { value: formatSignedPct(latest.deviationPct) })}
-              </Typography>
-            </Box>
-            <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: { xs: 3, sm: 5 } }}>
-              <Metric variant="stat" size="lg" label={t('panel.scoredLabel')} value={days.length} />
-              <Metric variant="stat" size="lg" label={t('panel.goodLabel')} value={good} />
-              <Metric variant="stat" size="lg" label={t('panel.badLabel')} value={bad} />
-            </Stack>
-          </Stack>
+          <PageHeader headingComponent="h2"
+            eyebrow={t('panel.latestEyebrow', { date: day(latest.date) ?? '' })}
+            title={t(`classes.${latestClass}`)}
+            description={t('panel.latestVerdict', { value: formatSignedPct(latest.deviationPct) })}
+            meta={(
+              <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: { xs: 3, sm: 5 } }}>
+                <Metric variant="stat" size="lg" label={t('panel.scoredLabel')} value={days.length} />
+                <Metric variant="stat" size="lg" label={t('panel.goodLabel')} value={good} />
+                <Metric variant="stat" size="lg" label={t('panel.badLabel')} value={bad} />
+              </Stack>
+            )} />
         </WidgetCell>
       ) : null}
       <WidgetCell span={12}>

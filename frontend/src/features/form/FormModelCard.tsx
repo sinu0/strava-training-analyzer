@@ -67,7 +67,7 @@ export function FormModelCard({ model, training, onTrain, trainPending = false, 
         <Box sx={{ mb: 2 }}>
           <LinearProgress />
           {model.activeJob?.stage ? (
-            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.75 }}>
+            <Typography color="text.secondary" variant="caption" sx={{ display: 'block', mt: 0.75 }}>
               {t('model.stage', { stage: model.activeJob.stage })}
             </Typography>
           ) : null}
