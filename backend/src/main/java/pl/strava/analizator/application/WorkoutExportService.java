@@ -18,8 +18,6 @@ import pl.strava.analizator.domain.port.WorkoutFileExporter;
 @RequiredArgsConstructor
 public class WorkoutExportService {
 
-    private static final int DEFAULT_FTP = 200;
-
     private final TrainingPlanRepository trainingPlanRepository;
     private final AthleteProfileRepository athleteProfileRepository;
     private final WorkoutFileExporter workoutFileExporter;
@@ -32,7 +30,7 @@ public class WorkoutExportService {
 
     public byte[] exportScheduledAsZwo(UUID scheduledWorkoutId) {
         TrainingPlan plan = findScheduled(scheduledWorkoutId);
-        return workoutFileExporter.encodeAsZwo(snapshot(plan), scheduledFtp(plan));
+        return workoutFileExporter.encodeAsZwo(snapshot(plan));
     }
 
     public byte[] exportScheduledAsFit(UUID scheduledWorkoutId) {
@@ -57,13 +55,13 @@ public class WorkoutExportService {
                 .targetTss(plan.getPlannedTss()).build();
     }
 
-    private int scheduledFtp(TrainingPlan plan) {
-        return plan.getFtpWatts() != null ? plan.getFtpWatts() : getAthleteFtp();
-    }
-
-    private int getAthleteFtp() {
+    /** Null when unknown: the export never invents an FTP. */
+    private Integer scheduledFtp(TrainingPlan plan) {
+        if (plan.getFtpWatts() != null) {
+            return plan.getFtpWatts();
+        }
         return athleteProfileRepository.findFirst()
-                .map(p -> p.getFtpWatts() != null ? p.getFtpWatts().intValue() : DEFAULT_FTP)
-                .orElse(DEFAULT_FTP);
+                .map(p -> p.getFtpWatts() != null ? p.getFtpWatts().intValue() : null)
+                .orElse(null);
     }
 }

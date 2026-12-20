@@ -49,6 +49,21 @@ class WorkoutExportServiceTest {
     private WorkoutExportService service;
 
     @Test
+    void exportWithoutAnyFtpPassesNullInsteadOfADefault() {
+        UUID id = UUID.randomUUID();
+        TrainingPlan plan = TrainingPlan.builder().id(id).workoutStepsSnapshot(List.of(WorkoutStep.builder()
+                .type("steady").durationSec(900).powerPctFtpLow(92).powerPctFtpHigh(96).build()))
+                .plannedDurationMin(15).status(TrainingPlanStatus.PLANNED).build();
+        when(trainingPlanRepository.findById(id)).thenReturn(Optional.of(plan));
+        when(athleteProfileRepository.findFirst()).thenReturn(Optional.empty());
+        when(workoutFileExporter.encodeAsFit(any(), eq(null))).thenReturn(new byte[]{1});
+
+        service.exportScheduledAsFit(id);
+
+        verify(workoutFileExporter).encodeAsFit(any(), eq(null));
+    }
+
+    @Test
     void scheduledExportUsesImmutableSnapshotAndPlanningFtp() {
         UUID id = UUID.randomUUID();
         List<WorkoutStep> snapshot = List.of(WorkoutStep.builder()
