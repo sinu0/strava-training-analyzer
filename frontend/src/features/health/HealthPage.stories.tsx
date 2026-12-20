@@ -15,6 +15,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  * `useHealthTimeline(from,to)` → `GET /health/timeline` (key `['healthTimeline',from,to]`, last 30 days
  * from the real today), `useRecoveryStatus` → `GET /health/recovery` (key `['recoveryStatus']`).
  *
+ * Adapter `HealthPage` → `buildHealthModel` → `HealthView` (charts: `@/ui` `TrendChart` in a `Panel`).
+ *
  * Do: show missing values with `EmptyValue`, never zeros. Don't: colour series or trends outside `tokens.chart`.
  */
 const meta = {
