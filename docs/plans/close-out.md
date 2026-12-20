@@ -158,7 +158,7 @@ Trial integration on 2026-12-20 (throwaway branch, deleted): all green — tsc, 
 
 ## Found during work
 
-- [ ] Make `scripts/*.sh` executable in git (`git update-index --chmod=+x`); docs call `scripts/backup.sh` directly and it fails with permission denied
+- [x] Make `scripts/*.sh` executable in git (`git update-index --chmod=+x`); docs call `scripts/backup.sh` directly and it fails with permission denied
 - [x] Fix CTL/ATL/TSB being null everywhere: one ride without TSS (35 such days, last 2023-06-21) stopped the PMC chain for good — `fix/pmc-chain` `0d74030`, rule in DECISIONS
 - [ ] Rebuild daily metrics after merging `fix/pmc-chain` (RECALCULATION job or `recalculateAll`) and check `/api/v2/analytics/load` and Today's load section
   - checked read-only on live `daily_tss` from 2023-06-22: CTL 42 (2023-09-14), 37.5 (2026-09-06, last ride), 3.1 today — sane. Not run against the DB: a backend on a restored copy would also start Strava sync with the real tokens
