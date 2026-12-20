@@ -47,8 +47,8 @@ function slideContent(id: SlideId, d: SeasonWrappedData, t: ProfileTranslator): 
     case 'records':
       return {
         stats: [
-          ...(d.longestRideName ? [{ label: d.longestRideName, value: `${d.longestRideKm?.toFixed(0)} km` }] : []),
-          ...(d.mostElevationName ? [{ label: d.mostElevationName, value: `${d.mostElevationM?.toFixed(0)} m` }] : []),
+          ...(d.longestRideName && d.longestRideKm != null ? [{ label: d.longestRideName, value: `${d.longestRideKm.toFixed(0)} km` }] : []),
+          ...(d.mostElevationName && d.mostElevationM != null ? [{ label: d.mostElevationName, value: `${d.mostElevationM.toFixed(0)} m` }] : []),
         ],
       };
     case 'consistency':
