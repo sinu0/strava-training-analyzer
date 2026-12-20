@@ -71,7 +71,7 @@ Each screen: `*View.tsx` (props only) + `*Model.ts` with a test + story in `stor
 
 ## Phase 4 — AI: evaluate, then execute the decision (`feat/ai-explain`)
 
-- [ ] Check `docker compose --profile ai up -d ollama` (CDI is there now)
+- [x] Check `docker compose --profile ai up -d ollama` (CDI is there now) — works, ollama sees the RTX 4060
 - [ ] 8.1: 3 local models that fit in 8 GB on 20 real cases; **user grades** — threshold ≥ 80 % good/acceptable
 - [ ] If the threshold is met — 8.2: day explanation + ride comment (facts → prompt → JSON schema → number validator)
 - [ ] 8.3 (always): remove predictions, both RAG services, the duplicate `OllamaAdapter`, `McpToolService`, `ToolCallingLoop`, `CustomPromptService`, unused prompts, `BlockHealthService` (AI-only), `useAi.ts`; one migration `V74` dropping unused `ai_*` tables (after a backup); `AI_KNOWLEDGE_*` from yml
@@ -79,20 +79,20 @@ Each screen: `*View.tsx` (props only) + `*Model.ts` with a test + story in `stor
 
 ## Phase 5 — small backend and config cleanup (`chore/close-out`)
 
-- [ ] Delete the dead `GARMIN_*` block from `application.yml:58-60`
-- [ ] `.env.example`: add `ROUTING_ENGINES`, `ROUTING_VALHALLA_URL`, `ROUTING_VALHALLA_TIMEOUT`, `MAP_MATCHING_TIMEOUT`, `APP_TIMEZONE`, `STRAVA_AUTO_SYNC_INTERVAL_MS`, `VALHALLA_FORCE_REBUILD`
-- [ ] `JWT_SECRET`, `STRAVA_WEBHOOK_TOKEN`: confirm with `rg` nothing reads them, remove from yml, `.env.example`, docs
-- [ ] Delete `POST /api/routes/generate/persist` + `npm run api:generate`
-- [ ] Add small tests: `SeasonWrappedService`, `StreakService`, `EquipmentService`
-- [ ] Compose: if `docker compose up -d --build` still needs the GPU, move the GPU reservation to `docker-compose.gpu.yml`
+- [x] Delete the dead `GARMIN_*` block from `application.yml:58-60`
+- [x] `.env.example`: add `ROUTING_ENGINES`, `ROUTING_VALHALLA_URL`, `ROUTING_VALHALLA_TIMEOUT`, `MAP_MATCHING_TIMEOUT`, `APP_TIMEZONE`, `STRAVA_AUTO_SYNC_INTERVAL_MS`, `VALHALLA_FORCE_REBUILD`
+- [x] `JWT_SECRET`, `STRAVA_WEBHOOK_TOKEN`: confirm with `rg` nothing reads them, remove from yml, `.env.example`, docs — JWT removed; the webhook token is read and editable in Settings but no webhook endpoint uses it: kept, docs say so (see Found during work)
+- [x] Delete `POST /api/routes/generate/persist` + `npm run api:generate`
+- [x] Add small tests: `SeasonWrappedService`, `StreakService`, `EquipmentService` — 13 tests (`9ab246a`)
+- [x] Compose: if `docker compose up -d --build` still needs the GPU, move the GPU reservation to `docker-compose.gpu.yml` — no change: ollama is in profile `ai` and CDI works now
 
 Deliberately skipped: moving 20 controllers under `/api/v2`, splitting `AnalyticsService` (1208 lines) and `TrainingPlanService` (1043), merging `ActivityService` with `V2ActivityService` — no user benefit.
 
 ## Phase 6 — features
 
 - [ ] Route planner (`feat/route-planner-elevation`, after the routes screen moves in batch B): target elevation in the loop generator (`RouteGenerationRequestDto`, `RouteGeneratorService` — term in `templateScore`/`scoreGeneratedPreview`, field in `pages/route-planner/`, `hooks/useRoutePlanner.ts`)
-- [ ] Route planner: `easier` style overshoots km — regression test in `RouteGeneratorServiceTest`, then fix scoring
-- [ ] Route planner: BRouter has no busy-road penalty — reuse the alternates scoring (`RoutingChainAdapter`/`RoutePlannerService`); if not cheap, propose removing the BRouter engine
+- [x] Route planner: `easier` style overshoots km — regression test in `RouteGeneratorServiceTest`, then fix scoring — `fix/route-planner` `f2d64c2`
+- [x] Route planner: BRouter has no busy-road penalty — reuse the alternates scoring (`RoutingChainAdapter`/`RoutePlannerService`); if not cheap, propose removing the BRouter engine — `fix/route-planner` `9829b74`
 - [ ] Day-form forecast on Today (`feat/today-forecast`): no new endpoint — `ForecastService` via `V2FitnessController` and `features/fitness/useFitness.ts`; mapping in `buildTodayModel` (`features/today/todayModel.tsx`) with a test; render in `TodayView` from existing `@/ui` parts
 
 ## Phase 7 — docs match the code
@@ -132,9 +132,21 @@ Redesign gates (5 approvals), grading the 20 AI cases, Suito hardware test, conf
 
 (plain list, newest last: what and where, alternatives, why, how to revert)
 
+- **G6 merged with `--no-ff` merges, not rebases** (`feat/ui-redesign-v2`). The plan said rebase each worktree on master; merging kept the agents' WIP commits intact and resolved the same conflicts once. Revert one screen with `git revert -m 1 <merge>`.
+- **`PowerProfileThumb` has two axes** (`feat/g6-plan` `deb7752`): `ticks` stays the cockpit's left level axis, the Plan's time axis became `timeTicks`. Alternative: one `ticks` union type — rejected as two meanings behind one prop name.
+- **Plan screen on its own branch `feat/g6-plan`** until it is green; it merges into `feat/ui-redesign-v2` after review, so the three finished screens are not blocked by it.
+- **Checklist ticks live on `chore/close-out`**, not master: master only got the step 0.3 commits and the plan itself.
+- **`STRAVA_WEBHOOK_TOKEN` kept** (`chore/close-out` `1ac3745`): the plan assumed nothing reads it, but `StravaConfigProvider` and Settings do; removing it means a backend + Settings UI change for a feature that may come back (Strava push). Docs now mark it optional. Revert: nothing to revert; removal is a backlog item.
+- **`easier` route style pays for overshoot** (`fix/route-planner` `f2d64c2`): 3× template overshoot, 1.5× preview overshoot. Alternative: drop templates longer than the target — rejected, it can leave no candidate. Revert the commit to restore the old ranking.
+- **BRouter fetches alternatives for QUIETER** (`fix/route-planner` `9829b74`): with QUIETER being the default, every BRouter fallback call now asks brouter.de for 2 routes instead of 1 (opt-in engine only). Without it the busy-road score had nothing to choose from.
+
 ## Found during work
 
 - [ ] Make `scripts/*.sh` executable in git (`git update-index --chmod=+x`); docs call `scripts/backup.sh` directly and it fails with permission denied
+- [ ] Fix `StreakService` calendar skipping 1–5 Jan when 1 Jan is not a Monday (`StreakService.java:45-46`; test: `getActivityCalendar(2025)` should start on 2024-12-30 or 2025-01-01)
+- [ ] Fix `StreakService.currentStreak` ignoring today: a streak that ended a year ago is still "current" (`StreakService.java:74-82`)
+- [ ] Rename `tssByDay` in `StreakService` (it counts rides, not TSS) and fix the TSS comment in `SeasonWrappedService.java:49-55`
+- [ ] Decide on `STRAVA_WEBHOOK_TOKEN`: build the Strava webhook endpoint or remove the token from config, Settings and `AdminController`
 - [ ] Watch the initial-JS budget: 206.85 / 210 kB gzip at baseline (2026-12-20), almost no headroom for the redesign
 
 Baseline 2026-12-20 on master `e7f1d6d`: `check-agent-docs` ok, `./gradlew test` green, `npm run quality` green; backup `backups/strava-20261220T021821Z-1260323.tar` verified (1143 activities, 73 migrations).
