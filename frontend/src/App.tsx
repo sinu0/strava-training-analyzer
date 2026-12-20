@@ -7,7 +7,7 @@ import LoadingState from '@/ui/feedback/LoadingState';
 
 const TodayPage = lazy(() => import('@/features/today/TodayPage'));
 const MorePage = lazy(() => import('@/features/more/MorePage'));
-const ProfilePage = lazy(() => import('@/pages/ProfilePage'));
+const ProfilePage = lazy(() => import('@/features/profile/ProfilePage'));
 const ActivitiesPage = lazy(() => import('@/features/history/HistoryPage'));
 const ActivityDetailPage = lazy(() => import('@/features/history/ActivityDetailV2Page'));
 const AnalyticsPage = lazy(() => import('@/features/analysis/AnalysisPage'));

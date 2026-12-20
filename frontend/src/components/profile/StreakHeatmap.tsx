@@ -1,7 +1,7 @@
 import { Box, Stack } from '@mui/material';
 import { alpha, useTheme } from '@mui/material/styles';
 
-import { profileMessages } from '@/components/profile/messages';
+import { profileMessages } from '@/features/profile/messages';
 import { useStreakCalendar, useStreakStats } from '@/hooks/useStreak';
 import { localized } from '@/i18n';
 import { Metric, useTokens } from '@/ui';

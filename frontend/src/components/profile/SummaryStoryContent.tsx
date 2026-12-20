@@ -4,7 +4,7 @@ import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import WhatshotIcon from '@mui/icons-material/Whatshot';
 import { Box, Typography } from '@mui/material';
 
-import { profileMessages } from '@/components/profile/messages';
+import { profileMessages } from '@/features/profile/messages';
 import { getLocale } from '@/i18n';
 import { getAppThemeTokens, tokens } from '@/theme/theme';
 

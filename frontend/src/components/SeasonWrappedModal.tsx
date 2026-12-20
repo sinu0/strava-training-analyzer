@@ -4,7 +4,7 @@ import { Box, Button, Chip, Dialog, DialogContent, IconButton, Stack, Typography
 import { alpha } from '@mui/material/styles';
 import { useState, useCallback, useId } from 'react';
 
-import { profileMessages, type ProfileTranslator } from '@/components/profile/messages';
+import { profileMessages, type ProfileTranslator } from '@/features/profile/messages';
 import { useSeasonWrapped, type SeasonWrappedData } from '@/hooks/useSeasonWrapped';
 import { getAppThemeTokens } from '@/theme/theme';
 

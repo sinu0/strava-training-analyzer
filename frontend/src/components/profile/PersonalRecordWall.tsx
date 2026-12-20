@@ -6,7 +6,7 @@ import StraightenIcon from '@mui/icons-material/StraightenOutlined';
 import WhatshotIcon from '@mui/icons-material/WhatshotOutlined';
 import { Typography } from '@mui/material';
 
-import { profileMessages, type ProfileMessageKey } from '@/components/profile/messages';
+import { profileMessages, type ProfileMessageKey } from '@/features/profile/messages';
 import { usePersonalRecords, type PersonalRecord } from '@/hooks/usePersonalRecords';
 import { StatusList, StatusPill, StatusRow } from '@/ui';
 

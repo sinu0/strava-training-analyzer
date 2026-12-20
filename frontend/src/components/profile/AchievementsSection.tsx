@@ -5,7 +5,7 @@ import Grid from '@mui/material/Grid';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 
-import { profileMessages } from '@/components/profile/messages';
+import { profileMessages } from '@/features/profile/messages';
 
 import { useAchievements, useEvaluateAchievements } from '../../hooks/useGamification';
 

@@ -79,7 +79,6 @@
   "src/features/workout/ScheduledWorkoutPage.tsx",
   "src/features/workout/WorkoutSummary.tsx",
   "src/pages/NotFoundPage.tsx",
-  "src/pages/ProfilePage.tsx",
   "src/storybook/Foundations.stories.tsx",
   "src/storybook/RedesignProposals.stories.tsx",
   "src/storybook/Showcase.stories.tsx",

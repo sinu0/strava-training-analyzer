@@ -14,7 +14,7 @@ import { alpha } from '@mui/material/styles';
 import { forwardRef, useCallback, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-import { profileMessages } from '@/components/profile/messages';
+import { profileMessages } from '@/features/profile/messages';
 import { useRecentActivities } from '@/hooks/useAnalytics';
 import { getLocale } from '@/i18n';
 import { getAppThemeTokens } from '@/theme/theme';
