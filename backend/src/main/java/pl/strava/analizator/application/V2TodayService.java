@@ -10,6 +10,7 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 
 import lombok.RequiredArgsConstructor;
+import pl.strava.analizator.application.dto.SyncStatus;
 import pl.strava.analizator.application.fitness.TrainingStateService;
 import pl.strava.analizator.application.dto.AdaptiveCoachResponse;
 import pl.strava.analizator.application.dto.ActivityDataQualityDto;
@@ -89,7 +90,7 @@ public class V2TodayService {
                 .min(Comparator.comparing(TrainingPlanDto::getDate))
                 .orElse(null);
 
-        StravaSyncService.SyncStatus sync = syncService.getLastSyncStatus();
+        SyncStatus sync = syncService.getLastSyncStatus();
         String dataStatus = dataStatus(lastActivity, latestQuality, load, loadCoverage,
                 profileReady, healthAvailable, sync, recommendation);
         String confidenceLevel = confidenceLevel(
@@ -217,12 +218,12 @@ public class V2TodayService {
     private String dataStatus(ActivitySummaryDto lastActivity, ActivityDataQualityDto quality,
                               TodayDto.LoadSnapshotDto load, BigDecimal loadCoverage,
                               boolean profileReady, boolean healthAvailable,
-                              StravaSyncService.SyncStatus sync, TodayDto.RecommendationDto recommendation) {
+                              SyncStatus sync, TodayDto.RecommendationDto recommendation) {
         if (lastActivity == null) return "UNKNOWN";
         if (quality == null || !"AVAILABLE".equals(quality.getStatus())
                 || load == null || !"AVAILABLE".equals(load.getAvailability()) || !reliableCoverage(loadCoverage) || !profileReady || !healthAvailable
-                || recommendation == null || "LOW".equals(recommendation.getConfidence()) || "failed".equals(sync.status())
-                || "rate_limited".equals(sync.status())) return "PARTIAL";
+                || recommendation == null || "LOW".equals(recommendation.getConfidence()) || "failed".equals(sync.getStatus())
+                || "rate_limited".equals(sync.getStatus())) return "PARTIAL";
         return "AVAILABLE";
     }
 

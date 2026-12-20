@@ -11,6 +11,7 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 
+import pl.strava.analizator.application.dto.SyncStatus;
 import pl.strava.analizator.domain.model.SyncState;
 import pl.strava.analizator.domain.port.SyncStateRepository;
 
@@ -21,7 +22,7 @@ class SyncStatusTrackerTest {
 
     @Test
     void startsIdle() {
-        assertThat(statusTracker.current().status()).isEqualTo("idle");
+        assertThat(statusTracker.current().getStatus()).isEqualTo("idle");
     }
 
     @Test
@@ -39,10 +40,10 @@ class SyncStatusTrackerTest {
 
         statusTracker.loadSyncStateFromDb();
 
-        assertThat(statusTracker.current().status()).isEqualTo("failed");
-        assertThat(statusTracker.current().lastSyncAt()).isEqualTo(interruptedAt);
-        assertThat(statusTracker.current().imported()).isEqualTo(2);
-        assertThat(statusTracker.current().skipped()).isEqualTo(1);
+        assertThat(statusTracker.current().getStatus()).isEqualTo("failed");
+        assertThat(statusTracker.current().getLastSyncAt()).isEqualTo(interruptedAt);
+        assertThat(statusTracker.current().getImported()).isEqualTo(2);
+        assertThat(statusTracker.current().getSkipped()).isEqualTo(1);
         verify(syncStateRepository).save(argThat(state ->
                 state.getId().equals(1L)
                         && state.getStatus().equals("failed")
@@ -66,8 +67,8 @@ class SyncStatusTrackerTest {
 
         statusTracker.loadSyncStateFromDb();
 
-        assertThat(statusTracker.current().status()).isEqualTo("failed");
-        assertThat(statusTracker.current().rateLimitResetsAt()).isNull();
+        assertThat(statusTracker.current().getStatus()).isEqualTo("failed");
+        assertThat(statusTracker.current().getRateLimitResetsAt()).isNull();
         verify(syncStateRepository).save(argThat(state ->
                 state.getStatus().equals("failed")
                         && state.getImportedTotal() == 48

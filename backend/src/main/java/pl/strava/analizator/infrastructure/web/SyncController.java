@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import lombok.RequiredArgsConstructor;
+import pl.strava.analizator.application.dto.SyncStatus;
 import pl.strava.analizator.application.ActivityRecalculationService;
 import pl.strava.analizator.application.DailyMetricsService;
 import pl.strava.analizator.application.StravaRepairService;
@@ -28,14 +29,14 @@ public class SyncController {
     private final ActivityRecalculationService recalculationService;
 
     @PostMapping("/strava/full")
-    public ResponseEntity<StravaSyncService.SyncStatus> fullSync() {
-        StravaSyncService.SyncStatus status = syncService.syncFull();
+    public ResponseEntity<SyncStatus> fullSync() {
+        SyncStatus status = syncService.syncFull();
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(status);
     }
 
     @PostMapping("/strava/recent")
-    public ResponseEntity<StravaSyncService.SyncStatus> recentSync() {
-        StravaSyncService.SyncStatus status = syncService.syncRecent();
+    public ResponseEntity<SyncStatus> recentSync() {
+        SyncStatus status = syncService.syncRecent();
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(status);
     }
 
@@ -45,19 +46,19 @@ public class SyncController {
     }
 
     @PostMapping("/strava/photos")
-    public ResponseEntity<StravaSyncService.SyncStatus> syncActivityPhotos() {
-        StravaSyncService.SyncStatus status = repairService.syncActivityPhotos();
+    public ResponseEntity<SyncStatus> syncActivityPhotos() {
+        SyncStatus status = repairService.syncActivityPhotos();
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(status);
     }
 
     @PostMapping("/strava/resync-streams")
-    public ResponseEntity<StravaSyncService.SyncStatus> resyncStreams() {
-        StravaSyncService.SyncStatus status = repairService.resyncStreams();
+    public ResponseEntity<SyncStatus> resyncStreams() {
+        SyncStatus status = repairService.resyncStreams();
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(status);
     }
 
     @GetMapping("/status")
-    public ResponseEntity<StravaSyncService.SyncStatus> syncStatus() {
+    public ResponseEntity<SyncStatus> syncStatus() {
         return ResponseEntity.ok(syncService.getLastSyncStatus());
     }
 

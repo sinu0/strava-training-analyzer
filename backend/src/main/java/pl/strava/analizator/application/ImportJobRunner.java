@@ -9,6 +9,7 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 import lombok.RequiredArgsConstructor;
+import pl.strava.analizator.application.dto.SyncStatus;
 import pl.strava.analizator.application.form.FormModelJobService;
 import pl.strava.analizator.domain.model.ProcessingJob;
 import pl.strava.analizator.domain.port.ProcessingJobRepository;
@@ -41,22 +42,22 @@ public class ImportJobRunner {
 
         try {
             SyncProgressListener progress = stage -> updateStage(jobId, stage);
-            StravaSyncService.SyncStatus result = switch (job.getMode()) {
+            SyncStatus result = switch (job.getMode()) {
                 case "FULL" -> syncService.syncFull(progress);
                 case "POWER_PROVENANCE" -> repairService.resyncPowerProvenance(progress);
                 case "ACTIVITY_METADATA" -> repairService.resyncActivityMetadata(progress);
                 default -> syncService.syncRecent(progress);
             };
-            boolean retryable = "rate_limited".equals(result.status());
-            Instant retryAt = retryable && result.rateLimitResetsAt() != null
-                    ? result.rateLimitResetsAt()
+            boolean retryable = "rate_limited".equals(result.getStatus());
+            Instant retryAt = retryable && result.getRateLimitResetsAt() != null
+                    ? result.getRateLimitResetsAt()
                     : retryable ? Instant.now().plusSeconds(900) : null;
             updateTerminal(
                     jobId,
                     retryable ? "RETRYABLE" : "COMPLETED",
                     null,
                     retryAt);
-            if (result.imported() > 0) {
+            if (result.getImported() > 0) {
                 refreshFormModel();
             }
         } catch (TransientSourceException exception) {

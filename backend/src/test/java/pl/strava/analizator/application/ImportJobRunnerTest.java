@@ -18,6 +18,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import pl.strava.analizator.application.dto.SyncStatus;
 import pl.strava.analizator.domain.model.ProcessingJob;
 import pl.strava.analizator.application.form.FormModelJobService;
 import pl.strava.analizator.domain.port.ProcessingJobRepository;
@@ -61,7 +62,7 @@ class ImportJobRunnerTest {
             SyncProgressListener listener = invocation.getArgument(0);
             listener.onStage(SyncStage.FETCH_DETAIL);
             listener.onStage(SyncStage.COMPLETE);
-            return new StravaSyncService.SyncStatus("completed", Instant.now(), 1, 0, null);
+            return new SyncStatus("completed", Instant.now(), 1, 0, null);
         });
 
         runner.start(current.getId());
@@ -76,7 +77,7 @@ class ImportJobRunnerTest {
     void runnerDispatchesPowerProvenanceBackfill() {
         current = current.toBuilder().mode("POWER_PROVENANCE").stage("REFRESH_PROVENANCE").build();
         when(repairService.resyncPowerProvenance(any())).thenReturn(
-                new StravaSyncService.SyncStatus("completed", Instant.now(), 7, 3, null));
+                new SyncStatus("completed", Instant.now(), 7, 3, null));
 
         runner.start(current.getId());
 
@@ -87,7 +88,7 @@ class ImportJobRunnerTest {
     void runnerPersistsProviderResetAsAutomaticRetryTime() {
         Instant retryAt = Instant.now().plusSeconds(900);
         when(syncService.syncRecent(any())).thenReturn(
-                new StravaSyncService.SyncStatus("rate_limited", Instant.now(), 99, 1, retryAt));
+                new SyncStatus("rate_limited", Instant.now(), 99, 1, retryAt));
 
         runner.start(current.getId());
 
@@ -98,7 +99,7 @@ class ImportJobRunnerTest {
     @Test
     void importWithNewRidesRefreshesFormModel() {
         when(syncService.syncRecent(any())).thenReturn(
-                new StravaSyncService.SyncStatus("completed", Instant.now(), 2, 0, null));
+                new SyncStatus("completed", Instant.now(), 2, 0, null));
 
         runner.start(current.getId());
 
@@ -108,7 +109,7 @@ class ImportJobRunnerTest {
     @Test
     void importWithoutNewRidesKeepsFormModel() {
         when(syncService.syncRecent(any())).thenReturn(
-                new StravaSyncService.SyncStatus("completed", Instant.now(), 0, 5, null));
+                new SyncStatus("completed", Instant.now(), 0, 5, null));
 
         runner.start(current.getId());
 
@@ -118,7 +119,7 @@ class ImportJobRunnerTest {
     @Test
     void formModelRefreshFailureDoesNotFailImport() {
         when(syncService.syncRecent(any())).thenReturn(
-                new StravaSyncService.SyncStatus("completed", Instant.now(), 2, 0, null));
+                new SyncStatus("completed", Instant.now(), 2, 0, null));
         when(formModelJobService.createIfEnabled()).thenThrow(new IllegalStateException("sidecar down"));
 
         runner.start(current.getId());

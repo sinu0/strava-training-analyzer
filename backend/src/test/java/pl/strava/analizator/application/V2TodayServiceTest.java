@@ -20,6 +20,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import pl.strava.analizator.application.dto.SyncStatus;
 import pl.strava.analizator.application.dto.ActivitySummaryPageDto;
 import pl.strava.analizator.application.dto.ActivitySummaryDto;
 import pl.strava.analizator.application.dto.ActivityDataQualityDto;
@@ -58,7 +59,7 @@ class V2TodayServiceTest {
         when(trainingLoadService.getLoad(any(), any())).thenReturn(pl.strava.analizator.application.dto.LoadAnalyticsDto.builder().availability("UNKNOWN").points(List.of()).build());
         when(trainingPlanService.getPlans(any(), any())).thenReturn(List.of());
         when(syncService.getLastSyncStatus())
-                .thenReturn(new StravaSyncService.SyncStatus("idle", null, 0, 0, null));
+                .thenReturn(new SyncStatus("idle", null, 0, 0, null));
         when(coachService.getTodayDecision()).thenThrow(new IllegalStateException("no data"));
 
         var result = service.getToday();
@@ -82,7 +83,7 @@ class V2TodayServiceTest {
         when(trainingLoadService.getLoad(any(), any())).thenReturn(pl.strava.analizator.application.dto.LoadAnalyticsDto.builder().availability("UNKNOWN").points(List.of()).build());
         when(trainingPlanService.getPlans(any(), any())).thenReturn(List.of());
         when(syncService.getLastSyncStatus())
-                .thenReturn(new StravaSyncService.SyncStatus("completed", null, 0, 0, null));
+                .thenReturn(new SyncStatus("completed", null, 0, 0, null));
         when(coachService.getTodayDecision()).thenThrow(new IllegalStateException("no recommendation"));
 
         var result = service.getToday();
@@ -112,7 +113,7 @@ class V2TodayServiceTest {
         when(healthService.getRecoveryStatus(today)).thenReturn(
                 new HealthService.RecoveryStatus(75, "AVAILABLE", "dobra", "ok", List.of()));
         when(trainingPlanService.getPlans(any(), any())).thenReturn(List.of());
-        when(syncService.getLastSyncStatus()).thenReturn(new StravaSyncService.SyncStatus("completed", null, 0, 0, null));
+        when(syncService.getLastSyncStatus()).thenReturn(new SyncStatus("completed", null, 0, 0, null));
         when(coachService.getTodayDecision()).thenReturn(AdaptiveCoachResponse.builder()
                 .decision("TRAIN").reasoning(List.of()).insight("Trening")
                 .bestSession(AdaptiveCoachResponse.SessionOptionDto.builder()

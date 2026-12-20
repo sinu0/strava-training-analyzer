@@ -10,6 +10,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import lombok.RequiredArgsConstructor;
+import pl.strava.analizator.application.dto.SyncStatus;
 import pl.strava.analizator.domain.metrics.LapMetricsService;
 import pl.strava.analizator.domain.model.Activity;
 import pl.strava.analizator.domain.model.AthleteProfile;
@@ -288,14 +289,14 @@ public class StravaSyncService {
     public boolean newActivitiesDue() {
         SyncStatus current = getLastSyncStatus();
         Instant now = Instant.now();
-        if ("in_progress".equals(current.status())) {
+        if ("in_progress".equals(current.getStatus())) {
             log.debug("Skipping auto-sync: current status is in_progress");
             return false;
         }
-        if ("rate_limited".equals(current.status())
-                && current.rateLimitResetsAt() != null
-                && now.isBefore(current.rateLimitResetsAt())) {
-            log.debug("Skipping auto-sync: Strava rate limit resets at {}", current.rateLimitResetsAt());
+        if ("rate_limited".equals(current.getStatus())
+                && current.getRateLimitResetsAt() != null
+                && now.isBefore(current.getRateLimitResetsAt())) {
+            log.debug("Skipping auto-sync: Strava rate limit resets at {}", current.getRateLimitResetsAt());
             return false;
         }
 
@@ -355,7 +356,6 @@ public class StravaSyncService {
         }
     }
 
-    public record SyncStatus(String status, Instant lastSyncAt, int imported, int skipped, Instant rateLimitResetsAt) {}
     public record NewActivitiesCheck(boolean hasNew, int count, Instant lastSyncedAt) {}
     public record AutoSyncConfig(int intervalMinutes) {}
 }

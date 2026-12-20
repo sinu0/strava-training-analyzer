@@ -25,6 +25,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import pl.strava.analizator.application.dto.SyncStatus;
 import pl.strava.analizator.application.ai.AiActivityNoteService;
 import pl.strava.analizator.application.heatmap.HeatmapService;
 import pl.strava.analizator.domain.metrics.LapMetricsService;
@@ -104,11 +105,11 @@ class StravaRepairServiceTest {
                 .thenReturn(List.of("https://example.com/photo-1.jpg", "https://example.com/photo-2.jpg"));
         when(activityRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
-        StravaSyncService.SyncStatus status = repairService.syncActivityPhotos();
+        SyncStatus status = repairService.syncActivityPhotos();
 
-        assertThat(status.status()).isEqualTo("completed");
-        assertThat(status.imported()).isEqualTo(1);
-        assertThat(status.skipped()).isEqualTo(0);
+        assertThat(status.getStatus()).isEqualTo("completed");
+        assertThat(status.getImported()).isEqualTo(1);
+        assertThat(status.getSkipped()).isEqualTo(0);
         verify(activityRepository).save(argThat(activity ->
                 activity.getPhotoUrls().equals(List.of("https://example.com/photo-1.jpg", "https://example.com/photo-2.jpg"))));
     }
@@ -153,10 +154,10 @@ class StravaRepairServiceTest {
         when(syncDataSource.fetchActivityWithStreams(any(), anyString())).thenReturn(freshActivity);
         when(activityRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-        StravaSyncService.SyncStatus status = repairService.resyncStreams();
+        SyncStatus status = repairService.resyncStreams();
 
-        assertThat(status.status()).isEqualTo("completed");
-        assertThat(status.imported()).isEqualTo(1);
+        assertThat(status.getStatus()).isEqualTo("completed");
+        assertThat(status.getImported()).isEqualTo(1);
         verify(activityRepository).save(argThat(saved ->
                 BigDecimal.valueOf(250).compareTo(saved.getElevationGainM()) == 0
                         && "encodedpolyline123".equals(saved.getSummaryPolyline())));
@@ -194,10 +195,10 @@ class StravaRepairServiceTest {
         when(profileRepository.findFirst()).thenReturn(Optional.of(profile));
         when(activityRepository.findBySource("strava")).thenReturn(List.of(completeActivity));
 
-        StravaSyncService.SyncStatus status = repairService.resyncStreams();
+        SyncStatus status = repairService.resyncStreams();
 
-        assertThat(status.status()).isEqualTo("completed");
-        assertThat(status.skipped()).isEqualTo(1);
+        assertThat(status.getStatus()).isEqualTo("completed");
+        assertThat(status.getSkipped()).isEqualTo(1);
         verify(syncDataSource, never()).fetchActivityWithStreams(any(), anyString());
         verify(activityRepository, never()).save(any());
     }
@@ -237,10 +238,10 @@ class StravaRepairServiceTest {
         when(syncDataSource.fetchActivityWithStreams(any(), anyString())).thenReturn(freshActivity);
         when(activityRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-        StravaSyncService.SyncStatus status = repairService.resyncStreams();
+        SyncStatus status = repairService.resyncStreams();
 
-        assertThat(status.status()).isEqualTo("completed");
-        assertThat(status.imported()).isEqualTo(1);
+        assertThat(status.getStatus()).isEqualTo("completed");
+        assertThat(status.getImported()).isEqualTo(1);
         verify(activityRepository).save(argThat(saved -> saved.getLatStream() != null));
     }
 
@@ -264,11 +265,11 @@ class StravaRepairServiceTest {
         when(activityRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
         when(metricRegistry.calculateAllActivityMetrics(any(), any())).thenReturn(Map.of());
 
-        StravaSyncService.SyncStatus status = repairService.resyncPowerProvenance(stage -> { });
+        SyncStatus status = repairService.resyncPowerProvenance(stage -> { });
 
-        assertThat(status.status()).isEqualTo("completed");
-        assertThat(status.imported()).isEqualTo(1);
-        assertThat(status.skipped()).isEqualTo(1);
+        assertThat(status.getStatus()).isEqualTo("completed");
+        assertThat(status.getImported()).isEqualTo(1);
+        assertThat(status.getSkipped()).isEqualTo(1);
         verify(syncDataSource).fetchActivityMetadata(profile, "401");
         verify(syncDataSource, never()).fetchActivityMetadata(profile, "402");
         verify(activityRepository).save(argThat(saved -> unknownId.equals(saved.getId())
@@ -287,9 +288,9 @@ class StravaRepairServiceTest {
         when(activityRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
         when(metricRegistry.calculateAllActivityMetrics(any(), any())).thenThrow(new RuntimeException("metrics"));
 
-        StravaSyncService.SyncStatus status = repairService.resyncPowerProvenance(stage -> { });
+        SyncStatus status = repairService.resyncPowerProvenance(stage -> { });
 
-        assertThat(status.imported()).isEqualTo(1);
+        assertThat(status.getImported()).isEqualTo(1);
         verify(workoutEvaluationService).calculateTrainingEffect(any(), any(), any());
         verify(dataQualityService, never()).assessAndSave(any());
         verify(aiActivityNoteService, never()).enqueueNoteGeneration(any());
@@ -308,6 +309,6 @@ class StravaRepairServiceTest {
             verify(activityRepository, never()).findBySource(anyString());
         }
         repair.join(5_000);
-        assertThat(statusTracker.current().status()).isEqualTo("completed");
+        assertThat(statusTracker.current().getStatus()).isEqualTo("completed");
     }
 }

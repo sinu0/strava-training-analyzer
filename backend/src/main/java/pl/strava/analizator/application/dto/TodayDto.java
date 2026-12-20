@@ -9,7 +9,6 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import pl.strava.analizator.application.StravaSyncService;
 
 @Getter
 @Setter
@@ -27,7 +26,7 @@ public class TodayDto {
     private ActivitySummaryDto lastActivity;
     private LoadSnapshotDto load;
     private TrainingPlanDto nextTraining;
-    private StravaSyncService.SyncStatus sync;
+    private SyncStatus sync;
 
     @Getter
     @Setter

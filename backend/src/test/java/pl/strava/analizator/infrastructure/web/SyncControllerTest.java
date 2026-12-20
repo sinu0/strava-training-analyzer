@@ -3,6 +3,7 @@ package pl.strava.analizator.infrastructure.web;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -19,6 +20,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import pl.strava.analizator.application.dto.SyncStatus;
 import pl.strava.analizator.application.ActivityRecalculationService;
 import pl.strava.analizator.application.DailyMetricsService;
 import pl.strava.analizator.application.StravaRepairService;
@@ -55,7 +57,7 @@ class SyncControllerTest {
 
     @Test
     void fullSyncReturns202() throws Exception {
-        StravaSyncService.SyncStatus status = new StravaSyncService.SyncStatus(
+        SyncStatus status = new SyncStatus(
                 "completed", Instant.now(), 50, 2, null);
         when(syncService.syncFull()).thenReturn(status);
 
@@ -67,7 +69,7 @@ class SyncControllerTest {
 
     @Test
     void recentSyncReturns202() throws Exception {
-        StravaSyncService.SyncStatus status = new StravaSyncService.SyncStatus(
+        SyncStatus status = new SyncStatus(
                 "completed", Instant.now(), 5, 0, null);
         when(syncService.syncRecent()).thenReturn(status);
 
@@ -78,7 +80,7 @@ class SyncControllerTest {
 
     @Test
     void photoSyncReturns202() throws Exception {
-        StravaSyncService.SyncStatus status = new StravaSyncService.SyncStatus(
+        SyncStatus status = new SyncStatus(
                 "completed", Instant.now(), 12, 4, null);
         when(repairService.syncActivityPhotos()).thenReturn(status);
 
@@ -91,7 +93,7 @@ class SyncControllerTest {
 
     @Test
     void syncStatusReturnsCurrentStatus() throws Exception {
-        StravaSyncService.SyncStatus status = new StravaSyncService.SyncStatus(
+        SyncStatus status = new SyncStatus(
                 "idle", null, 0, 0, null);
         when(syncService.getLastSyncStatus()).thenReturn(status);
 
@@ -100,4 +102,15 @@ class SyncControllerTest {
                 .andExpect(jsonPath("$.status").value("idle"));
     }
 
+    @Test
+    void syncStatusKeepsItsJsonShape() throws Exception {
+        when(syncService.getLastSyncStatus()).thenReturn(new SyncStatus("rate_limited",
+                Instant.parse("2026-12-20T10:00:00Z"), 3, 1, Instant.parse("2026-12-20T10:15:00Z")));
+
+        mockMvc.perform(get("/api/sync/status"))
+                .andExpect(status().isOk())
+                .andExpect(content().json("""
+                        {"status":"rate_limited","lastSyncAt":"2026-12-20T10:00:00Z","imported":3,"skipped":1,
+                         "rateLimitResetsAt":"2026-12-20T10:15:00Z"}""", true));
+    }
 }

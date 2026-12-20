@@ -8,7 +8,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import lombok.RequiredArgsConstructor;
-import pl.strava.analizator.application.StravaSyncService.SyncStatus;
+import pl.strava.analizator.application.dto.SyncStatus;
 import pl.strava.analizator.domain.model.SyncState;
 import pl.strava.analizator.domain.port.SyncStateRepository;
 
@@ -37,13 +37,13 @@ public class SyncStatusTracker {
                     state.getRateLimitResetsAt()
             );
 
-            if ("in_progress".equals(persistedStatus.status())) {
-                log.warn("Recovering interrupted Strava sync started at {}", persistedStatus.lastSyncAt());
+            if ("in_progress".equals(persistedStatus.getStatus())) {
+                log.warn("Recovering interrupted Strava sync started at {}", persistedStatus.getLastSyncAt());
                 update(new SyncStatus(
                         "failed",
-                        persistedStatus.lastSyncAt(),
-                        persistedStatus.imported(),
-                        persistedStatus.skipped(),
+                        persistedStatus.getLastSyncAt(),
+                        persistedStatus.getImported(),
+                        persistedStatus.getSkipped(),
                         null
                 ));
                 return;
@@ -73,23 +73,23 @@ public class SyncStatusTracker {
 
     private void recoverExpiredRateLimit() {
         SyncStatus current = lastSyncStatus;
-        if (!"rate_limited".equals(current.status())) return;
-        Instant resetAt = current.rateLimitResetsAt();
+        if (!"rate_limited".equals(current.getStatus())) return;
+        Instant resetAt = current.getRateLimitResetsAt();
         if (resetAt != null && Instant.now().isBefore(resetAt)) return;
 
         log.info("Strava rate-limit window expired; marking incomplete sync as failed and retryable");
-        update(new SyncStatus("failed", current.lastSyncAt(), current.imported(), current.skipped(), null));
+        update(new SyncStatus("failed", current.getLastSyncAt(), current.getImported(), current.getSkipped(), null));
     }
 
     private void persist(SyncStatus status) {
         syncStateRepository.findFirst().ifPresent(existing -> {
             SyncState updated = SyncState.builder()
                     .id(existing.getId())
-                    .status(status.status())
-                    .lastSyncAt(status.lastSyncAt())
-                    .importedTotal(status.imported())
-                    .skippedTotal(status.skipped())
-                    .rateLimitResetsAt(status.rateLimitResetsAt())
+                    .status(status.getStatus())
+                    .lastSyncAt(status.getLastSyncAt())
+                    .importedTotal(status.getImported())
+                    .skippedTotal(status.getSkipped())
+                    .rateLimitResetsAt(status.getRateLimitResetsAt())
                     .updatedAt(Instant.now())
                     .build();
             syncStateRepository.save(updated);

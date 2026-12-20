@@ -25,6 +25,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import pl.strava.analizator.application.dto.SyncStatus;
 import pl.strava.analizator.application.ai.AiActivityNoteService;
 import pl.strava.analizator.application.heatmap.HeatmapService;
 import pl.strava.analizator.domain.metrics.LapMetricsService;
@@ -121,10 +122,10 @@ class StravaSyncServiceTest {
         when(activityRepository.save(any())).thenReturn(savedActivity);
         when(metricRegistry.calculateAllActivityMetrics(any(), any())).thenReturn(Map.of());
 
-        StravaSyncService.SyncStatus status = syncService.syncRecent();
+        SyncStatus status = syncService.syncRecent();
 
-        assertThat(status.status()).isEqualTo("completed");
-        assertThat(status.imported()).isEqualTo(1);
+        assertThat(status.getStatus()).isEqualTo("completed");
+        assertThat(status.getImported()).isEqualTo(1);
         verify(activityRepository).save(any());
         verify(dailyMetricsService).recalculateAll();
         verify(heatmapService).invalidate(savedActivity.getId());
@@ -156,7 +157,7 @@ class StravaSyncServiceTest {
 
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> syncService.syncRecent())
                 .isInstanceOf(TransientSourceException.class);
-        assertThat(syncService.getLastSyncStatus().status()).isEqualTo("failed");
+        assertThat(syncService.getLastSyncStatus().getStatus()).isEqualTo("failed");
     }
 
     @Test
@@ -192,11 +193,11 @@ class StravaSyncServiceTest {
         when(syncDataSource.fetchActivitiesPage(any(), anyInt(), any())).thenReturn(List.of(activity));
         when(activityRepository.existsByExternalIdAndSource("99", "strava")).thenReturn(true);
 
-        StravaSyncService.SyncStatus status = syncService.syncRecent();
+        SyncStatus status = syncService.syncRecent();
 
-        assertThat(status.status()).isEqualTo("completed");
-        assertThat(status.imported()).isEqualTo(0);
-        assertThat(status.skipped()).isEqualTo(1);
+        assertThat(status.getStatus()).isEqualTo("completed");
+        assertThat(status.getImported()).isEqualTo(0);
+        assertThat(status.getSkipped()).isEqualTo(1);
         verify(dailyMetricsService, never()).recalculateAll();
     }
 
@@ -229,9 +230,9 @@ class StravaSyncServiceTest {
         when(activityRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
         when(metricRegistry.calculateAllActivityMetrics(any(), any())).thenReturn(Map.of());
 
-        StravaSyncService.SyncStatus status = syncService.syncRecent();
+        SyncStatus status = syncService.syncRecent();
 
-        assertThat(status.imported()).isEqualTo(1);
+        assertThat(status.getImported()).isEqualTo(1);
         verify(activityRepository).save(argThat(activity -> existingId.equals(activity.getId())
                 && activity.getTimeStream() != null));
         verify(metricRegistry).calculateAllActivityMetrics(any(), any());
@@ -239,7 +240,7 @@ class StravaSyncServiceTest {
 
     @Test
     void syncStatusReturnsIdle() {
-        assertThat(syncService.getLastSyncStatus().status()).isEqualTo("idle");
+        assertThat(syncService.getLastSyncStatus().getStatus()).isEqualTo("idle");
     }
 
     @Test
@@ -334,7 +335,7 @@ class StravaSyncServiceTest {
             assertThat(inFetch.await(5, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
             var status = java.util.concurrent.CompletableFuture.supplyAsync(syncService::getLastSyncStatus)
                     .get(2, java.util.concurrent.TimeUnit.SECONDS);
-            assertThat(status.status()).isEqualTo("in_progress");
+            assertThat(status.getStatus()).isEqualTo("in_progress");
         } finally {
             release.countDown();
             sync.join(5_000);
@@ -403,10 +404,10 @@ class StravaSyncServiceTest {
         when(workoutEvaluationService.calculateTrainingEffect(any(), any(), any())).thenThrow(new RuntimeException("effect"));
         org.mockito.Mockito.doThrow(new RuntimeException("ai")).when(aiActivityNoteService).enqueueNoteGeneration(any());
 
-        StravaSyncService.SyncStatus status = syncService.syncRecent();
+        SyncStatus status = syncService.syncRecent();
 
-        assertThat(status.status()).isEqualTo("completed");
-        assertThat(status.imported()).isEqualTo(1);
+        assertThat(status.getStatus()).isEqualTo("completed");
+        assertThat(status.getImported()).isEqualTo(1);
         verify(dataQualityService).assessAndSave(saved);
         verify(workoutActivityMatchingService).matchImported(saved);
         verify(dailyMetricsService).recalculateAll();
@@ -421,9 +422,9 @@ class StravaSyncServiceTest {
         stubNewActivityImport(saved);
         when(metricRegistry.calculateAllActivityMetrics(any(), any())).thenReturn(Map.of());
 
-        StravaSyncService.SyncStatus status = syncService.syncRecent();
+        SyncStatus status = syncService.syncRecent();
 
-        assertThat(status.imported()).isEqualTo(1);
+        assertThat(status.getImported()).isEqualTo(1);
         verify(aiActivityNoteService, never()).enqueueNoteGeneration(any());
         verify(workoutEvaluationService).calculateTrainingEffect(any(), any(), any());
     }
@@ -440,9 +441,9 @@ class StravaSyncServiceTest {
         when(activityMetricRepository.findAllByActivityId(existing.getId())).thenReturn(List.of());
         when(metricRegistry.calculateAllActivityMetrics(any(), any())).thenReturn(Map.of());
 
-        StravaSyncService.SyncStatus status = syncService.syncRecent();
+        SyncStatus status = syncService.syncRecent();
 
-        assertThat(status.imported()).isEqualTo(1);
+        assertThat(status.getImported()).isEqualTo(1);
         verify(syncDataSource, never()).fetchActivityWithStreams(any(), anyString());
         verify(heatmapService, never()).invalidate(any());
         verify(routeMatchingService, never()).matchActivity(any());
@@ -463,10 +464,10 @@ class StravaSyncServiceTest {
                 .thenThrow(new RateLimitException(Instant.now().plusSeconds(600), null));
         when(metricRegistry.calculateAllActivityMetrics(any(), any())).thenReturn(Map.of());
 
-        StravaSyncService.SyncStatus status = syncService.syncRecent();
+        SyncStatus status = syncService.syncRecent();
 
-        assertThat(status.status()).isEqualTo("rate_limited");
-        assertThat(status.imported()).isEqualTo(1);
+        assertThat(status.getStatus()).isEqualTo("rate_limited");
+        assertThat(status.getImported()).isEqualTo(1);
         verify(dailyMetricsService).recalculateAll();
     }
 
