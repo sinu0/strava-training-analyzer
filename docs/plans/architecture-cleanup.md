@@ -43,15 +43,15 @@ Integration branch: `integration/backend-cleanup` (master + all backend fix/refa
 - [x] (`b15375c` + backend `8a5f41b`: profile on `/api/v2/activities`, legacy list + full-entity `findFiltered` deleted) Small data fixes — ~~`HealthPage` direct put → mutation~~ (`3bc9092`); ~~geocode effect~~ (left: abort-correct); `WeatherLocationMenu:98` geocode effect → `useQuery`; `useRecentActivities`/`useActivities` still on `/activities`; hard-coded cache timings
 - [x] `refactor/thin-pages` (phase 2: PlanPage date maths → planMath, HistoryPage grouping → historyModel, AnalysisPage power peaks → analysisModel, `todayModel.ts` returns icon keys + `progress`, LapCard test; 604 tests, e2e 18/18, prod 5/5) — `PlanPage` (date maths), `HistoryPage:108-145`, `AnalysisPage:139-150` → models; `todayModel.tsx` → `.ts` (icon keys); `LapCard` has no test
 - [x] (`aac13cc`) Story tests: the first run after an import-graph change fails at collection while Vite re-optimises deps (rerun is green) — pre-bundle via `optimizeDeps.include` in the Storybook Vite config
-- [ ] `refactor/route-planner-queries` (L, after planner work) — `useRoutePlannerState` fetches inside a reducer, last-response-wins races
+- [x] `refactor/route-planner-queries` (phase 2, `fbee147`: route preview / elevation as keyed queries with abort, generation as a mutation, reducer UI-only; 5 races proven by tests; `useRoutePlannerState` 697 → 461 lines; routing failure now shows the straight line its notice describes) — `useRoutePlannerState` fetches inside a reducer, last-response-wins races
 
 ## Audit 2 — fabricated values and swallowed failures (2026-12-20, backend integration)
 
-- [ ] `fix/no-fabricated-values` (in progress): recalculation job COMPLETED despite failures; sync counts failed pipeline as imported; durability 100 on unknown; **workout export FTP 200 W**; route TSS dead FTP 200; AI accuracy 0.5 on failure; PR power curves swallowed; VI 1.0; weather window score 0; AI `toJson` "N/A"
-- [ ] Frontend: handle the nullable fields / export 4xx from `fix/no-fabricated-values`
+- [x] `fix/no-fabricated-values` (merged into backend integration; FIT export targets were already % FTP — the 200 W only fed the watt hint, now omitted without FTP): recalculation job COMPLETED despite failures; sync counts failed pipeline as imported; durability 100 on unknown; **workout export FTP 200 W**; route TSS dead FTP 200; AI accuracy 0.5 on failure; PR power curves swallowed; VI 1.0; weather window score 0; AI `toJson` "N/A"
+- [x] (`74393ef`, phase 2) Frontend: failed-import count shown, tomorrow's window without a score
 - [ ] ML sidecar receives `tss: 0.0` for a ride without TSS (`ForecastService:35-50`, `MlSidecarForecastAdapter:51-52`) — send null / skip; needs the sidecar contract to accept it
 - [ ] Repairs count per-activity failures as `skipped` (`StravaRepairService` ×3, `StravaSyncService:93,161`) — add a failed count / partial status
 - [x] (`f335dce`, `fix/ai-pmc-unknown`) MCP tool failures now an explicit TOOL ERROR; unknown ATL/TSB/CTL no longer 0 in MCP, AI context and the activity-note prompt
-- [ ] `AiPredictionService.LoadSnapshot.number()` turns a missing CTL/ATL/TSB into 0.0 for the productive-fatigue rule — make the snapshot nullable (after `fix/no-fabricated-values`, same file)
+- [x] (`6a3ab15`) `AiPredictionService.LoadSnapshot.number()` turns a missing CTL/ATL/TSB into 0.0 for the productive-fatigue rule — make the snapshot nullable (after `fix/no-fabricated-values`, same file)
 - [ ] Decide (user): `DailyMetricsService` uses power-curve FTP estimate as "effective FTP" for today's NP-estimate TSS and writes it to the FTP series (same as the FTP backfill decision)
 
