@@ -1,5 +1,7 @@
 package pl.strava.analizator.application;
 
+import pl.strava.analizator.domain.model.ActivitySource;
+
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -134,7 +136,7 @@ public class StravaSyncService {
         statusTracker.update(new SyncStatus("in_progress", Instant.now(), 0, 0, null));
 
         OffsetDateTime thirtyDaysAgo = OffsetDateTime.now(ZoneOffset.UTC).minusDays(30);
-        OffsetDateTime latestActivity = activityRepository.findLatestStartedAtBySource("strava").orElse(null);
+        OffsetDateTime latestActivity = activityRepository.findLatestStartedAtBySource(ActivitySource.STRAVA).orElse(null);
         // look a week back: a ride that failed earlier is retried; complete rides are skipped without API calls
         long afterEpoch = latestActivity != null
                 ? latestActivity.minusDays(RECENT_LOOKBACK_DAYS).toEpochSecond()
@@ -182,9 +184,9 @@ public class StravaSyncService {
     private boolean importActivity(AthleteProfile profile, Activity summaryActivity,
                                    SyncProgressListener progress) {
         boolean exists = activityRepository.existsByExternalIdAndSource(
-                summaryActivity.getExternalId(), "strava");
+                summaryActivity.getExternalId(), ActivitySource.STRAVA);
         Activity existing = exists
-                ? activityRepository.findByExternalIdAndSource(summaryActivity.getExternalId(), "strava")
+                ? activityRepository.findByExternalIdAndSource(summaryActivity.getExternalId(), ActivitySource.STRAVA)
                         .orElse(null)
                 : null;
 
@@ -208,7 +210,7 @@ public class StravaSyncService {
             progress.onStage(SyncStage.STORE_ACTIVITY);
             Activity saved = activityRepository.save(fullActivity.toBuilder()
                     .id(existing != null ? existing.getId() : null)
-                    .source("strava")
+                    .source(ActivitySource.STRAVA)
                     .laps(enrichedLaps)
                     .createdAt(existing != null ? existing.getCreatedAt() : now)
                     .updatedAt(now)
@@ -270,7 +272,7 @@ public class StravaSyncService {
 
     public NewActivitiesCheck checkForNewActivities() {
         AthleteProfile profile = getProfile();
-        OffsetDateTime latestActivity = activityRepository.findLatestStartedAtBySource("strava").orElse(null);
+        OffsetDateTime latestActivity = activityRepository.findLatestStartedAtBySource(ActivitySource.STRAVA).orElse(null);
         long afterEpoch = latestActivity != null ? latestActivity.toEpochSecond() : 0;
 
         int count = 0;
@@ -318,7 +320,7 @@ public class StravaSyncService {
                 return false;
             }
 
-            OffsetDateTime latestActivity = activityRepository.findLatestStartedAtBySource("strava").orElse(null);
+            OffsetDateTime latestActivity = activityRepository.findLatestStartedAtBySource(ActivitySource.STRAVA).orElse(null);
             if (latestActivity == null) {
                 log.debug("Skipping auto-sync: no activities in DB yet, use manual sync first");
                 return false;

@@ -1,5 +1,7 @@
 package pl.strava.analizator.infrastructure.strava;
 
+import pl.strava.analizator.domain.model.ActivitySource;
+
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
@@ -34,7 +36,7 @@ public class StravaActivityMapper {
 
         Activity.ActivityBuilder builder = Activity.builder()
                 .externalId(String.valueOf(dto.getId()))
-                .source("strava")
+                .source(ActivitySource.STRAVA)
                 .sportType(mapSportType(dto.getSportType()))
                 .name(dto.getName())
                 .description(dto.getDescription())

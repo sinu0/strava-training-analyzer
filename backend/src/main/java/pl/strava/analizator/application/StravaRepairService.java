@@ -1,5 +1,7 @@
 package pl.strava.analizator.application;
 
+import pl.strava.analizator.domain.model.ActivitySource;
+
 import java.time.Instant;
 import java.util.List;
 import java.util.Set;
@@ -45,7 +47,7 @@ public class StravaRepairService {
         int totalSkipped = 0;
 
         try {
-            List<Activity> activities = activityRepository.findBySource("strava");
+            List<Activity> activities = activityRepository.findBySource(ActivitySource.STRAVA);
             for (Activity activity : activities) {
                 String externalId = activity.getExternalId();
                 if (externalId == null || externalId.isBlank()) {
@@ -104,7 +106,7 @@ public class StravaRepairService {
         int totalSkipped = 0;
 
         try {
-            List<Activity> activities = activityRepository.findBySource("strava");
+            List<Activity> activities = activityRepository.findBySource(ActivitySource.STRAVA);
             for (Activity activity : activities) {
                 if (ActivityImportPipeline.hasFullData(activity)) {
                     totalSkipped++;
@@ -183,7 +185,7 @@ public class StravaRepairService {
         int totalSkipped = 0;
 
         try {
-            for (Activity activity : activityRepository.findBySource("strava")) {
+            for (Activity activity : activityRepository.findBySource(ActivitySource.STRAVA)) {
                 if (activity.getDeviceWatts() != null
                         || !hasPowerData(activity)
                         || activity.getExternalId() == null
@@ -250,7 +252,7 @@ public class StravaRepairService {
         int totalUpdated = 0;
         int totalSkipped = 0;
         try {
-            for (Activity activity : activityRepository.findBySource("strava")) {
+            for (Activity activity : activityRepository.findBySource(ActivitySource.STRAVA)) {
                 if (activity.getMetadataRefreshedAt() != null
                         || activity.getExternalId() == null
                         || activity.getExternalId().isBlank()) {
