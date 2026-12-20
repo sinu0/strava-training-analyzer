@@ -15,7 +15,7 @@ import { useState } from 'react';
 
 import WorkoutPowerChart from '@/components/training/WorkoutPowerChart';
 import type { WorkoutTemplate } from '@/types/training';
-import { CATEGORY_LABELS } from '@/types/training';
+import { CATEGORY_LABELS } from '@/utils/workoutCategory';
 
 import AddToCalendarDialog from './AddToCalendarDialog';
 import { trainingMessages } from './messages';

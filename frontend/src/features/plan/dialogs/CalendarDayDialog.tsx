@@ -13,9 +13,10 @@ import {
 } from '@/hooks/useTrainingPlan';
 import { getLocale } from '@/i18n';
 import type { CalendarDay } from '@/types/training';
-import { CATEGORY_LABELS, type WorkoutCategory } from '@/types/training';
+import { type WorkoutCategory } from '@/types/training';
 import { Panel } from '@/ui';
 import { parseLocalDate } from '@/utils/localDate';
+import { CATEGORY_LABELS } from '@/utils/workoutCategory';
 
 import { trainingMessages } from './messages';
 

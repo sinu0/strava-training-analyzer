@@ -4,9 +4,9 @@ import { useRef, useEffect, useState } from 'react';
 
 import { getAppThemeTokens } from '@/theme/theme';
 import ChartTooltipCard from '@/ui/ChartTooltipCard';
+import { getZoneForPower } from '@/utils/workoutCategory';
 
 import { stepsToSegments, formatTime, getTypeLabel } from './workoutChartUtils';
-import { getZoneForPower } from '../../types/training';
 
 import type { WorkoutStep } from '../../types/training';
 

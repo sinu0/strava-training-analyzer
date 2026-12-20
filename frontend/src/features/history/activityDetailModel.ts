@@ -1,9 +1,9 @@
 import type { MatchedRidePoint, MatchedRideSummary } from '@/types/matchedRides';
 import type { ActivitySegments, SegmentEffort } from '@/types/segments';
-import { CATEGORY_LABELS } from '@/types/training';
 import type { PowerZone, Tone, ZoneShare } from '@/ui';
 import { formatActivityMetric, getActivityMetricMetadata } from '@/utils/activityMetricMetadata';
 import { formatDuration } from '@/utils/formatters';
+import { CATEGORY_LABELS } from '@/utils/workoutCategory';
 
 import type { historyMessages } from './messages';
 import type { ActivityStreams, ActivityV2Detail } from './types';

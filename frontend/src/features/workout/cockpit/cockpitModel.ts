@@ -1,7 +1,8 @@
 import { stepsToSegments } from '@/components/training/workoutChartUtils';
 import type { ActualPowerPoint } from '@/components/training/WorkoutPowerChart';
-import { getZoneForPower, type WorkoutExecution, type WorkoutStep } from '@/types/training';
+import { type WorkoutExecution, type WorkoutStep } from '@/types/training';
 import type { PowerProfileSegment, PowerZone, StepListItem, Tone } from '@/ui';
+import { getZoneForPower } from '@/utils/workoutCategory';
 
 import { deviceStateText, deviceTone } from './deviceLabels';
 import { formatClock, formatDurationShort, stepLabel, stepTargetText } from './format';
