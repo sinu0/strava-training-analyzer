@@ -58,14 +58,14 @@ describe('RouteGeneratorPanel target elevation', () => {
   it('passes a number when filled and null when cleared', () => {
     const setGeneratorElevationM = vi.fn();
     const { rerender } = render(<RouteGeneratorPanel {...plannerState({ setGeneratorElevationM })} />);
-    const field = screen.getByRole('spinbutton', { name: 'Cel przewyższenia (m)' }) as HTMLInputElement;
+    const field = screen.getByRole('spinbutton', { name: 'Przewyższenie (m)' }) as HTMLInputElement;
     expect(field.value).toBe('');
 
     fireEvent.change(field, { target: { value: '850' } });
     expect(setGeneratorElevationM).toHaveBeenLastCalledWith(850);
 
     rerender(<RouteGeneratorPanel {...plannerState({ setGeneratorElevationM, generatorElevationM: 850 })} />);
-    fireEvent.change(screen.getByRole('spinbutton', { name: 'Cel przewyższenia (m)' }), { target: { value: '' } });
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Przewyższenie (m)' }), { target: { value: '' } });
     expect(setGeneratorElevationM).toHaveBeenLastCalledWith(null);
   });
 });
