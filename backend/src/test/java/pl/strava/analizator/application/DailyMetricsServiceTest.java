@@ -189,7 +189,8 @@ class DailyMetricsServiceTest {
         });
         verify(dailyMetricRepository, never()).save(eq(LocalDate.of(2024, 6, 1)),
                 argThat(metric -> "daily_tss".equals(metric.getMetricName())));
-        verify(dailyMetricRepository, never()).saveAll(any(), any());
+        // the unknown day itself gets no CTL/ATL/TSB (later days do, after the warm-up)
+        verify(dailyMetricRepository, never()).saveAll(eq(LocalDate.of(2024, 6, 1)), any());
     }
 
     @Test
@@ -265,6 +266,30 @@ class DailyMetricsServiceTest {
         verify(dailyMetricRepository, never()).save(eq(date), argThat(metric ->
                 "normalized_power".equals(metric.getMetricName())
                         || "efficiency_factor".equals(metric.getMetricName())));
+    }
+
+    @Test
+    void recalculateAll_restartsPmcAfterAnOldUnknownDayInsteadOfDroppingItForever() {
+        // one ride without any TSS in 2023 used to leave every later day without CTL/ATL/TSB
+        UUID unknownId = UUID.randomUUID();
+        UUID knownId = UUID.randomUUID();
+        Activity unknown = Activity.builder().id(unknownId)
+                .startedAt(OffsetDateTime.of(2023, 6, 21, 8, 0, 0, 0, ZoneOffset.UTC)).build();
+        Activity known = Activity.builder().deviceWatts(true).id(knownId)
+                .startedAt(OffsetDateTime.of(2026, 9, 1, 8, 0, 0, 0, ZoneOffset.UTC)).build();
+        List<UUID> ids = List.of(unknownId, knownId);
+        when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(List.of(unknown, known));
+        when(activityMetricRepository.findNumericValues(ids, "training_stress_score"))
+                .thenReturn(Map.of(knownId, BigDecimal.valueOf(80)));
+
+        service.recalculateAll();
+
+        // a full chain since 2023-06-22: today has values
+        verify(dailyMetricRepository).saveAll(eq(LocalDate.of(2026, 9, 9)), argThat(metrics -> metrics.stream()
+                .anyMatch(metric -> "ctl".equals(metric.getMetricName()) && metric.getNumericValue().signum() > 0)));
+        // the warm-up right after the unknown day stays empty: CTL there would be biased by the unknown seed
+        verify(dailyMetricRepository, never()).saveAll(eq(LocalDate.of(2023, 7, 1)), argThat(metrics -> metrics.stream()
+                .anyMatch(metric -> "ctl".equals(metric.getMetricName()))));
     }
 
     @Test

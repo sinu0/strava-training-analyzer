@@ -36,6 +36,9 @@ import pl.strava.analizator.domain.port.DailyMetricRepository;
 @RequiredArgsConstructor
 public class DailyMetricsService {
 
+    /** After an unknown day the chain restarts from zero; 2×τ(CTL) lets the unknown seed fade below ~14 %. */
+    private static final int PMC_WARMUP_DAYS = 84;
+
     private final java.time.Clock clock;
 
     private static final String TSS_METRIC = "training_stress_score";
@@ -107,7 +110,7 @@ public class DailyMetricsService {
         saveDailyLoadQuality(loadBuild);
         saveDailyTss(loadBuild.dailyLoads());
         if (!loadBuild.pmcLoads().isEmpty()) {
-            savePmc(loadBuild.pmcLoads());
+            savePmc(loadBuild.pmcLoads(), loadBuild.pmcPublishFrom());
             saveTrainingMonotony(loadBuild.pmcLoads(), profile);
         }
         // Write today's effective FTP; full history is backfilled once by backfillFtpHistory()
@@ -203,19 +206,21 @@ public class DailyMetricsService {
         }
 
         if (activityCountByDate.isEmpty()) {
-            return new DailyLoadBuild(List.of(), List.of(), Map.of(), Map.of());
+            return new DailyLoadBuild(List.of(), List.of(), null, Map.of(), Map.of());
         }
 
         LocalDate start = activityCountByDate.keySet().iterator().next();
         LocalDate end = LocalDate.now(clock);
         List<DailyTrainingLoad> dailyLoads = new ArrayList<>();
         List<DailyTrainingLoad> pmcLoads = new ArrayList<>();
-        boolean pmcInputsComplete = true;
+        // the first ride starts the chain from a true zero; after an unknown day it restarts from an unknown seed
+        LocalDate pmcPublishFrom = start;
         for (LocalDate date = start; !date.isAfter(end); date = date.plusDays(1)) {
             int activityCount = activityCountByDate.getOrDefault(date, 0);
             boolean dayComplete = knownCountByDate.getOrDefault(date, 0) == activityCount;
             if (!dayComplete) {
-                pmcInputsComplete = false;
+                pmcLoads = new ArrayList<>();
+                pmcPublishFrom = date.plusDays(1 + PMC_WARMUP_DAYS);
                 continue;
             }
             DailyTrainingLoad load = DailyTrainingLoad.builder()
@@ -223,13 +228,13 @@ public class DailyMetricsService {
                     .tss(byDate.getOrDefault(date, BigDecimal.ZERO))
                     .build();
             dailyLoads.add(load);
-            if (pmcInputsComplete) pmcLoads.add(load);
+            pmcLoads.add(load);
         }
         Map<LocalDate, BigDecimal> coverageByDate = new TreeMap<>();
         activityCountByDate.forEach((date, total) -> coverageByDate.put(date,
                 BigDecimal.valueOf(knownCountByDate.getOrDefault(date, 0))
                         .divide(BigDecimal.valueOf(total), 4, RoundingMode.HALF_UP)));
-        return new DailyLoadBuild(dailyLoads, pmcLoads, coverageByDate, sourcesByDate);
+        return new DailyLoadBuild(dailyLoads, pmcLoads, pmcPublishFrom, coverageByDate, sourcesByDate);
     }
 
     /**
@@ -260,6 +265,8 @@ public class DailyMetricsService {
     private record DailyLoadBuild(
             List<DailyTrainingLoad> dailyLoads,
             List<DailyTrainingLoad> pmcLoads,
+            /* first day whose CTL/ATL/TSB is published: the chain start, or the end of the warm-up after an unknown day */
+            LocalDate pmcPublishFrom,
             Map<LocalDate, BigDecimal> coverageByDate,
             Map<LocalDate, Map<String, Integer>> sourcesByDate) {
     }
@@ -387,9 +394,12 @@ public class DailyMetricsService {
         }
     }
 
-    private void savePmc(List<DailyTrainingLoad> loads) {
+    private void savePmc(List<DailyTrainingLoad> loads, LocalDate publishFrom) {
         List<CtlAtlTsbCalculator.PmcDataPoint> points = ctlAtlTsbCalculator.calculate(loads, null);
         for (CtlAtlTsbCalculator.PmcDataPoint point : points) {
+            if (point.getDate().isBefore(publishFrom)) {
+                continue;
+            }
             dailyMetricRepository.saveAll(point.getDate(), List.of(
                     MetricResult.numeric("ctl", point.getCtl()),
                     MetricResult.numeric("atl", point.getAtl()),
