@@ -33,7 +33,7 @@ public class V2TodayService {
     private final V2ActivityService activityService;
     private final TrainingLoadService trainingLoadService;
     private final TrainingPlanService trainingPlanService;
-    private final SyncService syncService;
+    private final StravaSyncService syncService;
     private final ActivityDataQualityService dataQualityService;
     private final AthleteProfileRepository athleteProfileRepository;
     private final HealthService healthService;
@@ -89,7 +89,7 @@ public class V2TodayService {
                 .min(Comparator.comparing(TrainingPlanDto::getDate))
                 .orElse(null);
 
-        SyncService.SyncStatus sync = syncService.getLastSyncStatus();
+        StravaSyncService.SyncStatus sync = syncService.getLastSyncStatus();
         String dataStatus = dataStatus(lastActivity, latestQuality, load, loadCoverage,
                 profileReady, healthAvailable, sync, recommendation);
         String confidenceLevel = confidenceLevel(
@@ -217,7 +217,7 @@ public class V2TodayService {
     private String dataStatus(ActivitySummaryDto lastActivity, ActivityDataQualityDto quality,
                               TodayDto.LoadSnapshotDto load, BigDecimal loadCoverage,
                               boolean profileReady, boolean healthAvailable,
-                              SyncService.SyncStatus sync, TodayDto.RecommendationDto recommendation) {
+                              StravaSyncService.SyncStatus sync, TodayDto.RecommendationDto recommendation) {
         if (lastActivity == null) return "UNKNOWN";
         if (quality == null || !"AVAILABLE".equals(quality.getStatus())
                 || load == null || !"AVAILABLE".equals(load.getAvailability()) || !reliableCoverage(loadCoverage) || !profileReady || !healthAvailable

@@ -14,7 +14,7 @@ import pl.strava.analizator.domain.port.ProcessingJobRepository;
 @RequiredArgsConstructor
 public class RecalculationJobRunner {
     private final ProcessingJobRepository jobRepository;
-    private final SyncService syncService;
+    private final ActivityRecalculationService recalculationService;
     private final DailyMetricsService dailyMetricsService;
     private final ActivityDataQualityService dataQualityService;
 
@@ -25,12 +25,12 @@ public class RecalculationJobRunner {
         current = jobRepository.save(current.toBuilder().status("RUNNING")
                 .attempt(current.getAttempt() + 1).startedAt(Instant.now()).updatedAt(Instant.now()).build());
         try {
-            syncService.recalculateAllActivityMetrics();
+            recalculationService.recalculateAllActivityMetrics();
             current = jobRepository.save(current.toBuilder()
-                    .stage(SyncService.SyncStage.UPDATE_DAILY.name()).updatedAt(Instant.now()).build());
+                    .stage(SyncStage.UPDATE_DAILY.name()).updatedAt(Instant.now()).build());
             dailyMetricsService.recalculateAll();
             dataQualityService.assessMissing();
-            jobRepository.save(current.toBuilder().stage(SyncService.SyncStage.COMPLETE.name())
+            jobRepository.save(current.toBuilder().stage(SyncStage.COMPLETE.name())
                     .status("COMPLETED").completedAt(Instant.now()).updatedAt(Instant.now()).build());
         } catch (Exception exception) {
             String message = exception.getMessage() != null ? exception.getMessage() : "Unknown recalculation error";

@@ -9,9 +9,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import lombok.RequiredArgsConstructor;
-import pl.strava.analizator.application.SyncService.SyncProgressListener;
-import pl.strava.analizator.application.SyncService.SyncStage;
-import pl.strava.analizator.application.SyncService.SyncStatus;
+import pl.strava.analizator.application.StravaSyncService.SyncStatus;
 import pl.strava.analizator.domain.metrics.LapMetricsService;
 import pl.strava.analizator.domain.model.Activity;
 import pl.strava.analizator.domain.model.AthleteProfile;
@@ -21,7 +19,7 @@ import pl.strava.analizator.domain.vo.Lap;
 
 /**
  * Repairs of activities that are already stored: photos, streams, power provenance and metadata
- * fetched again from Strava. Each run shares the sync status and lock with {@link SyncService}.
+ * fetched again from Strava. Each run shares the sync status and lock with {@link StravaSyncService}.
  */
 @Service
 @RequiredArgsConstructor

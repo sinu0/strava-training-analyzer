@@ -39,7 +39,7 @@ import pl.strava.analizator.domain.port.AthleteProfileRepository;
 import pl.strava.analizator.domain.port.DailySummaryRepository;
 import pl.strava.analizator.domain.port.SyncStateRepository;
 @ExtendWith(MockitoExtension.class)
-class SyncServiceTest {
+class StravaSyncServiceTest {
 
     @Mock private AthleteProfileRepository profileRepository;
     @Mock private ActivityRepository activityRepository;
@@ -63,7 +63,7 @@ class SyncServiceTest {
     @Mock private WorkoutActivityMatchingService workoutActivityMatchingService;
 
     private SyncStatusTracker statusTracker;
-    private SyncService syncService;
+    private StravaSyncService syncService;
 
     @BeforeEach
     void setUp() {
@@ -77,8 +77,8 @@ class SyncServiceTest {
                 .thenAnswer(i -> ((Activity) i.getArgument(0)).getLaps());
     }
 
-    private SyncService newSyncService(ActivityImportPipeline pipeline) {
-        return new SyncService(profileRepository, activityRepository, activityMetricRepository,
+    private StravaSyncService newSyncService(ActivityImportPipeline pipeline) {
+        return new StravaSyncService(profileRepository, activityRepository, activityMetricRepository,
                 dailyMetricsService, syncDataSource, statusTracker, lapMetricsService,
                 trainingEffectRepository, autoSyncConfigPort, personalRecordService, pipeline);
     }
@@ -121,7 +121,7 @@ class SyncServiceTest {
         when(activityRepository.save(any())).thenReturn(savedActivity);
         when(metricRegistry.calculateAllActivityMetrics(any(), any())).thenReturn(Map.of());
 
-        SyncService.SyncStatus status = syncService.syncRecent();
+        StravaSyncService.SyncStatus status = syncService.syncRecent();
 
         assertThat(status.status()).isEqualTo("completed");
         assertThat(status.imported()).isEqualTo(1);
@@ -192,7 +192,7 @@ class SyncServiceTest {
         when(syncDataSource.fetchActivitiesPage(any(), anyInt(), any())).thenReturn(List.of(activity));
         when(activityRepository.existsByExternalIdAndSource("99", "strava")).thenReturn(true);
 
-        SyncService.SyncStatus status = syncService.syncRecent();
+        StravaSyncService.SyncStatus status = syncService.syncRecent();
 
         assertThat(status.status()).isEqualTo("completed");
         assertThat(status.imported()).isEqualTo(0);
@@ -229,7 +229,7 @@ class SyncServiceTest {
         when(activityRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
         when(metricRegistry.calculateAllActivityMetrics(any(), any())).thenReturn(Map.of());
 
-        SyncService.SyncStatus status = syncService.syncRecent();
+        StravaSyncService.SyncStatus status = syncService.syncRecent();
 
         assertThat(status.imported()).isEqualTo(1);
         verify(activityRepository).save(argThat(activity -> existingId.equals(activity.getId())
@@ -240,44 +240,6 @@ class SyncServiceTest {
     @Test
     void syncStatusReturnsIdle() {
         assertThat(syncService.getLastSyncStatus().status()).isEqualTo("idle");
-    }
-
-    @Test
-    void recalculateAllActivityMetrics_recalculatesMetricsForAllActivities() {
-        AthleteProfile profile = AthleteProfile.builder()
-                .id(UUID.randomUUID())
-                .stravaAthleteId(123L)
-                .build();
-
-        UUID id1 = UUID.randomUUID();
-        UUID id2 = UUID.randomUUID();
-        Activity activity1 = Activity.builder().id(id1).externalId("501").source("strava").build();
-        Activity activity2 = Activity.builder().id(id2).externalId("502").source("strava").build();
-
-        when(profileRepository.findFirst()).thenReturn(Optional.of(profile));
-        when(activityRepository.findAll()).thenReturn(List.of(activity1, activity2));
-        when(metricRegistry.calculateAllActivityMetrics(any(), any())).thenReturn(Map.of());
-
-        syncService.recalculateAllActivityMetrics();
-
-        verify(metricRegistry).calculateAllActivityMetrics(activity1, profile);
-        verify(metricRegistry).calculateAllActivityMetrics(activity2, profile);
-    }
-
-    @Test
-    void recalculateAllActivityMetricsAlsoRefreshesTheTrainingEffect() {
-        AthleteProfile profile = AthleteProfile.builder().id(UUID.randomUUID()).ftpWatts((short) 250).build();
-        Activity activity = Activity.builder().id(UUID.randomUUID()).externalId("701").source("strava")
-                .startedAt(OffsetDateTime.parse("2026-09-01T08:00:00Z")).build();
-        var effect = pl.strava.analizator.domain.model.ActivityTrainingEffect.builder().activityId(activity.getId()).build();
-        when(profileRepository.findFirst()).thenReturn(Optional.of(profile));
-        when(activityRepository.findAll()).thenReturn(List.of(activity));
-        when(metricRegistry.calculateAllActivityMetrics(any(), any())).thenReturn(Map.of());
-        when(workoutEvaluationService.calculateTrainingEffect(any(), any(), any())).thenReturn(effect);
-
-        syncService.recalculateAllActivityMetrics();
-
-        verify(trainingEffectRepository).save(effect);
     }
 
     @Test
@@ -405,7 +367,7 @@ class SyncServiceTest {
         var effect = pl.strava.analizator.domain.model.ActivityTrainingEffect.builder().activityId(saved.getId()).build();
         when(metricRegistry.calculateAllActivityMetrics(any(), any())).thenReturn(Map.of("np", org.mockito.Mockito.mock(MetricResult.class)));
         when(workoutEvaluationService.calculateTrainingEffect(any(), any(), any())).thenReturn(effect);
-        List<SyncService.SyncStage> stages = new java.util.ArrayList<>();
+        List<SyncStage> stages = new java.util.ArrayList<>();
 
         syncService.syncRecent(stages::add);
 
@@ -424,10 +386,10 @@ class SyncServiceTest {
         order.verify(dailyMetricsService).recalculateAll();
         order.verify(personalRecordService).detectNewRecords();
         assertThat(stages).containsExactly(
-                SyncService.SyncStage.FETCH_SUMMARY, SyncService.SyncStage.FETCH_DETAIL,
-                SyncService.SyncStage.STORE_ACTIVITY, SyncService.SyncStage.CALCULATE_METRICS,
-                SyncService.SyncStage.DERIVE_INSIGHTS, SyncService.SyncStage.UPDATE_DAILY,
-                SyncService.SyncStage.DERIVE_INSIGHTS, SyncService.SyncStage.COMPLETE);
+                SyncStage.FETCH_SUMMARY, SyncStage.FETCH_DETAIL,
+                SyncStage.STORE_ACTIVITY, SyncStage.CALCULATE_METRICS,
+                SyncStage.DERIVE_INSIGHTS, SyncStage.UPDATE_DAILY,
+                SyncStage.DERIVE_INSIGHTS, SyncStage.COMPLETE);
     }
 
     @Test
@@ -441,7 +403,7 @@ class SyncServiceTest {
         when(workoutEvaluationService.calculateTrainingEffect(any(), any(), any())).thenThrow(new RuntimeException("effect"));
         org.mockito.Mockito.doThrow(new RuntimeException("ai")).when(aiActivityNoteService).enqueueNoteGeneration(any());
 
-        SyncService.SyncStatus status = syncService.syncRecent();
+        StravaSyncService.SyncStatus status = syncService.syncRecent();
 
         assertThat(status.status()).isEqualTo("completed");
         assertThat(status.imported()).isEqualTo(1);
@@ -459,7 +421,7 @@ class SyncServiceTest {
         stubNewActivityImport(saved);
         when(metricRegistry.calculateAllActivityMetrics(any(), any())).thenReturn(Map.of());
 
-        SyncService.SyncStatus status = syncService.syncRecent();
+        StravaSyncService.SyncStatus status = syncService.syncRecent();
 
         assertThat(status.imported()).isEqualTo(1);
         verify(aiActivityNoteService, never()).enqueueNoteGeneration(any());
@@ -478,7 +440,7 @@ class SyncServiceTest {
         when(activityMetricRepository.findAllByActivityId(existing.getId())).thenReturn(List.of());
         when(metricRegistry.calculateAllActivityMetrics(any(), any())).thenReturn(Map.of());
 
-        SyncService.SyncStatus status = syncService.syncRecent();
+        StravaSyncService.SyncStatus status = syncService.syncRecent();
 
         assertThat(status.imported()).isEqualTo(1);
         verify(syncDataSource, never()).fetchActivityWithStreams(any(), anyString());
@@ -501,25 +463,11 @@ class SyncServiceTest {
                 .thenThrow(new RateLimitException(Instant.now().plusSeconds(600), null));
         when(metricRegistry.calculateAllActivityMetrics(any(), any())).thenReturn(Map.of());
 
-        SyncService.SyncStatus status = syncService.syncRecent();
+        StravaSyncService.SyncStatus status = syncService.syncRecent();
 
         assertThat(status.status()).isEqualTo("rate_limited");
         assertThat(status.imported()).isEqualTo(1);
         verify(dailyMetricsService).recalculateAll();
     }
 
-    @Test
-    void recalculationContinuesAfterOneActivityFails() {
-        AthleteProfile profile = AthleteProfile.builder().id(UUID.randomUUID()).build();
-        Activity bad = Activity.builder().id(UUID.randomUUID()).externalId("1").build();
-        Activity good = Activity.builder().id(UUID.randomUUID()).externalId("2").build();
-        when(profileRepository.findFirst()).thenReturn(Optional.of(profile));
-        when(activityRepository.findAll()).thenReturn(List.of(bad, good));
-        when(metricRegistry.calculateAllActivityMetrics(bad, profile)).thenThrow(new RuntimeException("broken"));
-        when(metricRegistry.calculateAllActivityMetrics(good, profile)).thenReturn(Map.of("np", org.mockito.Mockito.mock(MetricResult.class)));
-
-        syncService.recalculateAllActivityMetrics();
-
-        verify(metricPersistenceService).saveActivityMetrics(org.mockito.ArgumentMatchers.eq(good.getId()), any());
-    }
 }

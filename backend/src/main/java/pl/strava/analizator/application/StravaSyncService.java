@@ -9,6 +9,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
+import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.domain.metrics.LapMetricsService;
 import pl.strava.analizator.domain.model.Activity;
 import pl.strava.analizator.domain.model.AthleteProfile;
@@ -18,10 +19,15 @@ import pl.strava.analizator.domain.port.ActivityTrainingEffectRepository;
 import pl.strava.analizator.domain.port.AthleteProfileRepository;
 import pl.strava.analizator.domain.vo.Lap;
 
+/**
+ * Strava imports: full and recent sync, the new-activity check, auto-sync polling and its interval.
+ * Each stored activity goes through {@link ActivityImportPipeline}; repairs live in {@link StravaRepairService}.
+ */
 @Service
-public class SyncService {
+@RequiredArgsConstructor
+public class StravaSyncService {
 
-    private static final Logger log = LoggerFactory.getLogger(SyncService.class);
+    private static final Logger log = LoggerFactory.getLogger(StravaSyncService.class);
     private static final int PER_PAGE = 200;
 
     private final AthleteProfileRepository profileRepository;
@@ -35,30 +41,6 @@ public class SyncService {
     private final AutoSyncConfigPort autoSyncConfigPort;
     private final PersonalRecordService personalRecordService;
     private final ActivityImportPipeline pipeline;
-
-    public SyncService(AthleteProfileRepository profileRepository,
-                       ActivityRepository activityRepository,
-                       ActivityMetricRepository activityMetricRepository,
-                       DailyMetricsService dailyMetricsService,
-                       SyncDataSource syncDataSource,
-                       SyncStatusTracker statusTracker,
-                       LapMetricsService lapMetricsService,
-                       ActivityTrainingEffectRepository trainingEffectRepository,
-                       AutoSyncConfigPort autoSyncConfigPort,
-                       PersonalRecordService personalRecordService,
-                       ActivityImportPipeline pipeline) {
-        this.profileRepository = profileRepository;
-        this.activityRepository = activityRepository;
-        this.activityMetricRepository = activityMetricRepository;
-        this.dailyMetricsService = dailyMetricsService;
-        this.syncDataSource = syncDataSource;
-        this.statusTracker = statusTracker;
-        this.lapMetricsService = lapMetricsService;
-        this.trainingEffectRepository = trainingEffectRepository;
-        this.autoSyncConfigPort = autoSyncConfigPort;
-        this.personalRecordService = personalRecordService;
-        this.pipeline = pipeline;
-    }
 
     private static final int RECENT_LOOKBACK_DAYS = 7;
     private volatile Instant lastAutoSyncCheckAt;
@@ -282,20 +264,6 @@ public class SyncService {
         }
     }
 
-    public void recalculateAllActivityMetrics() {
-        AthleteProfile profile = getProfile();
-        List<Activity> activities = activityRepository.findAll();
-        log.info("Recalculating activity metrics for {} activities", activities.size());
-        int success = 0;
-        for (Activity activity : activities) {
-            // the training effect is derived from the same streams and profile, so it must follow too
-            if (pipeline.run(activity, null, profile, ActivityImportPipeline.METRICS_AND_EFFECT, stage -> { })) {
-                success++;
-            }
-        }
-        log.info("Recalculated activity metrics: {}/{} succeeded", success, activities.size());
-    }
-
     public NewActivitiesCheck checkForNewActivities() {
         AthleteProfile profile = getProfile();
         OffsetDateTime latestActivity = activityRepository.findLatestStartedAtBySource("strava").orElse(null);
@@ -390,21 +358,4 @@ public class SyncService {
     public record SyncStatus(String status, Instant lastSyncAt, int imported, int skipped, Instant rateLimitResetsAt) {}
     public record NewActivitiesCheck(boolean hasNew, int count, Instant lastSyncedAt) {}
     public record AutoSyncConfig(int intervalMinutes) {}
-
-    public enum SyncStage {
-        FETCH_SUMMARY,
-        FETCH_DETAIL,
-        REFRESH_PROVENANCE,
-        REFRESH_METADATA,
-        STORE_ACTIVITY,
-        CALCULATE_METRICS,
-        UPDATE_DAILY,
-        DERIVE_INSIGHTS,
-        COMPLETE
-    }
-
-    @FunctionalInterface
-    public interface SyncProgressListener {
-        void onStage(SyncStage stage);
-    }
 }

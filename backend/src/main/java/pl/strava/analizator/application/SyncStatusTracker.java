@@ -8,7 +8,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import lombok.RequiredArgsConstructor;
-import pl.strava.analizator.application.SyncService.SyncStatus;
+import pl.strava.analizator.application.StravaSyncService.SyncStatus;
 import pl.strava.analizator.domain.model.SyncState;
 import pl.strava.analizator.domain.port.SyncStateRepository;
 

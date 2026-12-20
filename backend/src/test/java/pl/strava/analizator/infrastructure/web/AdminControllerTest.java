@@ -28,7 +28,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import pl.strava.analizator.application.DailyMetricsService;
 import pl.strava.analizator.application.StravaConfigPort;
-import pl.strava.analizator.application.TrainingEffectRecalculationService;
+import pl.strava.analizator.application.ActivityRecalculationService;
 import pl.strava.analizator.application.heatmap.HeatmapService;
 import pl.strava.analizator.application.dto.StravaConfigDto;
 import pl.strava.analizator.infrastructure.weather.WeatherCacheScheduler;
@@ -54,7 +54,7 @@ class AdminControllerTest {
     private DailyMetricsService dailyMetricsService;
 
     @MockitoBean
-    private TrainingEffectRecalculationService trainingEffectRecalculationService;
+    private ActivityRecalculationService trainingEffectRecalculationService;
 
     @TestConfiguration
     static class TestSecurityConfig {

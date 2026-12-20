@@ -9,8 +9,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 
-import pl.strava.analizator.application.SyncService.SyncProgressListener;
-import pl.strava.analizator.application.SyncService.SyncStage;
 import pl.strava.analizator.application.ai.AiActivityNoteService;
 import pl.strava.analizator.application.heatmap.HeatmapService;
 import pl.strava.analizator.domain.model.Activity;

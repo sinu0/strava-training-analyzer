@@ -20,7 +20,6 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
-import pl.strava.analizator.application.SyncService.SyncStage;
 import pl.strava.analizator.application.ai.AiActivityNoteService;
 import pl.strava.analizator.application.heatmap.HeatmapService;
 import pl.strava.analizator.domain.model.Activity;

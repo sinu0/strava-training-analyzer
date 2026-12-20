@@ -20,7 +20,7 @@ public class ImportJobRunner {
     private static final Logger log = LoggerFactory.getLogger(ImportJobRunner.class);
 
     private final ProcessingJobRepository jobRepository;
-    private final SyncService syncService;
+    private final StravaSyncService syncService;
     private final StravaRepairService repairService;
     private final FormModelJobService formModelJobService;
 
@@ -40,8 +40,8 @@ public class ImportJobRunner {
                 .build());
 
         try {
-            SyncService.SyncProgressListener progress = stage -> updateStage(jobId, stage);
-            SyncService.SyncStatus result = switch (job.getMode()) {
+            SyncProgressListener progress = stage -> updateStage(jobId, stage);
+            StravaSyncService.SyncStatus result = switch (job.getMode()) {
                 case "FULL" -> syncService.syncFull(progress);
                 case "POWER_PROVENANCE" -> repairService.resyncPowerProvenance(progress);
                 case "ACTIVITY_METADATA" -> repairService.resyncActivityMetadata(progress);
@@ -74,7 +74,7 @@ public class ImportJobRunner {
         }
     }
 
-    private void updateStage(UUID jobId, SyncService.SyncStage stage) {
+    private void updateStage(UUID jobId, SyncStage stage) {
         jobRepository.findById(jobId).ifPresent(current -> jobRepository.save(current.toBuilder()
                 .stage(stage.name())
                 .updatedAt(Instant.now())

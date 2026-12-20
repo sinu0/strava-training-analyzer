@@ -19,9 +19,10 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import pl.strava.analizator.application.ActivityRecalculationService;
 import pl.strava.analizator.application.DailyMetricsService;
 import pl.strava.analizator.application.StravaRepairService;
-import pl.strava.analizator.application.SyncService;
+import pl.strava.analizator.application.StravaSyncService;
 
 @WebMvcTest(SyncController.class)
 @Import(SyncControllerTest.TestSecurityConfig.class)
@@ -31,13 +32,16 @@ class SyncControllerTest {
     private MockMvc mockMvc;
 
     @MockitoBean
-    private SyncService syncService;
+    private StravaSyncService syncService;
 
     @MockitoBean
     private StravaRepairService repairService;
 
     @MockitoBean
     private DailyMetricsService dailyMetricsService;
+
+    @MockitoBean
+    private ActivityRecalculationService recalculationService;
 
     @TestConfiguration
     static class TestSecurityConfig {
@@ -51,7 +55,7 @@ class SyncControllerTest {
 
     @Test
     void fullSyncReturns202() throws Exception {
-        SyncService.SyncStatus status = new SyncService.SyncStatus(
+        StravaSyncService.SyncStatus status = new StravaSyncService.SyncStatus(
                 "completed", Instant.now(), 50, 2, null);
         when(syncService.syncFull()).thenReturn(status);
 
@@ -63,7 +67,7 @@ class SyncControllerTest {
 
     @Test
     void recentSyncReturns202() throws Exception {
-        SyncService.SyncStatus status = new SyncService.SyncStatus(
+        StravaSyncService.SyncStatus status = new StravaSyncService.SyncStatus(
                 "completed", Instant.now(), 5, 0, null);
         when(syncService.syncRecent()).thenReturn(status);
 
@@ -74,7 +78,7 @@ class SyncControllerTest {
 
     @Test
     void photoSyncReturns202() throws Exception {
-        SyncService.SyncStatus status = new SyncService.SyncStatus(
+        StravaSyncService.SyncStatus status = new StravaSyncService.SyncStatus(
                 "completed", Instant.now(), 12, 4, null);
         when(repairService.syncActivityPhotos()).thenReturn(status);
 
@@ -87,7 +91,7 @@ class SyncControllerTest {
 
     @Test
     void syncStatusReturnsCurrentStatus() throws Exception {
-        SyncService.SyncStatus status = new SyncService.SyncStatus(
+        StravaSyncService.SyncStatus status = new StravaSyncService.SyncStatus(
                 "idle", null, 0, 0, null);
         when(syncService.getLastSyncStatus()).thenReturn(status);
 
