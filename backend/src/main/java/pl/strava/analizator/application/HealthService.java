@@ -1,5 +1,7 @@
 package pl.strava.analizator.application;
 
+import pl.strava.analizator.application.dto.HealthMetricsRequest;
+
 import pl.strava.analizator.domain.model.DataAvailability;
 
 import java.math.BigDecimal;
@@ -26,19 +28,19 @@ public class HealthService {
 
     private final DailySummaryRepository dailySummaryRepository;
 
-    public void updateHealthMetrics(Map<String, Object> body) {
+    public void updateHealthMetrics(HealthMetricsRequest body) {
         LocalDate today = LocalDate.now(clock);
         DailySummary existing = dailySummaryRepository.findByDate(today).orElse(null);
         DailySummary.DailySummaryBuilder builder = existing != null
                 ? existing.toBuilder()
                 : DailySummary.builder().date(today); // id generated on insert
 
-        if (body.containsKey("hrvRmssd")) builder.hrvRmssd(new BigDecimal(String.valueOf(body.get("hrvRmssd"))));
-        if (body.containsKey("restingHrBpm")) builder.restingHrBpm(Short.valueOf(String.valueOf(body.get("restingHrBpm"))));
-        if (body.containsKey("sleepScore")) builder.sleepScore(Short.valueOf(String.valueOf(body.get("sleepScore"))));
-        if (body.containsKey("bodyBattery")) builder.bodyBattery(Short.valueOf(String.valueOf(body.get("bodyBattery"))));
-        if (body.containsKey("stressAvg")) builder.stressAvg(Short.valueOf(String.valueOf(body.get("stressAvg"))));
-        if (body.containsKey("sleepDurationSeconds")) builder.sleepDurationSeconds(Integer.valueOf(String.valueOf(body.get("sleepDurationSeconds"))));
+        if (body.getHrvRmssd() != null) builder.hrvRmssd(body.getHrvRmssd());
+        if (body.getRestingHrBpm() != null) builder.restingHrBpm(body.getRestingHrBpm());
+        if (body.getSleepScore() != null) builder.sleepScore(body.getSleepScore());
+        if (body.getBodyBattery() != null) builder.bodyBattery(body.getBodyBattery());
+        if (body.getStressAvg() != null) builder.stressAvg(body.getStressAvg());
+        if (body.getSleepDurationSeconds() != null) builder.sleepDurationSeconds(body.getSleepDurationSeconds());
         builder.healthMetricsUpdatedAt(Instant.now());
         dailySummaryRepository.save(builder.build());
     }

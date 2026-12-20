@@ -94,7 +94,7 @@ class GeneratedIdSaveIntegrationTest {
 
     @Test
     void firstHealthEntryOfTheDayIsSaved() {
-        healthService.updateHealthMetrics(Map.of("restingHrBpm", 48));
+        healthService.updateHealthMetrics(new pl.strava.analizator.application.dto.HealthMetricsRequest(null, (short) 48, null, null, null, null));
 
         assertThat(dailySummaryRepository.findByDate(LocalDate.of(2026, 12, 20)))
                 .hasValueSatisfying(summary -> assertThat(summary.getRestingHrBpm()).isEqualTo((short) 48));

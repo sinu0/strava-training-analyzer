@@ -52,8 +52,8 @@ public class SyncController {
     }
 
     @PutMapping("/auto-sync-config")
-    public ResponseEntity<StravaSyncService.AutoSyncConfig> updateAutoSyncConfig(@RequestBody Map<String, Integer> body) {
-        Integer minutes = body.get("intervalMinutes");
+    public ResponseEntity<StravaSyncService.AutoSyncConfig> updateAutoSyncConfig(@RequestBody pl.strava.analizator.application.dto.AutoSyncConfigRequest body) {
+        Integer minutes = body.getIntervalMinutes();
         if (minutes == null || minutes < 1 || minutes > 1440) {
             return ResponseEntity.badRequest().build();
         }

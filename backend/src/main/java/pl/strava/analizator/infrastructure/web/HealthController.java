@@ -46,7 +46,7 @@ public class HealthController {
     }
 
     @PutMapping("/metrics")
-    public ResponseEntity<Void> updateMetrics(@RequestBody Map<String, Object> body) {
+    public ResponseEntity<Void> updateMetrics(@RequestBody pl.strava.analizator.application.dto.HealthMetricsRequest body) {
         healthService.updateHealthMetrics(body);
         return ResponseEntity.noContent().build();
     }
