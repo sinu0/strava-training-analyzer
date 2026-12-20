@@ -5,8 +5,9 @@ import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
 
 import RoutePlannerPage from '@/features/routes/RoutePlannerPage';
 
-const { fetchRouteMock, generateRouteAlternativesFromHistoryMock } = vi.hoisted(() => ({
-  fetchRouteMock: vi.fn().mockResolvedValue({
+const { previewResponse, suggestions, api } = vi.hoisted(() => ({
+  api: { get: vi.fn(), post: vi.fn(), delete: vi.fn() },
+  previewResponse: {
     polyline: [],
     distanceM: 0,
     elevationGainM: 0,
@@ -19,8 +20,8 @@ const { fetchRouteMock, generateRouteAlternativesFromHistoryMock } = vi.hoisted(
     cyclewayDistanceM: 0,
     quietDistanceM: 0,
     notices: [],
-  }),
-  generateRouteAlternativesFromHistoryMock: vi.fn().mockResolvedValue([
+  },
+  suggestions: [
     {
       waypoints: [
         [50.06, 19.94],
@@ -83,7 +84,7 @@ const { fetchRouteMock, generateRouteAlternativesFromHistoryMock } = vi.hoisted(
       style: 'harder',
       seed: 124,
     },
-  ]),
+  ],
 }));
 
 beforeAll(() => {
@@ -94,16 +95,10 @@ beforeAll(() => {
   } as unknown as typeof ResizeObserver;
 });
 
-vi.mock('@/hooks/useRoutePlanner', () => ({
-  useRoutes: () => ({ data: [], isLoading: false }),
-  useCreateRoute: () => ({ mutate: vi.fn(), isPending: false }),
-  useDeleteRoute: () => ({ mutate: vi.fn() }),
-  useExportGpx: () => ({ mutate: vi.fn() }),
-  useRouteWeather: () => [],
-  generateRouteAlternativesFromHistory: generateRouteAlternativesFromHistoryMock,
-  fetchRoute: fetchRouteMock,
-  fetchElevation: vi.fn().mockResolvedValue([]),
-}));
+vi.mock('@/api/client', () => ({ default: api }));
+
+const routeCalls = () => api.post.mock.calls.filter(([url]) => url === '/routes/preview');
+const generateCalls = () => api.post.mock.calls.filter(([url]) => url === '/routes/generate/alternatives');
 
 vi.mock('@/features/routes/map/RouteMap', () => ({
   default: ({
@@ -160,8 +155,12 @@ function renderPage() {
 
 describe('RoutePlannerPage', () => {
   beforeEach(() => {
-    fetchRouteMock.mockClear();
-    generateRouteAlternativesFromHistoryMock.mockClear();
+    api.get.mockReset().mockResolvedValue({ data: [] });
+    api.post.mockReset().mockImplementation((url: string) => Promise.resolve({
+      data: url === '/routes/preview' ? previewResponse
+        : url === '/routes/generate/alternatives' ? suggestions
+        : { elevations: [] },
+    }));
   });
 
   it('renders main layout elements', () => {
@@ -179,9 +178,9 @@ describe('RoutePlannerPage', () => {
     expect(saveBtn.closest('button')?.disabled).toBe(true);
   });
 
-  it('shows empty routes message', () => {
+  it('shows empty routes message', async () => {
     renderPage();
-    expect(screen.getByText('Brak zapisanych tras')).toBeDefined();
+    expect(await screen.findByText('Brak zapisanych tras')).toBeDefined();
   });
 
   it('enables undo after adding a waypoint via map click', async () => {
@@ -200,12 +199,12 @@ describe('RoutePlannerPage', () => {
     fireEvent.click(map);
 
     await waitFor(() => {
-      expect(fetchRouteMock).toHaveBeenCalledWith(
-        [
+      expect(routeCalls()[0]?.[1]).toEqual({
+        waypoints: [
           [50.06, 19.94],
           [50.06, 19.94],
         ],
-        {
+        preferences: {
           trafficPreference: 'quieter',
           surfacePreference: 'asphalt',
           distancePreference: 'balanced',
@@ -213,7 +212,7 @@ describe('RoutePlannerPage', () => {
           familiarRoadsPreference: 'prefer',
           cycleRoutePreference: 'prefer',
         },
-      );
+      });
     });
   });
 
@@ -223,7 +222,7 @@ describe('RoutePlannerPage', () => {
     fireEvent.click(screen.getByText('Generuj 3 warianty'));
 
     await waitFor(() => {
-      expect(generateRouteAlternativesFromHistoryMock).toHaveBeenCalledWith({
+      expect(generateCalls()[0]?.[1]).toEqual({
         startPoint: null,
         targetDistanceKm: 40,
         style: 'balanced',

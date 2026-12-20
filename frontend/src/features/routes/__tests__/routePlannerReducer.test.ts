@@ -41,10 +41,6 @@ describe('routePlannerReducer', () => {
         style: 'balanced',
         seed: 123,
       },
-      routedLine: [
-        [50.06, 19.94],
-        [50.08, 19.99],
-      ],
       alternativeIndex: 1,
     });
 
@@ -52,6 +48,7 @@ describe('routePlannerReducer', () => {
       [50.06, 19.94],
       [50.08, 19.99],
     ]);
+    expect(nextState.routedWaypoints).toEqual(nextState.waypoints);
     expect(nextState.routeName).toBe('Inspiracja: Weekend Loop');
     expect(nextState.routeDesc).toBe('Wariant bazowy');
     expect(nextState.selectedAlternativeIndex).toBe(1);
@@ -72,30 +69,6 @@ describe('routePlannerReducer', () => {
       routeDesc: 'Opis',
       selectedRouteId: 'route-1',
       highlightIdx: 7,
-      generatedAlternatives: [
-        {
-          waypoints: [] as RoutePoint[],
-          preview: {
-            polyline: [] as RoutePoint[],
-            distanceM: 0,
-            elevationGainM: 0,
-            estimatedTimeSec: 0,
-            estimatedTss: 0,
-            provider: 'BRouter',
-            profile: 'safety',
-            pavedDistanceM: 0,
-            unpavedDistanceM: 0,
-            cyclewayDistanceM: 0,
-            quietDistanceM: 0,
-            notices: [],
-          },
-          sourceName: 'Alt',
-          sourceType: 'activity',
-          strategy: 'Alt',
-          style: 'balanced',
-          seed: 1,
-        },
-      ],
       generationInfo: {
         sourceName: 'Alt',
         sourceType: 'activity',
@@ -114,95 +87,28 @@ describe('routePlannerReducer', () => {
     expect(nextState.routeDesc).toBe('');
     expect(nextState.selectedRouteId).toBeNull();
     expect(nextState.highlightIdx).toBeNull();
-    expect(nextState.generatedAlternatives).toEqual([]);
     expect(nextState.generationInfo).toBeNull();
     expect(nextState.showWeather).toBe(true);
     expect(nextState.generatorDistanceKm).toBe(40);
     expect(nextState.generatorVariationLevel).toBe(35);
   });
 
-  it('preserves existing polyline when routing fails', () => {
-    const initialState: RoutePlannerState = {
-      ...createRoutePlannerInitialState(false),
-      waypoints: [
-        [50.06, 19.94] as RoutePoint,
-        [50.08, 19.99] as RoutePoint,
-      ],
-      polyline: [
-        [50.06, 19.94] as RoutePoint,
-        [50.065, 19.945] as RoutePoint,
-        [50.07, 19.96] as RoutePoint,
-        [50.075, 19.98] as RoutePoint,
-        [50.08, 19.99] as RoutePoint,
-      ],
-      totalDistance: 5000,
-      totalGain: 100,
-      routePreview: {
-        polyline: [],
-        distanceM: 5000,
-        elevationGainM: 100,
-        estimatedTimeSec: 1200,
-        estimatedTss: 50,
-        provider: 'BRouter',
-        profile: 'safety',
-        pavedDistanceM: 4000,
-        unpavedDistanceM: 500,
-        cyclewayDistanceM: 1000,
-        quietDistanceM: 3000,
-        notices: [],
-      },
-    };
+  it('commits add/drag edits to the routed waypoints only on commit, other edits at once', () => {
+    const a: RoutePoint = [50.06, 19.94];
+    const b: RoutePoint = [50.08, 19.99];
+    const dragged = routePlannerReducer(createRoutePlannerInitialState(false), { type: 'set-waypoints', waypoints: [a, b], commit: false });
+    expect(dragged.waypoints).toEqual([a, b]);
+    expect(dragged.routedWaypoints).toEqual([]);
+    expect(routePlannerReducer(dragged, { type: 'commit-waypoints' }).routedWaypoints).toEqual([a, b]);
 
-    const nextState = routePlannerReducer(initialState, {
-      type: 'routing-failed',
+    const removed = routePlannerReducer(dragged, { type: 'set-waypoints', waypoints: [a], commit: true });
+    expect(removed.routedWaypoints).toEqual([a]);
+
+    const gravel = routePlannerReducer(dragged, {
+      type: 'set-routing-preferences',
+      routingPreferences: { ...dragged.routingPreferences, surfacePreference: 'gravel' },
     });
-
-    // Polyline should be preserved, not replaced with waypoints
-    expect(nextState.polyline).toEqual(initialState.polyline);
-    expect(nextState.polyline.length).toBe(5);
-    // Elevation data should be cleared
-    expect(nextState.elevations).toEqual([]);
-    expect(nextState.elevationPoints).toEqual([]);
-  });
-
-  it('preserves existing polyline when apply-route-preview has no routedLine', () => {
-    const existingPolyline: RoutePoint[] = [
-      [50.06, 19.94],
-      [50.065, 19.945],
-      [50.07, 19.96],
-      [50.075, 19.98],
-      [50.08, 19.99],
-    ];
-
-    const initialState: RoutePlannerState = {
-      ...createRoutePlannerInitialState(false),
-      waypoints: [
-        [50.06, 19.94] as RoutePoint,
-        [50.08, 19.99] as RoutePoint,
-      ],
-      polyline: existingPolyline,
-    };
-
-    const nextState = routePlannerReducer(initialState, {
-      type: 'apply-route-preview',
-      preview: {
-        polyline: [],
-        distanceM: 0,
-        elevationGainM: 0,
-        estimatedTimeSec: 0,
-        estimatedTss: 0,
-        provider: 'MANUAL',
-        profile: 'manual',
-        pavedDistanceM: 0,
-        unpavedDistanceM: 0,
-        cyclewayDistanceM: 0,
-        quietDistanceM: 0,
-        notices: ['Nie udało się pobrać routingu'],
-      },
-    });
-
-    // Polyline should be preserved when routedLine is not provided
-    expect(nextState.polyline).toEqual(existingPolyline);
+    expect(gravel.routedWaypoints).toEqual([a, b]);
   });
 
   it('shows cycle routes by default, toggles them and keeps the choice on clear', () => {
