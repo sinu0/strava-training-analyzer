@@ -474,7 +474,7 @@ public class RouteGeneratorService {
     }
 
     private RouteTemplate toRouteTemplate(Activity activity) {
-        if (!isCyclingActivity(activity)) {
+        if (!activity.isOutdoorCycling()) {
             return null;
         }
 
@@ -511,14 +511,6 @@ public class RouteGeneratorService {
             return PolylineCodec.decodeToLatLng(activity.getSummaryPolyline());
         }
         return List.of();
-    }
-
-    private boolean isCyclingActivity(Activity activity) {
-        if (activity.getSportType() == null) {
-            return false;
-        }
-        String sport = activity.getSportType().toLowerCase(Locale.ROOT);
-        return sport.contains("ride") || sport.contains("cycling");
     }
 
     private boolean isLoop(List<double[]> polyline) {

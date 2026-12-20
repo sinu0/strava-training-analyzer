@@ -47,14 +47,16 @@ public class PersonalRecordService {
 
         List<Activity> bikeActivities = activities.stream()
                 .filter(a -> a.getStartedAt() != null)
-                .filter(a -> a.getSportType() == null || !a.getSportType().equalsIgnoreCase("VirtualRide"))
+                .filter(Activity::isCycling)
                 .sorted(Comparator.comparing(Activity::getStartedAt))
                 .toList();
 
         checkPowerRecords(bikeActivities, currentBests, newRecords);
-        checkDistanceRecords(bikeActivities, currentBests, newRecords);
-        checkElevationRecords(bikeActivities, currentBests, newRecords);
-        checkSpeedRecords(bikeActivities, currentBests, newRecords);
+        // distance, speed and elevation only count on a real road; power, time and load are valid indoors too
+        List<Activity> outdoorActivities = bikeActivities.stream().filter(Activity::isOutdoorCycling).toList();
+        checkDistanceRecords(outdoorActivities, currentBests, newRecords);
+        checkElevationRecords(outdoorActivities, currentBests, newRecords);
+        checkSpeedRecords(outdoorActivities, currentBests, newRecords);
         checkDurationRecords(bikeActivities, currentBests, newRecords);
         checkWeeklyRecords(bikeActivities, currentBests, newRecords);
         checkStreakRecords(bikeActivities, currentBests, newRecords);
@@ -146,7 +148,7 @@ public class PersonalRecordService {
         }
 
         Map<LocalDate, Double> weeklyElevation = activities.stream()
-                .filter(a -> a.getStartedAt() != null)
+                .filter(a -> a.getStartedAt() != null && a.isOutdoorCycling())
                 .collect(Collectors.groupingBy(
                         a -> a.getStartedAt().toLocalDate().with(DayOfWeek.MONDAY),
                         Collectors.summingDouble(a -> toDouble(a.getElevationGainM()))

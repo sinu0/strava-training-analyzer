@@ -1,6 +1,8 @@
 package pl.strava.analizator.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -84,10 +86,39 @@ class PersonalRecordServiceTest {
         assertThat(records).noneMatch(record -> record.getRecordType() == PersonalRecordType.BEST_5S_POWER);
     }
 
+    @Test
+    void detectNewRecords_runsAndVirtualRidesDoNotSetOutdoorRecords() {
+        when(recordRepository.findAll()).thenReturn(List.of());
+        Activity ride = withSport("cycling", 1, 40_000, 400);
+        Activity zwift = withSport("virtual_ride", 2, 100_000, 2000);
+        Activity run = withSport("running", 3, 42_000, 900);
+        when(activityRepository.findAll()).thenReturn(List.of(ride, zwift, run));
+        when(metricRepository.findJsonValue(any(), eq("power_curve")))
+                .thenAnswer(inv -> inv.getArgument(0).equals(zwift.getId())
+                        ? Optional.of(Map.of("efforts", Map.of("300", 330.0)))
+                        : Optional.empty());
+
+        List<PersonalRecord> records = service.detectNewRecords();
+
+        assertThat(records).filteredOn(r -> r.getRecordType() == PersonalRecordType.LONGEST_RIDE)
+                .extracting(PersonalRecord::getRecordValue).containsExactly(40.0);
+        assertThat(records).filteredOn(r -> r.getRecordType() == PersonalRecordType.MOST_ELEVATION_SINGLE)
+                .extracting(PersonalRecord::getRecordValue).containsExactly(400.0);
+        // indoor power is real power
+        assertThat(records).filteredOn(r -> r.getRecordType() == PersonalRecordType.BEST_5MIN_POWER)
+                .extracting(PersonalRecord::getRecordValue).containsExactly(330.0);
+    }
+
+    private Activity withSport(String sport, int day, int distanceM, int elevationM) {
+        return activity(UUID.randomUUID(), 2024, 6, day).toBuilder().sportType(sport)
+                .distanceM(java.math.BigDecimal.valueOf(distanceM))
+                .elevationGainM(java.math.BigDecimal.valueOf(elevationM)).build();
+    }
+
     private Activity activity(UUID id, int year, int month, int day) {
         return Activity.builder()
                 .id(id)
-                .sportType("Ride")
+                .sportType("cycling")
                 .startedAt(OffsetDateTime.of(year, month, day, 8, 0, 0, 0, ZoneOffset.UTC))
                 .build();
     }
