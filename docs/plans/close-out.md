@@ -184,7 +184,7 @@ Independent review (Opus agent, 2026-12-20) of the fix branches, all findings fi
 - [ ] Prune old Playwright browsers in `~/.cache/ms-playwright` (2.1 GB, three Chromium versions; the repo needs 1243 for `shot.mjs`)
 - [x] Fix the chunk budget on `feat/ui-redesign-v2`: G6 chart parts pulled recharts into the shared `ui` chunk (139 kB > 110) — `94a9b2b`, lazy `charts` chunk; now 109 kB, close to the limit
 - [ ] Watch the initial-JS budget: 206.85 / 210 kB gzip at baseline (2026-12-20), almost no headroom for the redesign
-- [ ] Segments: the backfill row shows raw `capability: AVAILABLE` — translate or hide it
+- [x] Segments: the backfill row shows raw `capability: AVAILABLE` — removed (`3e146c0` on batch A)
 - [ ] Visual baselines for the 5 new batch-A reference stories (and History after the `DataTable` fix)
 - [ ] Route elevation target: with a target set, the harder/easier/longer alternatives chase the same climb and may collapse into fewer distinct suggestions — check on real routes when the UI lands
 
