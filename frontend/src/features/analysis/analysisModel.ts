@@ -66,9 +66,8 @@ function monthRange({ from, to }: Range, locale: string) {
 export const KEY_DURATIONS = [5, 30, 60, 300, 1200, 3600];
 const CALLOUT_SECONDS = 1200;
 const CURVE_TICKS = [5, 15, 30, 60, 120, 300, 600, 1200, 1800, 3600, 7200];
-/** "5 s", "20 min", "1 h"; key durations keep "60 min". */
-export const durationLabel = (seconds: number, hours = true) =>
-  formatDuration(seconds, hours ? 'tick' : 'tickMin');
+/** Chart axis: "5s", "20m", "1h00". */
+export const durationLabel = (seconds: number) => formatDuration(seconds, 'compact');
 
 export interface PowerRow { seconds: number; label: string; a: number | null; b: number | null }
 
@@ -77,7 +76,7 @@ export function powerRows(a: PowerCurve | undefined, b: PowerCurve | undefined):
     const watts = curve?.efforts?.[seconds];
     return watts == null ? null : Math.round(watts);
   };
-  return KEY_DURATIONS.map((seconds) => ({ seconds, label: durationLabel(seconds, false), a: value(a, seconds), b: value(b, seconds) }));
+  return KEY_DURATIONS.map((seconds) => ({ seconds, label: formatDuration(seconds, 'text'), a: value(a, seconds), b: value(b, seconds) }));
 }
 
 // ---- the compare view model

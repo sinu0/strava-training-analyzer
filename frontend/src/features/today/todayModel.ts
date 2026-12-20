@@ -48,7 +48,7 @@ const dayLabel = (locale: string, date: string) => parseLocalDate(date).toLocale
 
 function duration(seconds?: number | null): { value: string; unit: string } | null {
   if (!seconds) return null;
-  const [value] = formatDuration(Math.max(seconds, 60), 'long').split(' min');
+  const [value] = formatDuration(Math.max(seconds, 60), 'text').split(' min');
   return { value: value!, unit: 'min' };
 }
 

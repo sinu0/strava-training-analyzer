@@ -62,7 +62,7 @@ export function toProfileSegments(steps: WorkoutStep[]): PowerProfileSegment[] {
     });
 }
 
-export const formatTime = (sec: number): string => formatDuration(sec, 'clockMs');
+export const formatTime = (sec: number): string => formatDuration(sec, 'clock');
 
 const TYPE_LABELS: Record<string, string> = localized<Record<string, string>>({
   pl: {

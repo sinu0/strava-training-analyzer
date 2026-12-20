@@ -34,7 +34,7 @@ export interface SegmentDetailModel {
 const PODIUM = { 1: 'gold', 2: 'silver', 3: 'bronze' } as const;
 
 export function clock(seconds?: number | null) {
-  return seconds == null ? null : formatDuration(seconds, 'clockMs');
+  return seconds == null ? null : formatDuration(seconds, 'clock');
 }
 
 export function buildSegmentDetailModel({ detail, t, locale }: { detail: SegmentDetail; t: T; locale: string }): SegmentDetailModel {

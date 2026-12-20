@@ -15,7 +15,7 @@ const preview = { ...routePreview, profile: 'road#1', pavedDistanceM: 8000, unpa
 describe('buildRouteSummary', () => {
   it('formats the key numbers and hides a zero TSS', () => {
     expect(buildRouteSummary(input(), t).keyNumbers.map((k) => k.value)).toEqual(['10.0 km', '100 m', '30 min', '20']);
-    expect(buildRouteSummary(input({ estimatedTss: 0, estimatedTimeSec: 5400 }), t).keyNumbers.map((k) => k.value)).toEqual(['10.0 km', '100 m', '1h 30min', null]);
+    expect(buildRouteSummary(input({ estimatedTss: 0, estimatedTimeSec: 5400 }), t).keyNumbers.map((k) => k.value)).toEqual(['10.0 km', '100 m', '1 h 30 min', null]);
     expect(buildRouteSummary(input(), t).details).toBeNull();
   });
 
@@ -51,7 +51,7 @@ describe('plannerCaption / toSavedRouteRows / formatDuration', () => {
   });
 
   it('formats minutes and hours', () => {
-    expect(formatDuration(59 * 60, 'hmin')).toBe('59 min');
-    expect(formatDuration(3600 + 5 * 60, 'hmin')).toBe('1h 5min');
+    expect(formatDuration(59 * 60, 'text')).toBe('59 min');
+    expect(formatDuration(3600 + 5 * 60, 'text')).toBe('1 h 05 min');
   });
 });

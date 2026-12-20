@@ -180,7 +180,7 @@ export default function LapsTab({
                     {t('lapsTab.lapShort', { index: idx + 1 })}
                   </Typography>
                   <Typography variant="subtitle1" component="p">
-                    {formatDuration(lap.movingTimeSec)}
+                    {formatDuration(lap.movingTimeSec, 'clock')}
                   </Typography>
                   <Typography color="text.secondary" variant="caption" sx={{ display: 'block' }}>
                     {lap.avgPowerW != null ? formatPower(lap.avgPowerW) : '—'}

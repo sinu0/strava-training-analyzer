@@ -56,7 +56,7 @@ export function toSegmentFilters({ query, favorite, distance, climbs, sort, page
   };
 }
 
-const duration = (seconds: number) => formatDuration(seconds, 'clockMs');
+const duration = (seconds: number) => formatDuration(seconds, 'clock');
 
 export function toSegmentRows(items: SegmentSummary[], locale: string): SegmentRow[] {
   const km = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });

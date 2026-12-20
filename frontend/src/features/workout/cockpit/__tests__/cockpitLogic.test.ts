@@ -5,16 +5,16 @@ import { formatClock, formatDurationShort, stepLabel, stepTargetText } from '../
 
 describe('cockpit formatting', () => {
   it('formats clocks with hours only when needed', () => {
-    expect(formatClock(0)).toBe('00:00');
-    expect(formatClock(89_000)).toBe('01:29');
+    expect(formatClock(0)).toBe('0:00');
+    expect(formatClock(89_000)).toBe('1:29');
     expect(formatClock(3_725_000)).toBe('1:02:05');
-    expect(formatClock(-5)).toBe('00:00');
+    expect(formatClock(-5)).toBe('0:00');
   });
 
   it('formats short durations', () => {
     expect(formatDurationShort(45)).toBe('45 s');
     expect(formatDurationShort(1800)).toBe('30 min');
-    expect(formatDurationShort(3900)).toBe('1 h 5 min');
+    expect(formatDurationShort(3900)).toBe('1 h 05 min');
     expect(formatDurationShort(undefined)).toBe('LAP');
   });
 

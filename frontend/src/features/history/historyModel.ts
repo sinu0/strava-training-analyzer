@@ -28,7 +28,7 @@ export interface HistoryRow {
 /** Training-effect codes the list shows; endurance and recovery read as calm blue, the rest in the accent. */
 const BENEFIT_TONE: Record<string, Tone> = { RECOVERY: 'info', ENDURANCE: 'info' };
 
-const clock = (seconds: number) => formatDuration(seconds, 'clockHms');
+const clock = (seconds: number) => formatDuration(seconds, 'clock');
 
 function route(polyline?: string | null): HistoryRow['route'] {
   const geometry = routeGeometryFromPolyline(polyline);
