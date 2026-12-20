@@ -90,7 +90,7 @@ Variants: `docker-compose.https.yml` — [LAN access](LAN_ACCESS.md), `docker-co
 
 ## 4. Development mode (hot reload)
 
-Requires Java 21 and Node.js 20+.
+Requires Java 21 and Node.js 24+.
 
 ```bash
 docker compose up -d db                    # database only

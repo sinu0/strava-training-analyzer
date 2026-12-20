@@ -9,7 +9,8 @@ A private, self-hosted app for cycling training analysis. It imports activities 
 - **History & Analysis** — list, calendar, map, period comparison, power and recovery
 - **Plan** — calendar, workout library, load scenario
 - **Trainer mode** — Bluetooth (FTMS + HR strap), ERG, ride recording and FIT export
-- **More** — weather, route planner with heatmap, segments, health, weight, optional AI
+- **Routes** — route planner with heatmap
+- **More** — weather, segments, health, weight, optional AI
 
 Runs locally (bound to `127.0.0.1`), dark theme, mobile-first. The UI is in Polish (default) and English.
 

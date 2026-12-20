@@ -21,7 +21,8 @@ The UI is in Polish (default) and English; Polish labels are given in parenthese
 | **History** (Historia) `/activities` | list, calendar and map with shared filters; activity detail: overview, analysis, laps, segments |
 | **Analysis** (Analiza) `/analytics` | period comparison, load and recovery (CTL/ATL/TSB), power and durability, day form (ML model, optional) |
 | **Plan** `/training` | calendar, workout library, load scenario; start a workout on the trainer |
-| **More** (Więcej) `/more` | weather (with the route planner `/routes` and heatmap), profile and records, health, weight, data & jobs, settings |
+| **Routes** (Trasy) `/routes` | route planner: loop generator, own-road heatmap, elevation profile |
+| **More** (Więcej) `/more` | weather, segments, profile and records, health, weight, data & jobs, settings |
 
 Missing data is shown explicitly ("no measurement"), never as zero.
 
