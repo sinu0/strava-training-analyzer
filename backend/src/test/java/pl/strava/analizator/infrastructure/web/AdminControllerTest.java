@@ -30,7 +30,7 @@ import pl.strava.analizator.application.DailyMetricsService;
 import pl.strava.analizator.application.StravaConfigPort;
 import pl.strava.analizator.application.heatmap.HeatmapService;
 import pl.strava.analizator.application.dto.StravaConfigDto;
-import pl.strava.analizator.application.weather.WeatherCacheService;
+import pl.strava.analizator.weather.application.WeatherCacheService;
 
 @WebMvcTest(AdminController.class)
 @Import(AdminControllerTest.TestSecurityConfig.class)

@@ -11,6 +11,12 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 class ArchitectureTest {
 
+    // Feature packages (pl.strava.analizator.<feature>.{domain,application,adapters}) sit next to the layered
+    // packages; every layer rule matches both layouts.
+    private static final String[] INFRA = {"..infrastructure..", "..adapters.."};
+    private static final String[] WEB = {"..infrastructure.web..", "..adapters.web.."};
+    private static final String[] PERSISTENCE = {"..infrastructure.persistence..", "..adapters.persistence.."};
+
     private static JavaClasses classes;
 
     @BeforeAll
@@ -23,7 +29,7 @@ class ArchitectureTest {
     @Test
     void domain_should_not_depend_on_infrastructure() {
         noClasses().that().resideInAPackage("..domain..")
-                .should().dependOnClassesThat().resideInAPackage("..infrastructure..")
+                .should().dependOnClassesThat().resideInAnyPackage(INFRA)
                 .allowEmptyShould(true)
                 .check(classes);
     }
@@ -55,22 +61,22 @@ class ArchitectureTest {
     @Test
     void application_should_not_depend_on_infrastructure() {
         noClasses().that().resideInAPackage("..application..")
-                .should().dependOnClassesThat().resideInAPackage("..infrastructure..")
+                .should().dependOnClassesThat().resideInAnyPackage(INFRA)
                 .allowEmptyShould(true)
                 .check(classes);
     }
 
     @Test
     void infrastructure_web_should_not_depend_on_persistence() {
-        noClasses().that().resideInAPackage("..infrastructure.web..")
-                .should().dependOnClassesThat().resideInAPackage("..infrastructure.persistence..")
+        noClasses().that().resideInAnyPackage(WEB)
+                .should().dependOnClassesThat().resideInAnyPackage(PERSISTENCE)
                 .allowEmptyShould(true)
                 .check(classes);
     }
 
     @Test
     void infrastructure_web_should_not_depend_on_strava() {
-        noClasses().that().resideInAPackage("..infrastructure.web..")
+        noClasses().that().resideInAnyPackage(WEB)
                 .should().dependOnClassesThat().resideInAPackage("..infrastructure.strava..")
                 .allowEmptyShould(true)
                 .check(classes);
@@ -78,8 +84,18 @@ class ArchitectureTest {
 
     @Test
     void infrastructure_web_should_not_depend_on_weather_infrastructure() {
-        noClasses().that().resideInAPackage("..infrastructure.web..")
-                .should().dependOnClassesThat().resideInAPackage("..infrastructure.weather..")
+        noClasses().that().resideInAnyPackage(WEB)
+                .should().dependOnClassesThat().resideInAnyPackage("..infrastructure.weather..", "..weather.adapters.openmeteo..",
+                        "..weather.adapters.scheduling..", "..weather.adapters.environment..")
+                .allowEmptyShould(true)
+                .check(classes);
+    }
+
+    @Test
+    void weather_adapters_should_only_be_used_inside_weather() {
+        // other features see weather through weather.domain / weather.application only
+        noClasses().that().resideOutsideOfPackage("..weather..")
+                .should().dependOnClassesThat().resideInAPackage("..weather.adapters..")
                 .allowEmptyShould(true)
                 .check(classes);
     }
@@ -87,7 +103,7 @@ class ArchitectureTest {
     @Test
     void controllers_should_go_through_services_not_ports() {
         // repositories and other ports belong to application services; a controller holding one grows logic
-        noClasses().that().resideInAPackage("..infrastructure.web..")
+        noClasses().that().resideInAnyPackage(WEB)
                 .should().dependOnClassesThat().resideInAPackage("..domain.port..")
                 .allowEmptyShould(true)
                 .check(classes);
