@@ -140,6 +140,12 @@ Trial integration on 2026-12-20 (throwaway branch, deleted): all green — tsc, 
 4. `fix/route-planner`, `fix/pmc-chain` (then rebuild daily metrics), `feat/today-forecast`
 5. `feat/ai-explain` only after the 8.1 decision
 
+Independent review (Opus agent, 2026-12-20) of the fix branches, all findings fixed with tests:
+- `fix/pmc-chain` `400ddae`: the restart kept only the last chain segment, so CTL/ATL/TSB + monotony before the latest unknown day were lost, and an unknown ride today erased everything — now every segment is saved
+- `feat/today-forecast` `1f5a088`: a forecast from an old model run is hidden instead of shown as current
+- `fix/route-planner` `09b8023`: one failing BRouter alternative no longer aborts the call; busy metres null without rows
+- `feat/route-planner-elevation` is based on `fix/route-planner` before `09b8023`: merge `fix/route-planner` first
+
 ## Decisions to review
 
 (plain list, newest last: what and where, alternatives, why, how to revert)
@@ -179,4 +185,4 @@ Trial integration on 2026-12-20 (throwaway branch, deleted): all green — tsc, 
 - [ ] Watch the initial-JS budget: 206.85 / 210 kB gzip at baseline (2026-12-20), almost no headroom for the redesign
 
 Baseline 2026-12-20 on master `e7f1d6d`: `check-agent-docs` ok, `./gradlew test` green, `npm run quality` green; backup `backups/strava-20261220T021821Z-1260323.tar` verified (1143 activities, 73 migrations).
-
+- [ ] Route elevation target: with a target set, the harder/easier/longer alternatives chase the same climb and may collapse into fewer distinct suggestions — check on real routes when the UI lands
