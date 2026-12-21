@@ -54,8 +54,10 @@ class TrainingStateAssessorTest {
 
         DailyTrainingState last = last(assessor.assess(sessions));
 
+        // the RPE-only day has no entry of its own: the last entry is the single reading, not confirmed
+        assertThat(last.date()).isEqualTo(START.plusDays(20));
         assertThat(last.state()).isNotEqualTo(TrainingState.OVERREACHING_SUSPECTED);
-        assertThat(last.rawState()).isEqualTo(TrainingState.UNKNOWN);
+        assertThat(last.rawState()).isEqualTo(TrainingState.OVERREACHING_SUSPECTED);
     }
 
     @Test
@@ -96,7 +98,26 @@ class TrainingStateAssessorTest {
             sessions.add(new SessionSignals(UUID.randomUUID(), START.plusDays(i), null, 1.0, 0.0, 0.0));
         }
 
+        assertThat(assessor.assess(sessions)).isEmpty();
+    }
+
+    @Test
+    void theSameReadingBeforeAndAfterALongBreakIsNotConfirmed() {
+        List<SessionSignals> sessions = baseline();
+        sessions.add(session(20, -8.0, 0.0, 0.02));
+        sessions.add(session(20 + TrainingStateAssessor.BREAK_DAYS + 5, -8.0, 0.0, 0.02));
+
         assertThat(last(assessor.assess(sessions)).state()).isEqualTo(TrainingState.UNKNOWN);
+    }
+
+    @Test
+    void lowerHeartRateWithoutRpeStaysUnconfirmedWhateverTheCheckIn() {
+        List<SessionSignals> sessions = baseline();
+        for (int i = 0; i < 4; i++) {
+            sessions.add(new SessionSignals(UUID.randomUUID(), START.plusDays(20 + i), -8.0, null, 0.02, 1.0));
+        }
+
+        assertThat(last(assessor.assess(sessions)).state()).isEqualTo(TrainingState.LOWER_HR_UNCONFIRMED);
     }
 
     private static List<SessionSignals> baseline() {
