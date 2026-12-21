@@ -74,7 +74,7 @@ public class HealthService {
 
         // a row holding only the morning check-in has no device measure: counted, it made a flat score 50 look AVAILABLE
         List<DailySummary> healthData = data.stream()
-                .filter(HealthService::hasDeviceMeasure)
+                .filter(DailySummary::hasDeviceMeasure)
                 .sorted(Comparator.comparing(DailySummary::getDate))
                 .toList();
 
@@ -88,13 +88,10 @@ public class HealthService {
         String description = recoveryDescription(score, latest);
         List<String> alerts = detectAlerts(healthData, latest);
 
-        DataAvailability availability = healthData.size() >= 3 ? DataAvailability.AVAILABLE : DataAvailability.PARTIAL;
+        // days-old device data must not drive today's coach as if it were this morning's
+        boolean fresh = !latest.getDate().isBefore(date.minusDays(1));
+        DataAvailability availability = healthData.size() >= 3 && fresh ? DataAvailability.AVAILABLE : DataAvailability.PARTIAL;
         return new RecoveryStatus(score, availability, level, description, alerts);
-    }
-
-    private static boolean hasDeviceMeasure(DailySummary day) {
-        return day.getHrvRmssd() != null || day.getSleepScore() != null || day.getBodyBattery() != null
-                || day.getStressAvg() != null || day.getSleepDurationSeconds() != null || day.getRestingHrBpm() != null;
     }
 
     // --- Trend calculations ---

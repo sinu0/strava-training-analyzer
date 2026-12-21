@@ -143,6 +143,23 @@ class AnalyticsServiceReadinessTest {
     }
 
     @Test
+    void getReadiness_aCheckInRowKeepsYesterdaysDeviceSignals() {
+        LocalDate today = stubReadiness(BigDecimal.valueOf(-5), BigDecimal.valueOf(70), BigDecimal.valueOf(68));
+        when(dailySummaryRepository.findByDate(today)).thenReturn(Optional.of(DailySummary.builder()
+                .date(today).checkInSleepQuality((short) 3).checkInLegFreshness((short) 3)
+                .checkInMotivation((short) 3).checkInSoreness((short) 3).build()));
+        when(dailySummaryRepository.findByDate(today.minusDays(1))).thenReturn(Optional.of(DailySummary.builder()
+                .date(today.minusDays(1)).sleepScore((short) 52).bodyBattery((short) 30).build()));
+        when(athleteProfileRepository.findFirst()).thenReturn(Optional.empty());
+
+        ReadinessDto readiness = analyticsService.getReadiness();
+
+        assertThat(readiness.getHealthSignals()).isNotNull();
+        assertThat(readiness.getHealthSignals().getBodyBattery()).isEqualTo((short) 30);
+        assertThat(readiness.getCheckIn()).isNotNull();
+    }
+
+    @Test
     void getReadiness_checkInImprovesScoreEvenWhenTsbStillCapsDayType() {
         LocalDate today = stubReadiness(BigDecimal.valueOf(-18), BigDecimal.valueOf(70), BigDecimal.valueOf(84));
         when(dailySummaryRepository.findByDate(today)).thenReturn(Optional.of(DailySummary.builder()

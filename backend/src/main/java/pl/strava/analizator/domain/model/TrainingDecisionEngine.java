@@ -38,7 +38,7 @@ public class TrainingDecisionEngine {
             return result.decision("NEEDS_INPUT").confidence("LOW").description("Brakuje informacji o dostępnym czasie.").reasons(reasons).build();
         }
         if (s.getRecoveryScore() != null && s.getRecoveryScore() < 35) {
-            reasons.add("Aktualny check-in wskazuje niską regenerację.");
+            reasons.add("Niska regeneracja (dane z urządzenia i poranny check-in).");
             return result.decision("REST").confidence("MEDIUM").description("Odpoczynek; ponownie oceń samopoczucie przed treningiem.").reasons(reasons).build();
         }
         boolean limited = !s.getDataGaps().isEmpty() || s.isReturnToTraining()
@@ -47,6 +47,8 @@ public class TrainingDecisionEngine {
         String type = s.getPlannedType() != null ? s.getPlannedType() : "ENDURANCE";
         int duration = Math.min(s.getAvailableMinutes(), s.getPlannedDurationMinutes() != null
                 ? s.getPlannedDurationMinutes() : s.getAvailableMinutes());
+        // before the cap: a hard session without FTP becomes a limited one, with the 45 min cap and its reason
+        if (HARD.contains(type) && s.getFtpWatts() == null) limited = true;
         if (limited) {
             type = "ENDURANCE";
             duration = Math.min(duration, 45);
@@ -56,7 +58,6 @@ public class TrainingDecisionEngine {
             reasons.add("Dostępny czas jest krótszy niż 15 minut.");
             return result.decision("REST").confidence("MEDIUM").description("Odpoczynek lub krótka aktywność według samopoczucia.").reasons(reasons).build();
         }
-        if (HARD.contains(type) && s.getFtpWatts() == null) { type = "ENDURANCE"; limited = true; }
         Double tss = !limited && s.getPlannedTss() != null && s.getPlannedDurationMinutes() != null
                 && s.getPlannedDurationMinutes() == duration ? s.getPlannedTss() : null;
         reasons.add(s.getPlannedWorkoutId() != null ? "Uwzględniono dzisiejszy plan i jego niezmienny snapshot." : "Brak zaplanowanej sesji: spokojny trening w dostępnym czasie.");

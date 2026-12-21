@@ -94,6 +94,20 @@ class HealthServiceTest {
     }
 
     @Test
+    void daysOldDeviceDataIsOnlyPartialForToday() {
+        // Mon–Wed from the watch, asked on Sunday: not this morning's recovery
+        when(dailySummaryRepository.findByDateRange(any(DateRange.class))).thenReturn(List.of(
+                DailySummary.builder().date(LocalDate.of(2024, 6, 3)).sleepScore((short) 40).bodyBattery((short) 20).build(),
+                DailySummary.builder().date(LocalDate.of(2024, 6, 4)).sleepScore((short) 40).bodyBattery((short) 20).build(),
+                DailySummary.builder().date(LocalDate.of(2024, 6, 5)).sleepScore((short) 40).bodyBattery((short) 20).build()));
+
+        assertThat(healthService.getRecoveryStatus(LocalDate.of(2024, 6, 9)).availability())
+                .isEqualTo(pl.strava.analizator.domain.model.DataAvailability.PARTIAL);
+        assertThat(healthService.getRecoveryStatus(LocalDate.of(2024, 6, 6)).availability())
+                .isEqualTo(pl.strava.analizator.domain.model.DataAvailability.AVAILABLE);
+    }
+
+    @Test
     void getRecoveryStatusIgnoresDaysWithOnlyAMorningCheckIn() {
         when(dailySummaryRepository.findByDateRange(any(DateRange.class))).thenReturn(List.of(
                 DailySummary.builder().date(LocalDate.of(2024, 6, 5)).checkInSleepQuality((short) 2).build(),

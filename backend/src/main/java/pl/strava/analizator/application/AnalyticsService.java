@@ -306,7 +306,8 @@ public class AnalyticsService {
         Optional<BigDecimal> atlValue = dailyMetricRepository.findNumericValue(today, "atl")
                 .or(() -> dailyMetricRepository.findNumericValue(fallback, "atl"));
         DailySummary todaySummary = dailySummaryRepository.findByDate(today).orElse(null);
-        DailySummary healthSummary = todaySummary != null
+        // a row holding only this morning's check-in has no device data: yesterday's sleep and body battery still count
+        DailySummary healthSummary = todaySummary != null && todaySummary.hasDeviceMeasure()
                 ? todaySummary
                 : dailySummaryRepository.findByDate(today.minusDays(1)).orElse(null);
         AthleteProfile profile = athleteProfileRepository.findFirst().orElse(null);

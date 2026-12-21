@@ -55,14 +55,18 @@ public class TrainingStateAssessor {
             Direction perception = perception(r, w, rhr);
             TrainingState raw = classify(e, perception, p);
 
-            streak = raw == previousRaw ? streak + 1 : 1;
-            previousRaw = raw;
-            if (raw == TrainingState.UNKNOWN) {
-                confirmed = TrainingState.UNKNOWN;
-            } else if (streak >= CONFIRM_SESSIONS) {
-                confirmed = raw;
-            } else if (confirmed == TrainingState.UNKNOWN) {
-                confirmed = TrainingState.NEUTRAL;
+            // a session without its own cardiac measure (RPE or form only) is no new reading: it neither confirms
+            // nor breaks the streak, and the confirmed state carries on
+            if (cardiac.measuredNow) {
+                streak = raw == previousRaw ? streak + 1 : 1;
+                previousRaw = raw;
+                if (raw == TrainingState.UNKNOWN) {
+                    confirmed = TrainingState.UNKNOWN;
+                } else if (streak >= CONFIRM_SESSIONS) {
+                    confirmed = raw;
+                } else if (confirmed == TrainingState.UNKNOWN) {
+                    confirmed = TrainingState.NEUTRAL;
+                }
             }
             byDay.put(session.date(), new DailyTrainingState(session.date(), confirmed, raw, cardiac.ewma(), rpe.ewma(),
                     form.ewma(), wellness.ewma(), reasons));
@@ -110,9 +114,11 @@ public class TrainingStateAssessor {
     private static final class Signal {
         private final List<Double> history = new ArrayList<>();
         private Double ewma;
+        private boolean measuredNow;
 
         private void add(Double value) {
-            if (value == null || !Double.isFinite(value)) {
+            measuredNow = value != null && Double.isFinite(value);
+            if (!measuredNow) {
                 return;
             }
             history.add(value);
@@ -124,7 +130,8 @@ public class TrainingStateAssessor {
         }
 
         private Direction direction(String name, List<String> reasons) {
-            if (ewma == null || history.size() < MIN_HISTORY) {
+            // no value this session: the old average says nothing new about today
+            if (!measuredNow || ewma == null || history.size() < MIN_HISTORY) {
                 return Direction.UNKNOWN;
             }
             double mean = history.stream().mapToDouble(Double::doubleValue).average().orElse(0);

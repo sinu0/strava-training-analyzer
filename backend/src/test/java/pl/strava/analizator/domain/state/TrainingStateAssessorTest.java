@@ -47,6 +47,18 @@ class TrainingStateAssessorTest {
     }
 
     @Test
+    void aSessionWithoutHeartRateDoesNotConfirmTheStateOfTheOneBefore() {
+        List<SessionSignals> sessions = baseline();
+        sessions.add(session(20, -8.0, 2.5, 0.0)); // one measured reading of overreaching
+        sessions.add(session(21, null, 2.5, null)); // RPE only: no second reading
+
+        DailyTrainingState last = last(assessor.assess(sessions));
+
+        assertThat(last.state()).isNotEqualTo(TrainingState.OVERREACHING_SUSPECTED);
+        assertThat(last.rawState()).isEqualTo(TrainingState.UNKNOWN);
+    }
+
+    @Test
     void lowerHeartRateWithNormalEffortIsAdaptation() {
         List<SessionSignals> sessions = baseline();
         for (int i = 0; i < 4; i++) {

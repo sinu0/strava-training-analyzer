@@ -49,6 +49,12 @@ public class DailySummary {
      * Readiness points from the morning check-in (each answer 1–5, 3 = neutral): −20 … +20, or null until all four
      * answers are given. Shared by the readiness score and the coach's recovery.
      */
+    /** A measure from a device (watch, ring), not only the morning check-in answers. */
+    public boolean hasDeviceMeasure() {
+        return hrvRmssd != null || sleepScore != null || bodyBattery != null
+                || stressAvg != null || sleepDurationSeconds != null || restingHrBpm != null;
+    }
+
     public Integer checkInAdjustment() {
         if (checkInSleepQuality == null || checkInLegFreshness == null || checkInMotivation == null || checkInSoreness == null) {
             return null;
