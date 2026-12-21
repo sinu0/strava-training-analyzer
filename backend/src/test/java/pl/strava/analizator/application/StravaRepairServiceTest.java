@@ -59,6 +59,7 @@ class StravaRepairServiceTest {
     @Mock private SegmentAnalysisService segmentAnalysisService;
     @Mock private RouteMatchingService routeMatchingService;
     @Mock private WorkoutActivityMatchingService workoutActivityMatchingService;
+    @Mock private pl.strava.analizator.quality.application.SensorQualityService sensorQualityService;
 
     private SyncStatusTracker statusTracker;
     private StravaRepairService repairService;
@@ -71,7 +72,7 @@ class StravaRepairServiceTest {
                 new ActivityImportPipeline(metricRegistry, metricPersistenceService, workoutEvaluationService,
                         trainingEffectRepository, heatmapService, aiActivityNoteService,
                         dataQualityService, segmentAnalysisService, routeMatchingService,
-                        workoutActivityMatchingService));
+                        workoutActivityMatchingService), sensorQualityService);
         lenient().when(syncStateRepository.findFirst()).thenReturn(Optional.empty());
         lenient().when(lapMetricsService.enrichLaps(any(), any()))
                 .thenAnswer(i -> ((Activity) i.getArgument(0)).getLaps());
@@ -261,6 +262,8 @@ class StravaRepairServiceTest {
         assertThat(status.getStatus()).isEqualTo("completed");
         assertThat(status.getImported()).isEqualTo(1);
         verify(activityRepository).save(argThat(saved -> saved.getLatStream() != null));
+        // a ride imported without streams was judged MISSING: restored streams are checked again
+        verify(sensorQualityService).reassess(argThat(saved -> saved.getLatStream() != null));
     }
 
     @Test

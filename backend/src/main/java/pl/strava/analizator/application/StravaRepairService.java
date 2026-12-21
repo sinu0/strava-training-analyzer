@@ -36,6 +36,7 @@ public class StravaRepairService {
     private final DailyMetricsService dailyMetricsService;
     private final SyncStatusTracker statusTracker;
     private final ActivityImportPipeline pipeline;
+    private final pl.strava.analizator.quality.application.SensorQualityService sensorQualityService;
 
     public SyncStatus syncActivityPhotos() {
         synchronized (statusTracker.runLock()) {
@@ -148,6 +149,11 @@ public class StravaRepairService {
                             .updatedAt(Instant.now())
                             .build();
                     activityRepository.save(updated);
+                    try {
+                        sensorQualityService.reassess(updated);
+                    } catch (RuntimeException e) {
+                        log.warn("Sensor quality of resynced activity {} not reassessed: {}", activity.getId(), e.getMessage());
+                    }
                     // the stored metrics came from the summary alone; with streams they must be recomputed
                     pipeline.run(updated, fresh, profile, Set.of(ActivityImportPipeline.Step.HEATMAP, ActivityImportPipeline.Step.METRICS,
                             ActivityImportPipeline.Step.TRAINING_EFFECT, ActivityImportPipeline.Step.DATA_QUALITY), stage -> { });

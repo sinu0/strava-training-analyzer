@@ -110,6 +110,16 @@ public class SensorQualityService {
         return count;
     }
 
+    /**
+     * Checks one ride again, for when its streams were rewritten: verdicts are keyed only by detector version, so a
+     * ride imported while its streams failed stayed MISSING (untrusted power and heart rate) after a repair.
+     */
+    public void reassess(Activity activity) {
+        AthleteProfile profile = profileRepository.findFirst().orElse(null);
+        Integer maxHr = profile != null && profile.getMaxHrBpm() != null ? (int) profile.getMaxHrBpm() : null;
+        assess(activity, resolver(), maxHr, weightRepository.findAllOrderByDate(), profile);
+    }
+
     void assess(Activity activity, SensorTrustResolver resolver, Integer maxHr, List<WeightRecord> weights,
                 AthleteProfile profile) {
         LocalDate date = localDate(activity);
