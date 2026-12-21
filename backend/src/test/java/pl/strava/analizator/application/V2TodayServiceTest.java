@@ -43,6 +43,7 @@ class V2TodayServiceTest {
     @Mock private AthleteProfileRepository athleteProfileRepository;
     @Mock private HealthService healthService;
     @Mock private pl.strava.analizator.application.fitness.TrainingStateService trainingStateService;
+    @Mock private PlanDayCompletion planCompletion;
 
     private V2TodayService service;
 
@@ -50,7 +51,7 @@ class V2TodayServiceTest {
     void setUp() {
         service = new V2TodayService(java.time.Clock.systemDefaultZone(), coachService, activityService, trainingLoadService,
                 trainingPlanService, syncService, dataQualityService,
-                athleteProfileRepository, healthService, trainingStateService);
+                athleteProfileRepository, healthService, trainingStateService, planCompletion);
     }
 
     @Test
@@ -91,6 +92,7 @@ class V2TodayServiceTest {
                 pl.strava.analizator.application.dto.TrainingPlanDto.builder().id(UUID.randomUUID()).date(today.plusDays(2)).status("PLANNED").build()));
         when(syncService.getLastSyncStatus()).thenReturn(new SyncStatus("completed", null, 0, 0, null));
         when(coachService.getTodayDecision()).thenThrow(new IllegalStateException("no recommendation"));
+        when(planCompletion.doneByTheDaysRide(today)).thenReturn(true);
 
         var result = service.getToday();
 

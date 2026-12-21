@@ -43,6 +43,7 @@ public class V2TodayService {
     private final AthleteProfileRepository athleteProfileRepository;
     private final HealthService healthService;
     private final TrainingStateService trainingStateService;
+    private final PlanDayCompletion planCompletion;
 
     public TodayDto getToday() {
         LocalDate today = LocalDate.now(clock);
@@ -90,13 +91,10 @@ public class V2TodayService {
                     .source("daily_summaries").asOf(today).build());
         }
         List<TrainingPlanDto> upcoming = trainingPlanService.getPlans(today, today.plusDays(14));
-        // the calendar's rule: today's only plan is done by today's only ride, even when ridden outdoors or on Zwift
-        boolean ridToday = lastActivity != null && lastActivity.getStartedAt() != null
-                && lastActivity.getStartedAt().atZoneSameInstant(clock.getZone()).toLocalDate().equals(today);
-        boolean onePlanToday = upcoming.stream().filter(plan -> today.equals(plan.getDate())).count() == 1;
+        boolean todaysPlanRidden = planCompletion.doneByTheDaysRide(today);
         TrainingPlanDto nextTraining = upcoming.stream()
                 .filter(plan -> plan.getActualActivityId() == null && ("PLANNED".equals(plan.getStatus()) || "PARTIAL".equals(plan.getStatus())))
-                .filter(plan -> !(ridToday && onePlanToday && today.equals(plan.getDate())))
+                .filter(plan -> !(todaysPlanRidden && today.equals(plan.getDate())))
                 .min(Comparator.comparing(TrainingPlanDto::getDate))
                 .orElse(null);
 

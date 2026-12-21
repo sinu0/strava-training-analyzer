@@ -29,6 +29,7 @@ public class AthleteSnapshotService {
     private final CoachingFeedbackRepository feedback;
     private final pl.strava.analizator.domain.port.ActivityRepository activities;
     private final pl.strava.analizator.domain.port.DailySummaryRepository dailySummaries;
+    private final PlanDayCompletion planCompletion;
 
     public AthleteSnapshot today() {
         LocalDate date = LocalDate.now(clock);
@@ -46,8 +47,7 @@ public class AthleteSnapshotService {
         var planned = todayPlans.stream().filter(p -> p.getActualActivityId() == null
                         && (p.getStatus() == TrainingPlanStatus.PLANNED || p.getStatus() == TrainingPlanStatus.PARTIAL))
                 .findFirst().orElse(null);
-        // the calendar's rule: the day's only plan and the day's only ride belong together (ridden outdoors or on Zwift)
-        if (planned != null && todayPlans.size() == 1 && completedActivities.size() == 1) planned = null;
+        if (planned != null && planCompletion.doneByTheDaysRide(date)) planned = null;
         Integer available = settings.getAvailableMinutes().get(date.getDayOfWeek().name());
         if (available != null) available = Math.max(0, available - completedActivities.stream()
                 .map(a -> a.getMovingTimeSec()).filter(Objects::nonNull).mapToInt(Integer::intValue).sum() / 60);

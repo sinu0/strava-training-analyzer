@@ -47,7 +47,8 @@ class AthleteSnapshotServiceTest {
     private final ActivityRepository activities = mock(ActivityRepository.class);
     private final DailySummaryRepository summaries = mock(DailySummaryRepository.class);
     private final AthleteSnapshotService service = new AthleteSnapshotService(CLOCK, preferences, load, mock(HealthService.class),
-            mock(AthleteProfileRepository.class), plans, mock(CoachingFeedbackRepository.class), activities, summaries);
+            mock(AthleteProfileRepository.class), plans, mock(CoachingFeedbackRepository.class), activities, summaries,
+            new PlanDayCompletion(CLOCK, plans, activities, mock(pl.strava.analizator.domain.port.WorkoutExecutionRepository.class)));
 
     @BeforeEach
     void setUp() {
