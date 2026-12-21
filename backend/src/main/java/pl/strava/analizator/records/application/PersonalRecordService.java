@@ -41,6 +41,8 @@ public class PersonalRecordService {
     private final ActivityMetricRepository metricRepository;
     private final Clock clock;
 
+    private static final double MIN_AVG_SPEED_DISTANCE_M = 20_000;
+
     @Transactional
     public List<PersonalRecord> detectNewRecords() {
         List<PersonalRecord> existingRecords = recordRepository.findAll();
@@ -88,9 +90,11 @@ public class PersonalRecordService {
         checkPowerRecords(bikeActivities, currentBests, newRecords);
         // distance, speed and elevation only count on a real road; power, time and load are valid indoors too
         List<ActivityCoreView> outdoorActivities = bikeActivities.stream().filter(ActivityCoreView::isOutdoorCycling).toList();
-        checkDistanceRecords(outdoorActivities, currentBests, newRecords);
+        // motor assistance makes distance and speed meaningless as records; climbing stays
+        List<ActivityCoreView> unassisted = outdoorActivities.stream().filter(a -> !a.isEBike()).toList();
+        checkDistanceRecords(unassisted, currentBests, newRecords);
         checkElevationRecords(outdoorActivities, currentBests, newRecords);
-        checkSpeedRecords(outdoorActivities, currentBests, newRecords);
+        checkSpeedRecords(unassisted, currentBests, newRecords);
         checkDurationRecords(bikeActivities, currentBests, newRecords);
         checkWeeklyRecords(bikeActivities, currentBests, newRecords);
         checkStreakRecords(bikeActivities, currentBests, newRecords);
@@ -142,8 +146,9 @@ public class PersonalRecordService {
 
     private void checkSpeedRecords(List<ActivityCoreView> activities, Map<PersonalRecordType, Double> bests,
                                    List<PersonalRecord> newRecords) {
+        // a short sprint's average says little: at least 20 km
         checkSingleActivityRecord(activities, bests, newRecords, PersonalRecordType.FASTEST_AVG_SPEED,
-                a -> toDouble(a.getAvgSpeedMs()) * 3.6, "avg speed km/h");
+                a -> toDouble(a.getDistanceM()) >= MIN_AVG_SPEED_DISTANCE_M ? toDouble(a.getAvgSpeedMs()) * 3.6 : null, "avg speed km/h");
 
         checkSingleActivityRecord(activities, bests, newRecords, PersonalRecordType.FASTEST_40KM,
                 this::estimate40kmSpeed, "40km speed");

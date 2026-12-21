@@ -50,6 +50,11 @@ public class ActivityCoreView {
         return SportTypes.isCycling(sportType);
     }
 
+    public boolean isEBike() {
+        return stravaSportType != null
+                && (stravaSportType.startsWith("EBike") || "EMountainBikeRide".equals(stravaSportType));
+    }
+
     public boolean isOutdoorCycling() {
         return SportTypes.isOutdoorCycling(sportType) && !isIndoor();
     }

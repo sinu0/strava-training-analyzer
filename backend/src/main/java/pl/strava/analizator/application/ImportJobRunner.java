@@ -26,6 +26,7 @@ public class ImportJobRunner {
     private final FormModelJobService formModelJobService;
     private final DailyMetricsService dailyMetricsService;
     private final pl.strava.analizator.quality.application.SensorQualityService sensorQualityService;
+    private final pl.strava.analizator.gamification.application.GamificationService gamificationService;
 
     @Async
     public void start(UUID jobId) {
@@ -73,6 +74,7 @@ public class ImportJobRunner {
             if (result.getImported() > 0 || (recent != null && recent.getImported() > 0)) {
                 assessSensors();
                 refreshFormModel();
+                evaluateBadges();
             }
         } catch (TransientSourceException exception) {
             updateTerminal(jobId, "RETRYABLE", abbreviate(exception.getMessage()), Instant.now().plusSeconds(900));
@@ -91,6 +93,14 @@ public class ImportJobRunner {
             sensorQualityService.refreshProposals();
         } catch (RuntimeException exception) {
             log.warn("Sensor quality of new rides not assessed: {}", exception.getMessage());
+        }
+    }
+
+    private void evaluateBadges() {
+        try {
+            gamificationService.evaluateAll();
+        } catch (RuntimeException exception) {
+            log.warn("Badges not evaluated after import: {}", exception.getMessage());
         }
     }
 

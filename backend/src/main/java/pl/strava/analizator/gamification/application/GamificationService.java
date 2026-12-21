@@ -44,13 +44,14 @@ public class GamificationService {
     }
 
     public List<AchievementDto> evaluateAll() {
-        List<ActivityCoreView> activities = activityReadRepository.findAllCores();
-        // distance and climbing badges say "przejedź" (ride): rides only; streak badges count any activity
-        Map<LocalDate, WeekStats> weeklyStats = computeWeeklyStats(activities.stream().filter(ActivityCoreView::isCycling).toList());
-        Map<LocalDate, WeekStats> activeWeeks = computeWeeklyStats(activities);
+        // rides in time order: a badge is dated by the ride that first met its condition
+        List<ActivityCoreView> activities = activityReadRepository.findAllCores().stream()
+                .filter(a -> a.getStartedAt() != null)
+                .sorted(java.util.Comparator.comparing(ActivityCoreView::getStartedAt))
+                .toList();
         int ftp = getFtp();
 
-        Map<String, Boolean> conditions = evaluateConditions(activities, weeklyStats, activeWeeks, ftp);
+        Map<String, Boolean> conditions = evaluateConditions(activities, ftp);
 
         for (Achievement def : ALL_DEFINITIONS) {
             boolean alreadyUnlocked = achievementRepository.findById(def.getId())
@@ -65,7 +66,7 @@ public class GamificationService {
                         .icon(def.getIcon())
                         .type(def.getType())
                         .unlocked(true)
-                        .unlockedAt(LocalDate.now(clock))
+                        .unlockedAt(unlockDate(def.getId(), activities))
                         .build());
             }
         }
@@ -73,8 +74,23 @@ public class GamificationService {
         return getAchievements();
     }
 
-    private Map<String, Boolean> evaluateConditions(List<ActivityCoreView> activities,
-            Map<LocalDate, WeekStats> weeklyStats, Map<LocalDate, WeekStats> activeWeeks, int ftp) {
+    /** Date of the first ride after which the condition holds (every condition only grows with more rides); FTP badges have no ride: today. */
+    private LocalDate unlockDate(String id, List<ActivityCoreView> activities) {
+        int lo = 1;
+        int hi = activities.size();
+        if (hi == 0 || !Boolean.TRUE.equals(evaluateConditions(activities, 0).get(id))) return LocalDate.now(clock);
+        while (lo < hi) {
+            int mid = (lo + hi) >>> 1;
+            if (Boolean.TRUE.equals(evaluateConditions(activities.subList(0, mid), 0).get(id))) hi = mid;
+            else lo = mid + 1;
+        }
+        return activities.get(lo - 1).getStartedAt().atZoneSameInstant(clock.getZone()).toLocalDate();
+    }
+
+    private Map<String, Boolean> evaluateConditions(List<ActivityCoreView> activities, int ftp) {
+        // distance and climbing badges say "przejedź" (ride): rides only; streak badges count any activity
+        Map<LocalDate, WeekStats> weeklyStats = computeWeeklyStats(activities.stream().filter(ActivityCoreView::isCycling).toList());
+        Map<LocalDate, WeekStats> activeWeeks = computeWeeklyStats(activities);
         double totalElevation = weeklyStats.values().stream()
                 .mapToDouble(WeekStats::totalElevationM).sum();
 
