@@ -55,13 +55,13 @@ public class WorkoutExportService {
                 .targetTss(plan.getPlannedTss()).build();
     }
 
-    /** Null when unknown: the export never invents an FTP. */
+    /**
+     * Today's FTP, the plan's copy from the day it was planned only when the profile has none (a workout planned
+     * weeks before a ramp test still exported the old watts). Null when unknown: the export never invents an FTP.
+     */
     private Integer scheduledFtp(TrainingPlan plan) {
-        if (plan.getFtpWatts() != null) {
-            return plan.getFtpWatts();
-        }
         return athleteProfileRepository.findFirst()
-                .map(p -> p.getFtpWatts() != null ? p.getFtpWatts().intValue() : null)
-                .orElse(null);
+                .map(p -> p.getFtpWatts() != null && p.getFtpWatts() > 0 ? p.getFtpWatts().intValue() : null)
+                .orElse(plan.getFtpWatts());
     }
 }

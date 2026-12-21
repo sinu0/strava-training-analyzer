@@ -40,12 +40,13 @@ class WorkoutExecutionServiceTest {
     @Mock TrainingPlanRepository planRepository;
     @Mock pl.strava.analizator.domain.port.CoachingFeedbackRepository coachingFeedbackRepository;
     @Mock WorkoutActivityMatchingService activityMatching;
+    @Mock pl.strava.analizator.domain.port.AthleteProfileRepository profileRepository;
     private WorkoutExecutionService service;
 
     @BeforeEach
     void setUp() {
         service = new WorkoutExecutionService(executionRepository, eventRepository, planRepository,
-                Clock.fixed(NOW, ZoneOffset.UTC), coachingFeedbackRepository, activityMatching);
+                Clock.fixed(NOW, ZoneOffset.UTC), coachingFeedbackRepository, activityMatching, profileRepository);
         org.mockito.Mockito.lenient().when(executionRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
         org.mockito.Mockito.lenient().when(eventRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
         org.mockito.Mockito.lenient().when(eventRepository.nextSequence(any())).thenReturn(1);
@@ -109,6 +110,27 @@ class WorkoutExecutionServiceTest {
         assertThat(started.getWorkoutNameSnapshot()).isEqualTo("Jazda swobodna");
         assertThat(started.getStepsSnapshot()).singleElement()
                 .satisfies(step -> assertThat(step.getDurationType()).isEqualTo("OPEN"));
+    }
+
+    @Test
+    void aWorkoutPlannedBeforeANewFtpRunsAtTheNewFtp() {
+        UUID planId = UUID.randomUUID();
+        TrainingPlan planned = TrainingPlan.builder().id(planId).date(LocalDate.of(2026, 9, 3))
+                .plannedDescription("Sweet spot").ftpWatts(250).lthrBpm(165)
+                .workoutStepsSnapshot(List.of(WorkoutStep.builder().type("steady").name("SST")
+                        .durationType("OPEN").build()))
+                .status(TrainingPlanStatus.PLANNED).build();
+        when(executionRepository.findByStartIdempotencyKey("ftp-1")).thenReturn(Optional.empty());
+        when(executionRepository.findActive()).thenReturn(Optional.empty());
+        when(planRepository.findById(planId)).thenReturn(Optional.of(planned));
+        when(profileRepository.findFirst()).thenReturn(Optional.of(
+                pl.strava.analizator.domain.model.AthleteProfile.builder().ftpWatts((short) 280).build()));
+
+        WorkoutExecution started = service.start(planId, "ftp-1", NOW, null);
+
+        assertThat(started.getFtpWatts()).isEqualTo(280);
+        // a threshold the profile lacks keeps the plan's copy
+        assertThat(started.getLthrBpm()).isEqualTo(165);
     }
 
     @Test

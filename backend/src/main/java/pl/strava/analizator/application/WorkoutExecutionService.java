@@ -37,6 +37,7 @@ public class WorkoutExecutionService {
     private final Clock clock;
     private final pl.strava.analizator.domain.port.CoachingFeedbackRepository coachingFeedbackRepository;
     private final WorkoutActivityMatchingService activityMatching;
+    private final pl.strava.analizator.domain.port.AthleteProfileRepository profileRepository;
 
     @Transactional
     public WorkoutExecution start(UUID scheduledWorkoutId, String idempotencyKey, Instant requestedAt,
@@ -56,14 +57,19 @@ public class WorkoutExecutionService {
             throw new IllegalStateException("Scheduled workout has no executable snapshot");
         }
         Instant at = now(requestedAt);
+        // the thresholds of the day it is ridden: the plan's copy is from the day it was planned (a ramp test in
+        // between left every planned workout at the old watts) and stays only for values the profile lacks
+        var profile = profileRepository.findFirst().orElse(null);
         WorkoutExecution ready = WorkoutExecution.builder()
                 .id(UUID.randomUUID()).scheduledWorkoutId(plan.getId())
                 .workoutTemplateRevision(plan.getWorkoutTemplateRevision())
                 .workoutNameSnapshot(plan.getWorkoutNameSnapshot() != null
                         ? plan.getWorkoutNameSnapshot() : plan.getPlannedDescription())
                 .stepsSnapshot(expandedSteps)
-                .ftpWatts(plan.getFtpWatts()).lthrBpm(plan.getLthrBpm())
-                .maxHrBpm(plan.getMaxHrBpm()).restingHrBpm(plan.getRestingHrBpm())
+                .ftpWatts(current(profile == null ? null : profile.getFtpWatts(), plan.getFtpWatts()))
+                .lthrBpm(current(profile == null ? null : profile.getLthrBpm(), plan.getLthrBpm()))
+                .maxHrBpm(current(profile == null ? null : profile.getMaxHrBpm(), plan.getMaxHrBpm()))
+                .restingHrBpm(current(profile == null ? null : profile.getRestingHrBpm(), plan.getRestingHrBpm()))
                 .startedAt(at).status(WorkoutExecutionStatus.READY)
                 .currentStepIndex(0).workoutElapsedMs(0).stepElapsedMs(0)
                 .intensityAdjustmentPct(0).skippedStepIndexes(List.of()).repeatedStepIndexes(List.of())
@@ -75,6 +81,10 @@ public class WorkoutExecutionService {
         WorkoutExecution started = executionRepository.save(WorkoutRunner.start(ready, at));
         appendEvent(started, "START", idempotencyKey, at, "{}");
         return started;
+    }
+
+    private static Integer current(Short profileValue, Integer planned) {
+        return profileValue != null && profileValue > 0 ? Integer.valueOf(profileValue) : planned;
     }
 
     @Transactional
