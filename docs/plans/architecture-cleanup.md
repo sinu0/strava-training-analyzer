@@ -96,6 +96,9 @@ Do these only once both integration branches are in master — they move many fi
 - [ ] Decide (user): block-health signals that never fire — "adjustments in 14 days" counts projections that never exist for past days, and MISSED_STIMULUS/TOO_EASY are never produced by `TrainingExecutionAssessmentService` (AI-only `BlockHealthService`, due for removal in AI phase 8.3 — fix or delete then)
 - [ ] Decide (user): a goal week where every goal session was skipped shows UNKNOWN, not MISSED (`TrainingPlanService` ~790)
 - [ ] Decide (user): equipment km never grow — `total_km` is only what was typed at creation (live: 1 item, 0 km), so wear % stays 0. Options: add the distance of cycling rides since the part was added (one bike assumed; trainer rides count for chain/cassette, not tyres), or import Strava `gear_id` (mapper sets `gearId(null)`) and count per bike
+- [ ] Decide (user): period comparison with a custom base of a different length compares raw totals (14 vs 84 days → +400 %); show per-week figures or flag the mismatch (`analysisModel.ts` `buildCompareModel`)
+- [ ] Delete (user, live DB, after a backup): 42 run/walk and 10 virtual-ride rows in `matched_routes`/`route_fingerprints` (hidden on read since 2026-12-21)
+- [ ] AI `get_power_curve` tool (`McpToolService` ~265) slides windows over samples, not seconds, without the measured-power filter: reuse `AnalyticsService.getPowerCurve` or drop with AI phase 8.3
 - [ ] Remove merged worktrees and branches (user's consent), `graphify update .`
 - [ ] Move the next features to `<feature>/{domain,application,adapters}` (weather, reader, equipment, weight, heatmap, health, routes, gamification, records, feedback, segments, elevation, quality, form, preferences done; workout area skipped as risky)
 
