@@ -84,6 +84,16 @@ class MlSidecarFormModelAdapterTest {
     }
 
     @Test
+    void anAnswerWithoutPredictionsFailsInsteadOfClearingTheScores() {
+        wireMock.stubFor(post(urlPathEqualTo("/v1/form/walk-forward")).willReturn(aResponse().withStatus(200)
+                .withHeader("Content-Type", "application/json").withBody("{\"modelVersion\": \"x\", \"metrics\": {}}")));
+
+        assertThatThrownBy(() -> adapter.walkForward(List.of(sample())))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("no predictions");
+    }
+
+    @Test
     void disabledWhenFlagIsOff() {
         properties.setEnabled(false);
 

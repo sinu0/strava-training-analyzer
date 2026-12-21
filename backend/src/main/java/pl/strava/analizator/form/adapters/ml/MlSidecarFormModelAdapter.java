@@ -118,13 +118,15 @@ public class MlSidecarFormModelAdapter implements FormModelPort {
         } catch (JsonProcessingException | IllegalArgumentException exception) {
             throw new IllegalStateException("ML sidecar returned invalid JSON", exception);
         }
+        // without the list the run completed and replaced every stored score with UNKNOWN; failing keeps them
+        if (!(json.get("predictions") instanceof List<?> list)) {
+            throw new IllegalStateException("ML sidecar returned no predictions");
+        }
         Map<UUID, ExpectedEffort> predictions = new HashMap<>();
-        if (json.get("predictions") instanceof List<?> list) {
-            for (Object item : list) {
-                if (item instanceof Map<?, ?> prediction && prediction.get("id") instanceof String id) {
-                    predictions.put(UUID.fromString(id),
-                            new ExpectedEffort(number(prediction.get("logSpeed")), number(prediction.get("logPower"))));
-                }
+        for (Object item : list) {
+            if (item instanceof Map<?, ?> prediction && prediction.get("id") instanceof String id) {
+                predictions.put(UUID.fromString(id),
+                        new ExpectedEffort(number(prediction.get("logSpeed")), number(prediction.get("logPower"))));
             }
         }
         @SuppressWarnings("unchecked")
