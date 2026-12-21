@@ -86,6 +86,18 @@ describe('WorkoutPlayerPage', () => {
     expect(screen.getByRole('button', { name: 'Wznów' })).toBeInTheDocument();
   });
 
+  it('does not end a ride another device paused when only this device\'s timer ran out', async () => {
+    const oneStep = { ...execution(), stepsSnapshot: [execution().stepsSnapshot[0]] };
+    store.load.mockResolvedValue(null);
+    // the server copy this device loaded still runs; by the end another device has paused it
+    api.get.mockResolvedValueOnce({ ...oneStep, runningSince: new Date(Date.now() - 700_000).toISOString() })
+      .mockResolvedValue({ ...oneStep, status: 'PAUSED', runningSince: null, workoutElapsedMs: 300_000, stepElapsedMs: 300_000 });
+    renderPlayer();
+    await waitFor(() => expect(api.get).toHaveBeenCalledTimes(2));
+    expect(await screen.findByRole('button', { name: 'Wznów' })).toBeInTheDocument();
+    expect(api.send).not.toHaveBeenCalledWith('execution-1', 'complete', expect.anything());
+  });
+
   it('re-acquires the Wake Lock after the browser released it while the tab was hidden', async () => {
     const sentinel = { released: false, release: vi.fn(async () => undefined) };
     const request = vi.fn(async () => sentinel);

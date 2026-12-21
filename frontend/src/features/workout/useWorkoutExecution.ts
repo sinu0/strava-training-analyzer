@@ -42,6 +42,7 @@ export function useWorkoutExecution(executionId: string, controlMode?: () => 'hr
     queue.current = next.catch(() => undefined);
     return next;
   }, []);
+  const finishTapped = useRef(false);
   const controlModeRef = useRef(controlMode);
   controlModeRef.current = controlMode;
   const activeExecutionId = execution?.id;
@@ -132,9 +133,24 @@ export function useWorkoutExecution(executionId: string, controlMode?: () => 'hr
       ?? (globalThis.crypto?.randomUUID?.() ?? `finish-${Date.now()}`);
     localStorage.setItem(`workout-finish-key:${execution.id}`, key);
     setSaving(true);
-    void enqueue(() => sendExecutionMutation(execution.id, execution.status === 'ABORTED' ? 'abort' : 'complete', {
-      idempotencyKey: key, occurredAt: execution.finishedAt ?? new Date().toISOString(), controlMode: controlModeRef.current?.(),
-    })).finally(() => setSaving(false));
+    void enqueue(async () => {
+      if (execution.status === 'COMPLETED' && !finishTapped.current && navigator.onLine) {
+        try {
+          await flushWorkoutQueue();
+          const server = await getExecution(execution.id);
+          // this device's timer ran out while another device paused the ride: follow the server, do not end it early
+          if (server.status === 'PAUSED') {
+            finalized.current = false;
+            return server;
+          }
+        } catch {
+          // no answer: send as usual, the offline queue keeps it
+        }
+      }
+      return sendExecutionMutation(execution.id, execution.status === 'ABORTED' ? 'abort' : 'complete', {
+        idempotencyKey: key, occurredAt: execution.finishedAt ?? new Date().toISOString(), controlMode: controlModeRef.current?.(),
+      });
+    }).finally(() => setSaving(false));
   }, [execution, enqueue]);
 
   // paused counts too: rides start paused until the pedals turn, and pairing or a spin-down must not let the screen sleep
@@ -185,10 +201,12 @@ export function useWorkoutExecution(executionId: string, controlMode?: () => 'hr
   }, [execution, monotonicNow, enqueue]);
 
   const abort = useCallback(() => {
+    finishTapped.current = true;
     setExecution((current) => (current ? workoutReducer(current, { type: 'ABORT', nowMs: monotonicNow() }) : current));
   }, [monotonicNow]);
 
   const complete = useCallback(() => {
+    finishTapped.current = true;
     setExecution((current) => (current ? workoutReducer(current, { type: 'COMPLETE', nowMs: monotonicNow() }) : current));
   }, [monotonicNow]);
 
