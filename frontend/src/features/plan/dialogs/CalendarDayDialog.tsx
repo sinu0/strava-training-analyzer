@@ -15,10 +15,11 @@ import { getLocale } from '@/i18n';
 import type { CalendarDay } from '@/types/training';
 import { type WorkoutCategory } from '@/types/training';
 import { Panel } from '@/ui';
-import { parseLocalDate } from '@/utils/localDate';
+import { localDate, parseLocalDate } from '@/utils/localDate';
 import { CATEGORY_LABELS } from '@/utils/workoutCategory';
 
 import { trainingMessages } from './messages';
+import RideLinkPanel from './RideLinkPanel';
 
 interface CalendarDayDialogProps {
   day: CalendarDay | null;
@@ -227,6 +228,8 @@ export default function CalendarDayDialog({ day: originalDay, open, onClose }: C
           </Box>
         )}
 
+        {!!planned && needsRideLink(planned) && <RideLinkPanel key={planned.id} planId={planned.id} onLinked={onClose} />}
+
         {(originalDay.activities ?? []).filter((activity) => activity.id !== actual?.id).map((activity) => (
           <Box key={activity.id} sx={{ mt: 1 }}>
             <Button size="small" onClick={() => navigate(`/activities/${activity.id}`)}>{activity.name}</Button>
@@ -256,6 +259,13 @@ export default function CalendarDayDialog({ day: originalDay, open, onClose }: C
       </DialogActions>
     </Dialog>
   );
+}
+
+/** A past or current finished/skipped plan without a ride, or one matching left AMBIGUOUS. */
+export function needsRideLink(plan: { date: string; status: string; actualActivityId: string | null; activityMatchStatus?: string | null }) {
+  if (plan.actualActivityId) return false;
+  if (plan.activityMatchStatus === 'AMBIGUOUS') return true;
+  return plan.date <= localDate(new Date()) && ['COMPLETED', 'PARTIAL', 'SKIPPED'].includes(plan.status);
 }
 
 function executionChipColor(outcome: string): 'success' | 'warning' | 'error' | 'info' {

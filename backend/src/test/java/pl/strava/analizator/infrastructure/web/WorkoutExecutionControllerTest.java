@@ -65,6 +65,42 @@ class WorkoutExecutionControllerTest {
     }
 
     @Test
+    void rideCandidatesAndManualLinkContract() throws Exception {
+        UUID planId = UUID.randomUUID();
+        UUID rideId = UUID.randomUUID();
+        when(matchingService.rideCandidates(planId)).thenReturn(List.of(pl.strava.analizator.domain.model.Activity.builder()
+                .id(rideId).name("Ride").sportType("Ride").elapsedTimeSec(3600)
+                .startedAt(java.time.OffsetDateTime.parse("2026-09-03T18:00:00Z")).build()));
+
+        mockMvc.perform(get("/api/v2/workouts/scheduled/{id}/ride-candidates", planId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(rideId.toString()))
+                .andExpect(jsonPath("$[0].elapsedTimeSec").value(3600));
+        mockMvc.perform(post("/api/v2/workouts/scheduled/{id}/link", planId)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"activityId\":\"" + rideId + "\"}"))
+                .andExpect(status().isNoContent());
+        org.mockito.Mockito.verify(matchingService).linkManually(planId, rideId);
+    }
+
+    @Test
+    void manualLinkErrorsMapToHttpStatuses() throws Exception {
+        UUID planId = UUID.randomUUID();
+        UUID rideId = UUID.randomUUID();
+        String body = "{\"activityId\":\"" + rideId + "\"}";
+        org.mockito.Mockito.doThrow(new NotFoundException("x")).when(matchingService).linkManually(planId, rideId);
+        mockMvc.perform(post("/api/v2/workouts/scheduled/{id}/link", planId).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isNotFound());
+        org.mockito.Mockito.doThrow(new IllegalStateException("x")).when(matchingService).linkManually(planId, rideId);
+        mockMvc.perform(post("/api/v2/workouts/scheduled/{id}/link", planId).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isConflict());
+        org.mockito.Mockito.doThrow(new IllegalArgumentException("x")).when(matchingService).linkManually(planId, rideId);
+        mockMvc.perform(post("/api/v2/workouts/scheduled/{id}/link", planId).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(post("/api/v2/workouts/scheduled/{id}/link", planId).contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void noActiveExecutionUsesNoContentInsteadOfFakeState() throws Exception {
         when(executionService.active()).thenReturn(null);
         mockMvc.perform(get("/api/v2/workouts/executions/active"))

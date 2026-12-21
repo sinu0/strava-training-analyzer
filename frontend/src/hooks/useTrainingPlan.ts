@@ -52,6 +52,38 @@ export function useImportZwo() {
   });
 }
 
+export interface RideCandidate {
+  id: string;
+  name: string | null;
+  startedAt: string;
+  elapsedTimeSec: number | null;
+  sportType: string | null;
+}
+
+/** Cycling rides near the plan's finished run, for linking by hand. */
+export function useRideCandidates(planId: string | undefined, enabled: boolean) {
+  return useQuery<RideCandidate[]>({
+    queryKey: ['ride-candidates', planId],
+    enabled: enabled && !!planId,
+    retry: false,
+    queryFn: async () => (await apiClient.get<RideCandidate[]>(`/v2/workouts/scheduled/${planId}/ride-candidates`)).data,
+  });
+}
+
+export function useLinkRide() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ planId, activityId }: { planId: string; activityId: string }) => {
+      await apiClient.post(`/v2/workouts/scheduled/${planId}/link`, { activityId });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['training-calendar'] });
+      queryClient.invalidateQueries({ queryKey: ['training-plans'] });
+      queryClient.invalidateQueries({ queryKey: ['ride-candidates'] });
+    },
+  });
+}
+
 // --- Calendar & Plans ---
 
 export function useCalendarView(from: string, to: string) {

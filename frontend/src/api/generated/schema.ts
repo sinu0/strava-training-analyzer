@@ -1807,6 +1807,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/workouts/scheduled/{id}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["linkRide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/workouts/scheduled/{id}/ride-candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["rideCandidates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/workouts/templates/import": {
         parameters: {
             query?: never;
@@ -2951,6 +2983,10 @@ export interface components {
             totalElevationGain?: number;
             variabilityIndex?: number;
         };
+        LinkRideRequest: {
+            /** Format: uuid */
+            activityId?: string;
+        };
         LoadAnalyticsDto: {
             /** Format: date */
             asOf?: string;
@@ -3346,6 +3382,16 @@ export interface components {
             /** Format: int32 */
             current?: number;
             direction?: string;
+        };
+        RideCandidateDto: {
+            /** Format: int32 */
+            elapsedTimeSec?: number;
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+            sportType?: string;
+            /** Format: date-time */
+            startedAt?: string;
         };
         RideCardiacCostDto: {
             /** Format: uuid */
@@ -7023,6 +7069,52 @@ export interface operations {
                 };
                 content: {
                     "*/*": string;
+                };
+            };
+        };
+    };
+    linkRide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkRideRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    rideCandidates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RideCandidateDto"][];
                 };
             };
         };

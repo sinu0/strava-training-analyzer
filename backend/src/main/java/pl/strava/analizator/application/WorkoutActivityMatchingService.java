@@ -31,6 +31,7 @@ import pl.strava.analizator.domain.port.WorkoutExecutionRepository;
 @RequiredArgsConstructor
 public class WorkoutActivityMatchingService {
     private static final Duration MATCH_WINDOW = Duration.ofMinutes(45);
+    private static final Duration MANUAL_WINDOW = Duration.ofHours(6);
     /** An aborted attempt shorter than this (a restart, a test) is not a ride to link. */
     private static final Duration MIN_ABORTED_RIDE = Duration.ofMinutes(5);
     private static final double MIN_COVERAGE = 0.8;
@@ -105,6 +106,47 @@ public class WorkoutActivityMatchingService {
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void matchPendingInNewTransaction() {
         matchPending();
+    }
+
+    /** Cycling rides near the plan's latest finished run that no other run is linked to, newest first. */
+    @Transactional(readOnly = true)
+    public List<Activity> rideCandidates(UUID planId) {
+        WorkoutExecution execution = finishedFor(planId);
+        OffsetDateTime from = OffsetDateTime.ofInstant(execution.getStartedAt().minus(MANUAL_WINDOW), ZoneOffset.UTC);
+        OffsetDateTime to = OffsetDateTime.ofInstant(execution.getFinishedAt().plus(MANUAL_WINDOW), ZoneOffset.UTC);
+        return activityRepository.findByStartedAtBetween(from, to).stream()
+                .filter(Activity::isCycling)
+                .filter(activity -> !executionRepository.isActivityLinked(activity.getId()))
+                .sorted(Comparator.comparing(Activity::getStartedAt).reversed())
+                .toList();
+    }
+
+    /** The rider's choice for a run automatic matching left AMBIGUOUS or unlinked. */
+    @Transactional
+    public void linkManually(UUID planId, UUID activityId) {
+        WorkoutExecution execution = finishedFor(planId);
+        Activity activity = activityRepository.findById(activityId)
+                .orElseThrow(() -> new NotFoundException("Activity not found: " + activityId));
+        if (!activity.isCycling()) {
+            throw new IllegalArgumentException("Only a cycling activity can be linked to a workout");
+        }
+        if (activityId.equals(execution.getActivityId())) {
+            return;
+        }
+        if (execution.getActivityId() != null) {
+            throw new IllegalStateException("The workout is already linked to another ride");
+        }
+        if (executionRepository.isActivityLinked(activityId)) {
+            throw new IllegalStateException("The ride is already linked to another workout");
+        }
+        link(execution, activity, "MANUAL");
+    }
+
+    private WorkoutExecution finishedFor(UUID planId) {
+        return executionRepository.findLatestByScheduledWorkoutId(planId)
+                .filter(e -> (e.getStatus() == WorkoutExecutionStatus.COMPLETED || e.getStatus() == WorkoutExecutionStatus.ABORTED)
+                        && e.getStartedAt() != null && e.getFinishedAt() != null)
+                .orElseThrow(() -> new NotFoundException("No finished workout run for plan: " + planId));
     }
 
     public List<Activity> candidates(UUID executionId) {

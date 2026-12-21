@@ -40,7 +40,7 @@ class WorkoutActivityMatchingServiceTest {
     void setUp() {
         service = new WorkoutActivityMatchingService(executionRepository, planRepository, activityRepository,
                 Clock.fixed(START.plusSeconds(4000), ZoneOffset.UTC), events);
-        when(executionRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+        org.mockito.Mockito.lenient().when(executionRepository.save(any())).thenAnswer(i -> i.getArgument(0));
     }
 
     @Test
@@ -167,6 +167,63 @@ class WorkoutActivityMatchingServiceTest {
 
         org.mockito.Mockito.verify(executionRepository).save(org.mockito.ArgumentMatchers.argThat(saved ->
                 "COMPLETE".equals(saved.getComplianceStatus()) && Integer.valueOf(100).equals(saved.getComplianceScore())));
+    }
+
+    @Test
+    void manualLinkUsesTheSharedLinkAndMarksManual() {
+        WorkoutExecution run = execution();
+        Activity ride = activity("Ride", 30, 60, null, null);
+        when(executionRepository.findLatestByScheduledWorkoutId(run.getScheduledWorkoutId())).thenReturn(Optional.of(run));
+        when(activityRepository.findById(ride.getId())).thenReturn(Optional.of(ride));
+        when(planRepository.findById(run.getScheduledWorkoutId())).thenReturn(Optional.empty());
+
+        service.linkManually(run.getScheduledWorkoutId(), ride.getId());
+
+        org.mockito.Mockito.verify(executionRepository).save(org.mockito.ArgumentMatchers.argThat(saved ->
+                ride.getId().equals(saved.getActivityId()) && "MANUAL".equals(saved.getActivityMatchStatus())));
+    }
+
+    @Test
+    void manualLinkRejectsNonCyclingTakenRideAndAlreadyLinkedRun() {
+        WorkoutExecution run = execution();
+        UUID plan = run.getScheduledWorkoutId();
+        Activity ride = activity("Ride", 30, 60, null, null);
+        Activity swim = activity("Swim", 30, 60, null, null);
+        when(executionRepository.findLatestByScheduledWorkoutId(plan)).thenReturn(Optional.of(run));
+        when(activityRepository.findById(swim.getId())).thenReturn(Optional.of(swim));
+        when(activityRepository.findById(ride.getId())).thenReturn(Optional.of(ride));
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.linkManually(plan, swim.getId()))
+                .isInstanceOf(IllegalArgumentException.class);
+        when(executionRepository.isActivityLinked(ride.getId())).thenReturn(true);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.linkManually(plan, ride.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        when(executionRepository.findLatestByScheduledWorkoutId(plan))
+                .thenReturn(Optional.of(run.toBuilder().activityId(UUID.randomUUID()).build()));
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.linkManually(plan, ride.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        org.mockito.Mockito.verify(executionRepository, org.mockito.Mockito.never()).save(any());
+    }
+
+    @Test
+    void manualLinkNeedsAFinishedRun() {
+        UUID plan = UUID.randomUUID();
+        when(executionRepository.findLatestByScheduledWorkoutId(plan)).thenReturn(Optional.empty());
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.linkManually(plan, UUID.randomUUID()))
+                .isInstanceOf(NotFoundException.class);
+    }
+
+    @Test
+    void rideCandidatesAreCyclingUnlinkedNewestFirst() {
+        WorkoutExecution run = execution();
+        Activity older = activity("Ride", -3600, 60, null, null);
+        Activity newer = activity("Ride", 600, 60, null, null);
+        Activity taken = activity("Ride", 300, 60, null, null);
+        Activity swim = activity("Swim", 300, 60, null, null);
+        when(executionRepository.findLatestByScheduledWorkoutId(run.getScheduledWorkoutId())).thenReturn(Optional.of(run));
+        when(executionRepository.isActivityLinked(any())).thenAnswer(i -> taken.getId().equals(i.getArgument(0)));
+        when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(List.of(older, taken, swim, newer));
+
+        assertThat(service.rideCandidates(run.getScheduledWorkoutId())).containsExactly(newer, older);
     }
 
     private WorkoutExecution execution(WorkoutExecutionStatus status, int seconds) {

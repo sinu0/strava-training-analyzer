@@ -21,7 +21,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.application.RideRecordingService;
+import pl.strava.analizator.application.WorkoutActivityMatchingService;
 import pl.strava.analizator.application.WorkoutExecutionService;
+import pl.strava.analizator.application.dto.RideCandidateDto;
+import pl.strava.analizator.application.dto.LinkRideRequest;
 import pl.strava.analizator.application.WorkoutExportService;
 import pl.strava.analizator.application.WorkoutTemplateService;
 import pl.strava.analizator.application.dto.WorkoutTemplateDto;
@@ -42,6 +45,7 @@ public class WorkoutExecutionController {
     private final WorkoutExportService exportService;
     private final RideRecordingService recordingService;
     private final WorkoutTemplateService templateService;
+    private final WorkoutActivityMatchingService matchingService;
 
     @PostMapping(value = "/templates/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
@@ -53,6 +57,20 @@ public class WorkoutExecutionController {
     public TrainingPlanDto scheduled(@PathVariable UUID id) {
         var plan = exportService.findScheduled(id);
         return TrainingPlanDto.fromDomain(plan, plan.getWorkoutNameSnapshot(), null);
+    }
+
+    @GetMapping("/scheduled/{id}/ride-candidates")
+    public List<RideCandidateDto> rideCandidates(@PathVariable UUID id) {
+        return matchingService.rideCandidates(id).stream().map(RideCandidateDto::fromDomain).toList();
+    }
+
+    @PostMapping("/scheduled/{id}/link")
+    public ResponseEntity<Void> linkRide(@PathVariable UUID id, @RequestBody LinkRideRequest request) {
+        if (request.getActivityId() == null) {
+            throw new IllegalArgumentException("activityId is required");
+        }
+        matchingService.linkManually(id, request.getActivityId());
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/scheduled/{id}/executions/start")

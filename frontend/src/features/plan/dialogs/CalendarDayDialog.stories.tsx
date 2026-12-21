@@ -31,3 +31,7 @@ export const Skipped: Story = { args: { day: skippedDay } };
 export const UnplannedRide: Story = { args: { day: unplannedRideDay } };
 /** Two sessions on one day: session switcher. */
 export const TwoSessions: Story = { args: { day: doubleDay } };
+/** A finished run automatic matching could not pair with a ride: "Połącz z jazdą". */
+export const AmbiguousRide: Story = {
+  args: { day: { ...skippedDay, planned: { ...skippedDay.planned!, status: 'COMPLETED', activityMatchStatus: 'AMBIGUOUS' } } },
+};
