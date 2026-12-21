@@ -9,6 +9,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -131,6 +132,21 @@ class StravaSyncServiceTest {
         verify(dailyMetricsService).recalculateAll();
         verify(heatmapService).invalidate(savedActivity.getId());
         verify(heatmapService).refreshAsync();
+    }
+
+    @Test
+    void aRideStartingInTheFutureDoesNotPushTheRecentAnchorPastNow() {
+        AthleteProfile profile = AthleteProfile.builder().id(UUID.randomUUID()).stravaAthleteId(123L).build();
+        when(profileRepository.findFirst()).thenReturn(Optional.of(profile));
+        when(activityRepository.findLatestStartedAtBySource("strava"))
+                .thenReturn(Optional.of(OffsetDateTime.now().plusYears(4)));
+        when(syncDataSource.fetchActivitiesPage(any(), anyInt(), any())).thenReturn(List.of());
+
+        syncService.syncRecent();
+
+        long expected = OffsetDateTime.now().minusDays(7).toEpochSecond();
+        verify(syncDataSource).fetchActivitiesPage(eq(profile), eq(1),
+                argThat(after -> Math.abs(after - expected) < 60));
     }
 
     @Test
