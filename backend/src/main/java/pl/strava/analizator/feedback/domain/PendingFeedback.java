@@ -1,4 +1,4 @@
-package pl.strava.analizator.domain.feedback;
+package pl.strava.analizator.feedback.domain;
 
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;

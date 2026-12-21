@@ -1,4 +1,4 @@
-package pl.strava.analizator.domain.port;
+package pl.strava.analizator.feedback.domain.port;
 
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -7,8 +7,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
-import pl.strava.analizator.domain.feedback.ActivityFeedback;
-import pl.strava.analizator.domain.feedback.PendingFeedback;
+import pl.strava.analizator.feedback.domain.ActivityFeedback;
+import pl.strava.analizator.feedback.domain.PendingFeedback;
 
 public interface ActivityFeedbackRepository {
 

@@ -1,4 +1,4 @@
-package pl.strava.analizator.application.feedback;
+package pl.strava.analizator.feedback.application;
 
 import java.time.Clock;
 import java.time.LocalDate;
@@ -12,15 +12,15 @@ import org.springframework.stereotype.Service;
 
 import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.application.ActivityNotFoundException;
-import pl.strava.analizator.application.dto.ActivityFeedbackDto;
-import pl.strava.analizator.application.dto.ActivityFeedbackRequest;
-import pl.strava.analizator.application.dto.PendingFeedbackDto;
-import pl.strava.analizator.application.dto.PendingFeedbackListDto;
-import pl.strava.analizator.domain.feedback.ActivityFeedback;
-import pl.strava.analizator.domain.feedback.PendingFeedback;
+import pl.strava.analizator.feedback.application.dto.ActivityFeedbackDto;
+import pl.strava.analizator.feedback.application.dto.ActivityFeedbackRequest;
+import pl.strava.analizator.feedback.application.dto.PendingFeedbackDto;
+import pl.strava.analizator.feedback.application.dto.PendingFeedbackListDto;
+import pl.strava.analizator.feedback.domain.ActivityFeedback;
+import pl.strava.analizator.feedback.domain.PendingFeedback;
 import pl.strava.analizator.domain.model.ActivityCoreView;
 import pl.strava.analizator.domain.model.MetricResult;
-import pl.strava.analizator.domain.port.ActivityFeedbackRepository;
+import pl.strava.analizator.feedback.domain.port.ActivityFeedbackRepository;
 import pl.strava.analizator.domain.port.ActivityReadRepository;
 import pl.strava.analizator.domain.port.DailyMetricRepository;
 

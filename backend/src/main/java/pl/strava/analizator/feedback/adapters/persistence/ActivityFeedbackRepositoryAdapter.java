@@ -1,4 +1,4 @@
-package pl.strava.analizator.infrastructure.persistence.adapter;
+package pl.strava.analizator.feedback.adapters.persistence;
 
 import java.math.BigDecimal;
 import java.sql.Date;
@@ -19,9 +19,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 import lombok.RequiredArgsConstructor;
-import pl.strava.analizator.domain.feedback.ActivityFeedback;
-import pl.strava.analizator.domain.feedback.PendingFeedback;
-import pl.strava.analizator.domain.port.ActivityFeedbackRepository;
+import pl.strava.analizator.feedback.domain.ActivityFeedback;
+import pl.strava.analizator.feedback.domain.PendingFeedback;
+import pl.strava.analizator.feedback.domain.port.ActivityFeedbackRepository;
 
 @Repository
 @RequiredArgsConstructor

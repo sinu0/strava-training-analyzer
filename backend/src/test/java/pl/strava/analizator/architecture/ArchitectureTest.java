@@ -117,6 +117,14 @@ class ArchitectureTest {
     }
 
     @Test
+    void feedback_adapters_should_only_be_used_inside_feedback() {
+        noClasses().that().resideOutsideOfPackage("..feedback..")
+                .should().dependOnClassesThat().resideInAPackage("..feedback.adapters..")
+                .allowEmptyShould(true)
+                .check(classes);
+    }
+
+    @Test
     void records_adapters_should_only_be_used_inside_records() {
         noClasses().that().resideOutsideOfPackage("..records..")
                 .should().dependOnClassesThat().resideInAPackage("..records.adapters..")

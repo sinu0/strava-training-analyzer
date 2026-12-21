@@ -1,4 +1,4 @@
-package pl.strava.analizator.application.dto;
+package pl.strava.analizator.feedback.application.dto;
 
 import java.time.Instant;
 import java.util.UUID;

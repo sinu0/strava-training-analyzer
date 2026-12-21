@@ -10,7 +10,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 
 import lombok.RequiredArgsConstructor;
-import pl.strava.analizator.application.feedback.ActivityFeedbackService;
+import pl.strava.analizator.feedback.application.ActivityFeedbackService;
 import pl.strava.analizator.domain.port.ActivityReadRepository;
 import pl.strava.analizator.domain.port.DailyMetricRepository;
 import pl.strava.analizator.domain.port.ForecastPort;

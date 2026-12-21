@@ -1,4 +1,4 @@
-package pl.strava.analizator.infrastructure.web;
+package pl.strava.analizator.feedback.adapters.web;
 
 import java.util.UUID;
 
@@ -11,10 +11,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import lombok.RequiredArgsConstructor;
-import pl.strava.analizator.application.dto.ActivityFeedbackDto;
-import pl.strava.analizator.application.dto.ActivityFeedbackRequest;
-import pl.strava.analizator.application.dto.PendingFeedbackListDto;
-import pl.strava.analizator.application.feedback.ActivityFeedbackService;
+import pl.strava.analizator.feedback.application.dto.ActivityFeedbackDto;
+import pl.strava.analizator.feedback.application.dto.ActivityFeedbackRequest;
+import pl.strava.analizator.feedback.application.dto.PendingFeedbackListDto;
+import pl.strava.analizator.feedback.application.ActivityFeedbackService;
 
 /** Session RPE after activities: pending list for the required dialog, read and edit per activity. */
 @RestController

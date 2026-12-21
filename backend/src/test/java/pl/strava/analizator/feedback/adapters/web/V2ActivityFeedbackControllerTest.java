@@ -1,4 +1,4 @@
-package pl.strava.analizator.infrastructure.web;
+package pl.strava.analizator.feedback.adapters.web;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -25,10 +25,11 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import pl.strava.analizator.application.dto.ActivityFeedbackDto;
-import pl.strava.analizator.application.dto.PendingFeedbackDto;
-import pl.strava.analizator.application.dto.PendingFeedbackListDto;
-import pl.strava.analizator.application.feedback.ActivityFeedbackService;
+import pl.strava.analizator.infrastructure.web.GlobalExceptionHandler;
+import pl.strava.analizator.feedback.application.dto.ActivityFeedbackDto;
+import pl.strava.analizator.feedback.application.dto.PendingFeedbackDto;
+import pl.strava.analizator.feedback.application.dto.PendingFeedbackListDto;
+import pl.strava.analizator.feedback.application.ActivityFeedbackService;
 
 @WebMvcTest(V2ActivityFeedbackController.class)
 @Import({GlobalExceptionHandler.class, V2ActivityFeedbackControllerTest.TestSecurityConfig.class})

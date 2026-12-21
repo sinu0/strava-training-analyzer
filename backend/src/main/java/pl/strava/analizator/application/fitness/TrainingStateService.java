@@ -16,14 +16,14 @@ import org.springframework.stereotype.Service;
 
 import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.application.dto.TrainingStateDto;
-import pl.strava.analizator.domain.feedback.ActivityFeedback;
-import pl.strava.analizator.domain.feedback.ExpectedRpeModel;
-import pl.strava.analizator.domain.feedback.RpeSample;
+import pl.strava.analizator.feedback.domain.ActivityFeedback;
+import pl.strava.analizator.feedback.domain.ExpectedRpeModel;
+import pl.strava.analizator.feedback.domain.RpeSample;
 import pl.strava.analizator.domain.form.ActivityFormScore;
 import pl.strava.analizator.domain.model.ActivityCorePage;
 import pl.strava.analizator.domain.model.ActivityCoreView;
 import pl.strava.analizator.domain.model.DailySummary;
-import pl.strava.analizator.domain.port.ActivityFeedbackRepository;
+import pl.strava.analizator.feedback.domain.port.ActivityFeedbackRepository;
 import pl.strava.analizator.domain.port.ActivityMetricRepository;
 import pl.strava.analizator.domain.port.ActivityReadRepository;
 import pl.strava.analizator.domain.port.AthleteProfileRepository;
