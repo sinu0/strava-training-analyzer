@@ -130,16 +130,17 @@ public class StravaRepairService {
                     Activity fresh = syncDataSource.fetchActivityWithStreams(profile, externalId);
                     List<Lap> enrichedLaps =
                             lapMetricsService.enrichLaps(fresh, profile.getFtpWatts());
+                    // an empty fetch (manual entry, 4xx on /streams) must not wipe streams already stored
                     Activity updated = activity.toBuilder()
-                            .latStream(fresh.getLatStream())
-                            .lngStream(fresh.getLngStream())
-                            .distanceStream(fresh.getDistanceStream())
-                            .velocityStream(fresh.getVelocityStream())
-                            .powerStream(fresh.getPowerStream())
-                            .heartrateStream(fresh.getHeartrateStream())
-                            .cadenceStream(fresh.getCadenceStream())
-                            .altitudeStream(fresh.getAltitudeStream())
-                            .timeStream(fresh.getTimeStream())
+                            .latStream(keep(fresh.getLatStream(), activity.getLatStream()))
+                            .lngStream(keep(fresh.getLngStream(), activity.getLngStream()))
+                            .distanceStream(keep(fresh.getDistanceStream(), activity.getDistanceStream()))
+                            .velocityStream(keep(fresh.getVelocityStream(), activity.getVelocityStream()))
+                            .powerStream(keep(fresh.getPowerStream(), activity.getPowerStream()))
+                            .heartrateStream(keep(fresh.getHeartrateStream(), activity.getHeartrateStream()))
+                            .cadenceStream(keep(fresh.getCadenceStream(), activity.getCadenceStream()))
+                            .altitudeStream(keep(fresh.getAltitudeStream(), activity.getAltitudeStream()))
+                            .timeStream(keep(fresh.getTimeStream(), activity.getTimeStream()))
                             .laps(enrichedLaps)
                             .elevationGainM(fresh.getElevationGainM())
                             .elevationLossM(fresh.getElevationLossM())
@@ -147,7 +148,9 @@ public class StravaRepairService {
                             .updatedAt(Instant.now())
                             .build();
                     activityRepository.save(updated);
-                    pipeline.run(updated, fresh, profile, Set.of(ActivityImportPipeline.Step.HEATMAP), stage -> { });
+                    // the stored metrics came from the summary alone; with streams they must be recomputed
+                    pipeline.run(updated, fresh, profile, Set.of(ActivityImportPipeline.Step.HEATMAP, ActivityImportPipeline.Step.METRICS,
+                            ActivityImportPipeline.Step.TRAINING_EFFECT, ActivityImportPipeline.Step.DATA_QUALITY), stage -> { });
                     totalUpdated++;
                     log.debug("Updated streams and elevation for activity {}", externalId);
                 } catch (RateLimitException e) {
@@ -167,6 +170,7 @@ public class StravaRepairService {
             throw e;
         }
 
+        recalculateDailyMetricsIfChanged(totalUpdated, totalSkipped);
         SyncStatus completed = statusTracker.update(new SyncStatus("completed", Instant.now(), totalUpdated, totalSkipped, null, totalFailed));
         log.info("Stream re-sync completed: {} updated, {} skipped", totalUpdated, totalSkipped);
         return completed;
@@ -307,6 +311,10 @@ public class StravaRepairService {
         return activity.getAvgPowerW() != null
                 || activity.getMaxPowerW() != null
                 || activity.getPowerStream() != null && activity.getPowerStream().length > 0;
+    }
+
+    private static <T> T keep(T fresh, T stored) {
+        return fresh != null ? fresh : stored;
     }
 
     private void recalculateDailyMetricsIfChanged(int updated, int skipped) {

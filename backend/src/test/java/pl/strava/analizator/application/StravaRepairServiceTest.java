@@ -177,6 +177,10 @@ class StravaRepairServiceTest {
                         && "encodedpolyline123".equals(saved.getSummaryPolyline())));
         verify(heatmapService).invalidate(existingActivity.getId());
         verify(heatmapService).refreshAsync();
+        // stored streams survive a fetch without them; metrics and the daily load are rebuilt
+        verify(activityRepository).save(argThat(saved -> saved.getLatStream() != null && saved.getLatStream().length == 2));
+        verify(metricRegistry).calculateAllActivityMetrics(any(), any());
+        verify(dailyMetricsService).recalculateAll();
     }
 
     @Test
