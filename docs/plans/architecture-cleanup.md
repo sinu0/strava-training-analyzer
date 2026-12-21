@@ -130,3 +130,17 @@ Do these only once both integration branches are in master — they move many fi
 - [x] Rebuild the daily metrics after a RECALCULATION job that broke off in UPDATE_DAILY (today the PMC stays empty until a rerun or the 00:05 rollup)
 - [x] `/jobs/latest`: filter by job type — checked: intended, the data page draws FORM_MODEL stages for the follow-up job; the import's result stays in the job history
 
+
+## Sensor quality and day-form leftovers (review 2026-12-21)
+
+Fixed the same night: sensor checks without ML, rejected/confirmed proposals coming back, orphaned RUNNING training run, norm restart after a break, actual speed over moving time, reassess after stream resync, ML answer without predictions.
+
+- [ ] Store the strict-detector flag with each stream assessment and reassess when a period is created, rejected or confirmed (needs a migration; today a rejected proposal leaves strict verdicts behind)
+- [ ] Assess new rides after refreshing proposals, or reassess rides inside a new proposal (today the result depends on run order)
+- [ ] Show "not checked" instead of TRUSTED for a ride with no stream verdict (API and ActivitySensorCard)
+- [ ] Refresh the HR model and training state after imports without the ML sidecar (today only inside the ML job)
+- [ ] Exclude days covered by a confirmed non-trusted period from the calibration reference ratio
+- [ ] Decide (user): count trainer rides as activity for the day-form break, so a trainer-only winter is no detraining
+- [ ] Pick the walk-forward champion per fold from earlier months only (sidecar `walk_forward.py`)
+- [ ] Query sensor details for one ride by its id (SensorSettingsService.activity reads ~9 whole tables)
+- [ ] Skip the power stream in `kilojoulesBefore` when power is untrusted
