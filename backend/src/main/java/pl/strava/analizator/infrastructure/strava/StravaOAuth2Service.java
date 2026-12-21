@@ -174,7 +174,8 @@ public class StravaOAuth2Service {
                 ? (athlete.getFirstName() + " " + athlete.getLastName()).trim()
                 : "Athlete";
 
-        AthleteProfile.AthleteProfileBuilder builder = AthleteProfile.builder()
+        // Start from the stored profile so fields added later (height, sex…) survive a reconnect.
+        AthleteProfile.AthleteProfileBuilder builder = (existing != null ? existing.toBuilder() : AthleteProfile.builder())
                 .stravaAthleteId(athlete != null ? athlete.getId() : null)
                 .stravaAccessToken(encryptionUtil.encrypt(tokenResponse.getAccessToken()))
                 .stravaRefreshToken(encryptionUtil.encrypt(tokenResponse.getRefreshToken()))
@@ -187,18 +188,12 @@ public class StravaOAuth2Service {
                 || existingName.isBlank()
                 || "Athlete".equalsIgnoreCase(existingName.trim());
 
-            builder.id(existing.getId())
-                .name(shouldUseStravaName ? name : existing.getName())
+            builder.name(shouldUseStravaName ? name : existing.getName())
                     .email(existing.getEmail() != null ? existing.getEmail() : (athlete != null ? athlete.getEmail() : null))
                     .ftpWatts(existing.getFtpWatts() != null ? existing.getFtpWatts()
                             : (athlete != null && athlete.getFtp() != null ? athlete.getFtp().shortValue() : null))
-                    .lthrBpm(existing.getLthrBpm())
-                    .maxHrBpm(existing.getMaxHrBpm())
-                    .restingHrBpm(existing.getRestingHrBpm())
                     .weightKg(existing.getWeightKg() != null ? existing.getWeightKg()
-                            : (athlete != null && athlete.getWeight() != null ? java.math.BigDecimal.valueOf(athlete.getWeight()) : null))
-                    .dateOfBirth(existing.getDateOfBirth())
-                    .createdAt(existing.getCreatedAt());
+                            : (athlete != null && athlete.getWeight() != null ? java.math.BigDecimal.valueOf(athlete.getWeight()) : null));
         } else {
             builder.name(name)
                     .email(athlete != null ? athlete.getEmail() : null)

@@ -145,6 +145,30 @@ class StravaOAuth2ServiceTest {
     }
 
     @Test
+    void reconnectKeepsAllExistingProfileFields() {
+        String tokenResponse = """
+                {"access_token": "a", "refresh_token": "r", "expires_at": %d,
+                 "athlete": {"id": 12345, "firstname": "Jan", "lastname": "Kowalski", "ftp": 200, "weight": 90}}
+                """.formatted(Instant.now().plusSeconds(21600).getEpochSecond());
+        AthleteProfile existing = AthleteProfile.builder()
+                .id(UUID.randomUUID()).name("Mariusz").email("m@x.pl")
+                .ftpWatts((short) 250).lthrBpm((short) 170).maxHrBpm((short) 190).restingHrBpm((short) 50)
+                .weightKg(new java.math.BigDecimal("72.5")).dateOfBirth(java.time.LocalDate.of(1985, 1, 2))
+                .heightCm((short) 180).sex("MALE").stravaAthleteId(12345L)
+                .createdAt(Instant.parse("2024-01-01T00:00:00Z")).build();
+        when(restTemplate.postForObject(anyString(), any(), same(String.class))).thenReturn(tokenResponse);
+        when(profileRepository.findByStravaAthleteId(12345L)).thenReturn(Optional.of(existing));
+        when(profileRepository.save(any(AthleteProfile.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        AthleteProfile saved = service.exchangeCodeForTokens("code", newOauthState());
+
+        assertThat(saved).usingRecursiveComparison()
+                .ignoringFields("stravaAccessToken", "stravaRefreshToken", "stravaTokenExpires", "updatedAt")
+                .isEqualTo(existing);
+        assertThat(encryptionUtil.decrypt(saved.getStravaAccessToken())).isEqualTo("a");
+    }
+
+    @Test
     void exchangeCodeFailsGracefullyOnStravaError() {
         when(restTemplate.postForObject(anyString(), any(), same(String.class)))
                 .thenThrow(new RestClientException("Connection refused"));
