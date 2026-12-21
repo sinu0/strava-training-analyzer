@@ -34,7 +34,7 @@ export interface RampTestResult {
 
 /**
  * FTP from the ride's power trace (1 Hz points in % of the FTP the test ran with): best continuous 60 s mean × 0.75.
- * shortcut: the trace lives in the player's memory, so a page reload during the test loses the result; persist it if that bites.
+ * The player keeps the trace across a reload (`traceStore`, saved every 15 s), so at most the last 15 s are lost.
  */
 export function rampTestResult(points: ActualPowerPoint[], ftpWatts: number | null): RampTestResult | null {
   if (!ftpWatts || points.length < MIN_TEST_SAMPLES) return null;

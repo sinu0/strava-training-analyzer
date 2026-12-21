@@ -1,5 +1,5 @@
 import { Alert, Box, CircularProgress, Container } from '@mui/material';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 
 import type { ActualPowerPoint } from '@/features/workout/chart/WorkoutPowerChart';
@@ -16,12 +16,15 @@ import { usePedalClock } from './pedalClock';
 import { isRampTest, rampTestResult } from './rampTest';
 import { useRideRecording } from './recording/useRideRecording';
 import { useStepCues } from './stepCues';
+import { clearTrace, loadTrace, saveTrace } from './traceStore';
 import { useWorkoutExecution } from './useWorkoutExecution';
 import { sendExecutionMutation } from './workoutApi';
 import { finishCompletes } from './workoutRunner';
 import WorkoutSummary from './WorkoutSummary';
 
 import type { RideSample } from './devices/trainerSession';
+
+const TRACE_SAVE_MS = 15_000;
 
 export default function WorkoutPlayerPage() {
   const t = workoutMessages.useT();
@@ -30,12 +33,13 @@ export default function WorkoutPlayerPage() {
   const player = useWorkoutExecution(executionId);
   const { execution } = player;
   const recording = useRideRecording(execution);
-  const [actualPower, setActualPower] = useState<ActualPowerPoint[]>([]);
+  const [restored] = useState(() => loadTrace(executionId));
+  const [actualPower, setActualPower] = useState<ActualPowerPoint[]>(restored.power);
   const ftpWatts = execution?.ftpWatts ?? null;
   const recordSample = recording.onSample;
   // seconds ridden in heart-rate mode, for the summary; the ref is read when the summary renders
   const hrTargetNow = useRef<number | null>(null);
-  const hrSamples = useRef<HrModeSample[]>([]);
+  const hrSamples = useRef<HrModeSample[]>(restored.hr);
 
   const onSample = useCallback((sample: RideSample) => {
     recordSample(sample);
@@ -48,6 +52,14 @@ export default function WorkoutPlayerPage() {
 
   const [storedHrTarget, setHrTarget] = useLocalStorage<number | null>('workout-hr-target', null);
   const hrTargetBpm = storedHrTarget ?? defaultHrTarget(execution?.lthrBpm);
+  // persisted every 15 s, not every second: a 2-hour trace is a few hundred kB of JSON
+  const savedAt = useRef(0);
+  useEffect(() => {
+    if (!actualPower.length || Date.now() - savedAt.current < TRACE_SAVE_MS) return;
+    savedAt.current = Date.now();
+    saveTrace(executionId, { power: actualPower, hr: hrSamples.current });
+  }, [actualPower, executionId]);
+
   const trainer = useTrainerSession(execution, { onSample, onHeartbeat: player.reconcile, hrTargetBpm });
   hrTargetNow.current = trainer.snapshot.mode === 'hr' ? trainer.snapshot.hr.targetBpm : null;
   const [autoPause, setAutoPause] = useLocalStorage('workout-auto-pause', true);
@@ -88,6 +100,7 @@ export default function WorkoutPlayerPage() {
             await sendExecutionMutation(execution.id, 'feedback', feedback, 'PUT');
             await clearActiveExecution();
             localStorage.removeItem(`workout-start-key:${execution.scheduledWorkoutId}`);
+            clearTrace(execution.id);
             navigate(`/training/workouts/${execution.scheduledWorkoutId}`);
           } finally {
             player.setSaving(false);
