@@ -1,4 +1,4 @@
-package pl.strava.analizator.infrastructure.web;
+package pl.strava.analizator.gamification.adapters.web;
 
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
@@ -19,8 +19,8 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import pl.strava.analizator.application.GamificationService;
-import pl.strava.analizator.application.dto.AchievementDto;
+import pl.strava.analizator.gamification.application.GamificationService;
+import pl.strava.analizator.gamification.application.dto.AchievementDto;
 import pl.strava.analizator.infrastructure.config.SecurityConfig;
 
 @WebMvcTest(GamificationController.class)

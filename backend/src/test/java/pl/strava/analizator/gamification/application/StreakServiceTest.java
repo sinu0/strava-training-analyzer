@@ -1,4 +1,4 @@
-package pl.strava.analizator.application;
+package pl.strava.analizator.gamification.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;

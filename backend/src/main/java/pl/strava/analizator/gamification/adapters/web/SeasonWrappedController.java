@@ -1,4 +1,4 @@
-package pl.strava.analizator.infrastructure.web;
+package pl.strava.analizator.gamification.adapters.web;
 
 import java.util.Map;
 
@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import lombok.RequiredArgsConstructor;
-import pl.strava.analizator.application.SeasonWrappedService;
+import pl.strava.analizator.gamification.application.SeasonWrappedService;
 
 @RestController
 @RequestMapping("/api/season-wrapped")

@@ -1,4 +1,4 @@
-package pl.strava.analizator.domain.gamification;
+package pl.strava.analizator.gamification.domain;
 
 import java.time.LocalDate;
 

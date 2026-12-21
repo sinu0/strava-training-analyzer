@@ -76,5 +76,5 @@ Do these only once both integration branches are in master — they move many fi
 - [ ] Split `AnalyticsService` / `TrainingPlanService` (after AI phase 4)
 - [ ] Update frontend deps within ranges as a separate task: tried 2026-12-21 (MUI 9.6, React 19.3, vitest 5.1.2 …) → initial JS 216 kB > 210 kB budget, charts chunk 121 kB > 110 kB, 119 story tests and 5 axe checks failed; prod audit 0, dev audit 7 moderate (vitest 5.0 browser, storybook glob)
 - [ ] Remove merged worktrees and branches (user's consent), `graphify update .`
-- [ ] Move the next features to `<feature>/{domain,application,adapters}` (weather, reader, equipment, weight, heatmap, health, routes done; workout area skipped as risky)
+- [ ] Move the next features to `<feature>/{domain,application,adapters}` (weather, reader, equipment, weight, heatmap, health, routes, gamification done; workout area skipped as risky)
 

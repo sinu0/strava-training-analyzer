@@ -1,9 +1,9 @@
-package pl.strava.analizator.domain.port;
+package pl.strava.analizator.gamification.domain.port;
 
 import java.util.List;
 import java.util.Optional;
 
-import pl.strava.analizator.domain.gamification.Achievement;
+import pl.strava.analizator.gamification.domain.Achievement;
 
 public interface AchievementRepository {
 

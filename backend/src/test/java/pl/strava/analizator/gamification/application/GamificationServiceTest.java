@@ -1,4 +1,4 @@
-package pl.strava.analizator.application;
+package pl.strava.analizator.gamification.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -21,11 +21,11 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import pl.strava.analizator.application.dto.AchievementDto;
-import pl.strava.analizator.domain.gamification.Achievement;
+import pl.strava.analizator.gamification.application.dto.AchievementDto;
+import pl.strava.analizator.gamification.domain.Achievement;
 import pl.strava.analizator.domain.model.ActivityCoreView;
 import pl.strava.analizator.domain.model.AthleteProfile;
-import pl.strava.analizator.domain.port.AchievementRepository;
+import pl.strava.analizator.gamification.domain.port.AchievementRepository;
 import pl.strava.analizator.domain.port.ActivityReadRepository;
 import pl.strava.analizator.domain.port.AthleteProfileRepository;
 

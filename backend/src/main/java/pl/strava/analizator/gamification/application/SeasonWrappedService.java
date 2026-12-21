@@ -1,4 +1,4 @@
-package pl.strava.analizator.application;
+package pl.strava.analizator.gamification.application;
 
 import java.math.BigDecimal;
 import java.time.DayOfWeek;

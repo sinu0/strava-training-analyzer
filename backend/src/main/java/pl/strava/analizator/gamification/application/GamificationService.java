@@ -1,4 +1,4 @@
-package pl.strava.analizator.application;
+package pl.strava.analizator.gamification.application;
 
 import java.math.BigDecimal;
 import java.time.DayOfWeek;
@@ -13,11 +13,11 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 
 import lombok.RequiredArgsConstructor;
-import pl.strava.analizator.application.dto.AchievementDto;
-import pl.strava.analizator.domain.gamification.Achievement;
-import pl.strava.analizator.domain.gamification.AchievementType;
+import pl.strava.analizator.gamification.application.dto.AchievementDto;
+import pl.strava.analizator.gamification.domain.Achievement;
+import pl.strava.analizator.gamification.domain.AchievementType;
 import pl.strava.analizator.domain.model.ActivityCoreView;
-import pl.strava.analizator.domain.port.AchievementRepository;
+import pl.strava.analizator.gamification.domain.port.AchievementRepository;
 import pl.strava.analizator.domain.port.ActivityReadRepository;
 import pl.strava.analizator.domain.port.AthleteProfileRepository;
 

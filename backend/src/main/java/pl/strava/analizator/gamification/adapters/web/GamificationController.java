@@ -1,4 +1,4 @@
-package pl.strava.analizator.infrastructure.web;
+package pl.strava.analizator.gamification.adapters.web;
 
 import java.util.List;
 
@@ -9,8 +9,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import lombok.RequiredArgsConstructor;
-import pl.strava.analizator.application.GamificationService;
-import pl.strava.analizator.application.dto.AchievementDto;
+import pl.strava.analizator.gamification.application.GamificationService;
+import pl.strava.analizator.gamification.application.dto.AchievementDto;
 
 @RestController
 @RequestMapping("/api/gamification")

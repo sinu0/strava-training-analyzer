@@ -1,4 +1,4 @@
-package pl.strava.analizator.infrastructure.persistence.entity;
+package pl.strava.analizator.gamification.adapters.persistence;
 
 import java.time.LocalDate;
 

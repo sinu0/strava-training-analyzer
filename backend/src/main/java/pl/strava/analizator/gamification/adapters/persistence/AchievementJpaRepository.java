@@ -1,8 +1,8 @@
-package pl.strava.analizator.infrastructure.persistence.jpa;
+package pl.strava.analizator.gamification.adapters.persistence;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 
-import pl.strava.analizator.infrastructure.persistence.entity.AchievementEntity;
+import pl.strava.analizator.gamification.adapters.persistence.AchievementEntity;
 
 public interface AchievementJpaRepository extends JpaRepository<AchievementEntity, String> {
 }

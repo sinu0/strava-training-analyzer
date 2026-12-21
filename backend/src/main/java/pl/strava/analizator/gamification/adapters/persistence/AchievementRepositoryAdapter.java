@@ -1,4 +1,4 @@
-package pl.strava.analizator.infrastructure.persistence.adapter;
+package pl.strava.analizator.gamification.adapters.persistence;
 
 import java.util.List;
 import java.util.Optional;
@@ -6,10 +6,10 @@ import java.util.Optional;
 import org.springframework.stereotype.Component;
 
 import lombok.RequiredArgsConstructor;
-import pl.strava.analizator.domain.gamification.Achievement;
-import pl.strava.analizator.domain.port.AchievementRepository;
-import pl.strava.analizator.infrastructure.persistence.jpa.AchievementJpaRepository;
-import pl.strava.analizator.infrastructure.persistence.mapper.AchievementMapper;
+import pl.strava.analizator.gamification.domain.Achievement;
+import pl.strava.analizator.gamification.domain.port.AchievementRepository;
+import pl.strava.analizator.gamification.adapters.persistence.AchievementJpaRepository;
+import pl.strava.analizator.gamification.adapters.persistence.AchievementMapper;
 
 @Component
 @RequiredArgsConstructor

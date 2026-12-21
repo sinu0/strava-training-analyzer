@@ -1,4 +1,4 @@
-package pl.strava.analizator.application.dto;
+package pl.strava.analizator.gamification.application.dto;
 
 import java.time.LocalDate;
 

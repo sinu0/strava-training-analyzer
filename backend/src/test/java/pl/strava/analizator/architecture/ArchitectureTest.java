@@ -117,6 +117,14 @@ class ArchitectureTest {
     }
 
     @Test
+    void gamification_adapters_should_only_be_used_inside_gamification() {
+        noClasses().that().resideOutsideOfPackage("..gamification..")
+                .should().dependOnClassesThat().resideInAPackage("..gamification.adapters..")
+                .allowEmptyShould(true)
+                .check(classes);
+    }
+
+    @Test
     void health_adapters_should_only_be_used_inside_health() {
         noClasses().that().resideOutsideOfPackage("..health..")
                 .should().dependOnClassesThat().resideInAPackage("..health.adapters..")
