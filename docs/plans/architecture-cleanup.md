@@ -123,7 +123,7 @@ Do these only once both integration branches are in master — they move many fi
 - [ ] Decide (user): badge `unlockedAt` = day the condition was met (needs the activity's date) or keep the evaluation date; evaluate badges after each sync instead of only on the button?
 - [ ] Decide (user): Today hero with a REST recommendation still offers "start on trainer" for today's plan — intended?
 - [ ] Split the expected-RPE model's intensity feature by source (IF with a meter, %HRmax without)
-- [ ] Fitness panel: take "latest" from trusted days only and show its date
-- [ ] Training blocks: colour a change green only above max(SWC, typical error), as the science doc says
-- [ ] Forecast card: hide or mark a `nextDate` already in the past
+- [x] Fitness panel: take "latest" from trusted days only and show its date
+- [x] Training blocks: colour a change green only above max(SWC, typical error), as the science doc says
+- [x] Forecast card: hide or mark a `nextDate` already in the past
 
