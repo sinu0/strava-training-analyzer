@@ -1,4 +1,6 @@
+import ArticleOutlinedIcon from '@mui/icons-material/ArticleOutlined';
 import FolderOpenOutlinedIcon from '@mui/icons-material/FolderOpenOutlined';
+import LanguageRoundedIcon from '@mui/icons-material/LanguageRounded';
 import OpenInNewRoundedIcon from '@mui/icons-material/OpenInNewRounded';
 import SwapHorizRoundedIcon from '@mui/icons-material/SwapHorizRounded';
 import { Alert, Box, Button, FormControlLabel, Stack, Switch, TextField, Typography } from '@mui/material';
@@ -8,6 +10,7 @@ import { RoundAction } from '@/ui';
 
 import { cockpitMessages } from '../messages';
 import { loadMediaPrefs, parseMediaSource, saveMediaPrefs, withRecent, youtubeEmbedUrl, type MediaSource } from './mediaSource';
+import ReaderView from './ReaderView';
 
 type Active = MediaSource | { kind: 'file'; url: string; name: string; type: string };
 
@@ -34,6 +37,8 @@ export default function MediaDock({ paused, ducked = false }: MediaDockProps) {
   const [text, setText] = useState('');
   const [invalid, setInvalid] = useState(false);
   const [loaded, setLoaded] = useState(0);
+  // pages open as text first: most news sites refuse a frame, and large text reads better from the saddle
+  const [reader, setReader] = useState(true);
   const frame = useRef<HTMLIFrameElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const fileUrl = active?.kind === 'file' ? active.url : null;
@@ -65,6 +70,7 @@ export default function MediaDock({ paused, ducked = false }: MediaDockProps) {
     setPrefs(next);
     saveMediaPrefs(next);
     setActive(source);
+    setReader(true);
   };
   const submit = (event: FormEvent) => { event.preventDefault(); open(text); };
   const setFollow = (followRide: boolean) => { const next = { ...prefs, followRide }; setPrefs(next); saveMediaPrefs(next); };
@@ -101,12 +107,17 @@ export default function MediaDock({ paused, ducked = false }: MediaDockProps) {
 
   const pdf = active.kind === 'file' ? active.type === 'application/pdf' : active.kind === 'page' && /\.pdf$/i.test(new URL(active.url).pathname);
   const playerSx = { flex: 1, minHeight: 200, width: '100%', border: 0 } as const;
+  const readable = active.kind === 'page' && !pdf;
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', px: 1.5, py: 0.5 }}>
         <RoundAction aria-label={t('media.change')} variant="bubble" size="sm" icon={<SwapHorizRoundedIcon />} onClick={() => setActive(null)} />
         <FormControlLabel sx={{ mr: 0, flex: 1, minWidth: 0 }} control={<Switch size="small" checked={prefs.followRide} onChange={(e) => setFollow(e.target.checked)} />}
           label={<Typography variant="body2">{t('media.pauseWithRide')}</Typography>} />
+        {readable ? (
+          <RoundAction variant={reader ? 'accent' : 'bubble'} size="sm" aria-pressed={reader} onClick={() => setReader(!reader)}
+            icon={reader ? <LanguageRoundedIcon /> : <ArticleOutlinedIcon />} aria-label={reader ? t('media.showPage') : t('media.reader')} />
+        ) : null}
         <RoundAction onClick={() => window.open(active.url, '_blank', 'noopener,noreferrer')} variant="bubble" size="sm" icon={<OpenInNewRoundedIcon />}
           aria-label={active.kind === 'youtube' ? t('media.openYoutube') : t('media.openNew')} />
       </Stack>
@@ -118,6 +129,8 @@ export default function MediaDock({ paused, ducked = false }: MediaDockProps) {
       ) : active.kind === 'video' || (active.kind === 'file' && !pdf) ? (
         <Box ref={video} component="video" controls playsInline src={active.url} aria-label={active.kind === 'file' ? active.name : t('media.frameTitle')}
           onLoadedMetadata={() => setLoaded((n) => n + 1)} sx={{ ...playerSx, objectFit: 'contain' }} />
+      ) : readable && reader ? (
+        <ReaderView url={active.url} onShowPage={() => setReader(false)} />
       ) : (
         <>
           {pdf && isAndroid() ? null : <Box component="iframe" title={t('media.frameTitle')} src={active.url} sx={playerSx} />}

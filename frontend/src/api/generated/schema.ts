@@ -1343,6 +1343,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/reader": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["read"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/recalculation-jobs": {
         parameters: {
             query?: never;
@@ -3197,6 +3213,17 @@ export interface components {
             status?: string;
             /** Format: date-time */
             updatedAt?: string;
+        };
+        ReaderArticleDto: {
+            blocks?: components["schemas"]["ReaderBlockDto"][];
+            siteName?: string;
+            title?: string;
+            url?: string;
+        };
+        ReaderBlockDto: {
+            /** @enum {string} */
+            kind?: "HEADING" | "PARAGRAPH" | "QUOTE" | "LIST_ITEM";
+            text?: string;
         };
         ReadinessCheckInDto: {
             /** Format: date */
@@ -6244,6 +6271,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["LoadScenarioDto"];
+                };
+            };
+        };
+    };
+    read: {
+        parameters: {
+            query: {
+                url: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReaderArticleDto"];
                 };
             };
         };

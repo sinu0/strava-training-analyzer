@@ -132,6 +132,7 @@ The film button in the cockpit header opens media mode: the content fills the pa
 - Cues: with a film or a fan running, the 3-2-1 beeps are audible at the chosen volume and the step block blinks; the slider plays a test beep.
 - Readability from the saddle: power, countdown and step name readable at riding distance on this screen, in portrait and landscape; note what is too small.
 - "Zakończ" on a free ride or after ≥ 90 % of the workout shows "Trening ukończony"; earlier it asks before aborting.
+- Reader mode (media mode → paste an article link): does it open as large text, is it readable from the saddle at the default size, and do A−/A+ help?
 - Heart-rate mode (Sterowanie → Tętno, strap connected): ride 20+ min at the default target. Does the pulse settle within ±3 bpm without swinging by more than ~5 bpm, and does power change gently (a step at most every 20 s)? If it hunts, note the swing and how long each cycle takes.
 - Ramp test (Plan → Library → "Test rampowy (FTP)"): ERG climbs 6 % FTP a minute; ride to failure, press Zakończ — the summary shows the suggested FTP (best minute × 0.75) and saves it only with the button.
 - Floating window (PiP button in the cockpit header): does it open on this Android, keep updating power/HR/target while you browse the YouTube app for 5+ min, and does ERG still follow the steps meanwhile?

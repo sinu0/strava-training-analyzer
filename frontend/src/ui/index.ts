@@ -50,6 +50,8 @@ export type { LegendStatProps } from './LegendStat';
 export { default as MapFrame } from './MapFrame';
 export type { MapFrameProps } from './MapFrame';
 export { default as HudOverlay, HudStrip } from './HudOverlay';
+export { default as ReaderArticle } from './ReaderArticle';
+export type { ReaderArticleProps, ReaderBlock } from './ReaderArticle';
 export type { HudOverlayProps, HudStripProps } from './HudOverlay';
 export { default as MapOverlay } from './MapOverlay';
 export type { MapOverlayProps } from './MapOverlay';

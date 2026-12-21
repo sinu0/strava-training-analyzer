@@ -35,9 +35,10 @@ infrastructure/
   ml/            ML sidecar adapters
   routing/ export/ (FIT, ZWO) delivery/ config/
 weather/       feature package (see below)
+reader         feature package: web page → plain-text article for the cockpit's reader mode
 ```
 
-Feature packages (decision "Backend packages by feature"): a feature owns `pl.strava.analizator.<feature>.{domain,application,adapters}`, moved one at a time, the rest stays layered until moved. `weather/` is the first: `domain/` (+ `domain/port/` for its ports), `application/` (+ `application/dto/`), `adapters/{web,openmeteo,persistence,scheduling,environment}`. Same hexagonal rules (ArchUnit matches both layouts); other features may use `weather.domain`/`weather.application` only, never `weather.adapters` (rule `weather_adapters_should_only_be_used_inside_weather`). Still shared: `HistoricalWeatherPort`/`ActivityWeatherRepository` (day-form history, `domain/form`).
+Feature packages (decision "Backend packages by feature"): a feature owns `pl.strava.analizator.<feature>.{domain,application,adapters}`, moved one at a time, the rest stays layered until moved. `weather/` is the first: `domain/` (+ `domain/port/` for its ports), `application/` (+ `application/dto/`), `adapters/{web,openmeteo,persistence,scheduling,environment}`. Same hexagonal rules (ArchUnit matches both layouts); other features may use `weather.domain`/`weather.application` only, never `weather.adapters` (rule `weather_adapters_should_only_be_used_inside_weather`). `reader` was born as one: `ArticleSourcePort` ← `HttpArticleSource` in its `http` adapters (jsoup; `PublicAddressGuard` refuses hosts resolving to private/local addresses on every redirect hop, 3 MB cap), `GET /api/v2/reader?url=` → 422 `{code}` when unreadable. Still shared: `HistoricalWeatherPort`/`ActivityWeatherRepository` (day-form history, `domain/form`).
 
 Dependency rules: `web → application → domain(port)`; `infrastructure.*` implements ports. A controller never calls JPA or the Strava adapter directly.
 

@@ -26,7 +26,8 @@ Approved by the user 2026-12-20 (plan by Fable; full assessment below). Branch `
 - [x] F4 ramp test → FTP suggestion (no migration: frontend steps, plan entry without a template)
 - [x] F3 heart-rate target mode (`devices/hrController.ts`, control mode `hr`; tuned on a simulated heart only)
 - [ ] Tune the heart-rate controller after a 20-minute ride on the Suito
-- [ ] Later: F5 ZWO import, F6 floating HUD (desktop), F7 own route in slope mode, reader mode for pages
+- [x] Reader mode for pages (backend `reader` feature package, media mode opens pages as text first)
+- [ ] Later: F5 ZWO import, F6 floating HUD (desktop), F7 own route in slope mode
 
 ---
 
