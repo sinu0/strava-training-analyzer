@@ -8,6 +8,8 @@ import { devicesMessages } from './messages';
 import { TrainerSession, type ControlMode, type RideSample, type SessionSnapshot } from './trainerSession';
 import { isTrainer, type DeviceKind } from './types';
 
+import type { LiveMetricsState } from './liveMetrics';
+
 const TICK_MS = 1_000;
 const CONTROL_MODES: ControlMode[] = ['erg', 'resistance', 'free', 'hr'];
 /** Fallback timer; trainer notifications usually tick first (they are not throttled in a hidden tab, timers are). */
@@ -25,6 +27,8 @@ export interface TrainerSessionApi {
   setResistance(percent: number): void;
   /** Starts the trainer's spin-down; progress is in `snapshot.devices.trainer.spinDown`. */
   startSpinDown(): Promise<void>;
+  /** Session totals (NP, TSS, kJ…) to persist with the ride trace. */
+  metricsState(): LiveMetricsState;
 }
 
 function describeError(error: unknown): string | null {
@@ -39,8 +43,10 @@ function describeError(error: unknown): string | null {
  */
 export function useTrainerSession(
   execution: WorkoutExecution | null,
-  { search = typeof window === 'undefined' ? '' : window.location.search, onSample, onHeartbeat, hrTargetBpm }: {
+  { search = typeof window === 'undefined' ? '' : window.location.search, onSample, onHeartbeat, hrTargetBpm, restoredMetrics }: {
     search?: string;
+    /** Session totals saved before a reload, read once. */
+    restoredMetrics?: LiveMetricsState | null;
     /** Pulse the heart-rate mode holds. */
     hrTargetBpm?: number;
     onSample?: (sample: RideSample) => void;
@@ -54,8 +60,9 @@ export function useTrainerSession(
   const heartbeatRef = useRef(onHeartbeat);
   heartbeatRef.current = onHeartbeat;
   const ftpWatts = execution?.ftpWatts ?? null;
+  const restoredRef = useRef(restoredMetrics);
   const session = useMemo(
-    () => new TrainerSession({ ftpWatts, onSample: (sample) => sampleRef.current?.(sample) }),
+    () => new TrainerSession({ ftpWatts, onSample: (sample) => sampleRef.current?.(sample), restoredMetrics: restoredRef.current }),
     [ftpWatts],
   );
   const [, rerender] = useReducer((count: number) => count + 1, 0);
@@ -177,5 +184,6 @@ export function useTrainerSession(
     setMode: setStoredMode,
     setResistance: useCallback((percent: number) => session.setResistance(percent), [session]),
     startSpinDown,
+    metricsState: useCallback(() => session.metricsState(), [session]),
   };
 }

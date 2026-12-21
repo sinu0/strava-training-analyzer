@@ -2,7 +2,7 @@ import type { WorkoutStep } from '@/types/training';
 
 import { ergTarget, shouldSendErg, type ErgCommand, type ErgTarget } from './ergController';
 import { DEFAULT_HR_TARGET_BPM, clampHrTarget, hrPowerBounds, startHrControl, stepHrControl, type HrControlState } from './hrController';
-import { complianceOf, createLiveMetrics, smoothPower, type Compliance, type LiveMetrics, type PowerSample } from './liveMetrics';
+import { complianceOf, createLiveMetrics, smoothPower, type Compliance, type LiveMetrics, type LiveMetricsState, type PowerSample } from './liveMetrics';
 import { devicesMessages } from './messages';
 import { isTrainer } from './types';
 
@@ -76,8 +76,13 @@ export class TrainerSession {
   private hrControl: HrControlState | null = null;
   private controlError: string | null = null;
 
-  constructor(private readonly options: { ftpWatts: number | null; onSample?: (sample: RideSample) => void }) {
-    this.metrics = createLiveMetrics(options.ftpWatts);
+  constructor(private readonly options: { ftpWatts: number | null; onSample?: (sample: RideSample) => void; restoredMetrics?: LiveMetricsState | null }) {
+    this.metrics = createLiveMetrics(options.ftpWatts, options.restoredMetrics);
+  }
+
+  /** Session totals to persist with the ride trace. */
+  metricsState(): LiveMetricsState {
+    return this.metrics.state();
   }
 
   attach(device: FitnessDevice) {

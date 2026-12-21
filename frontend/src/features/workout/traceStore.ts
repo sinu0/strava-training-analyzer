@@ -1,16 +1,18 @@
 import type { ActualPowerPoint } from '@/features/workout/chart/WorkoutPowerChart';
 
+import type { LiveMetricsState } from './devices/liveMetrics';
 import type { HrModeSample } from './hrModeSummary';
 
-/** What the player keeps of a ride only in memory: the power trace (profile, ramp test) and heart-rate-mode seconds. */
+/** What the player keeps of a ride only in memory: the power trace (profile, ramp test), heart-rate-mode seconds and session totals. */
 export interface RideTrace {
   power: ActualPowerPoint[];
   hr: HrModeSample[];
+  metrics: LiveMetricsState | null;
 }
 
 const PREFIX = 'workout-trace:';
 const key = (executionId: string) => `${PREFIX}${executionId}`;
-const EMPTY: RideTrace = { power: [], hr: [] };
+const EMPTY: RideTrace = { power: [], hr: [], metrics: null };
 
 /**
  * Restores the trace after a reload or a tab Android killed in the background (riding with the YouTube app on top),
@@ -19,7 +21,11 @@ const EMPTY: RideTrace = { power: [], hr: [] };
 export function loadTrace(executionId: string): RideTrace {
   try {
     const stored = JSON.parse(localStorage.getItem(key(executionId)) ?? 'null') as Partial<RideTrace> | null;
-    return { power: Array.isArray(stored?.power) ? stored.power : [], hr: Array.isArray(stored?.hr) ? stored.hr : [] };
+    return {
+      power: Array.isArray(stored?.power) ? stored.power : [],
+      hr: Array.isArray(stored?.hr) ? stored.hr : [],
+      metrics: typeof stored?.metrics?.session?.durationSec === 'number' ? stored.metrics : null,
+    };
   } catch {
     return EMPTY;
   }

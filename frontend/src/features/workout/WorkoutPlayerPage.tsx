@@ -52,15 +52,16 @@ export default function WorkoutPlayerPage() {
 
   const [storedHrTarget, setHrTarget] = useLocalStorage<number | null>('workout-hr-target', null);
   const hrTargetBpm = storedHrTarget ?? defaultHrTarget(execution?.lthrBpm);
+  const trainer = useTrainerSession(execution, { onSample, onHeartbeat: player.reconcile, hrTargetBpm, restoredMetrics: restored.metrics });
   // persisted every 15 s, not every second: a 2-hour trace is a few hundred kB of JSON
   const savedAt = useRef(0);
+  const { metricsState } = trainer;
   useEffect(() => {
     if (!actualPower.length || Date.now() - savedAt.current < TRACE_SAVE_MS) return;
     savedAt.current = Date.now();
-    saveTrace(executionId, { power: actualPower, hr: hrSamples.current });
-  }, [actualPower, executionId]);
+    saveTrace(executionId, { power: actualPower, hr: hrSamples.current, metrics: metricsState() });
+  }, [actualPower, executionId, metricsState]);
 
-  const trainer = useTrainerSession(execution, { onSample, onHeartbeat: player.reconcile, hrTargetBpm });
   hrTargetNow.current = trainer.snapshot.mode === 'hr' ? trainer.snapshot.hr.targetBpm : null;
   const [autoPause, setAutoPause] = useLocalStorage('workout-auto-pause', true);
   const [cueVolume, setCueVolume] = useLocalStorage('workout-cue-volume', 0.6);

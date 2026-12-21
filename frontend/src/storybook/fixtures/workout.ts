@@ -107,6 +107,7 @@ export function fakeSessionApi(snapshot: SessionSnapshot = sessionSnapshot, extr
     setMode: fn(),
     setResistance: fn(),
     startSpinDown: fn(async () => undefined),
+    metricsState: fn(() => ({ session: { durationSec: 0, power: { sum: 0, count: 0, max: 0 }, heart: { sum: 0, count: 0, max: 0 }, cadence: { sum: 0, count: 0 } }, joules: 0, distanceKm: 0, rolling: [], fourthPowerSum: 0, fourthPowerCount: 0 })),
     ...extra,
   };
 }
