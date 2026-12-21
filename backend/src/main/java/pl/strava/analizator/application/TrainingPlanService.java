@@ -357,6 +357,16 @@ public class TrainingPlanService {
 
         double ctl = ctlValue.doubleValue();
         double atl = atlValue.doubleValue();
+        // before today's ride, today's stored CTL/ATL count today as a rest day: replay today with its plan instead
+        boolean rodeToday = dailyMetricRepository.findNumericValue(today, "daily_tss").filter(tss -> tss.signum() > 0).isPresent();
+        Optional<BigDecimal> yesterdayCtl = dailyMetricRepository.findNumericValue(today.minusDays(1), "ctl");
+        Optional<BigDecimal> yesterdayAtl = dailyMetricRepository.findNumericValue(today.minusDays(1), "atl");
+        if (!rodeToday && yesterdayCtl.isPresent() && yesterdayAtl.isPresent()) {
+            double todayTss = planByDate.getOrDefault(today, List.of()).stream().filter(p -> p.getStatus() != TrainingPlanStatus.SKIPPED)
+                    .map(TrainingPlan::getPlannedTss).filter(java.util.Objects::nonNull).mapToDouble(BigDecimal::doubleValue).sum();
+            ctl = CtlAtlTsbCalculator.nextCtl(yesterdayCtl.get().doubleValue(), todayTss);
+            atl = CtlAtlTsbCalculator.nextAtl(yesterdayAtl.get().doubleValue(), todayTss);
+        }
         Map<UUID, TrainingPlanProgram> programs = new HashMap<>();
         TrainingPlan previousPlanned = null;
         Map<LocalDate, ProjectionContext> result = new LinkedHashMap<>();

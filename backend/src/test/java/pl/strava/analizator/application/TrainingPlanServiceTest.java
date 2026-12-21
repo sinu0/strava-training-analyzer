@@ -754,6 +754,27 @@ class TrainingPlanServiceTest {
     }
 
     @Test
+    void getCalendarView_projectionCountsTodaysPlanBeforeTodaysRide() {
+        LocalDate today = LocalDate.now();
+        LocalDate tomorrow = today.plusDays(1);
+        when(trainingPlanRepository.findByDateRange(today, tomorrow)).thenReturn(List.of(
+                buildPlan(today, BigDecimal.valueOf(100)), buildPlan(tomorrow, BigDecimal.valueOf(50))));
+        when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(List.of());
+        // today's row already decayed as a rest day (no ride yet)
+        when(dailyMetricRepository.findNumericValue(today, "ctl")).thenReturn(Optional.of(BigDecimal.valueOf(68.3)));
+        when(dailyMetricRepository.findNumericValue(today, "atl")).thenReturn(Optional.of(BigDecimal.valueOf(64.3)));
+        when(dailyMetricRepository.findNumericValue(today.minusDays(1), "ctl")).thenReturn(Optional.of(BigDecimal.valueOf(70)));
+        when(dailyMetricRepository.findNumericValue(today.minusDays(1), "atl")).thenReturn(Optional.of(BigDecimal.valueOf(75)));
+        when(dailyMetricRepository.findNumericValue(today, "daily_tss")).thenReturn(Optional.of(BigDecimal.ZERO));
+
+        CalendarDayDto projectedDay = service.getCalendarView(today, tomorrow).stream()
+                .filter(day -> day.getDate().equals(tomorrow)).findFirst().orElseThrow();
+
+        // tomorrow starts after today's 100 TSS: CTL 70.71, ATL 78.57
+        assertThat(projectedDay.getProjection().getProjectedTsb()).isEqualByComparingTo(BigDecimal.valueOf(-7.86));
+    }
+
+    @Test
     void getCalendarView_includesProjectionForFuturePlannedDay() {
         LocalDate today = LocalDate.now();
         LocalDate tomorrow = today.plusDays(1);
