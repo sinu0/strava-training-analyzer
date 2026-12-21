@@ -17,6 +17,8 @@ public interface WorkoutExecutionJpaRepository extends JpaRepository<WorkoutExec
     @Query("select e from WorkoutExecutionEntity e where e.status in ('READY','RUNNING','PAUSED') order by e.startedAt desc limit 1")
     Optional<WorkoutExecutionEntity> findActive();
 
-    @Query("select e from WorkoutExecutionEntity e where e.status = 'COMPLETED' and e.activityId is null order by e.finishedAt")
-    List<WorkoutExecutionEntity> findCompletedWithoutActivity();
+    @Query("select e from WorkoutExecutionEntity e where e.status in ('COMPLETED','ABORTED') and e.activityId is null order by e.finishedAt")
+    List<WorkoutExecutionEntity> findFinishedWithoutActivity();
+
+    boolean existsByActivityId(UUID activityId);
 }

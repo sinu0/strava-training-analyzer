@@ -62,7 +62,7 @@ public class StravaActivityMapper {
                 .calories(toInteger(dto.getCalories()))
                 .relativeEffort(dto.getSufferScore())
                 .avgTempC(dto.getAverageTemp())
-                .elevationLossM(computeElevationLoss(streamMap))
+                .elevationLossM(Boolean.TRUE.equals(dto.getTrainer()) ? null : computeElevationLoss(streamMap))
                 .gearId(null)
                 .summaryPolyline(dto.getMap() != null ? dto.getMap().getSummaryPolyline() : null)
                 .photoUrls(photoUrls != null ? photoUrls.stream().filter(Objects::nonNull).toList() : List.of())
@@ -182,6 +182,10 @@ public class StravaActivityMapper {
     }
 
     private BigDecimal computeElevationGain(StravaActivityDto dto, Map<String, StravaStreamDto> streamMap) {
+        // on a trainer the barometer still drifts (doors, heating): Strava's own total (0 there) is the truth
+        if (Boolean.TRUE.equals(dto.getTrainer())) {
+            return dto.getTotalElevationGain();
+        }
         double[] altitudeArr = extractDoubleStream(streamMap.get("altitude"));
         if (altitudeArr != null && altitudeArr.length >= 2) {
             double gain = 0;

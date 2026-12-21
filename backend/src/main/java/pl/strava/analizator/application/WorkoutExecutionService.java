@@ -8,8 +8,11 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import pl.strava.analizator.application.dto.WorkoutExecutionEventRequest;
 import pl.strava.analizator.domain.model.TrainingPlan;
 import pl.strava.analizator.domain.model.TrainingPlanStatus;
@@ -22,6 +25,7 @@ import pl.strava.analizator.domain.port.WorkoutExecutionRepository;
 import pl.strava.analizator.domain.workout.WorkoutRunner;
 import pl.strava.analizator.domain.workout.WorkoutStepExpander;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class WorkoutExecutionService {
@@ -32,6 +36,7 @@ public class WorkoutExecutionService {
     private final TrainingPlanRepository trainingPlanRepository;
     private final Clock clock;
     private final pl.strava.analizator.domain.port.CoachingFeedbackRepository coachingFeedbackRepository;
+    private final WorkoutActivityMatchingService activityMatching;
 
     @Transactional
     public WorkoutExecution start(UUID scheduledWorkoutId, String idempotencyKey, Instant requestedAt,
@@ -136,7 +141,32 @@ public class WorkoutExecutionService {
         trainingPlanRepository.updateStatus(finished.getScheduledWorkoutId(),
                 abort ? TrainingPlanStatus.SKIPPED : TrainingPlanStatus.COMPLETED);
         saveCoachingFeedback(finished);
+        matchRideAfterCommit();
         return finished;
+    }
+
+    /**
+     * The ride may already be imported (the Garmin synced before Finish was tapped, or the offline queue sent it
+     * late); import-time matching would then wait for the next ride. Runs after commit, in its own transaction.
+     */
+    private void matchRideAfterCommit() {
+        Runnable match = () -> {
+            try {
+                activityMatching.matchPendingInNewTransaction();
+            } catch (RuntimeException e) {
+                log.warn("Matching rides after finishing a workout failed: {}", e.getMessage());
+            }
+        };
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    match.run();
+                }
+            });
+        } else {
+            match.run();
+        }
     }
 
     @Transactional

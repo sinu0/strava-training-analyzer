@@ -51,7 +51,7 @@ class WorkoutActivityMatchingServiceTest {
         Activity matching = activity("Ride", 0, 60, power, java.util.stream.IntStream.rangeClosed(0, 60).toArray())
                 .toBuilder().deviceWatts(true).build();
         Activity run = activity("Run", 30, 60, null, null);
-        when(executionRepository.findCompletedWithoutActivity()).thenReturn(List.of(execution));
+        when(executionRepository.findFinishedWithoutActivity()).thenReturn(List.of(execution));
         when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(List.of(run, matching));
         when(planRepository.findById(execution.getScheduledWorkoutId())).thenReturn(Optional.empty());
 
@@ -72,7 +72,7 @@ class WorkoutActivityMatchingServiceTest {
         WorkoutExecution execution = execution();
         Activity first = activity("Ride", 30, 60, null, null);
         Activity second = activity("VirtualRide", 90, 65, null, null);
-        when(executionRepository.findCompletedWithoutActivity()).thenReturn(List.of(execution));
+        when(executionRepository.findFinishedWithoutActivity()).thenReturn(List.of(execution));
         when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(List.of(first, second));
         when(planRepository.findById(execution.getScheduledWorkoutId())).thenReturn(Optional.empty());
 
@@ -90,7 +90,7 @@ class WorkoutActivityMatchingServiceTest {
     void missingStreamsProducesUnknownInsteadOfArtificialZero() {
         WorkoutExecution execution = execution();
         Activity matching = activity("Ride", 60, 60, null, null);
-        when(executionRepository.findCompletedWithoutActivity()).thenReturn(List.of(execution));
+        when(executionRepository.findFinishedWithoutActivity()).thenReturn(List.of(execution));
         when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(List.of(matching));
         when(planRepository.findById(execution.getScheduledWorkoutId())).thenReturn(Optional.empty());
 
@@ -101,6 +101,60 @@ class WorkoutActivityMatchingServiceTest {
         org.mockito.Mockito.verify(executionRepository).save(captor.capture());
         assertThat(captor.getValue().getComplianceStatus()).isEqualTo("UNKNOWN");
         assertThat(captor.getValue().getComplianceScore()).isNull();
+    }
+
+    @Test
+    void linksARideWithWarmUpAndCoolDownAroundTheWorkout() {
+        // 30-min workout inside a 55-min Garmin recording that started 15 min earlier
+        WorkoutExecution execution = execution(WorkoutExecutionStatus.COMPLETED, 1800);
+        Activity ride = activity("Ride", -900, 3300, null, null);
+        when(executionRepository.findFinishedWithoutActivity()).thenReturn(List.of(execution));
+        when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(List.of(ride));
+        when(planRepository.findById(execution.getScheduledWorkoutId())).thenReturn(Optional.empty());
+
+        service.matchImported(ride);
+
+        org.mockito.Mockito.verify(executionRepository).save(org.mockito.ArgumentMatchers.argThat(saved -> ride.getId().equals(saved.getActivityId())));
+    }
+
+    @Test
+    void anAbortedRideIsLinkedAndItsPlanMarkedPartial() {
+        WorkoutExecution aborted = execution(WorkoutExecutionStatus.ABORTED, 3000);
+        Activity ride = activity("VirtualRide", -60, 3200, null, null);
+        pl.strava.analizator.domain.model.TrainingPlan plan = pl.strava.analizator.domain.model.TrainingPlan.builder()
+                .id(aborted.getScheduledWorkoutId()).status(pl.strava.analizator.domain.model.TrainingPlanStatus.SKIPPED).build();
+        when(executionRepository.findFinishedWithoutActivity()).thenReturn(List.of(aborted));
+        when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(List.of(ride));
+        when(planRepository.findById(aborted.getScheduledWorkoutId())).thenReturn(Optional.of(plan));
+
+        service.matchImported(ride);
+
+        org.mockito.Mockito.verify(planRepository).save(org.mockito.ArgumentMatchers.argThat(saved ->
+                saved.getStatus() == pl.strava.analizator.domain.model.TrainingPlanStatus.PARTIAL && ride.getId().equals(saved.getActualActivityId())));
+    }
+
+    @Test
+    void oneRideGoesToTheLongestRunAndNeverToALinkedOrTrivialOne() {
+        WorkoutExecution restart = execution(WorkoutExecutionStatus.ABORTED, 90);
+        WorkoutExecution real = execution(WorkoutExecutionStatus.COMPLETED, 2400);
+        Activity ride = activity("Ride", -300, 3000, null, null);
+        Activity linkedElsewhere = activity("Ride", -200, 2900, null, null);
+        when(executionRepository.findFinishedWithoutActivity()).thenReturn(List.of(restart, real));
+        when(executionRepository.isActivityLinked(any())).thenAnswer(i -> linkedElsewhere.getId().equals(i.getArgument(0)));
+        when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(List.of(ride, linkedElsewhere));
+        when(planRepository.findById(any())).thenReturn(Optional.empty());
+
+        service.matchImported(ride);
+
+        org.mockito.ArgumentCaptor<WorkoutExecution> captor = org.mockito.ArgumentCaptor.forClass(WorkoutExecution.class);
+        org.mockito.Mockito.verify(executionRepository).save(captor.capture());
+        assertThat(captor.getValue().getId()).isEqualTo(real.getId());
+        assertThat(captor.getValue().getActivityId()).isEqualTo(ride.getId());
+    }
+
+    private WorkoutExecution execution(WorkoutExecutionStatus status, int seconds) {
+        return execution().toBuilder().id(UUID.randomUUID()).scheduledWorkoutId(UUID.randomUUID()).status(status)
+                .finishedAt(START.plusSeconds(seconds)).workoutElapsedMs(seconds * 1000L).build();
     }
 
     private WorkoutExecution execution() {

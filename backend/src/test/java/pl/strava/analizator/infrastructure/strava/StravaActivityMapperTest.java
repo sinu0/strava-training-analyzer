@@ -94,6 +94,20 @@ class StravaActivityMapperTest {
     }
 
     @Test
+    void aTrainerRideKeepsStravaElevationInsteadOfBarometerDrift() {
+        StravaActivityDto dto = StravaActivityDto.builder().id(2L).name("Indoor").sportType("Ride").trainer(true)
+                .totalElevationGain(java.math.BigDecimal.ZERO).startDate("2024-01-01T00:00:00Z").build();
+        List<StravaStreamDto> streams = List.of(
+                StravaStreamDto.builder().type("altitude").data(List.of(100.0, 103.0, 101.0, 105.0)).build(),
+                StravaStreamDto.builder().type("time").data(List.of(0, 1, 2, 3)).build());
+
+        Activity activity = mapper.toDomain(dto, streams);
+
+        assertThat(activity.getElevationGainM()).isEqualByComparingTo("0");
+        assertThat(activity.getElevationLossM()).isNull();
+    }
+
+    @Test
     void mapsPhotoUrlsAndFiltersNulls() {
         StravaActivityDto dto = StravaActivityDto.builder()
                 .id(42L)

@@ -4,19 +4,25 @@ import pl.strava.analizator.domain.model.DataAvailability;
 
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.Locale;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.domain.model.Activity;
 import pl.strava.analizator.domain.model.TrainingPlanStatus;
 import pl.strava.analizator.domain.model.WorkoutExecution;
+import pl.strava.analizator.domain.model.WorkoutExecutionStatus;
 import pl.strava.analizator.domain.port.ActivityRepository;
 import pl.strava.analizator.domain.port.TrainingPlanRepository;
 import pl.strava.analizator.domain.port.WorkoutExecutionRepository;
@@ -25,6 +31,9 @@ import pl.strava.analizator.domain.port.WorkoutExecutionRepository;
 @RequiredArgsConstructor
 public class WorkoutActivityMatchingService {
     private static final Duration MATCH_WINDOW = Duration.ofMinutes(45);
+    /** An aborted attempt shorter than this (a restart, a test) is not a ride to link. */
+    private static final Duration MIN_ABORTED_RIDE = Duration.ofMinutes(5);
+    private static final double MIN_COVERAGE = 0.8;
 
     private final WorkoutExecutionRepository executionRepository;
     private final TrainingPlanRepository trainingPlanRepository;
@@ -37,17 +46,42 @@ public class WorkoutActivityMatchingService {
         if (imported == null || imported.getId() == null) {
             return;
         }
-        for (WorkoutExecution execution : executionRepository.findCompletedWithoutActivity()) {
-            List<Activity> candidates = candidates(execution);
+        matchPending();
+    }
+
+    /**
+     * Links finished runs to imported rides. The longest run picks first and a ride linked once is not offered
+     * again: a second link to the same ride would break the unique activity_id and roll back every later match.
+     */
+    @Transactional
+    public void matchPending() {
+        Set<UUID> taken = new HashSet<>();
+        List<WorkoutExecution> pending = executionRepository.findFinishedWithoutActivity().stream()
+                .sorted(Comparator.comparingLong(WorkoutExecution::getWorkoutElapsedMs).reversed())
+                .toList();
+        for (WorkoutExecution execution : pending) {
+            List<Activity> candidates = candidates(execution).stream()
+                    .filter(activity -> !taken.contains(activity.getId()) && !executionRepository.isActivityLinked(activity.getId()))
+                    .toList();
             List<Activity> explicit = candidates.stream().filter(activity -> containsExecutionId(activity, execution.getId())).toList();
+            Activity chosen = null;
             if (explicit.size() == 1) {
-                link(execution, explicit.getFirst(), "EXPLICIT");
+                chosen = link(execution, explicit.getFirst(), "EXPLICIT");
             } else if (explicit.size() > 1 || candidates.size() > 1) {
                 markAmbiguous(execution);
             } else if (candidates.size() == 1) {
-                link(execution, candidates.getFirst(), "AUTO");
+                chosen = link(execution, candidates.getFirst(), "AUTO");
+            }
+            if (chosen != null) {
+                taken.add(chosen.getId());
             }
         }
+    }
+
+    /** For callers running after another transaction committed (Spring: afterCommit needs REQUIRES_NEW). */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void matchPendingInNewTransaction() {
+        matchPending();
     }
 
     public List<Activity> candidates(UUID executionId) {
@@ -58,13 +92,15 @@ public class WorkoutActivityMatchingService {
         if (execution.getStartedAt() == null || execution.getFinishedAt() == null) {
             return List.of();
         }
+        boolean trivialAbort = execution.getStatus() == WorkoutExecutionStatus.ABORTED
+                && execution.getWorkoutElapsedMs() < MIN_ABORTED_RIDE.toMillis();
         OffsetDateTime from = OffsetDateTime.ofInstant(execution.getStartedAt().minus(MATCH_WINDOW), ZoneOffset.UTC);
         OffsetDateTime to = OffsetDateTime.ofInstant(execution.getFinishedAt().plus(MATCH_WINDOW), ZoneOffset.UTC);
         long executionSeconds = Math.max(1, execution.getWorkoutElapsedMs() / 1000);
         return activityRepository.findByStartedAtBetween(from, to).stream()
                 .filter(Activity::isCycling)
                 .filter(activity -> containsExecutionId(activity, execution.getId())
-                        || credibleTiming(activity, execution, executionSeconds))
+                        || (!trivialAbort && (credibleTiming(activity, execution, executionSeconds) || covers(activity, execution))))
                 .toList();
     }
 
@@ -84,22 +120,40 @@ public class WorkoutActivityMatchingService {
                 && Math.abs(duration.longValue() - executionSeconds) <= allowedDurationDelta;
     }
 
-    private WorkoutExecution link(WorkoutExecution execution, Activity activity, String matchStatus) {
+    /** The recording spans the run: warm-up before starting the workout or cool-down after it make the ride longer. */
+    private boolean covers(Activity activity, WorkoutExecution execution) {
+        if (activity.getStartedAt() == null || activity.getElapsedTimeSec() == null) {
+            return false;
+        }
+        Instant rideStart = activity.getStartedAt().toInstant();
+        Instant rideEnd = rideStart.plusSeconds(activity.getElapsedTimeSec());
+        Instant from = execution.getStartedAt().isAfter(rideStart) ? execution.getStartedAt() : rideStart;
+        Instant to = execution.getFinishedAt().isBefore(rideEnd) ? execution.getFinishedAt() : rideEnd;
+        long run = Duration.between(execution.getStartedAt(), execution.getFinishedAt()).toSeconds();
+        return run > 0 && to.isAfter(from) && Duration.between(from, to).toSeconds() >= run * MIN_COVERAGE;
+    }
+
+    private Activity link(WorkoutExecution execution, Activity activity, String matchStatus) {
         Compliance compliance = evaluate(execution, activity);
-        WorkoutExecution linked = executionRepository.save(execution.toBuilder()
+        executionRepository.save(execution.toBuilder()
                 .activityId(activity.getId()).activityMatchStatus(matchStatus)
                 .complianceStatus(compliance.status()).complianceScore(compliance.score())
                 .complianceAlgorithmVersion(pl.strava.analizator.domain.workout.WorkoutComplianceEvaluator.VERSION)
                 .stateVersion(execution.getStateVersion() + 1).updatedAt(clock.instant()).build());
         trainingPlanRepository.findById(execution.getScheduledWorkoutId()).ifPresent(plan ->
                 trainingPlanRepository.save(plan.toBuilder().actualActivityId(activity.getId())
-                        .activityMatchStatus(matchStatus).status(TrainingPlanStatus.COMPLETED)
+                        .activityMatchStatus(matchStatus)
+                        // an aborted run was still ridden, in part
+                        .status(execution.getStatus() == WorkoutExecutionStatus.ABORTED ? TrainingPlanStatus.PARTIAL : TrainingPlanStatus.COMPLETED)
                         .compliancePct(compliance.score() != null
                                 ? java.math.BigDecimal.valueOf(compliance.score()) : null).build()));
-        return linked;
+        return activity;
     }
 
     private void markAmbiguous(WorkoutExecution execution) {
+        if ("AMBIGUOUS".equals(execution.getActivityMatchStatus())) {
+            return; // already marked: no new state version on every import
+        }
         executionRepository.save(execution.toBuilder().activityMatchStatus("AMBIGUOUS")
                 .stateVersion(execution.getStateVersion() + 1).updatedAt(clock.instant()).build());
         trainingPlanRepository.findById(execution.getScheduledWorkoutId()).ifPresent(plan ->

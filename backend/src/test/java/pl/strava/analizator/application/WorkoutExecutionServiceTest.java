@@ -39,12 +39,13 @@ class WorkoutExecutionServiceTest {
     @Mock WorkoutExecutionEventRepository eventRepository;
     @Mock TrainingPlanRepository planRepository;
     @Mock pl.strava.analizator.domain.port.CoachingFeedbackRepository coachingFeedbackRepository;
+    @Mock WorkoutActivityMatchingService activityMatching;
     private WorkoutExecutionService service;
 
     @BeforeEach
     void setUp() {
         service = new WorkoutExecutionService(executionRepository, eventRepository, planRepository,
-                Clock.fixed(NOW, ZoneOffset.UTC), coachingFeedbackRepository);
+                Clock.fixed(NOW, ZoneOffset.UTC), coachingFeedbackRepository, activityMatching);
         org.mockito.Mockito.lenient().when(executionRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
         org.mockito.Mockito.lenient().when(eventRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
         org.mockito.Mockito.lenient().when(eventRepository.nextSequence(any())).thenReturn(1);
