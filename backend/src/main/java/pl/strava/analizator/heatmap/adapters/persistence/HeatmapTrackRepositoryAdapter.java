@@ -33,7 +33,7 @@ public class HeatmapTrackRepositoryAdapter implements HeatmapTrackRepository {
     private static final String PENDING = """
             FROM activities a
             LEFT JOIN heatmap_tracks t ON t.activity_id = a.id
-            WHERE jsonb_typeof(a.streams -> 'lat' -> 0) = 'number' AND jsonb_typeof(a.streams -> 'lng' -> 0) = 'number'
+            WHERE a.deleted_on_source_at IS NULL AND jsonb_typeof(a.streams -> 'lat' -> 0) = 'number' AND jsonb_typeof(a.streams -> 'lng' -> 0) = 'number'
               AND (t.activity_id IS NULL OR (? AND (t.matcher_version IS NULL OR t.matcher_version < ?)))
             """;
 

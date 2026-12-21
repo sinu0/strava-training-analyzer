@@ -24,9 +24,11 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.annotations.SQLRestriction;
 import org.hibernate.type.SqlTypes;
 
 @Entity
+@SQLRestriction("deleted_on_source_at IS NULL")
 @Table(name = "activities", uniqueConstraints = {
         @UniqueConstraint(name = "uq_activity_source", columnNames = {"external_id", "source"})
 })
@@ -40,6 +42,10 @@ public class ActivityEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
+
+    /** Set when a full Strava listing no longer contains the ride; the row is kept but hidden. */
+    @Column(name = "deleted_on_source_at")
+    private Instant deletedOnSourceAt;
 
     @Column(name = "external_id")
     private String externalId;

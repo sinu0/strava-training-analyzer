@@ -37,6 +37,7 @@ Tests sit alongside: FE `__tests__/<Name>.test.tsx`, BE `backend/src/test/java/.
 | Subsystem | Where |
 |---|---|
 | Strava metadata refresh | import job mode `ACTIVITY_METADATA` → `StravaRepairService.resyncActivityMetadata` (raw sport type, trainer, commute, device → `Activity` flags `isVirtualRide`, `isIndoor`, `isEBike`) |
+| Strava deletions + late uploads | `StravaSyncService.doSyncFull` → `reconcileDeletedOnSource` (after a complete listing: missing rides get `activities.deleted_on_source_at`, returning ones are cleared, nothing flagged if the listing holds < half of stored rides); `WeeklyFullSyncScheduler` (Sun 03:30, `strava.full-sync.cron`) queues a FULL import when none is unfinished | `ActivityEntity` `@SQLRestriction` hides flagged rows; sync lookups by external id are native (see flagged rows); native SQL over `activities` adds `deleted_on_source_at IS NULL` |
 | Strava OAuth + config | `BE infrastructure/strava/` (`StravaAuthController`, `StravaConfigProvider` — env **or** the `app_config` table), `FE features/settings/admin/StravaConfigSection` |
 | Metric calculators | `BE domain/metrics/calculator/`, `app/MetricRegistry`, `app/DailyMetricsService` |
 | AI predictions, notes, tips | `AiPredictionController`, `AiSettingsController` → `app/ai/*`; FE `hooks/useAi`; `AiActivityNoteController` has no FE caller (audit stage 8); prompts `backend/src/main/resources/ai/prompts/` |

@@ -58,7 +58,7 @@ public class ActivityFeedbackRepositoryAdapter implements ActivityFeedbackReposi
                 FROM activities a
                 LEFT JOIN activity_feedback f ON f.activity_id = a.id
                 LEFT JOIN workout_executions we ON we.activity_id = a.id
-                WHERE f.activity_id IS NULL AND a.started_at >= ?
+                WHERE a.deleted_on_source_at IS NULL AND f.activity_id IS NULL AND a.started_at >= ?
                 ORDER BY a.started_at
                 LIMIT ?
                 """, (rs, row) -> new PendingFeedback(rs.getObject("id", UUID.class), rs.getString("name"),
@@ -87,7 +87,7 @@ public class ActivityFeedbackRepositoryAdapter implements ActivityFeedbackReposi
         jdbc.query("""
                 SELECT a.id, f.rpe * a.moving_time_sec / 60.0 AS load
                 FROM activity_feedback f JOIN activities a ON a.id = f.activity_id
-                WHERE a.started_at >= ? AND a.started_at < ? AND a.moving_time_sec IS NOT NULL
+                WHERE a.deleted_on_source_at IS NULL AND a.started_at >= ? AND a.started_at < ? AND a.moving_time_sec IS NOT NULL
                 """, rs -> {
             loads.put(rs.getObject("id", UUID.class), rs.getDouble("load"));
         }, from.withOffsetSameInstant(ZoneOffset.UTC), to.withOffsetSameInstant(ZoneOffset.UTC));

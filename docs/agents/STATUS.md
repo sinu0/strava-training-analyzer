@@ -9,7 +9,7 @@ Auto-loaded every Claude session — keep ≤ 25 lines. History is in `git log`.
 - Indoor training plan + checklist: `docs/plans/indoor-training.md` (F0, F1, F3, F4, F5, calibration, media overlay, floating window, reader done; F6/F7 later).
 - `db/Dockerfile` fixed (PostGIS 3.7 needs PostgreSQL 16.16); the local live DB container still runs the previous image (`stravaanalizator-db:latest`); the next `--build` of `db` switches (tested on a copy).
 - Open: merged local branches and worktrees to remove (`git worktree list`) (user), next feature packages. First e2e run after a fresh `npm ci` times out (cold Vite) — rerun.
-- DB is at Flyway v73. Valhalla: compose profile `maps`; `MAP_MATCHING_ENABLED=true` in `.env`. Gradle needs JDK 21 (`JAVA_HOME=/usr/lib/jvm/java-21-openjdk`). Start services by name (no `ollama` without NVIDIA CDI).
+- DB is at Flyway v74. Valhalla: compose profile `maps`; `MAP_MATCHING_ENABLED=true` in `.env`. Gradle needs JDK 21 (`JAVA_HOME=/usr/lib/jvm/java-21-openjdk`). Start services by name (no `ollama` without NVIDIA CDI).
 
 ## Recently finished (newest first)
 
