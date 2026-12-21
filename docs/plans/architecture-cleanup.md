@@ -102,3 +102,9 @@ Do these only once both integration branches are in master — they move many fi
 - [ ] Remove merged worktrees and branches (user's consent), `graphify update .`
 - [ ] Move the next features to `<feature>/{domain,application,adapters}` (weather, reader, equipment, weight, heatmap, health, routes, gamification, records, feedback, segments, elevation, quality, form, preferences done; workout area skipped as risky)
 
+## Sync leftovers (review 2026-12-21)
+
+- [ ] Retry rides whose later pipeline steps failed (segments, route match): needs a per-ride marker (Flyway migration, user's call)
+- [ ] Decide how late uploads older than latest−7 days are found (periodic FULL list walk or the Strava webhook)
+- [ ] Load repair jobs ride by ride instead of every ride with streams at once
+
