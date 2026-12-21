@@ -117,4 +117,7 @@ Do these only once both integration branches are in master — they move many fi
 - [ ] Decide (user): equipment km — sum ride distance since the purchase date, or link Strava gear per ride (today total_km is set once and never grows)
 - [ ] Decide (user): rides without calories count as 0 kcal in the weight page's energy need (estimate from kJ, or mark the need partial)
 - [ ] Group Open-Meteo hours by their `time` field instead of position (a DST day may label hours one off)
+- [ ] Load matched-ride points from activity summaries instead of full rides with streams (largest group today: 8 rides)
+- [ ] Stop the route generator's attempt loop on a straight-line or engine-fallback preview (24 sequential previews when Valhalla is slow)
+- [ ] Decide (user): keep the nightly route suggestions at all (the server has no Valhalla; 2 straight-line ones from 2026-12-21 are stored)
 
