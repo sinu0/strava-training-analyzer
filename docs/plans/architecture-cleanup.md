@@ -143,4 +143,4 @@ Fixed the same night: sensor checks without ML, rejected/confirmed proposals com
 - [ ] Decide (user): count trainer rides as activity for the day-form break, so a trainer-only winter is no detraining
 - [ ] Pick the walk-forward champion per fold from earlier months only (sidecar `walk_forward.py`)
 - [ ] Query sensor details for one ride by its id (SensorSettingsService.activity reads ~9 whole tables)
-- [ ] Skip the power stream in `kilojoulesBefore` when power is untrusted
+- [x] Skip the power stream in `kilojoulesBefore` when power is untrusted
