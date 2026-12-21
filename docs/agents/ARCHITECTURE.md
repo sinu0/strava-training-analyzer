@@ -34,7 +34,7 @@ infrastructure/
   ai/            LLM provider adapters (+ v2)
   ml/            ML sidecar adapters
   routing/ export/ (FIT, ZWO) delivery/ config/
-weather/ equipment/ weight/ heatmap/ health/ routes/ gamification/ records/ feedback/ segments/ elevation/ quality/ form/   feature packages (see below)
+weather/ equipment/ weight/ heatmap/ health/ routes/ gamification/ records/ feedback/ segments/ elevation/ quality/ form/ preferences/   feature packages (see below)
 reader         feature package: web page → plain-text article for the cockpit's reader mode
 ```
 
