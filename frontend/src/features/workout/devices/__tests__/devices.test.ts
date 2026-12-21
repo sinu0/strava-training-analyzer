@@ -203,6 +203,22 @@ describe('automatic reconnection', () => {
     expect(states).toContain('RECONNECTING');
   });
 
+  it('runs one reconnect at a time when the link drops again during setup', async () => {
+    const transport = new FakeBleTransport();
+    const suito = transport.add(fakeFtmsTrainer());
+    transport.chooser = suito.id;
+    const trainer = await connectTrainer(transport);
+
+    // the drop is reported twice (disconnect event + failed setup): only one retry may follow
+    transport.dropDuringSetup = 1;
+    suito.dropConnection();
+    await vi.advanceTimersByTimeAsync(60_000);
+    await flush();
+
+    expect(trainer.status().state).toBe('CONNECTED');
+    expect(transport.connectCount).toBe(3);
+  });
+
   it('does not reconnect after the rider disconnects on purpose', async () => {
     const transport = new FakeBleTransport();
     const strap = transport.add(fakeHeartRateStrap());

@@ -47,6 +47,8 @@ export class FakeBleTransport implements BleTransport {
   /** Id returned by the next requestDevice call (the user's pick in the chooser). */
   chooser: string | null = null;
   failConnects = 0;
+  /** Connections that succeed but drop during service discovery (common on Android). */
+  dropDuringSetup = 0;
   connectCount = 0;
   requests: DeviceRequest[] = [];
 
@@ -79,7 +81,14 @@ export class FakeBleTransport implements BleTransport {
     peripheral.connected = true;
     return {
       device,
-      hasService: async (service) => peripheral.services.has(service),
+      hasService: async (service) => {
+        if (this.dropDuringSetup > 0) {
+          this.dropDuringSetup -= 1;
+          peripheral.dropConnection();
+          throw new DOMException('GATT Server is disconnected.', 'NetworkError');
+        }
+        return peripheral.services.has(service);
+      },
       read: async (service, characteristic) => {
         const value = peripheral.get(service, characteristic).value;
         if (!value) throw new DOMException('Not readable', 'NotSupportedError');
