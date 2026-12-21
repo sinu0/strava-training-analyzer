@@ -1,6 +1,7 @@
 package pl.strava.analizator.records.application;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -38,6 +39,7 @@ public class PersonalRecordService {
     private final ActivityReadRepository activityReadRepository;
     private final ActivityRepository activityRepository;
     private final ActivityMetricRepository metricRepository;
+    private final Clock clock;
 
     @Transactional
     public List<PersonalRecord> detectNewRecords() {
@@ -156,7 +158,7 @@ public class PersonalRecordService {
         Map<LocalDate, Double> weeklyHours = activities.stream()
                 .filter(a -> a.getStartedAt() != null)
                 .collect(Collectors.groupingBy(
-                        a -> a.getStartedAt().toLocalDate().with(DayOfWeek.MONDAY),
+                        a -> a.getStartedAt().atZoneSameInstant(clock.getZone()).toLocalDate().with(DayOfWeek.MONDAY),
                         Collectors.summingDouble(a -> a.getMovingTimeSec() != null ? a.getMovingTimeSec() / 3600.0 : 0)
                 ));
 
@@ -183,7 +185,7 @@ public class PersonalRecordService {
         Map<LocalDate, Double> weeklyElevation = activities.stream()
                 .filter(a -> a.getStartedAt() != null && a.isOutdoorCycling())
                 .collect(Collectors.groupingBy(
-                        a -> a.getStartedAt().toLocalDate().with(DayOfWeek.MONDAY),
+                        a -> a.getStartedAt().atZoneSameInstant(clock.getZone()).toLocalDate().with(DayOfWeek.MONDAY),
                         Collectors.summingDouble(a -> toDouble(a.getElevationGainM()))
                 ));
 
@@ -212,7 +214,7 @@ public class PersonalRecordService {
                                     List<PersonalRecord> newRecords) {
         Set<LocalDate> activeDays = activities.stream()
                 .filter(a -> a.getStartedAt() != null)
-                .map(a -> a.getStartedAt().toLocalDate())
+                .map(a -> a.getStartedAt().atZoneSameInstant(clock.getZone()).toLocalDate())
                 .collect(Collectors.toSet());
 
         List<LocalDate> sorted = new ArrayList<>(activeDays);
@@ -246,7 +248,7 @@ public class PersonalRecordService {
         Map<LocalDate, Long> weeks = activities.stream()
                 .filter(a -> a.getStartedAt() != null)
                 .collect(Collectors.groupingBy(
-                        a -> a.getStartedAt().toLocalDate().with(DayOfWeek.MONDAY),
+                        a -> a.getStartedAt().atZoneSameInstant(clock.getZone()).toLocalDate().with(DayOfWeek.MONDAY),
                         Collectors.counting()
                 ));
 
@@ -293,7 +295,7 @@ public class PersonalRecordService {
                             .recordType(PersonalRecordType.HIGHEST_TSS_SESSION)
                             .recordValue(Math.round(current))
                             .activityId(a.getId())
-                            .achievedAt(a.getStartedAt().toLocalDate())
+                            .achievedAt(a.getStartedAt().atZoneSameInstant(clock.getZone()).toLocalDate())
                             .previousValue(previous > 0 ? previous : null)
                             .improvementPercent(previous > 0 ? Math.round((current - previous) / previous * 1000.0) / 10.0 : null)
                             .build());
@@ -315,7 +317,7 @@ public class PersonalRecordService {
                     .recordType(type)
                     .recordValue(Math.round(val * 10.0) / 10.0)
                     .activityId(a.getId())
-                    .achievedAt(a.getStartedAt().toLocalDate())
+                    .achievedAt(a.getStartedAt().atZoneSameInstant(clock.getZone()).toLocalDate())
                     .previousValue(previous > 0 ? previous : null)
                     .improvementPercent(previous > 0 ? Math.round((val - previous) / previous * 1000.0) / 10.0 : null)
                     .build());

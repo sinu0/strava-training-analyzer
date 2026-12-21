@@ -40,13 +40,13 @@ public class StreakService {
 
         Set<LocalDate> activeDays = activities.stream()
                 .filter(a -> a.getStartedAt() != null)
-                .map(a -> a.getStartedAt().toLocalDate())
+                .map(a -> a.getStartedAt().atZoneSameInstant(clock.getZone()).toLocalDate())
                 .collect(Collectors.toSet());
 
         Map<LocalDate, Double> ridesByDay = new LinkedHashMap<>();
         for (var a : activities) {
             if (a.getStartedAt() != null) {
-                LocalDate day = a.getStartedAt().toLocalDate();
+                LocalDate day = a.getStartedAt().atZoneSameInstant(clock.getZone()).toLocalDate();
                 ridesByDay.merge(day, 1.0, Double::sum);
             }
         }
@@ -76,7 +76,7 @@ public class StreakService {
     public Map<String, Object> getStreakStats() {
         Set<LocalDate> activeDays = activityRepository.findAllStartTimes().stream()
                 .filter(Objects::nonNull)
-                .map(OffsetDateTime::toLocalDate)
+                .map(t -> t.atZoneSameInstant(clock.getZone()).toLocalDate())
                 .collect(Collectors.toSet());
 
         List<LocalDate> sorted = new ArrayList<>(activeDays);

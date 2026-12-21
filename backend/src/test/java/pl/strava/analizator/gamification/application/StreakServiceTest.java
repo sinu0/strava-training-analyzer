@@ -55,6 +55,16 @@ class StreakServiceTest {
     }
 
     @Test
+    void lateEveningUtcRideCountsOnTheRidersLocalDay() {
+        // 22:30Z on Sep 6 is 00:30 on Sep 7 in Warsaw (UTC+2)
+        when(activityRepository.findAllStartTimes()).thenReturn(List.of(OffsetDateTime.parse("2026-09-06T22:30:00Z")));
+        Clock warsaw = Clock.fixed(Instant.parse("2026-09-07T10:00:00Z"), java.time.ZoneId.of("Europe/Warsaw"));
+
+        assertThat(new StreakService(activityRepository, activityReadRepository, warsaw).getStreakStats())
+                .containsEntry("currentStreak", 1);
+    }
+
+    @Test
     void streakStatsEmptyGivesZeros() {
         when(activityRepository.findAllStartTimes()).thenReturn(List.of());
 

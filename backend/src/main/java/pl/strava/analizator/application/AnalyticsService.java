@@ -661,7 +661,7 @@ public class AnalyticsService {
         BigDecimal powerFade = powerFadeByActivity.get(activity.getId());
         return DurabilityWorkoutDto.builder()
                 .activityId(activity.getId())
-                .date(activity.getStartedAt().toLocalDate())
+                .date(activity.getStartedAt().atZoneSameInstant(clock.getZone()).toLocalDate())
                 .name(activity.getName())
                 .durationMin(activity.getMovingTimeSec() / 60)
                 .tss(tssByActivity.get(activity.getId()))
@@ -732,7 +732,7 @@ public class AnalyticsService {
             String system) {
         return activities.stream()
                 .filter(activity -> {
-                    LocalDate date = activity.getStartedAt().toLocalDate();
+                    LocalDate date = activity.getStartedAt().atZoneSameInstant(clock.getZone()).toLocalDate();
                     return !date.isBefore(from) && !date.isAfter(to);
                 })
                 .map(activity -> progressionLoadFor(activity, intensityFactors.get(activity.getId()), decouplingValues.get(activity.getId()), system))
@@ -995,7 +995,7 @@ public class AnalyticsService {
         Map<LocalDate, List<ActivityCoreView>> weekGroups = new LinkedHashMap<>();
         for (ActivityCoreView a : activities) {
             if (a.getStartedAt() != null) {
-                LocalDate weekStart = a.getStartedAt().toLocalDate()
+                LocalDate weekStart = a.getStartedAt().atZoneSameInstant(clock.getZone()).toLocalDate()
                         .with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
                 weekGroups.computeIfAbsent(weekStart, k -> new ArrayList<>()).add(a);
             }
@@ -1023,7 +1023,7 @@ public class AnalyticsService {
             if (a.getStartedAt() == null || curve == null) {
                 continue;
             }
-            LocalDate weekStart = a.getStartedAt().toLocalDate()
+            LocalDate weekStart = a.getStartedAt().atZoneSameInstant(clock.getZone()).toLocalDate()
                     .with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
             Map<Integer, Double> best = weekBests.computeIfAbsent(weekStart, k -> new TreeMap<>());
             curve.getEfforts().forEach((duration, watts) -> best.merge(duration, watts, Double::max));

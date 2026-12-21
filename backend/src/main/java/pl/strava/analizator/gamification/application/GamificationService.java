@@ -1,6 +1,7 @@
 package pl.strava.analizator.gamification.application;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -28,6 +29,7 @@ public class GamificationService {
     private final AchievementRepository achievementRepository;
     private final ActivityReadRepository activityReadRepository;
     private final AthleteProfileRepository profileRepository;
+    private final Clock clock;
 
     private static final List<Achievement> ALL_DEFINITIONS = buildDefinitions();
 
@@ -92,7 +94,7 @@ public class GamificationService {
         return activities.stream()
                 .filter(a -> a.getStartedAt() != null)
                 .collect(Collectors.groupingBy(
-                        a -> a.getStartedAt().toLocalDate().with(DayOfWeek.MONDAY),
+                        a -> a.getStartedAt().atZoneSameInstant(clock.getZone()).toLocalDate().with(DayOfWeek.MONDAY),
                         Collectors.collectingAndThen(Collectors.toList(), list -> new WeekStats(
                                 list.size(),
                                 list.stream().mapToDouble(a -> toDouble(a.getDistanceM())).sum(),
@@ -120,7 +122,7 @@ public class GamificationService {
     private boolean hasConsecutiveDays(List<ActivityCoreView> activities, int count) {
         Set<LocalDate> activeDays = activities.stream()
                 .filter(a -> a.getStartedAt() != null)
-                .map(a -> a.getStartedAt().toLocalDate())
+                .map(a -> a.getStartedAt().atZoneSameInstant(clock.getZone()).toLocalDate())
                 .collect(Collectors.toSet());
 
         if (activeDays.size() < count) return false;

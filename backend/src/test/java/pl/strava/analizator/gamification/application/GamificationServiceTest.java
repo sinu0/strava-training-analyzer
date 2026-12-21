@@ -43,7 +43,7 @@ class GamificationServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new GamificationService(achievementRepository, activityReadRepository, profileRepository);
+        service = new GamificationService(achievementRepository, activityReadRepository, profileRepository, java.time.Clock.systemDefaultZone());
     }
 
     @Test

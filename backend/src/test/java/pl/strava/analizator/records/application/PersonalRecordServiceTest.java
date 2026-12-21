@@ -41,7 +41,7 @@ class PersonalRecordServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new PersonalRecordService(recordRepository, activityReadRepository, activityRepository, metricRepository);
+        service = new PersonalRecordService(recordRepository, activityReadRepository, activityRepository, metricRepository, java.time.Clock.systemDefaultZone());
     }
 
     @Test
