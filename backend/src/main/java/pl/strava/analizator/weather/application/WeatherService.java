@@ -108,6 +108,7 @@ public class WeatherService {
     public void deleteLocation(String name) {
         locations.findByName(name).ifPresent(location -> {
             locations.delete(name);
+            cache.deleteLocation(name); // a location re-added under this name elsewhere must not get this forecast
             if (location.active()) { // hand over to the first remaining one
                 locations.findAllByName().stream().findFirst()
                         .ifPresent(next -> locations.activateOnly(next.name()));

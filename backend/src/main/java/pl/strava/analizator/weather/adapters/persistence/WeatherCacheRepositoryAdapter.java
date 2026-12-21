@@ -40,10 +40,10 @@ public class WeatherCacheRepositoryAdapter implements WeatherCacheRepository {
                 .stream().filter(e -> e.getForecastDate().equals(day.date())).findFirst()
                 .orElseGet(() -> WeatherCacheEntity.builder()
                         .locationName(locationName)
-                        .latitude(BigDecimal.valueOf(latitude))
-                        .longitude(BigDecimal.valueOf(longitude))
                         .forecastDate(day.date())
                         .build());
+        entity.setLatitude(BigDecimal.valueOf(latitude));
+        entity.setLongitude(BigDecimal.valueOf(longitude));
         entity.setDailyScore((short) day.dailyScore());
         entity.setBestWindowStart(day.bestWindowStart());
         entity.setBestWindowEnd(day.bestWindowEnd());
@@ -62,6 +62,12 @@ public class WeatherCacheRepositoryAdapter implements WeatherCacheRepository {
     @Transactional
     public void deleteBefore(LocalDate cutoff) {
         jpa.deleteByForecastDateBefore(cutoff);
+    }
+
+    @Override
+    @Transactional
+    public void deleteLocation(String locationName) {
+        jpa.deleteByLocationName(locationName);
     }
 
     /** Null for a row whose hours cannot be read: the day then counts as not cached and is fetched again. */

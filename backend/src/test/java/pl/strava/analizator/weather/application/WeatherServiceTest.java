@@ -166,4 +166,14 @@ class WeatherServiceTest {
         assertThat(gradient.getCurrent().getTemperature()).isNull();
         assertThat(gradient.getCurrent().getOutdoorScore()).isNull();
     }
+
+    @Test
+    void deletingALocationDropsItsCachedForecast() {
+        org.mockito.Mockito.when(locations.findByName("Dom")).thenReturn(java.util.Optional.of(
+                new pl.strava.analizator.weather.domain.WeatherLocation(null, "Dom", 50.0, 19.0, false)));
+
+        service.deleteLocation("Dom");
+
+        org.mockito.Mockito.verify(cache).deleteLocation("Dom");
+    }
 }
