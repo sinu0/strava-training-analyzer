@@ -7,33 +7,33 @@ import { Box, Button, CircularProgress, Divider, Stack, TextField, Typography } 
 import { useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 
-import { buildJobModel } from '@/features/data/dataJobsModel';
-import { dataJobsMessages } from '@/features/data/messages';
-import type { ProcessingJob } from '@/features/data/useDataJobs';
+import { isJobActive, type JobModel } from '@/features/data/dataJobsModel';
+import JobStatus from '@/features/data/JobStatus';
+import type { ImportMode, ProcessingJob } from '@/features/data/useDataJobs';
 import { formatTimestamp, StatusChip } from '@/features/settings/admin/adminUtils';
 import { adminMessages } from '@/features/settings/admin/messages';
 import type { SyncStatus } from '@/types/admin';
-import { SettingsSection, ActionRow, SettingsStack, Metric, ProgressTrack, StatusList, StatusPill, StatusRow } from '@/ui';
+import { SettingsSection, ActionRow, SettingsStack, Metric, StatusList, StatusPill, StatusRow } from '@/ui';
 
 export interface SyncStatusSectionProps {
   syncStatus: SyncStatus | undefined;
   syncLoading: boolean;
-  isSyncing: boolean;
   isRateLimited: boolean;
   rateLimitCountdown: string;
-  syncDisabled: boolean;
-  syncErrorMessage: string | null;
-  syncPhotosPending: boolean;
-  resyncStreamsPending: boolean;
-  recalculatePending: boolean;
-  /** The import or recalculation job started from this screen (polled by the parent). */
+  /** A job or sync is running, or a job waits for its automatic retry: nothing can be started. */
+  busy: boolean;
+  /** `busy`, or Strava's rate limit has not reset yet. */
+  importDisabled: boolean;
+  errorMessage: string | null;
+  /** The job started here, otherwise the latest one (polled by the parent). */
   job?: ProcessingJob;
+  jobModel: JobModel;
+  /** The scheduled automatic retry, formatted for display. */
+  retryTime: string | null;
+  /** Undefined until the configuration has loaded. */
   autoSyncIntervalMinutes: number | undefined;
   updateAutoSyncPending: boolean;
-  onSyncRecent: () => void;
-  onSyncFull: () => void;
-  onSyncPhotos: () => void;
-  onResyncStreams: () => void;
+  onImport: (mode: ImportMode) => void;
   onRecalculate: () => void;
   onUpdateAutoSyncInterval: (minutes: number) => void;
 }
@@ -42,30 +42,27 @@ export interface SyncStatusSectionProps {
 export default function SyncStatusSection({
   syncStatus,
   syncLoading,
-  isSyncing,
   isRateLimited,
   rateLimitCountdown,
-  syncDisabled,
-  syncErrorMessage,
-  syncPhotosPending,
-  resyncStreamsPending,
-  recalculatePending,
+  busy,
+  importDisabled,
+  errorMessage,
   job,
+  jobModel,
+  retryTime,
   autoSyncIntervalMinutes,
   updateAutoSyncPending,
-  onSyncRecent,
-  onSyncFull,
-  onSyncPhotos,
-  onResyncStreams,
+  onImport,
   onRecalculate,
   onUpdateAutoSyncInterval,
 }: SyncStatusSectionProps) {
   const t = adminMessages.useT();
-  const [intervalInput, setIntervalInput] = useState(String(autoSyncIntervalMinutes ?? 30));
+  /** null = untouched, so the field follows the stored interval. */
+  const [intervalEdit, setIntervalEdit] = useState<string | null>(null);
+  const intervalInput = intervalEdit ?? autoSyncIntervalMinutes?.toString() ?? '';
+  const intervalDisabled = updateAutoSyncPending || autoSyncIntervalMinutes === undefined;
   const run = t('syncStatus.actions.run');
-  const jobT = dataJobsMessages.useT();
-  const jobActive = job?.status === 'QUEUED' || job?.status === 'RUNNING';
-  const jobModel = buildJobModel(job, { pending: false, retryPending: false, now: Date.now() });
+  const runningJob = isJobActive(job) ? job : undefined;
 
   return (
     <>
@@ -100,27 +97,21 @@ export default function SyncStatusSection({
           <Stack direction="row" spacing={2} sx={{ mt: 2.5, alignItems: 'center', flexWrap: 'wrap' }}>
             <Button
               variant="contained"
-              startIcon={isSyncing ? <CircularProgress size={16} color="inherit" /> : <CloudSyncIcon />}
-              onClick={onSyncRecent}
-              disabled={syncDisabled}
+              startIcon={runningJob?.mode === 'RECENT' ? <CircularProgress size={16} color="inherit" /> : <CloudSyncIcon />}
+              onClick={() => onImport('RECENT')}
+              disabled={importDisabled}
             >
               {t('syncStatus.syncRecent')}
             </Button>
-            {!!syncErrorMessage && (
-              <Typography role="alert" variant="body2" color="error.main">{syncErrorMessage}</Typography>
+            {!!errorMessage && (
+              <Typography role="alert" variant="body2" color="error.main">{errorMessage}</Typography>
             )}
           </Stack>
         </Box>
 
         {job ? (
           <Box>
-            <StatusList ariaLabel={jobT('job.title')}>
-              <StatusRow icon={<CloudSyncIcon />} label={jobT('job.attempt', { jobType: job.jobType, attempt: job.attempt })} description={jobT('job.stage', { stage: job.stage })}>
-                <StatusPill label={jobT(`job.status.${job.status}`)} tone={jobModel.tone} variant="outline" size="sm" dot />
-              </StatusRow>
-            </StatusList>
-            {jobModel.progress !== null ? <Box sx={{ mt: 1.5 }}><ProgressTrack value={jobModel.progress} size="xs" tone={jobModel.tone} ariaLabel={job.stage} /></Box> : null}
-            {job.errorMessage ? <Typography role="alert" variant="body2" color="error.main" sx={{ mt: 1.5 }}>{job.errorMessage}</Typography> : null}
+            <JobStatus job={job} model={jobModel} retryTime={retryTime} />
             <Button component={RouterLink} to="/data" size="small" sx={{ mt: 1 }}>{t('syncStatus.openJobs')}</Button>
           </Box>
         ) : null}
@@ -130,18 +121,18 @@ export default function SyncStatusSection({
             <ActionRow icon={<CloudSyncIcon />}
               label={isRateLimited && !rateLimitCountdown ? t('syncStatus.syncContinue') : t('syncStatus.syncFull')}
               description={t('syncStatus.actions.hints.syncFull')} actionLabel={run}
-              onClick={onSyncFull} disabled={syncDisabled} pending={isSyncing} />
+              onClick={() => onImport('FULL')} disabled={importDisabled} pending={runningJob?.mode === 'FULL'} />
             <ActionRow icon={<ImageIcon />} label={t('syncStatus.syncPhotos')} description={t('syncStatus.actions.hints.syncPhotos')}
-              actionLabel={run} onClick={onSyncPhotos} disabled={syncDisabled} pending={syncPhotosPending} />
+              actionLabel={run} onClick={() => onImport('PHOTOS')} disabled={importDisabled} pending={runningJob?.mode === 'PHOTOS'} />
             <ActionRow icon={<RouteIcon />} label={t('syncStatus.resyncStreams')} description={t('syncStatus.actions.hints.resyncStreams')}
-              actionLabel={run} onClick={onResyncStreams} disabled={syncDisabled} pending={resyncStreamsPending} />
+              actionLabel={run} onClick={() => onImport('STREAMS')} disabled={importDisabled} pending={runningJob?.mode === 'STREAMS'} />
           </StatusList>
         </SettingsSection>
 
         <SettingsSection title={t('syncStatus.actions.recalcTitle')} description={t('syncStatus.actions.recalcDescription')}>
           <StatusList ariaLabel={t('syncStatus.actions.recalcTitle')}>
             <ActionRow icon={<CalculateIcon />} label={t('syncStatus.recalculateAll')} description={t('syncStatus.actions.hints.recalculateAll')}
-              actionLabel={run} onClick={onRecalculate} disabled={jobActive} pending={recalculatePending || (jobActive && job?.jobType === 'RECALCULATION')} />
+              actionLabel={run} onClick={onRecalculate} disabled={busy} pending={runningJob?.jobType === 'RECALCULATION'} />
           </StatusList>
         </SettingsSection>
 
@@ -151,8 +142,8 @@ export default function SyncStatusSection({
               size="small"
               type="number"
               value={intervalInput}
-              onChange={(e) => setIntervalInput(e.target.value)}
-              disabled={updateAutoSyncPending}
+              onChange={(e) => setIntervalEdit(e.target.value)}
+              disabled={intervalDisabled}
               slotProps={{
                 htmlInput: { min: 1, max: 1440, 'aria-label': t('syncStatus.autoSync.intervalLabel'), style: { textAlign: 'center', width: 64 } },
               }}
@@ -161,7 +152,7 @@ export default function SyncStatusSection({
             <Button
               variant="outlined"
               size="small"
-              disabled={updateAutoSyncPending}
+              disabled={intervalDisabled}
               onClick={() => {
                 const v = parseInt(intervalInput, 10);
                 if (v >= 1 && v <= 1440) {

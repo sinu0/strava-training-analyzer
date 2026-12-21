@@ -2,7 +2,6 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
 import apiClient from '@/api/client';
 import { POLL_FAST, STALE_REALTIME } from '@/constants/queryConfig';
-import { invalidateAfterDataChange } from '@/hooks/queryInvalidation';
 import type { AutoSyncConfig, NewActivitiesCheck, SyncStatus } from '@/types/admin';
 
 export function useSyncStatus() {
@@ -17,32 +16,6 @@ export function useSyncStatus() {
       if (status === 'in_progress') return POLL_FAST;
       if (status === 'rate_limited') return STALE_REALTIME;
       return false;
-    },
-  });
-}
-
-export function useSyncActivityPhotos() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async () => {
-      const { data } = await apiClient.post<SyncStatus>('/sync/strava/photos');
-      return data;
-    },
-    onSuccess: () => {
-      invalidateAfterDataChange(queryClient);
-    },
-  });
-}
-
-export function useResyncStreams() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async () => {
-      const { data } = await apiClient.post<SyncStatus>('/sync/strava/resync-streams');
-      return data;
-    },
-    onSuccess: () => {
-      invalidateAfterDataChange(queryClient);
     },
   });
 }
@@ -81,8 +54,6 @@ export function useUpdateAutoSyncConfig() {
     },
   });
 }
-
-
 
 export function useRebuildHeatmap() {
   const queryClient = useQueryClient();

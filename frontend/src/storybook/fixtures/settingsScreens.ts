@@ -1,5 +1,6 @@
 
 import type { Equipment } from '@/hooks/useEquipment';
+import { completedImportJob, latestJobKey } from '@/storybook/fixtures/data';
 import { sensorQueries } from '@/storybook/fixtures/sensors';
 import type { AutoSyncConfig, StravaConfig, SyncStatus, WeatherJobStatus } from '@/types/admin';
 import type { AiModuleStatus, AiSettings, AiValidationReport } from '@/types/ai';
@@ -118,6 +119,7 @@ export const settingsQueries = (): Array<[readonly unknown[], unknown]> => [
   [['stravaConfig'], stravaConfig],
   [['syncStatus'], syncStatus],
   [['autoSyncConfig'], autoSyncConfig],
+  [latestJobKey, completedImportJob],
   [['weatherJobStatus'], weatherJobStatus],
   [['weatherLocations'], weatherLocations],
   [['aiStatus'], aiStatus],

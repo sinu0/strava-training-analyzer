@@ -1,23 +1,28 @@
 import { fn } from 'storybook/test';
 
+import { buildJobModel } from '@/features/data/dataJobsModel';
+import type { ProcessingJob } from '@/features/data/useDataJobs';
 import { syncStatus, syncStatusRateLimited } from '@/storybook/fixtures/admin';
+import { completedImportJob, retryableImportJob } from '@/storybook/fixtures/data';
 
 import SyncStatusSection from './SyncStatusSection';
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
+const jobArgs = (job: ProcessingJob) => ({
+  job, jobModel: buildJobModel(job, { pending: false, retryPending: false, now: Date.parse('2026-12-20T10:00:00Z') }),
+});
+
 /**
  * Strava sync control panel: last sync status and counts, rate-limit countdown, auto-sync interval,
- * and actions (sync recent / full, photos, re-sync streams, recalculate everything as a job with progress, clear synced data
- * behind a `ConfirmDialog`).
+ * and actions, each started as a job with progress (sync recent / full, photos, re-sync streams, recalculate everything).
  *
  * Used in Settings → Sync (`features/settings/tabs/SyncTab.tsx`), which owns the mutations.
  *
- * Key props: `syncStatus`, `syncLoading`, `isSyncing`, `isRateLimited` + `rateLimitCountdown`,
- * `syncDisabled`, `syncErrorMessage`, the `*Pending` flags, `autoSyncIntervalMinutes` and the `on*` handlers.
+ * Key props: `syncStatus`, `job` + `jobModel` (`buildJobModel`), `busy` / `importDisabled`, `isRateLimited` +
+ * `rateLimitCountdown`, `autoSyncIntervalMinutes` (undefined while loading) and the `on*` handlers.
  *
- * Do: keep destructive actions behind the confirm dialog. Don't: compute the countdown here — the
- * parent passes it formatted.
+ * Don't: compute the countdown or the retry time here — the parent passes them formatted.
  */
 const meta = {
   title: 'Components/admin/SyncStatusSection',
@@ -25,20 +30,16 @@ const meta = {
   args: {
     syncStatus,
     syncLoading: false,
-    isSyncing: false,
     isRateLimited: false,
     rateLimitCountdown: '',
-    syncDisabled: false,
-    syncErrorMessage: null,
-    syncPhotosPending: false,
-    resyncStreamsPending: false,
-    recalculatePending: false,
+    busy: false,
+    importDisabled: false,
+    errorMessage: null,
+    ...jobArgs(completedImportJob),
+    retryTime: null,
     autoSyncIntervalMinutes: 30,
     updateAutoSyncPending: false,
-    onSyncRecent: fn(),
-    onSyncFull: fn(),
-    onSyncPhotos: fn(),
-    onResyncStreams: fn(),
+    onImport: fn(),
     onRecalculate: fn(),
     onUpdateAutoSyncInterval: fn(),
   },
@@ -52,21 +53,26 @@ export const Default: Story = {};
 /** A recalculation job started from this screen: stage, status pill and progress bar. */
 export const RecalculationRunning: Story = {
   args: {
-    isSyncing: true, syncDisabled: true,
-    job: { id: 'job-1', jobType: 'RECALCULATION', mode: 'ALL', stage: 'CALCULATE_METRICS', status: 'RUNNING', attempt: 1, createdAt: '2026-12-20T10:00:00Z', updatedAt: '2026-12-20T10:00:05Z' },
+    busy: true, importDisabled: true,
+    ...jobArgs({ id: 'job-1', jobType: 'RECALCULATION', mode: 'ALL', stage: 'CALCULATE_METRICS', status: 'RUNNING', attempt: 1, createdAt: '2026-12-20T10:00:00Z', updatedAt: '2026-12-20T10:00:05Z' }),
   },
 };
 
-export const Loading: Story = { args: { syncLoading: true, syncStatus: undefined } };
+/** Strava's limit stopped the import; nothing can be started until it resumes on its own. */
+export const RetryScheduled: Story = {
+  args: { busy: true, importDisabled: true, ...jobArgs(retryableImportJob), retryTime: '20.12.2026, 11:15:00' },
+};
 
-export const Syncing: Story = { args: { isSyncing: true, syncDisabled: true, syncStatus: { ...syncStatus, status: 'in_progress' } } };
+export const Loading: Story = { args: { syncLoading: true, syncStatus: undefined, autoSyncIntervalMinutes: undefined } };
+
+export const Syncing: Story = { args: { busy: true, importDisabled: true, syncStatus: { ...syncStatus, status: 'in_progress' } } };
 
 export const RateLimited: Story = {
-  args: { syncStatus: syncStatusRateLimited, isRateLimited: true, rateLimitCountdown: '12:40', syncDisabled: true },
+  args: { syncStatus: syncStatusRateLimited, isRateLimited: true, rateLimitCountdown: '12:40', importDisabled: true },
 };
 
 export const Failed: Story = {
-  args: { syncStatus: { ...syncStatus, status: 'failed' }, syncErrorMessage: 'Strava zwróciła 401 — połącz konto ponownie.' },
+  args: { syncStatus: { ...syncStatus, status: 'failed' }, errorMessage: 'Strava zwróciła 401 — połącz konto ponownie.' },
 };
 
 /** Never synced: no timestamp → "never". */

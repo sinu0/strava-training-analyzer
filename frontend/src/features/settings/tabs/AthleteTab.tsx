@@ -1,6 +1,6 @@
 import MonitorWeightIcon from '@mui/icons-material/MonitorWeightOutlined';
 import { Box, Button, CircularProgress, Divider, Grid, MenuItem, Stack, TextField, Typography } from '@mui/material';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 
 import PolishDateField from '@/components/common/PolishDateField';
@@ -30,24 +30,19 @@ export default function AthleteTab() {
   const profileQuery = useProfile();
   const updateProfile = useUpdateProfile();
   const profile = profileQuery.data;
-  const [form, setForm] = useState<ProfileForm | null>(null);
+  /** Only the fields the user changed; the rest follows the saved profile, so a refetch never discards an edit. */
+  const [edits, setEdits] = useState<Partial<ProfileForm>>({});
   const [status, setStatus] = useState<'saved' | 'noChanges' | null>(null);
 
-  // Reset the form only when the saved profile actually changes (not on every refetch).
-  const profileVersion = profile ? `${profile.id}:${profile.updatedAt}` : null;
-  useEffect(() => {
-    if (profile) setForm(profileFormFrom(profile));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [profileVersion]);
+  if (profileQuery.isLoading) return <SkeletonCard height={360} />;
+  if (!profile) return <Typography variant="body2" color="text.secondary">{t('athlete.loadError')}</Typography>;
 
-  if (profileQuery.isLoading || (profile && !form)) return <SkeletonCard height={360} />;
-  if (!profile || !form) return <Typography variant="body2" color="text.secondary">{t('athlete.loadError')}</Typography>;
-
+  const form: ProfileForm = { ...profileFormFrom(profile), ...edits };
   const errors = validateProfileForm(form);
   const hasErrors = Object.keys(errors).length > 0;
   const change = (patch: Partial<ProfileForm>) => {
     setStatus(null);
-    setForm((current) => (current ? { ...current, ...patch } : current));
+    setEdits((current) => ({ ...current, ...patch }));
   };
 
   const save = () => {
@@ -56,7 +51,12 @@ export default function AthleteTab() {
       setStatus('noChanges');
       return;
     }
-    updateProfile.mutate(update, { onSuccess: () => setStatus('saved') });
+    updateProfile.mutate(update, {
+      onSuccess: () => {
+        setEdits({});
+        setStatus('saved');
+      },
+    });
   };
 
   const savedValue = (field: NumericProfileField) => profile[field] ?? null;

@@ -719,38 +719,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/sync/strava/photos": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["syncActivityPhotos"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/sync/strava/resync-streams": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["resyncStreams"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/training/adjustments/feedback": {
         parameters: {
             query?: never;
@@ -2461,8 +2429,6 @@ export interface components {
             plannedDurationMin?: number;
             plannedTss?: number;
             plannedType?: string;
-            /** Format: uuid */
-            programId?: string;
             scaledSteps?: components["schemas"]["WorkoutStepInputDto"][];
             /** Format: uuid */
             workoutTemplateId?: string;
@@ -3876,8 +3842,6 @@ export interface components {
             plannedDurationMin?: number;
             plannedTss?: number;
             plannedType?: string;
-            /** Format: uuid */
-            programId?: string;
             /** Format: int32 */
             restingHrBpm?: number;
             sessionRole?: string;
@@ -5393,46 +5357,6 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["NewActivitiesCheck"];
-                };
-            };
-        };
-    };
-    syncActivityPhotos: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["SyncStatus"];
-                };
-            };
-        };
-    };
-    resyncStreams: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["SyncStatus"];
                 };
             };
         };

@@ -21,6 +21,12 @@ describe('buildJobModel', () => {
     expect(model.busy).toBe(true);
   });
 
+  it('places every repair stage at the same point of the bar', () => {
+    const progress = (stage: string) => buildJobModel({ ...completedImportJob, status: 'RUNNING', stage }, idle).progress;
+    expect(progress('REFRESH_METADATA')).toBe(37.5);
+    expect(progress('REFRESH_PHOTOS')).toBe(37.5);
+  });
+
   it('uses the form-model stages and a 4 % floor for an unknown stage', () => {
     expect(buildJobModel({ ...completedImportJob, jobType: 'FORM_MODEL', status: 'RUNNING', stage: 'TRAIN_SCORE' }, idle).progress).toBeCloseTo(400 / 7);
     expect(buildJobModel({ ...completedImportJob, status: 'QUEUED', stage: 'SOMETHING' }, idle).progress).toBe(4);
