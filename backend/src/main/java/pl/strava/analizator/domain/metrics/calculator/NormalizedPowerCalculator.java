@@ -20,7 +20,7 @@ public class NormalizedPowerCalculator implements ActivityMetricCalculator<Doubl
 
     @Override
     public String calculatorVersion() {
-        return "2"; // 2: 1 Hz time base
+        return "3"; // 2: 1 Hz time base; 3: stops skipped, not zero-filled
     }
 
     @Override
@@ -30,12 +30,13 @@ public class NormalizedPowerCalculator implements ActivityMetricCalculator<Doubl
 
     @Override
     public Double calculate(Activity activity, AthleteProfile profile) {
-        // seconds, not samples: auto-pause and 1–3 s recording would otherwise stretch or glue windows
-        return of(PowerTimeline.oneHz(activity.getTimeStream(), activity.getPowerStream()));
+        // seconds, not samples: auto-pause and 1–3 s recording would otherwise stretch or glue windows; moving time only
+        return of(PowerTimeline.movingOneHz(activity.getTimeStream(), activity.getPowerStream(), activity.getVelocityStream()));
     }
 
-    /** NP of a power series already on a 1 Hz time base (see {@link PowerTimeline#oneHz}); shared with laps. */
+    /** NP of a power series already on a 1 Hz time base (see {@link PowerTimeline#movingOneHz}); shared with laps. */
     public static double of(int[] powerStream) {
+        if (powerStream.length == 0) return 0; // whole ride standing
         if (powerStream.length < ROLLING_WINDOW) {
             return averagePower(powerStream);
         }
