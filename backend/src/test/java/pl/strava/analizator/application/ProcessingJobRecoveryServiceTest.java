@@ -21,6 +21,7 @@ import pl.strava.analizator.domain.port.ProcessingJobRepository;
 class ProcessingJobRecoveryServiceTest {
 
     @Mock private ProcessingJobRepository jobRepository;
+    @Mock private DailyMetricsService dailyMetricsService;
 
     @Test
     void startupMarksInterruptedImportRetryableSoItResumes() {
@@ -31,7 +32,7 @@ class ProcessingJobRecoveryServiceTest {
                 .build();
         when(jobRepository.findActive("IMPORT")).thenReturn(Optional.of(interrupted));
         when(jobRepository.findActive("RECALCULATION")).thenReturn(Optional.empty());
-        ProcessingJobRecoveryService service = new ProcessingJobRecoveryService(jobRepository);
+        ProcessingJobRecoveryService service = new ProcessingJobRecoveryService(jobRepository, dailyMetricsService);
 
         service.recoverInterruptedJobs();
 
@@ -42,4 +43,18 @@ class ProcessingJobRecoveryServiceTest {
         assertThat(recovered.getValue().getErrorMessage()).contains("restart");
         assertThat(recovered.getValue().getCompletedAt()).isNotNull();
     }
+
+    @Test
+    void aRecalculationCutOffInTheDailyRebuildRebuildsItAfterTheRestart() {
+        ProcessingJob interrupted = ProcessingJob.builder()
+                .id(UUID.randomUUID()).jobType("RECALCULATION").stage("UPDATE_DAILY").status("RUNNING").attempt(1)
+                .createdAt(Instant.now()).updatedAt(Instant.now()).build();
+        when(jobRepository.findActive("IMPORT")).thenReturn(Optional.empty());
+        when(jobRepository.findActive("RECALCULATION")).thenReturn(Optional.of(interrupted));
+
+        new ProcessingJobRecoveryService(jobRepository, dailyMetricsService).recoverInterruptedJobs();
+
+        verify(dailyMetricsService, org.mockito.Mockito.timeout(2000)).recalculateAll();
+    }
 }
+
