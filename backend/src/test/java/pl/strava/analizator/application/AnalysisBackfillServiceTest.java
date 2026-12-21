@@ -197,4 +197,21 @@ class AnalysisBackfillServiceTest {
         verify(states, org.mockito.Mockito.atLeastOnce()).save(saved.capture());
         return saved.getAllValues().getLast();
     }
+
+    @Test
+    void aRideWithAnUnreadableTrackIsMarkedAndTheRouteBackfillGoesOn() {
+        UUID broken = UUID.randomUUID();
+        when(states.find("ROUTES")).thenReturn(Optional.of(running().toBuilder().jobType("ROUTES").build()));
+        when(routes.findActivityIdsNeedingFingerprint(org.mockito.ArgumentMatchers.anyInt(), org.mockito.ArgumentMatchers.anyInt()))
+                .thenReturn(List.of(broken));
+        when(activities.findByIds(any())).thenReturn(List.of(Activity.builder().id(broken).build()));
+        when(routeService.matchActivity(any())).thenThrow(new IllegalArgumentException("bad polyline"));
+
+        service.processRoutes();
+
+        verify(routes).saveFingerprint(org.mockito.ArgumentMatchers.argThat(f -> broken.equals(f.getActivityId())
+                && "UNAVAILABLE".equals(f.getCapability())));
+        verify(states).save(org.mockito.ArgumentMatchers.argThat(state -> "RUNNING".equals(state.getStatus())));
+    }
 }
+

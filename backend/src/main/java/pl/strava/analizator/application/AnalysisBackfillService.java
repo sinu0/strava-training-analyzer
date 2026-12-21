@@ -135,7 +135,15 @@ public class AnalysisBackfillService {
         int processed = 0;
         try {
             for (Activity activity : activities.findByIds(ids)) {
-                routeMatchingService.matchActivity(activity);
+                try {
+                    routeMatchingService.matchActivity(activity);
+                } catch (IllegalArgumentException | IndexOutOfBoundsException broken) {
+                    // a ride whose track cannot be decoded is marked, or it is picked first again on every tick;
+                    // other failures (database) still stop the backfill instead of marking every ride
+                    log.warn("Route fingerprint of activity {} not computed: {}", activity.getId(), broken.getMessage());
+                    routes.saveFingerprint(pl.strava.analizator.routes.domain.RouteFingerprint.builder().activityId(activity.getId())
+                            .algorithmVersion(RouteMatchingAlgorithm.VERSION).capability("UNAVAILABLE").computedAt(clock.instant()).build());
+                }
                 processed++;
             }
             save(current.toBuilder().status("RUNNING")
