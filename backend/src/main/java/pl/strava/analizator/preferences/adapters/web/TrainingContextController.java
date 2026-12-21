@@ -1,4 +1,4 @@
-package pl.strava.analizator.infrastructure.web;
+package pl.strava.analizator.preferences.adapters.web;
 
 import java.time.Clock;
 import java.time.LocalDate;
@@ -12,9 +12,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.format.annotation.DateTimeFormat;
 import lombok.RequiredArgsConstructor;
-import pl.strava.analizator.application.TrainingPreferencesService;
+import pl.strava.analizator.preferences.application.TrainingPreferencesService;
 import pl.strava.analizator.application.WeeklyReviewService;
-import pl.strava.analizator.application.dto.TrainingContextDto;
+import pl.strava.analizator.preferences.application.dto.TrainingContextDto;
 import pl.strava.analizator.application.dto.WeeklyReviewDto;
 
 @RestController @RequestMapping("/api/v2/training") @RequiredArgsConstructor

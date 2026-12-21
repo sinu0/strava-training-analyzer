@@ -17,7 +17,7 @@ import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import pl.strava.analizator.application.NotFoundException;
-import pl.strava.analizator.application.UiPreferencesConflictException;
+import pl.strava.analizator.preferences.application.UiPreferencesConflictException;
 import pl.strava.analizator.application.ai.AiModuleDisabledException;
 
 @Slf4j

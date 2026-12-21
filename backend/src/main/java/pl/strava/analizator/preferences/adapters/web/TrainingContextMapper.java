@@ -1,9 +1,9 @@
-package pl.strava.analizator.infrastructure.web;
+package pl.strava.analizator.preferences.adapters.web;
 
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
-import pl.strava.analizator.application.dto.TrainingContextDto;
-import pl.strava.analizator.domain.model.TrainingPreferences;
+import pl.strava.analizator.preferences.application.dto.TrainingContextDto;
+import pl.strava.analizator.preferences.domain.TrainingPreferences;
 
 @Mapper(componentModel = "spring")
 public interface TrainingContextMapper {

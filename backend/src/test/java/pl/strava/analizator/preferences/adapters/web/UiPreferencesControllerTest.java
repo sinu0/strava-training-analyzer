@@ -1,5 +1,6 @@
-package pl.strava.analizator.infrastructure.web;
+package pl.strava.analizator.preferences.adapters.web;
 
+import pl.strava.analizator.infrastructure.web.GlobalExceptionHandler;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -21,10 +22,10 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import pl.strava.analizator.application.UiPreferencesConflictException;
-import pl.strava.analizator.application.UiPreferencesService;
+import pl.strava.analizator.preferences.application.UiPreferencesConflictException;
+import pl.strava.analizator.preferences.application.UiPreferencesService;
 import pl.strava.analizator.application.dto.DashboardLayoutDto;
-import pl.strava.analizator.application.dto.UiPreferencesDto;
+import pl.strava.analizator.preferences.application.dto.UiPreferencesDto;
 
 @WebMvcTest(UiPreferencesController.class)
 @Import({GlobalExceptionHandler.class, UiPreferencesControllerTest.TestSecurityConfig.class})

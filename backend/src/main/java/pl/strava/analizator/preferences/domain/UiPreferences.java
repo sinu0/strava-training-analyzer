@@ -1,5 +1,6 @@
-package pl.strava.analizator.domain.model;
+package pl.strava.analizator.preferences.domain;
 
+import pl.strava.analizator.domain.model.DashboardWidget;
 import java.util.List;
 import java.util.Map;
 

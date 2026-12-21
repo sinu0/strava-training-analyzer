@@ -56,11 +56,11 @@ import pl.strava.analizator.segments.domain.port.SegmentRepository;
 import pl.strava.analizator.domain.model.CoachingFeedback;
 import pl.strava.analizator.domain.port.ActivityRepository;
 import pl.strava.analizator.domain.port.CoachingFeedbackRepository;
-import pl.strava.analizator.domain.port.UiPreferencesRepository;
+import pl.strava.analizator.preferences.domain.port.UiPreferencesRepository;
 import pl.strava.analizator.domain.port.RideRecordingRepository;
 import pl.strava.analizator.domain.model.RideSample;
 import pl.strava.analizator.domain.model.DashboardWidget;
-import pl.strava.analizator.domain.model.UiPreferences;
+import pl.strava.analizator.preferences.domain.UiPreferences;
 
 @Tag("integration")
 @Testcontainers

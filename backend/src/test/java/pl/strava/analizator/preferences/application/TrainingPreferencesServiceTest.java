@@ -1,4 +1,4 @@
-package pl.strava.analizator.application;
+package pl.strava.analizator.preferences.application;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.*;
@@ -6,8 +6,8 @@ import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import pl.strava.analizator.domain.model.TrainingConstraint;
-import pl.strava.analizator.domain.model.TrainingPreferences;
-import pl.strava.analizator.domain.port.TrainingPreferencesRepository;
+import pl.strava.analizator.preferences.domain.TrainingPreferences;
+import pl.strava.analizator.preferences.domain.port.TrainingPreferencesRepository;
 
 class TrainingPreferencesServiceTest {
     private final TrainingPreferencesRepository repository = mock(TrainingPreferencesRepository.class);

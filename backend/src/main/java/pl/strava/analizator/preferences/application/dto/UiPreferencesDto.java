@@ -1,5 +1,6 @@
-package pl.strava.analizator.application.dto;
+package pl.strava.analizator.preferences.application.dto;
 
+import pl.strava.analizator.application.dto.DashboardLayoutDto;
 import java.util.List;
 
 import lombok.AllArgsConstructor;

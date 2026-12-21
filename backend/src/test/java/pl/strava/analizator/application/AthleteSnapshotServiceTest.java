@@ -1,5 +1,6 @@
 package pl.strava.analizator.application;
 
+import pl.strava.analizator.preferences.application.TrainingPreferencesService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -23,7 +24,7 @@ import pl.strava.analizator.domain.model.Activity;
 import pl.strava.analizator.domain.model.DataAvailability;
 import pl.strava.analizator.domain.model.TrainingPlan;
 import pl.strava.analizator.domain.model.TrainingPlanStatus;
-import pl.strava.analizator.domain.model.TrainingPreferences;
+import pl.strava.analizator.preferences.domain.TrainingPreferences;
 import pl.strava.analizator.domain.port.ActivityRepository;
 import pl.strava.analizator.domain.port.AthleteProfileRepository;
 import pl.strava.analizator.domain.port.CoachingFeedbackRepository;

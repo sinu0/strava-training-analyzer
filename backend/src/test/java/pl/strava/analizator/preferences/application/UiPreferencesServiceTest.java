@@ -1,4 +1,4 @@
-package pl.strava.analizator.application;
+package pl.strava.analizator.preferences.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -18,9 +18,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import pl.strava.analizator.application.dto.DashboardWidgetDto;
 import pl.strava.analizator.application.dto.DashboardLayoutDto;
-import pl.strava.analizator.application.dto.UiPreferencesDto;
-import pl.strava.analizator.domain.model.UiPreferences;
-import pl.strava.analizator.domain.port.UiPreferencesRepository;
+import pl.strava.analizator.preferences.application.dto.UiPreferencesDto;
+import pl.strava.analizator.preferences.domain.UiPreferences;
+import pl.strava.analizator.preferences.domain.port.UiPreferencesRepository;
 
 @ExtendWith(MockitoExtension.class)
 class UiPreferencesServiceTest {

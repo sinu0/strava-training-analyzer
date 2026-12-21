@@ -1,4 +1,4 @@
-package pl.strava.analizator.infrastructure.persistence.adapter;
+package pl.strava.analizator.preferences.adapters.persistence;
 
 import java.time.Instant;
 import java.util.List;
@@ -12,10 +12,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
 import pl.strava.analizator.domain.model.DashboardWidget;
-import pl.strava.analizator.domain.model.UiPreferences;
-import pl.strava.analizator.domain.port.UiPreferencesRepository;
-import pl.strava.analizator.infrastructure.persistence.entity.UiPreferencesEntity;
-import pl.strava.analizator.infrastructure.persistence.jpa.UiPreferencesJpaRepository;
+import pl.strava.analizator.preferences.domain.UiPreferences;
+import pl.strava.analizator.preferences.domain.port.UiPreferencesRepository;
+import pl.strava.analizator.preferences.adapters.persistence.UiPreferencesEntity;
+import pl.strava.analizator.preferences.adapters.persistence.UiPreferencesJpaRepository;
 
 @Component
 @RequiredArgsConstructor

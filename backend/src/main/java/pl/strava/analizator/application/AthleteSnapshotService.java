@@ -1,5 +1,6 @@
 package pl.strava.analizator.application;
 
+import pl.strava.analizator.preferences.application.TrainingPreferencesService;
 import pl.strava.analizator.health.application.HealthService;
 import pl.strava.analizator.domain.model.DataAvailability;
 

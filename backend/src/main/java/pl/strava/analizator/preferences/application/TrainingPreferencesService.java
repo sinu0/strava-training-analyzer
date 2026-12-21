@@ -1,12 +1,12 @@
-package pl.strava.analizator.application;
+package pl.strava.analizator.preferences.application;
 
 import java.time.DayOfWeek;
 import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
-import pl.strava.analizator.domain.model.TrainingPreferences;
-import pl.strava.analizator.domain.port.TrainingPreferencesRepository;
+import pl.strava.analizator.preferences.domain.TrainingPreferences;
+import pl.strava.analizator.preferences.domain.port.TrainingPreferencesRepository;
 
 @Service @RequiredArgsConstructor
 public class TrainingPreferencesService {

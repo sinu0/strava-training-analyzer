@@ -197,6 +197,14 @@ class ArchitectureTest {
     }
 
     @Test
+    void preferences_adapters_should_only_be_used_inside_preferences() {
+        noClasses().that().resideOutsideOfPackage("..preferences..")
+                .should().dependOnClassesThat().resideInAPackage("..preferences.adapters..")
+                .allowEmptyShould(true)
+                .check(classes);
+    }
+
+    @Test
     void controllers_should_go_through_services_not_ports() {
         // repositories and other ports belong to application services; a controller holding one grows logic
         noClasses().that().resideInAnyPackage(WEB)

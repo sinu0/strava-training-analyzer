@@ -1,4 +1,4 @@
-package pl.strava.analizator.infrastructure.persistence.adapter;
+package pl.strava.analizator.preferences.adapters.persistence;
 
 import java.time.Instant;
 import java.util.Optional;
@@ -7,8 +7,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
-import pl.strava.analizator.domain.model.TrainingPreferences;
-import pl.strava.analizator.domain.port.TrainingPreferencesRepository;
+import pl.strava.analizator.preferences.domain.TrainingPreferences;
+import pl.strava.analizator.preferences.domain.port.TrainingPreferencesRepository;
 import pl.strava.analizator.infrastructure.persistence.entity.AppConfigEntity;
 import pl.strava.analizator.infrastructure.persistence.jpa.AppConfigJpaRepository;
 
@@ -33,7 +33,7 @@ public class TrainingPreferencesRepositoryAdapter implements TrainingPreferences
         int changed = value.getRevision() == 1
                 ? jdbc.update("INSERT INTO app_config(id, config_key, config_value, encrypted, updated_at) VALUES (?, ?, ?, false, now()) ON CONFLICT (config_key) DO NOTHING", java.util.UUID.randomUUID(), KEY, serialized)
                 : jdbc.update("UPDATE app_config SET config_value=?, updated_at=now() WHERE config_key=? AND (config_value::jsonb->>'revision')::bigint=?", serialized, KEY, value.getRevision() - 1);
-        if (changed != 1) throw new pl.strava.analizator.application.UiPreferencesConflictException("Kontekst zmienił się. Odśwież dane przed zapisem.");
+        if (changed != 1) throw new pl.strava.analizator.preferences.application.UiPreferencesConflictException("Kontekst zmienił się. Odśwież dane przed zapisem.");
         return value;
     }
 }

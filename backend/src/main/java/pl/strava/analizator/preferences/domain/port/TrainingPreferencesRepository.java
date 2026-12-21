@@ -1,7 +1,7 @@
-package pl.strava.analizator.domain.port;
+package pl.strava.analizator.preferences.domain.port;
 
 import java.util.Optional;
-import pl.strava.analizator.domain.model.TrainingPreferences;
+import pl.strava.analizator.preferences.domain.TrainingPreferences;
 
 public interface TrainingPreferencesRepository {
     Optional<TrainingPreferences> find();

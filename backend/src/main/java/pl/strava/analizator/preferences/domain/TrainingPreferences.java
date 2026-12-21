@@ -1,5 +1,7 @@
-package pl.strava.analizator.domain.model;
+package pl.strava.analizator.preferences.domain;
 
+import pl.strava.analizator.domain.model.GoalType;
+import pl.strava.analizator.domain.model.TrainingConstraint;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;

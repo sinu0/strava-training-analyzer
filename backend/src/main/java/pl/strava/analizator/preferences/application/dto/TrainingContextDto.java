@@ -1,5 +1,6 @@
-package pl.strava.analizator.application.dto;
+package pl.strava.analizator.preferences.application.dto;
 
+import pl.strava.analizator.application.dto.TrainingConstraintDto;
 import pl.strava.analizator.domain.model.GoalType;
 
 import java.time.LocalDate;
