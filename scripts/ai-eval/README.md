@@ -1,6 +1,6 @@
 # AI eval (stage 8.1)
 
-Offline check of local LLMs for two narrow texts: the **day explanation** (why this morning's form is what it is) and the **ride comment** (what a finished ride shows). It prototypes the 8.2 pipeline: facts builder (`facts.mjs`) → prompt (`prompt.mjs`) → JSON schema → number validator (`validator.mjs`).
+Check of LLMs (local or hosted) for two narrow texts: the **day explanation** (why this morning's form is what it is) and the **ride comment** (what a finished ride shows). It prototypes the 8.2 pipeline: facts builder (`facts.mjs`) → prompt (`prompt.mjs`) → any OpenAI-compatible API (`client.mjs`) → number validator (`validator.mjs`).
 
 ## Run
 
@@ -10,10 +10,17 @@ Needs the backend on :8080 (read-only GETs) and the project's Ollama on :11435:
 docker compose --profile ai up -d ollama   # only that service
 node scripts/ai-eval/run.mjs --models qwen2.5:7b,llama3.1:8b
 node scripts/ai-eval/run.mjs --models qwen2.5:7b --cases ai-eval-out/cases.json   # rerun the same cases
-node scripts/ai-eval/validator.test.mjs    # validator self-check
+node scripts/ai-eval/validator.test.mjs && node scripts/ai-eval/client.test.mjs    # self-checks
 ```
 
-The first run picks 10 days and 10 rides from the last 6 months of data (fresh, fatigued, after a hard day, after a break, planned workout, intervals, long endurance, indoor, HR only, …) and saves them to `ai-eval-out/cases.json`. Models that are not installed are skipped; the script never pulls a model.
+Hosted provider: put its key in `.env` and name that variable. Only the address, key and model differ between providers. **The training facts of every case are sent to that provider.**
+
+```bash
+node --env-file=.env scripts/ai-eval/run.mjs --cases ai-eval-out/cases-with-facts.json \
+  --api https://api.anthropic.com/v1 --key-env AI_ANTHROPIC_API_KEY --models claude-haiku-5-5,claude-sonnet-5-6
+```
+
+The first run picks 10 days and 10 rides from the last 6 months of data (fresh, fatigued, after a hard day, after a break, planned workout, intervals, long endurance, indoor, HR only, …) and saves them with their facts to `ai-eval-out/cases.json`; a rerun with `--cases` uses the saved facts and needs no backend. Picking new cases does not work now: the backend no longer serves the training-state history (`/api/v2/fitness/state`). A failed call (missing model, wrong key) stops the run; the script never pulls a model.
 
 Output per run in `ai-eval-out/<timestamp>/`: `answers.jsonl` (facts, raw and parsed answer, validator flags, latency) and `grading.md`.
 
@@ -21,7 +28,7 @@ Output per run in `ai-eval-out/<timestamp>/`: `answers.jsonl` (facts, raw and pa
 
 ## Grade
 
-Open `grading.md` (header "Prompt v2"). For each case read the facts table, then each model's answer and its unsupported numbers, and tick one box in the `ocena:` line (`dobra` = good, `akceptowalna` = acceptable, `zła` = bad); add notes under `uwagi:`. Bad means wrong, invented or useless; a flagged number that is in fact correct does not make an answer bad.
+Open `grading.md` (header "Prompt v3"). For each case read the facts table, then each model's answer and its unsupported numbers, and tick one box in the `ocena:` line (`dobra` = good, `akceptowalna` = acceptable, `zła` = bad); add notes under `uwagi:`. Bad means wrong, invented or useless; a flagged number that is in fact correct does not make an answer bad.
 
 Keep the AI feature only if **at least 80 % of the answers** of the chosen model are good or acceptable (16 of 20).
 

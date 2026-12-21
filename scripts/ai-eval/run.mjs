@@ -1,44 +1,29 @@
 #!/usr/bin/env node
-// Offline evaluation of local LLMs for the day explanation and the ride comment (stage 8.1).
+// Evaluation of LLMs for the day explanation and the ride comment (stage 8.1).
 // Usage: node scripts/ai-eval/run.mjs --models qwen2.5:7b[,llama3.1:8b] [--cases ai-eval-out/cases.json]
-//        [--backend http://localhost:8080] [--ollama http://127.0.0.1:11435] [--out ai-eval-out]
+//        [--api http://127.0.0.1:11435/v1] [--key-env NAME] [--backend http://localhost:8080] [--out ai-eval-out]
+// --api takes any OpenAI-compatible base URL. A hosted one receives the training facts of every case.
 // Outputs hold private training data: they go to ai-eval-out/ (git-ignored), never commit them.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { dayFacts, loadContext, makeApi, rideFacts, selectCases } from './facts.mjs';
-import { messages, SCHEMA } from './prompt.mjs';
+import { ask } from './client.mjs';
+import { messages } from './prompt.mjs';
 import { validate } from './validator.mjs';
+
+const HOSTED_PARALLEL = 8;
 
 const { values: args } = parseArgs({
   options: {
     models: { type: 'string', default: 'qwen2.5:7b' },
     cases: { type: 'string' },
     backend: { type: 'string', default: 'http://localhost:8080' },
-    ollama: { type: 'string', default: 'http://127.0.0.1:11435' },
+    api: { type: 'string', default: 'http://127.0.0.1:11435/v1' },
+    'key-env': { type: 'string' },
     out: { type: 'string', default: 'ai-eval-out' },
   },
 });
-
-async function ask(model, facts) {
-  const started = performance.now();
-  const res = await fetch(`${args.ollama}/api/chat`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model, messages: messages(facts), stream: false, format: SCHEMA, options: { temperature: 0.2, seed: 42 } }),
-    signal: AbortSignal.timeout(600_000),
-  });
-  const latencyMs = Math.round(performance.now() - started);
-  if (!res.ok) return { raw: `HTTP ${res.status}: ${await res.text()}`, parsed: null, latencyMs };
-  const raw = (await res.json()).message?.content ?? '';
-  try {
-    const parsed = JSON.parse(raw);
-    const valid = typeof parsed.summary === 'string' && Array.isArray(parsed.points) && parsed.points.every((p) => typeof p === 'string');
-    return { raw, parsed: valid ? parsed : null, latencyMs };
-  } catch {
-    return { raw, parsed: null, latencyMs };
-  }
-}
 
 const flat = (obj, prefix = '') =>
   Object.entries(obj ?? {}).flatMap(([k, v]) =>
@@ -51,7 +36,7 @@ const quantile = (xs, q) => {
 };
 
 function gradingMarkdown(stamp, models, cases, rows) {
-  const out = [`# AI eval ${stamp}`, '', 'Prompt v2 (Polish labels, pre-computed judgements, example answers)', '', 'Grade each answer: tick one box in its `ocena:` line (good / acceptable / bad). Threshold to keep the feature: >= 80 % good or acceptable.', ''];
+  const out = [`# AI eval ${stamp}`, '', 'Prompt v3 (Polish labels, pre-computed judgements, example answers, "no plan" stated)', '', 'Grade each answer: tick one box in its `ocena:` line (good / acceptable / bad). Threshold to keep the feature: >= 80 % good or acceptable.', ''];
   out.push('| model | answers | valid JSON | latency median / p90 (s) | answers with flags | flagged numbers | leaked keys | non-Latin | contradictions |', '|---|---|---|---|---|---|---|---|---|');
   for (const m of models) {
     const mine = rows.filter((x) => x.model === m);
@@ -83,16 +68,22 @@ function gradingMarkdown(stamp, models, cases, rows) {
 }
 
 const get = makeApi(args.backend);
-const installed = new Set(((await (await fetch(`${args.ollama}/api/tags`)).json()).models ?? []).map((m) => m.name));
-const models = args.models.split(',').map((m) => m.trim()).filter((m) => {
-  const ok = installed.has(m) || installed.has(`${m}:latest`);
-  if (!ok) console.warn(`skip ${m}: not installed in Ollama at ${args.ollama} (this harness never pulls models)`);
-  return ok;
-});
-if (!models.length) throw new Error('no installed model to run');
+const models = args.models.split(',').map((m) => m.trim());
+const keyName = args['key-env'];
+const apiKey = keyName && process.env[keyName];
+if (keyName && !apiKey) throw new Error(`${keyName} is empty: set it in .env and run node with --env-file=.env`);
 
-const ctx = await loadContext(get);
-const cases = args.cases ? JSON.parse(await readFile(args.cases, 'utf8')) : await selectCases(ctx, get);
+/** Cases with their facts; facts already saved in the file are used as they are, so every model sees the same data. */
+async function loadCases() {
+  const saved = args.cases && JSON.parse(await readFile(args.cases, 'utf8'));
+  if (saved && saved.every((c) => c.facts)) return saved;
+  const ctx = await loadContext(get);
+  const cases = saved || (await selectCases(ctx, get));
+  for (const c of cases) c.facts ??= c.type === 'day' ? dayFacts(ctx, c.date) : await rideFacts(ctx, get, c.activityId);
+  return cases;
+}
+
+const cases = await loadCases();
 await mkdir(args.out, { recursive: true });
 const casesFile = `${args.out}/cases.json`;
 if (!args.cases && !existsSync(casesFile)) await writeFile(casesFile, JSON.stringify(cases, null, 2));
@@ -101,17 +92,23 @@ const dir = `${args.out}/${stamp}`;
 await mkdir(dir, { recursive: true });
 await writeFile(`${dir}/cases.json`, JSON.stringify(cases, null, 2));
 
-const rows = [];
-for (const c of cases) {
-  const facts = c.type === 'day' ? dayFacts(ctx, c.date) : await rideFacts(ctx, get, c.activityId);
-  for (const model of models) {
-    const answer = await ask(model, facts);
-    const text = answer.parsed ? [answer.parsed.summary, ...answer.parsed.points].join('\n') : answer.raw;
-    const row = { caseId: c.id, kind: c.kind, model, facts, ...answer, validator: validate(text, facts) };
-    rows.push(row);
-    await writeFile(`${dir}/answers.jsonl`, JSON.stringify(row) + '\n', { flag: 'a' });
-    console.log(`${c.id} ${model} ${(answer.latencyMs / 1000).toFixed(1)} s, flags: ${row.validator.flags.join(' ') || '-'}`);
-  }
+async function evaluate({ c, model }) {
+  const { facts } = c;
+  const answer = await ask({ baseUrl: args.api, apiKey, model, messages: messages(facts) });
+  const text = answer.parsed ? [answer.parsed.summary, ...answer.parsed.points].join('\n') : answer.raw;
+  const row = { caseId: c.id, kind: c.kind, model, facts, ...answer, validator: validate(text, facts) };
+  await writeFile(`${dir}/answers.jsonl`, JSON.stringify(row) + '\n', { flag: 'a' });
+  console.log(`${c.id} ${model} ${(answer.latencyMs / 1000).toFixed(1)} s, flags: ${row.validator.flags.join(' ') || '-'}`);
+  return row;
 }
+
+const jobs = cases.flatMap((c) => models.map((model) => ({ c, model })));
+const parallel = apiKey ? HOSTED_PARALLEL : 1; // a local GPU answers one at a time, or the latencies mean nothing
+const rows = [];
+for (let i = 0; i < jobs.length; i += parallel) rows.push(...(await Promise.all(jobs.slice(i, i + parallel).map(evaluate))));
 await writeFile(`${dir}/grading.md`, gradingMarkdown(stamp, models, cases, rows));
+for (const m of models) {
+  const sum = (kind) => rows.filter((x) => x.model === m).reduce((s, x) => s + x.tokens[kind], 0);
+  console.log(`${m}: ${sum('input')} input + ${sum('output')} output tokens`);
+}
 console.log(`done: ${dir}/grading.md`);
