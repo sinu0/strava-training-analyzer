@@ -7,7 +7,7 @@ test('real API: context, two daily sessions, execution and durable feedback', as
   const active = await request.get('/api/v2/workouts/executions/active');
   expect(active.status()).toBe(204);
   await page.goto('/training?tab=context');
-  await page.getByLabel('Cel', { exact: true }).click();
+  await page.getByRole('combobox', { name: 'Cel', exact: true }).click();
   await page.getByRole('option', { name: 'Regularność' }).click();
   for (const day of ['Poniedziałek', 'Wtorek', 'Środa', 'Czwartek', 'Piątek', 'Sobota', 'Niedziela']) {
     await page.getByLabel(`${day} (min)`, { exact: true }).fill('60');
@@ -38,6 +38,8 @@ test('real API: context, two daily sessions, execution and durable feedback', as
   expect(calendar[0].sessions.map((session: { planned: { id: string } }) => session.planned.id)).toEqual(expect.arrayContaining(plans.map(plan => plan.id)));
   await page.goto(`/training/workouts/${plans[0].id}`);
   await page.getByRole('button', { name: 'Rozpocznij na tym urządzeniu' }).click();
+  // a new ride starts paused and waits for the pedals; resume by hand (no trainer here)
+  await page.getByRole('button', { name: 'Wznów', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Pauza', exact: true })).toBeVisible();
   await page.reload();
   await page.getByRole('button', { name: 'Pauza', exact: true }).click();

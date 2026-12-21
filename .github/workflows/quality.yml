@@ -16,6 +16,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          cache: gradle  # Maven Central answers 429 to uncached CI runners
+          cache-dependency-path: |
+            backend/*.gradle*
+            backend/gradle/wrapper/gradle-wrapper.properties
       - uses: actions/setup-node@v7
         with:
           node-version: '24'

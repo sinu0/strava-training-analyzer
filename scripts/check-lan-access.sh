@@ -15,8 +15,8 @@ trap cleanup EXIT
 openssl req -x509 -newkey rsa:2048 -nodes -keyout "$scratch_dir/lan-key.pem" -out "$scratch_dir/lan.pem" -days 1 -subj /CN=localhost > /dev/null 2>&1
 printf '%s\n' 'isolated-test-password' | htpasswd -niB lan-test > "$scratch_dir/lan.htpasswd"
 chmod 644 "$scratch_dir/lan.htpasswd"
+# default.conf is rendered by the image from its template (BACKEND_HOST); only the HTTPS part is mounted
 docker run -d --rm --name "$container_name" -p 127.0.0.1::443 \
-  -v "$project_dir/frontend/nginx.conf:/etc/nginx/conf.d/default.conf:ro" \
   -v "$project_dir/frontend/nginx.https.conf:/etc/nginx/conf.d/https.conf:ro" \
   -v "$scratch_dir/lan.pem:/etc/nginx/certs/lan.pem:ro" \
   -v "$scratch_dir/lan-key.pem:/etc/nginx/certs/lan-key.pem:ro" \
