@@ -73,6 +73,20 @@ class FormScoreServiceTest {
     }
 
     @Test
+    void aRunLeftRunningByARestartIsReportedFailed() {
+        when(modelPort.isEnabled()).thenReturn(true);
+        when(repository.findLatestRun(FormModelRun.KIND_DAY_FORM)).thenReturn(Optional.of(FormModelRun.builder()
+                .modelKind(FormModelRun.KIND_DAY_FORM).status("RUNNING").startedAt(Instant.parse("2026-09-20T10:00:00Z")).build()));
+        when(repository.findLatestCompletedRun(FormModelRun.KIND_DAY_FORM)).thenReturn(Optional.empty());
+        when(jobRepository.findActive(FormModelJobService.JOB_TYPE)).thenReturn(Optional.empty());
+
+        FormModelStatusDto status = service.status();
+
+        assertThat(status.getStatus()).isEqualTo("FAILED");
+        assertThat(status.getErrorMessage()).contains("interrupted");
+    }
+
+    @Test
     void modelCardExposesChampionAgainstBaseline() {
         List<FormTargetMetricsDto> targets = FormScoreService.targets(Map.of("targets", Map.of(
                 "speed", Map.of("champion", "lightgbm", "trusted", true, "scoredRows", 900,

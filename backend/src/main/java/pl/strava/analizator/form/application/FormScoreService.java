@@ -59,17 +59,21 @@ public class FormScoreService {
     public FormModelStatusDto status() {
         Optional<FormModelRun> latest = repository.findLatestRun(FormModelRun.KIND_DAY_FORM);
         Optional<FormModelRun> completed = repository.findLatestCompletedRun(FormModelRun.KIND_DAY_FORM);
+        var activeJob = jobRepository.findActive(FormModelJobService.JOB_TYPE).map(ProcessingJobDto::from).orElse(null);
+        // a run cut off by a restart stays RUNNING in its table while its job is failed: without a live job it is
+        // no run in progress (the page polled every 3 s and kept Retrain disabled)
+        boolean orphaned = activeJob == null && latest.map(run -> "RUNNING".equals(run.getStatus())).orElse(false);
         return FormModelStatusDto.builder()
                 .enabled(modelPort.isEnabled())
-                .status(latest.map(FormModelRun::getStatus).orElse(null))
+                .status(orphaned ? "FAILED" : latest.map(FormModelRun::getStatus).orElse(null))
                 .modelVersion(completed.map(FormModelRun::getModelVersion).orElse(null))
                 .startedAt(latest.map(FormModelRun::getStartedAt).orElse(null))
                 .completedAt(latest.map(FormModelRun::getCompletedAt).orElse(null))
                 .rowCount(completed.map(FormModelRun::getRowCount).orElse(null))
-                .errorMessage(latest.map(FormModelRun::getErrorMessage).orElse(null))
+                .errorMessage(orphaned ? "Training was interrupted; run it again" : latest.map(FormModelRun::getErrorMessage).orElse(null))
                 .trainedAt(completed.map(FormModelRun::getCompletedAt).orElse(null))
                 .targets(completed.map(run -> targets(run.getMetrics())).orElse(List.of()))
-                .activeJob(jobRepository.findActive(FormModelJobService.JOB_TYPE).map(ProcessingJobDto::from).orElse(null))
+                .activeJob(activeJob)
                 .validation(completed.map(run -> validation(run.getMetrics())).orElse(null))
                 .build();
     }
