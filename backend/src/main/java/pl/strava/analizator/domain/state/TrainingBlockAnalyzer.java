@@ -20,7 +20,8 @@ public class TrainingBlockAnalyzer {
         List<TrainingBlock> usable = blocks.stream().filter(block -> block.powerAt80Change() != null).toList();
         List<BlockAssociation> result = new ArrayList<>();
         result.add(association("cyclingHoursPerWeek", usable, TrainingBlock::cyclingHoursPerWeek));
-        result.add(association("tssPerWeek", usable, TrainingBlock::tssPerWeek));
+        // a block with a ride day lacking TSS has unknown load: summing the rest made it look light
+        result.add(association("tssPerWeek", usable.stream().filter(b -> b.tssPerWeek() != null).toList(), TrainingBlock::tssPerWeek));
         result.add(association("strengthSessionsPerWeek", usable, TrainingBlock::strengthSessionsPerWeek));
         result.add(association("meanIntensityFactor", usable.stream().filter(b -> b.meanIntensityFactor() != null).toList(),
                 TrainingBlock::meanIntensityFactor));

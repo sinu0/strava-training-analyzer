@@ -73,9 +73,11 @@ public class TrainingBlocksService {
             long strength = inBlock.stream().filter(activity -> "strength".equals(activity.getSportType())).count();
             double blockTss = tss.entrySet().stream().filter(entry -> inRange(entry.getKey(), blockFrom, to))
                     .mapToDouble(entry -> entry.getValue().doubleValue()).sum();
+            boolean tssUnknown = inBlock.stream().filter(TrainingBlocksService::isCycling)
+                    .anyMatch(activity -> localDate(activity) != null && !tss.containsKey(localDate(activity)));
             double[] ifs = inBlock.stream().map(activity -> intensity.get(activity.getId())).filter(Objects::nonNull)
                     .mapToDouble(BigDecimal::doubleValue).toArray();
-            blocks.add(new TrainingBlock(from, to.minusDays(1), cyclingHours / weeks, blockTss / weeks, strength / weeks,
+            blocks.add(new TrainingBlock(from, to.minusDays(1), cyclingHours / weeks, tssUnknown ? null : blockTss / weeks, strength / weeks,
                     ifs.length > 0 ? Arrays.stream(ifs).average().orElse(0) : null, change(days, from, to)));
         }
         List<BlockAssociationDto> associations = new TrainingBlockAnalyzer().associations(blocks).stream()
@@ -132,7 +134,7 @@ public class TrainingBlocksService {
                 .from(block.from())
                 .to(block.to())
                 .cyclingHoursPerWeek(round(block.cyclingHoursPerWeek()))
-                .tssPerWeek(round(block.tssPerWeek()))
+                .tssPerWeek(block.tssPerWeek() == null ? null : round(block.tssPerWeek()))
                 .strengthSessionsPerWeek(round(block.strengthSessionsPerWeek()))
                 .meanIntensityFactor(block.meanIntensityFactor() != null ? Math.round(block.meanIntensityFactor() * 100) / 100.0 : null)
                 .powerAt80Change(block.powerAt80Change() != null ? round(block.powerAt80Change()) : null)
