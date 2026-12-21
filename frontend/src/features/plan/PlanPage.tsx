@@ -14,7 +14,7 @@ import { trainingMessages } from '@/features/plan/dialogs/messages';
 import WorkoutDetailDialog from '@/features/plan/dialogs/WorkoutDetailDialog';
 import { RAMP_TEST_NAMES, rampTestSteps } from '@/features/workout/rampTest';
 import { useSaveTrainingContext, useTrainingContext, useWeeklyReview } from '@/hooks/useTrainingContext';
-import { useCalendarView, useCreateWorkoutEntry, useDeleteWorkoutTemplate, useUpdatePlanStatus, useWorkoutTemplates } from '@/hooks/useTrainingPlan';
+import { useCalendarView, useCreateWorkoutEntry, useDeleteWorkoutTemplate, useImportZwo, useUpdatePlanStatus, useWorkoutTemplates } from '@/hooks/useTrainingPlan';
 import { getLanguage, getLocale } from '@/i18n';
 import type { CalendarDay, WorkoutTemplate } from '@/types/training';
 import { EmptyState, LoadingState, Page, SegmentedTabs } from '@/ui';
@@ -78,6 +78,11 @@ export default function PlanPage() {
   );
 }
 
+/** The backend's readable reason for a rejected file, when it sent one. */
+function importError(error: unknown): string {
+  return (error as { response?: { data?: { message?: string } } })?.response?.data?.message ?? '';
+}
+
 function CalendarTab() {
   const t = planMessages.useT();
   const today = localDate();
@@ -123,6 +128,7 @@ function LibraryTab() {
   const { data: templates, isLoading } = useWorkoutTemplates();
   const deleteMutation = useDeleteWorkoutTemplate();
   const createEntry = useCreateWorkoutEntry();
+  const importZwo = useImportZwo();
   const locale = getLocale();
   const all = useMemo(() => templates ?? [], [templates]);
   const model = useMemo(() => buildLibraryModel({ templates: all, filters, selectedId, t, locale }), [all, filters, selectedId, t, locale]);
@@ -148,7 +154,9 @@ function LibraryTab() {
   return (
     <>
       {createEntry.isError ? <Alert severity="error" sx={{ mb: 2 }}>{t('startFailed')}</Alert> : null}
+      {importZwo.isError ? <Alert severity="error" sx={{ mb: 2 }}>{t('importFailed')} {importError(importZwo.error)}</Alert> : null}
       <PlanLibraryView model={model} filters={filters} onFilters={setFilters} onSelect={setSelectedId}
+        onImportZwo={(file) => importZwo.mutate(file, { onSuccess: (created) => setSelectedId(created.id) })} importing={importZwo.isPending}
         onSchedule={() => setScheduling(picked)} onStart={start} onFreeRide={freeRide} onRampTest={rampTest} starting={createEntry.isPending} onDetails={() => setDetail(picked)} />
       <WorkoutDetailDialog template={detail} open={detail !== null} onClose={() => setDetail(null)}
         onDelete={(id) => { deleteMutation.mutate(id); setDetail(null); }} />

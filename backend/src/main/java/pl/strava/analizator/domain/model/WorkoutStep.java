@@ -7,7 +7,7 @@ import lombok.EqualsAndHashCode;
 
 @Getter
 @EqualsAndHashCode
-@Builder
+@Builder(toBuilder = true)
 @AllArgsConstructor
 public class WorkoutStep {
     private final String type;

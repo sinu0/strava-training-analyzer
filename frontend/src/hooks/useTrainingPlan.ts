@@ -35,6 +35,23 @@ export function useDeleteWorkoutTemplate() {
   });
 }
 
+export function useImportZwo() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (file: File) => {
+      const body = new FormData();
+      body.append('file', file);
+      const { data } = await apiClient.post<WorkoutTemplate>('/v2/workouts/templates/import', body, {
+        headers: { 'Content-Type': 'multipart/form-data' }, // the client default is JSON
+      });
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['workout-templates'] });
+    },
+  });
+}
+
 // --- Calendar & Plans ---
 
 export function useCalendarView(from: string, to: string) {

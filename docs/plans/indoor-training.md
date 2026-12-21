@@ -24,7 +24,8 @@ Approved by the user 2026-12-20 (plan by Fable; full assessment below). Branch `
 - [x] Replace the cockpit line in DECISIONS.md (media next to the cockpit, never over it)
 - [ ] User's first rides: smoke test, then the hardware checklist
 - [x] F4 ramp test → FTP suggestion (no migration: frontend steps, plan entry without a template)
-- [ ] Later: F3 HR target mode, F5 ZWO import, F6 floating HUD (desktop), F7 own route in slope mode, reader mode for pages
+- [x] F5 ZWO import: Plan → Library button, `POST /api/v2/workouts/templates/import`, `ZwoDecoder`; IF/TSS/category computed from steps
+- [ ] Later: F3 HR target mode, F6 floating HUD (desktop), F7 own route in slope mode, reader mode for pages
 
 ---
 

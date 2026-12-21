@@ -30,6 +30,9 @@ class WorkoutTemplateServiceTest {
     @Mock
     private WorkoutTemplateRepository repository;
 
+    @Mock
+    private pl.strava.analizator.domain.port.WorkoutFileImporter importer;
+
     @InjectMocks
     private WorkoutTemplateService service;
 
@@ -91,5 +94,50 @@ class WorkoutTemplateServiceTest {
                 .createdBy("system")
                 .createdAt(OffsetDateTime.now())
                 .build();
+    }
+
+    @Test
+    void importZwoComputesIntensityTssDurationAndCategory() {
+        // 1 h at 80 % FTP: IF 0.8, TSS 64
+        var imported = new pl.strava.analizator.domain.model.ImportedWorkout("Steady", null, List.of(
+                WorkoutStep.builder().type("steady").durationSec(3600).powerPctFtpLow(80).powerPctFtpHigh(80).build()));
+        when(importer.decodeZwo(any())).thenReturn(imported);
+        when(repository.save(any())).thenAnswer(i -> i.getArgument(0));
+
+        WorkoutTemplateDto dto = service.importZwo(new byte[] {1});
+
+        assertThat(dto.getIntensityFactor()).isEqualByComparingTo("0.800");
+        assertThat(dto.getTargetTss()).isEqualByComparingTo("64.0");
+        assertThat(dto.getTargetDurationMin()).isEqualTo(60);
+        assertThat(dto.getCategory()).isEqualTo("TEMPO");
+        assertThat(dto.getRelativeEffort()).isEqualTo(4);
+        assertThat(dto.getCreatedBy()).isEqualTo("import");
+    }
+
+    @Test
+    void importZwoExpandsIntervalRepeats() {
+        var imported = new pl.strava.analizator.domain.model.ImportedWorkout("I", null, List.of(
+                WorkoutStep.builder().type("interval").repeat(2).onDurationSec(60).onPowerPctFtpHigh(100)
+                        .offDurationSec(60).offPowerPctFtpHigh(50).build()));
+        when(importer.decodeZwo(any())).thenReturn(imported);
+        when(repository.save(any())).thenAnswer(i -> i.getArgument(0));
+
+        assertThat(service.importZwo(new byte[] {1}).getTargetDurationMin()).isEqualTo(4);
+    }
+
+    @Test
+    void importZwoRejectsEmptyAndOversizedFiles() {
+        assertThatThrownBy(() -> service.importZwo(new byte[0])).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.importZwo(new byte[WorkoutTemplateService.MAX_IMPORT_BYTES + 1]))
+                .hasMessageContaining("256 KB");
+    }
+
+    @Test
+    void categoryFollowsIntensityThresholds() {
+        assertThat(WorkoutTemplateService.categoryFor(0.55)).isEqualTo(WorkoutCategory.RECOVERY);
+        assertThat(WorkoutTemplateService.categoryFor(0.70)).isEqualTo(WorkoutCategory.ENDURANCE);
+        assertThat(WorkoutTemplateService.categoryFor(0.90)).isEqualTo(WorkoutCategory.SWEET_SPOT);
+        assertThat(WorkoutTemplateService.categoryFor(1.00)).isEqualTo(WorkoutCategory.THRESHOLD);
+        assertThat(WorkoutTemplateService.categoryFor(1.10)).isEqualTo(WorkoutCategory.VO2MAX);
     }
 }
