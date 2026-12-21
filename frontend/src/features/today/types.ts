@@ -109,6 +109,8 @@ export interface TodayViewModel {
     profileLabel?: string;
     primary?: TodayAction;
     secondary?: TodayAction;
+    /** Shown next to the actions, e.g. rest is recommended but a workout is planned. */
+    warning?: string;
   };
   state: {
     title: string;

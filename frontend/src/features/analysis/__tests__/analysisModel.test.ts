@@ -96,6 +96,17 @@ describe('buildCompareModel', () => {
     expect(model.conclusions[2]!.text).toContain('6 z 6');
   });
 
+  it('compares per-week figures when the periods differ in length', () => {
+    // B = 84 days (12 weeks), A = 14 days (2 weeks): 67 h in A is 33,5 h/week, 76 h in B is 6,3 h/week
+    const custom = buildCompareModel({ ...input, periods: { ...periods, a: { from: '2026-08-06', to: '2026-08-19' } } });
+    const time = custom.differences.find((row) => row.key === 'time')!;
+    expect(plain(time.label)).toBe('Czas treningu (na tydzień)');
+    expect([plain(time.a), plain(time.b), plain(time.change?.label)]).toEqual(['34 h', '6 h', '-27 h (-81%)']);
+    expect(custom.differences.find((row) => row.key === 'ctl')!.label).toBe('Średnie CTL');
+    expect(custom.conclusions.find((c) => c.key === 'volume')!.key).toBe('volume');
+    expect(model.differences.find((row) => row.key === 'time')!.label).toBe('Czas treningu');
+  });
+
   it('computes the change from exact values and rounds only for display', () => {
     const exact = buildCompareModel({
       ...input,
