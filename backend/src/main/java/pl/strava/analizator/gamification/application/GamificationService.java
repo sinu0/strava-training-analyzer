@@ -65,7 +65,7 @@ public class GamificationService {
                         .icon(def.getIcon())
                         .type(def.getType())
                         .unlocked(true)
-                        .unlockedAt(LocalDate.now())
+                        .unlockedAt(LocalDate.now(clock))
                         .build());
             }
         }

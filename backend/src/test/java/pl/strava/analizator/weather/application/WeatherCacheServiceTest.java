@@ -36,6 +36,7 @@ class WeatherCacheServiceTest {
     @Mock private WeatherForecastPort forecast;
     @Mock private WeatherCacheRepository cache;
     @Mock private WeatherLocationRepository locations;
+    @org.mockito.Spy private java.time.Clock clock = java.time.Clock.system(java.time.ZoneId.of("Europe/Warsaw"));
     @InjectMocks private WeatherCacheService service;
 
     private static final WeatherLocation KRAKOW = new WeatherLocation(null, "Kraków", 50.06, 19.94, true);

@@ -37,6 +37,7 @@ class WeatherServiceTest {
     @Mock private WeatherForecastPort forecast;
     @Mock private WeatherCacheRepository cache;
     @Mock private WeatherLocationRepository locations;
+    @org.mockito.Spy private java.time.Clock clock = java.time.Clock.system(java.time.ZoneId.of("Europe/Warsaw"));
     @InjectMocks private WeatherService service;
 
     private static final WeatherObservation PLEASANT = new WeatherObservation(18.2, 16.0, 0.0, 1);

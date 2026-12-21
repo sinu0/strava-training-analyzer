@@ -1,5 +1,6 @@
 package pl.strava.analizator.weather.application;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -33,6 +34,7 @@ import pl.strava.analizator.weather.domain.WeatherObservation;
 public class WeatherService {
 
     private final WeatherForecastPort forecast;
+    private final Clock clock;
     private final WeatherCacheRepository cache;
     private final WeatherLocationRepository locations;
 
@@ -46,7 +48,7 @@ public class WeatherService {
         WeatherLocation location = locations.findByName(locationName)
                 .orElseThrow(() -> new NotFoundException("Unknown location: " + locationName));
         WeatherDto current = getCurrentWeather(location.latitude(), location.longitude());
-        List<CachedDay> cached = cache.findFrom(locationName, LocalDate.now());
+        List<CachedDay> cached = cache.findFrom(locationName, LocalDate.now(clock));
         Map<LocalDate, SunTimes> sun = forecast.fetchSunTimes(location.latitude(), location.longitude());
         List<WeatherGradientDto.GradientDay> days = cached.stream()
                 .map(day -> toDto(day.date(), day.dailyScore(), day.bestWindowStart(), day.bestWindowEnd(),

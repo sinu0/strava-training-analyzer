@@ -1,5 +1,6 @@
 package pl.strava.analizator.health.adapters.web;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -24,11 +25,12 @@ import java.util.Map;
 public class HealthController {
 
     private final HealthService healthService;
+    private final Clock clock;
 
     @GetMapping("/overview")
     public ResponseEntity<HealthService.HealthOverview> getOverview(
             @RequestParam(defaultValue = "30") int days) {
-        LocalDate to = LocalDate.now();
+        LocalDate to = LocalDate.now(clock);
         LocalDate from = to.minusDays(days);
         return ResponseEntity.ok(healthService.getOverview(from, to));
     }
@@ -42,7 +44,7 @@ public class HealthController {
 
     @GetMapping("/recovery")
     public ResponseEntity<HealthService.RecoveryStatus> getRecoveryStatus() {
-        return ResponseEntity.ok(healthService.getRecoveryStatus(LocalDate.now()));
+        return ResponseEntity.ok(healthService.getRecoveryStatus(LocalDate.now(clock)));
     }
 
     @PutMapping("/metrics")
