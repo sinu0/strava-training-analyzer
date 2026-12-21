@@ -18,6 +18,19 @@ class WorkoutTimelineReconstructorTest {
     private final WorkoutTimelineReconstructor reconstructor = new WorkoutTimelineReconstructor();
 
     @Test
+    void anAbortedRunHasATimelineUpToTheAbort() {
+        WorkoutExecution execution = execution(List.of(step(30, 50, 60), step(30, 80, 90))).toBuilder().workoutElapsedMs(45_000).build();
+
+        var timeline = reconstructor.reconstruct(execution, List.of(
+                event(1, "START", 0, 0, 0, "{}"),
+                event(2, "ABORT", 45, 45_000, 1, "{}")));
+
+        assertThat(timeline.availability()).isEqualTo(pl.strava.analizator.domain.model.DataAvailability.AVAILABLE);
+        assertThat(timeline.segments()).hasSize(2);
+        assertThat(timeline.segments().get(1).endedAt()).isEqualTo(START.plusSeconds(45));
+    }
+
+    @Test
     void removesPausedWallClockTimeFromThePowerTargets() {
         WorkoutExecution execution = execution(List.of(step(30, 50, 60), step(30, 80, 90)));
 

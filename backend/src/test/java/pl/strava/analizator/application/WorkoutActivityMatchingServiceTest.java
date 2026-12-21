@@ -118,6 +118,22 @@ class WorkoutActivityMatchingServiceTest {
     }
 
     @Test
+    void aSecondRunDoesNotReplaceTheRideAlreadyLinkedToThePlan() {
+        WorkoutExecution second = execution(WorkoutExecutionStatus.ABORTED, 3000);
+        Activity ride = activity("VirtualRide", -60, 3200, null, null);
+        pl.strava.analizator.domain.model.TrainingPlan done = pl.strava.analizator.domain.model.TrainingPlan.builder()
+                .id(second.getScheduledWorkoutId()).status(pl.strava.analizator.domain.model.TrainingPlanStatus.COMPLETED)
+                .actualActivityId(java.util.UUID.randomUUID()).build();
+        when(executionRepository.findFinishedWithoutActivity()).thenReturn(List.of(second));
+        when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(List.of(ride));
+        when(planRepository.findById(second.getScheduledWorkoutId())).thenReturn(Optional.of(done));
+
+        service.matchImported(ride);
+
+        org.mockito.Mockito.verify(planRepository, org.mockito.Mockito.never()).save(any());
+    }
+
+    @Test
     void anAbortedRideIsLinkedAndItsPlanMarkedPartial() {
         WorkoutExecution aborted = execution(WorkoutExecutionStatus.ABORTED, 3000);
         Activity ride = activity("VirtualRide", -60, 3200, null, null);

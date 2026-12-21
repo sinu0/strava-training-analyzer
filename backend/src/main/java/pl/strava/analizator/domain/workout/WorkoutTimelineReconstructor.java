@@ -29,7 +29,7 @@ public final class WorkoutTimelineReconstructor {
         WorkoutExecutionEvent first = events.getFirst();
         WorkoutExecutionEvent last = events.getLast();
         if (!"START".equals(normalize(first.getEventType()))
-                || !"COMPLETE".equals(normalize(last.getEventType()))) {
+                || !("COMPLETE".equals(normalize(last.getEventType())) || "ABORT".equals(normalize(last.getEventType())))) {
             return unknown("Dziennik wykonania nie ma poprawnego początku i zakończenia.");
         }
         if (!Objects.equals(execution.getId(), first.getExecutionId())

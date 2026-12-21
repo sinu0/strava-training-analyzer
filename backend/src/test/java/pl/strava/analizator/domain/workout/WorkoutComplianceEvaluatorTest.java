@@ -19,6 +19,13 @@ class WorkoutComplianceEvaluatorTest {
         assertThat(result.getScore()).isEqualTo(10);
         assertThat(result.getAvailability()).isEqualTo(pl.strava.analizator.domain.model.DataAvailability.AVAILABLE);
     }
+    @Test void aSingleValueTargetScoresErgHoldingItNotZero() {
+        // ZWO SteadyState Power="0.88" at FTP 263 → 231.44 W; ERG holds 229–233 W, whole watts
+        var zwoStep = List.of(WorkoutStep.builder().type("steady").durationSec(10).powerPctFtpLow(88).powerPctFtpHigh(88).build());
+        var result = evaluator.evaluate(zwoStep, 263, Activity.builder().deviceWatts(true)
+                .timeStream(new int[]{0, 2, 4, 6, 8, 10}).powerStream(new int[]{229, 233, 231, 230, 232, 232}).build());
+        assertThat(result.getScore()).isEqualTo(100);
+    }
     @Test void missingOrEstimatedPowerNeverProducesAComplianceScore() {
         var result = evaluator.evaluate(steps, 200, Activity.builder().deviceWatts(false)
                 .timeStream(new int[]{0,10}).powerStream(new int[]{120,120}).build());

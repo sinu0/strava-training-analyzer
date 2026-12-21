@@ -160,6 +160,32 @@ class WorkoutExecutionServiceTest {
     }
 
     @Test
+    void aMistakenRunOnADonePlanLeavesThePlanDone() {
+        UUID planId = UUID.randomUUID();
+        WorkoutExecution running = execution(planId, WorkoutExecutionStatus.RUNNING);
+        when(executionRepository.findById(running.getId())).thenReturn(Optional.of(running));
+        when(executionRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+        when(planRepository.findById(planId)).thenReturn(Optional.of(pl.strava.analizator.domain.model.TrainingPlan.builder()
+                .id(planId).status(TrainingPlanStatus.COMPLETED).actualActivityId(UUID.randomUUID()).build()));
+
+        service.finish(running.getId(), "finish-abort", NOW, true);
+
+        verify(planRepository, org.mockito.Mockito.never()).updateStatus(any(), any());
+    }
+
+    @Test
+    void anAbortAfterMinutesOfRidingIsPartialNotSkipped() {
+        UUID planId = UUID.randomUUID();
+        WorkoutExecution running = execution(planId, WorkoutExecutionStatus.RUNNING).toBuilder().workoutElapsedMs(600_000).build();
+        when(executionRepository.findById(running.getId())).thenReturn(Optional.of(running));
+        when(executionRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+
+        service.finish(running.getId(), "finish-abort", NOW, true);
+
+        verify(planRepository).updateStatus(planId, TrainingPlanStatus.PARTIAL);
+    }
+
+    @Test
     void eventIdempotencyDoesNotApplyIntensityTwice() {
         WorkoutExecution running = execution(UUID.randomUUID(), WorkoutExecutionStatus.RUNNING);
         when(executionRepository.findById(running.getId())).thenReturn(Optional.of(running));

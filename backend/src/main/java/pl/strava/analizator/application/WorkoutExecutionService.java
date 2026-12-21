@@ -138,12 +138,27 @@ public class WorkoutExecutionService {
         }
         finished = executionRepository.save(finished.toBuilder().finishIdempotencyKey(idempotencyKey).build());
         appendEvent(finished, abort ? "ABORT" : "COMPLETE", idempotencyKey, at, "{}");
-        trainingPlanRepository.updateStatus(finished.getScheduledWorkoutId(),
-                abort ? TrainingPlanStatus.SKIPPED : TrainingPlanStatus.COMPLETED);
+        updatePlanStatus(finished, abort);
         saveCoachingFeedback(finished);
         matchRideAfterCommit();
         return finished;
     }
+
+    /**
+     * A plan already done (ride linked or COMPLETED) keeps its state: a mistaken Start → Finish on it must not turn it
+     * SKIPPED. An abort after {@link #PARTIAL_AFTER_MS} of riding is PARTIAL, so its ride can still be linked.
+     */
+    private void updatePlanStatus(WorkoutExecution finished, boolean abort) {
+        var plan = trainingPlanRepository.findById(finished.getScheduledWorkoutId()).orElse(null);
+        if (plan != null && (plan.getActualActivityId() != null || plan.getStatus() == TrainingPlanStatus.COMPLETED)) {
+            return;
+        }
+        TrainingPlanStatus status = !abort ? TrainingPlanStatus.COMPLETED
+                : finished.getWorkoutElapsedMs() >= PARTIAL_AFTER_MS ? TrainingPlanStatus.PARTIAL : TrainingPlanStatus.SKIPPED;
+        trainingPlanRepository.updateStatus(finished.getScheduledWorkoutId(), status);
+    }
+
+    static final long PARTIAL_AFTER_MS = 5 * 60_000L;
 
     /**
      * The ride may already be imported (the Garmin synced before Finish was tapped, or the offline queue sent it

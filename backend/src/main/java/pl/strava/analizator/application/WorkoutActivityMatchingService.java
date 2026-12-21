@@ -205,8 +205,11 @@ public class WorkoutActivityMatchingService {
                 .complianceStatus(compliance.status()).complianceScore(compliance.score())
                 .complianceAlgorithmVersion(pl.strava.analizator.domain.workout.WorkoutComplianceEvaluator.VERSION)
                 .stateVersion(execution.getStateVersion() + 1).updatedAt(clock.instant()).build());
-        trainingPlanRepository.findById(execution.getScheduledWorkoutId()).ifPresent(plan ->
-                trainingPlanRepository.save(plan.toBuilder().actualActivityId(activity.getId())
+        trainingPlanRepository.findById(execution.getScheduledWorkoutId())
+                // a second run of the same plan (a mistaken restart) must not replace the ride already linked to it;
+                // a manual link is the rider's choice and wins
+                .filter(plan -> "MANUAL".equals(matchStatus) || plan.getActualActivityId() == null || plan.getActualActivityId().equals(activity.getId()))
+                .ifPresent(plan -> trainingPlanRepository.save(plan.toBuilder().actualActivityId(activity.getId())
                         .activityMatchStatus(matchStatus)
                         // an aborted run was still ridden, in part
                         .status(execution.getStatus() == WorkoutExecutionStatus.ABORTED ? TrainingPlanStatus.PARTIAL : TrainingPlanStatus.COMPLETED)
