@@ -6,7 +6,9 @@ import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.beans.TypeMismatchException;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -56,6 +58,14 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, Object>> handleMissingParameter(MissingServletRequestParameterException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(errorBody(HttpStatus.BAD_REQUEST, ex.getMessage()));
+    }
+
+    /** A body that is not the expected JSON, or a path/query value of the wrong type (e.g. not a UUID): the client's fault. */
+    @ExceptionHandler({HttpMessageNotReadableException.class, TypeMismatchException.class})
+    public ResponseEntity<Map<String, Object>> handleUnreadableInput(Exception ex) {
+        String message = ex instanceof TypeMismatchException mismatch && mismatch.getPropertyName() != null
+                ? "Invalid value for " + mismatch.getPropertyName() : "Malformed request";
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errorBody(HttpStatus.BAD_REQUEST, message));
     }
 
     @ExceptionHandler(ResourceAccessException.class)
