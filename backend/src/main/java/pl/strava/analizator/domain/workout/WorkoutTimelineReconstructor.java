@@ -113,8 +113,8 @@ public final class WorkoutTimelineReconstructor {
     private ReplayState apply(WorkoutExecutionEvent event, ReplayState state, List<WorkoutStep> steps) {
         String type = normalize(event.getEventType());
         return switch (type) {
-            case "PAUSE" -> anchorWithoutReset(event, state, false);
-            case "RESUME" -> anchorWithoutReset(event, state, true);
+            case "PAUSE" -> anchorWithoutReset(event, state, steps, false);
+            case "RESUME" -> anchorWithoutReset(event, state, steps, true);
             case "SKIP_STEP", "LAP", "PREVIOUS_STEP", "REPEAT_STEP" ->
                     event.getStepIndex() == null || !validStepIndex(event.getStepIndex(), steps)
                             ? null
@@ -122,11 +122,11 @@ public final class WorkoutTimelineReconstructor {
                                     state.intensityAdjustmentPct, state.running);
             case "INTENSITY" -> {
                 Integer delta = intensityDelta(event.getPayload());
-                if (delta == null || !matchesAnchor(event, state)) yield null;
+                if (delta == null || !matchesAnchor(event, state, steps)) yield null;
                 int adjusted = Math.max(-50, Math.min(50, state.intensityAdjustmentPct + delta));
                 yield new ReplayState(state.stepIndex, state.stepElapsedMs, adjusted, state.running);
             }
-            case "CHECKPOINT" -> matchesAnchor(event, state) ? state : null;
+            case "CHECKPOINT" -> matchesAnchor(event, state, steps) ? state : null;
             case "COMPLETE", "ABORT" -> matchesCompletedAnchor(event, state, steps)
                     ? new ReplayState(completedAnchor(event, state), state.stepElapsedMs,
                             state.intensityAdjustmentPct, false)
@@ -135,14 +135,16 @@ public final class WorkoutTimelineReconstructor {
         };
     }
 
-    private ReplayState anchorWithoutReset(WorkoutExecutionEvent event, ReplayState state, boolean running) {
-        return matchesAnchor(event, state)
+    private ReplayState anchorWithoutReset(WorkoutExecutionEvent event, ReplayState state, List<WorkoutStep> steps,
+                                           boolean running) {
+        return matchesAnchor(event, state, steps)
                 ? new ReplayState(state.stepIndex, state.stepElapsedMs, state.intensityAdjustmentPct, running)
                 : null;
     }
 
-    private boolean matchesAnchor(WorkoutExecutionEvent event, ReplayState state) {
-        return event.getStepIndex() == null || event.getStepIndex() == state.stepIndex;
+    private boolean matchesAnchor(WorkoutExecutionEvent event, ReplayState state, List<WorkoutStep> steps) {
+        // past the last step (the workout completed itself) the runner reports the last step, as for COMPLETE
+        return event.getStepIndex() == null || event.getStepIndex() == Math.min(state.stepIndex, steps.size() - 1);
     }
 
     private int completedAnchor(WorkoutExecutionEvent event, ReplayState state) {

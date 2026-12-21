@@ -18,6 +18,19 @@ class WorkoutTimelineReconstructorTest {
     private final WorkoutTimelineReconstructor reconstructor = new WorkoutTimelineReconstructor();
 
     @Test
+    void aPauseJustAfterTheWorkoutCompletedItselfKeepsTheTimeline() {
+        WorkoutExecution execution = execution(List.of(step(30, 50, 60), step(30, 80, 90)));
+
+        // the rider stops pedalling at the very end: the runner, already past the last step, reports the last one
+        var timeline = reconstructor.reconstruct(execution, List.of(
+                event(1, "START", 0, 0, 0, "{}"),
+                event(2, "PAUSE", 60, 60_000, 1, "{}"),
+                event(3, "COMPLETE", 70, 60_000, 1, "{}")));
+
+        assertThat(timeline.availability()).isEqualTo(pl.strava.analizator.domain.model.DataAvailability.AVAILABLE);
+    }
+
+    @Test
     void anAbortedRunHasATimelineUpToTheAbort() {
         WorkoutExecution execution = execution(List.of(step(30, 50, 60), step(30, 80, 90))).toBuilder().workoutElapsedMs(45_000).build();
 

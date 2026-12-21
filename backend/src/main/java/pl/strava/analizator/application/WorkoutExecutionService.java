@@ -97,14 +97,20 @@ public class WorkoutExecutionService {
             return reconcileAndSave(execution, now(request.getOccurredAt()));
         }
         Instant at = now(request.getOccurredAt());
+        // a device clock behind the server: an event before the server's own last reconcile would count that time twice
+        if (execution.getRunningSince() != null && at.isBefore(execution.getRunningSince())) {
+            at = execution.getRunningSince();
+        }
         String type = request.getType() == null ? "CHECKPOINT" : request.getType().toUpperCase(Locale.ROOT);
+        if ("INTENSITY".equals(type) && request.getIntensityDeltaPct() == null) {
+            throw new IllegalArgumentException("INTENSITY needs intensityDeltaPct");
+        }
         WorkoutExecution updated = switch (type) {
             case "PAUSE" -> WorkoutRunner.pause(execution, at);
             case "RESUME" -> WorkoutRunner.resume(execution, at);
             case "SKIP_STEP" -> WorkoutRunner.skipStep(execution, at);
             case "PREVIOUS_STEP", "REPEAT_STEP" -> WorkoutRunner.previousStep(execution, at);
-            case "INTENSITY" -> WorkoutRunner.changeIntensity(execution,
-                    request.getIntensityDeltaPct() != null ? request.getIntensityDeltaPct() : 0, at);
+            case "INTENSITY" -> WorkoutRunner.changeIntensity(execution, request.getIntensityDeltaPct(), at);
             case "CHECKPOINT", "LAP" -> "LAP".equals(type)
                     ? WorkoutRunner.skipStep(execution, at) : WorkoutRunner.reconcile(execution, at);
             default -> throw new IllegalArgumentException("Unsupported execution event: " + type);

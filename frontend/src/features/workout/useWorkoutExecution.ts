@@ -26,7 +26,7 @@ export function useWorkoutExecution(executionId: string, controlMode?: () => 'hr
   const [saving, setSaving] = useState(false);
   const [locked, setLocked] = useState(false);
   const [wakeMode, setWakeMode] = useState<WakeMode>('OFF');
-  const persistedBucket = useRef(-1);
+  const persistedBucket = useRef('');
   const finalized = useRef(false);
   // one mutation at a time: a slow PAUSE overtaken by RESUME was rejected (409) and dropped, the server stayed paused
   const queue = useRef<Promise<unknown>>(Promise.resolve());
@@ -119,7 +119,9 @@ export function useWorkoutExecution(executionId: string, controlMode?: () => 'hr
 
   useEffect(() => {
     if (!execution) return;
-    const bucket = Math.floor(execution.workoutElapsedMs / 10_000);
+    // a skip, step back or intensity change is stored at once, not at the next 10 s of riding
+    const bucket = [Math.floor(execution.workoutElapsedMs / 10_000), execution.currentStepIndex, execution.intensityAdjustmentPct,
+      execution.skippedStepIndexes.length, execution.repeatedStepIndexes.length].join(':');
     if (bucket !== persistedBucket.current || execution.status !== 'RUNNING') {
       persistedBucket.current = bucket;
       void saveActiveExecution(execution);

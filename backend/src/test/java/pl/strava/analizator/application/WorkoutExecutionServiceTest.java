@@ -186,6 +186,34 @@ class WorkoutExecutionServiceTest {
     }
 
     @Test
+    void anEventStampedBeforeTheServersLastReconcileDoesNotCountThatTimeTwice() {
+        WorkoutExecution running = execution(UUID.randomUUID(), WorkoutExecutionStatus.RUNNING);
+        when(executionRepository.findById(running.getId())).thenReturn(Optional.of(running));
+        WorkoutExecutionEventRequest request = new WorkoutExecutionEventRequest();
+        request.setType("INTENSITY");
+        request.setIntensityDeltaPct(5);
+        request.setIdempotencyKey("late-clock");
+        request.setOccurredAt(NOW.minusSeconds(30)); // the device clock is 30 s behind the server
+
+        WorkoutExecution updated = service.applyEvent(running.getId(), request);
+
+        assertThat(updated.getRunningSince()).isEqualTo(NOW);
+    }
+
+    @Test
+    void anIntensityEventWithoutADeltaIsRejected() {
+        WorkoutExecution running = execution(UUID.randomUUID(), WorkoutExecutionStatus.RUNNING);
+        when(executionRepository.findById(running.getId())).thenReturn(Optional.of(running));
+        WorkoutExecutionEventRequest request = new WorkoutExecutionEventRequest();
+        request.setType("INTENSITY");
+        request.setIdempotencyKey("no-delta");
+        request.setOccurredAt(NOW);
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.applyEvent(running.getId(), request))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     void eventIdempotencyDoesNotApplyIntensityTwice() {
         WorkoutExecution running = execution(UUID.randomUUID(), WorkoutExecutionStatus.RUNNING);
         when(executionRepository.findById(running.getId())).thenReturn(Optional.of(running));
