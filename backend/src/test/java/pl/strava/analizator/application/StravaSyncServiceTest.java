@@ -264,6 +264,8 @@ class StravaSyncServiceTest {
 
         verify(heatmapService).invalidate(stored.getId());
         verify(metricRegistry).calculateAllActivityMetrics(org.mockito.ArgumentMatchers.argThat(Activity::isIndoor), any());
+        verify(personalRecordService).rebuildRecords();
+        verify(personalRecordService, org.mockito.Mockito.never()).detectNewRecords();
     }
 
     @Test

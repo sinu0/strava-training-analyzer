@@ -50,6 +50,8 @@ public class StravaSyncService {
     private static final int RECENT_LOOKBACK_DAYS = 7;
     /** One ride whose detail keeps failing is that ride's failure; this many in a row means Strava is down. */
     private static final int MAX_CONSECUTIVE_TRANSIENT = 3;
+    /** A ride changed sport or indoor status during this run: its records may no longer count (runs hold the run lock). */
+    private boolean recordsNeedRebuild;
     private volatile Instant lastAutoSyncCheckAt;
 
     /** A ride with a broken clock (future start) must not push the sync anchor past now. */
@@ -280,6 +282,7 @@ public class StravaSyncService {
         Activity saved = activityRepository.save(edited.toBuilder().updatedAt(Instant.now()).build());
         if (kindChanged) {
             // shortcut: elevation gain stays as imported (a ride turned trainer keeps its barometric gain) until a stream resync
+            recordsNeedRebuild = true;
             requirePipelineSuccess(pipeline.run(saved, null, profile, Set.of(ActivityImportPipeline.Step.HEATMAP,
                     ActivityImportPipeline.Step.METRICS, ActivityImportPipeline.Step.TRAINING_EFFECT), progress), summary);
         }
@@ -435,7 +438,13 @@ public class StravaSyncService {
 
     private void detectPersonalRecords() {
         try {
-            personalRecordService.detectNewRecords();
+            if (recordsNeedRebuild) {
+                // records only ever grow; one held by a ride that became a walk or a trainer ride must go
+                personalRecordService.rebuildRecords();
+                recordsNeedRebuild = false;
+            } else {
+                personalRecordService.detectNewRecords();
+            }
         } catch (Exception e) {
             log.warn("Personal record detection failed (non-critical): {}", e.getMessage());
         }
