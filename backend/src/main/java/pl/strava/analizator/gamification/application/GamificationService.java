@@ -45,10 +45,12 @@ public class GamificationService {
 
     public List<AchievementDto> evaluateAll() {
         List<ActivityCoreView> activities = activityReadRepository.findAllCores();
-        Map<LocalDate, WeekStats> weeklyStats = computeWeeklyStats(activities);
+        // distance and climbing badges say "przejedź" (ride): rides only; streak badges count any activity
+        Map<LocalDate, WeekStats> weeklyStats = computeWeeklyStats(activities.stream().filter(ActivityCoreView::isCycling).toList());
+        Map<LocalDate, WeekStats> activeWeeks = computeWeeklyStats(activities);
         int ftp = getFtp();
 
-        Map<String, Boolean> conditions = evaluateConditions(activities, weeklyStats, ftp);
+        Map<String, Boolean> conditions = evaluateConditions(activities, weeklyStats, activeWeeks, ftp);
 
         for (Achievement def : ALL_DEFINITIONS) {
             boolean alreadyUnlocked = achievementRepository.findById(def.getId())
@@ -72,7 +74,7 @@ public class GamificationService {
     }
 
     private Map<String, Boolean> evaluateConditions(List<ActivityCoreView> activities,
-            Map<LocalDate, WeekStats> weeklyStats, int ftp) {
+            Map<LocalDate, WeekStats> weeklyStats, Map<LocalDate, WeekStats> activeWeeks, int ftp) {
         double totalElevation = weeklyStats.values().stream()
                 .mapToDouble(WeekStats::totalElevationM).sum();
 
@@ -81,7 +83,7 @@ public class GamificationService {
                 "weekly-200km", weeklyStats.values().stream().anyMatch(w -> w.totalDistanceM() >= 200_000),
                 "monthly-1000km", hasMonthlyMillionMeters(weeklyStats),
                 "streak-7days", hasConsecutiveDays(activities, 7),
-                "streak-30days", hasFourConsecutiveActiveWeeks(weeklyStats),
+                "streak-30days", hasFourConsecutiveActiveWeeks(activeWeeks),
                 "ftp-200", ftp >= 200,
                 "ftp-250", ftp >= 250,
                 "ftp-300", ftp >= 300,

@@ -76,7 +76,7 @@ class GamificationServiceTest {
     @Test
     void evaluateAll_unlocksWeekly100km_whenWeekHasAtLeast100km() {
         LocalDate monday = LocalDate.now().with(DayOfWeek.MONDAY);
-        ActivityCoreView activity = ActivityCoreView.builder()
+        ActivityCoreView activity = ActivityCoreView.builder().sportType("cycling")
                 .startedAt(monday.atStartOfDay().atOffset(ZoneOffset.UTC))
                 .distanceM(BigDecimal.valueOf(110_000))
                 .build();
@@ -92,8 +92,25 @@ class GamificationServiceTest {
     }
 
     @Test
+    void evaluateAll_aWeekOfRunningIsNotARidden100km() {
+        LocalDate monday = LocalDate.now().with(DayOfWeek.MONDAY);
+        ActivityCoreView run = ActivityCoreView.builder().sportType("running")
+                .startedAt(monday.atStartOfDay().atOffset(ZoneOffset.UTC))
+                .distanceM(BigDecimal.valueOf(110_000))
+                .build();
+        when(activityReadRepository.findAllCores()).thenReturn(List.of(run));
+        when(profileRepository.findFirst()).thenReturn(Optional.empty());
+        when(achievementRepository.findById(anyString())).thenReturn(Optional.empty());
+        when(achievementRepository.findAll()).thenReturn(List.of());
+
+        service.evaluateAll();
+
+        verify(achievementRepository, org.mockito.Mockito.never()).save(argThat(a -> "weekly-100km".equals(a.getId())));
+    }
+
+    @Test
     void evaluateAll_doesNotUnlockWeekly100km_whenNoWeekReaches100km() {
-        ActivityCoreView activity = ActivityCoreView.builder()
+        ActivityCoreView activity = ActivityCoreView.builder().sportType("cycling")
                 .startedAt(LocalDate.now().atStartOfDay().atOffset(ZoneOffset.UTC))
                 .distanceM(BigDecimal.valueOf(50_000))
                 .build();
@@ -184,7 +201,7 @@ class GamificationServiceTest {
                 .build();
 
         LocalDate monday = LocalDate.now().with(DayOfWeek.MONDAY);
-        ActivityCoreView activity = ActivityCoreView.builder()
+        ActivityCoreView activity = ActivityCoreView.builder().sportType("cycling")
                 .startedAt(monday.atStartOfDay().atOffset(ZoneOffset.UTC))
                 .distanceM(BigDecimal.valueOf(110_000))
                 .build();
@@ -203,7 +220,7 @@ class GamificationServiceTest {
     @Test
     void evaluateAll_unlocksElevation10000m_whenTotalElevationSufficent() {
         LocalDate monday = LocalDate.now().with(DayOfWeek.MONDAY);
-        ActivityCoreView activity = ActivityCoreView.builder()
+        ActivityCoreView activity = ActivityCoreView.builder().sportType("cycling")
                 .startedAt(monday.atStartOfDay().atOffset(ZoneOffset.UTC))
                 .elevationGainM(BigDecimal.valueOf(11_000))
                 .build();
