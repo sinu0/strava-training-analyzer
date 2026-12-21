@@ -801,7 +801,6 @@ class TrainingPlanServiceTest {
                     .plannedTss(p.getPlannedTss())
                     .plannedDurationMin(p.getPlannedDurationMin())
                     .plannedDescription(p.getPlannedDescription())
-                    .programId(p.getProgramId())
                     .workoutTemplateId(p.getWorkoutTemplateId())
                     .targetPowerLowW(p.getTargetPowerLowW())
                     .targetPowerHighW(p.getTargetPowerHighW())

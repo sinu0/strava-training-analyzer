@@ -22,7 +22,6 @@ public class TrainingPlan {
     private final String plannedDescription;
     private final UUID actualActivityId;
     private final BigDecimal compliancePct;
-    private final UUID programId;
     private final UUID workoutTemplateId;
     private final UUID workoutTemplateRevisionId;
     private final Integer workoutTemplateRevision;

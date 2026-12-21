@@ -6,7 +6,7 @@ import { dayOrEmpty, estimatedScenario, numericDate, plannedTss, scenarioVerdict
 
 const plan = (id: string, tss: number | null): TrainingPlan => ({
   id, date: '2026-11-11', plannedType: 'ENDURANCE', plannedTss: tss, plannedDurationMin: 60, plannedDescription: null,
-  actualActivityId: null, compliancePct: null, programId: null, workoutTemplateId: null, workoutTemplateName: null,
+  actualActivityId: null, compliancePct: null, workoutTemplateId: null, workoutTemplateName: null,
   targetPowerLowW: null, targetPowerHighW: null, status: 'PLANNED', notes: null,
 });
 

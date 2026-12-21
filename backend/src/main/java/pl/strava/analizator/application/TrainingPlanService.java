@@ -146,7 +146,6 @@ public class TrainingPlanService {
                 .plannedTss(plannedTss)
                 .plannedDurationMin(plannedDurationMin)
                 .plannedDescription(plannedDescription)
-                .programId(request.getProgramId())
                 .workoutTemplateId(request.getWorkoutTemplateId())
                 .workoutTemplateRevisionId(template != null ? template.getRevisionId() : null)
                 .workoutTemplateRevision(template != null ? template.getRevision() : null)

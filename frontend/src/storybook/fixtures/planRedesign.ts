@@ -38,7 +38,7 @@ export const scenarioNoStart: LoadScenario = {
 function planned(date: string, name: string, tss: number, minutes: number): TrainingPlan {
   return {
     id: `return-${date}`, date, plannedType: 'ENDURANCE', plannedTss: tss, plannedDurationMin: minutes, plannedDescription: null,
-    actualActivityId: null, compliancePct: null, programId: null, workoutTemplateId: null, workoutTemplateName: name,
+    actualActivityId: null, compliancePct: null, workoutTemplateId: null, workoutTemplateName: name,
     targetPowerLowW: null, targetPowerHighW: null, status: 'PLANNED', notes: null,
   };
 }

@@ -122,7 +122,7 @@ export const actualPower = Array.from({ length: 143 }, (_, index) => {
 export const scheduledWorkout: TrainingPlan = {
   id: 'plan-1', date: '2026-11-11', plannedType: 'THRESHOLD', plannedTss: 52, plannedDurationMin: 45,
   plannedDescription: 'Dwa interwały progowe po 10 minut z 5-minutową przerwą.',
-  actualActivityId: null, compliancePct: null, programId: null,
+  actualActivityId: null, compliancePct: null,
   workoutTemplateId: 'template-1', workoutTemplateRevisionId: 'revision-3', workoutTemplateRevision: 3,
   workoutTemplateName: 'Próg 2 × 10 min', workoutStepsSnapshot: workoutSteps,
   ftpWatts: 280, lthrBpm: 168, maxHrBpm: 188, restingHrBpm: 48,

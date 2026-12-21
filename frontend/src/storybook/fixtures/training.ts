@@ -43,7 +43,7 @@ export function dayFromToday(offset: number): string {
 export function trainingPlan(overrides: Partial<TrainingPlan> = {}): TrainingPlan {
   return {
     id: 'plan-1', date: dayFromToday(0), plannedType: 'SWEET_SPOT', plannedTss: 78, plannedDurationMin: 70,
-    plannedDescription: 'Sweet Spot 2×20', actualActivityId: null, compliancePct: null, programId: null,
+    plannedDescription: 'Sweet Spot 2×20', actualActivityId: null, compliancePct: null,
     workoutTemplateId: sweetSpotTemplate.id, workoutTemplateRevision: 3, workoutTemplateName: sweetSpotTemplate.name,
     workoutStepsSnapshot: sweetSpotSteps, ftpWatts: 265, targetPowerLowW: 233, targetPowerHighW: 246,
     sessionRole: 'THRESHOLD_QUALITY', status: 'PLANNED', notes: null,

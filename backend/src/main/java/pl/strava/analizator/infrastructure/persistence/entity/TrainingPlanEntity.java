@@ -53,9 +53,6 @@ public class TrainingPlanEntity {
     @Column(name = "compliance_pct", precision = 5, scale = 2)
     private BigDecimal compliancePct;
 
-    @Column(name = "program_id")
-    private UUID programId;
-
     @Column(name = "workout_template_id")
     private UUID workoutTemplateId;
 

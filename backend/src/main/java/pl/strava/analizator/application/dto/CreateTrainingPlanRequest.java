@@ -22,6 +22,5 @@ public class CreateTrainingPlanRequest {
     private BigDecimal plannedTss;
     private Integer plannedDurationMin;
     private String plannedDescription;
-    private UUID programId;
     private String notes;
 }
