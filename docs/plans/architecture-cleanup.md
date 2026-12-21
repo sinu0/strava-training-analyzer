@@ -151,3 +151,13 @@ The server's database is covered only by the nightly Proxmox vzdump of VM103 (02
 
 - [ ] Decide (user): add a nightly logical dump on VM103 (`docker exec strava-db pg_dump --format=custom` to a rotated folder), so a restore does not need a whole VM restore
 - [ ] Let `scripts/backup.sh` take the container name from an env var (e.g. `BACKUP_DB_CONTAINER=strava-db`) so it also runs on the server
+
+## Athlete thresholds leftovers (review 2026-12-21)
+
+Fixed the same night: a run and a FIT export use today's thresholds (not the plan's copy), LTHR/max/resting order and weight range at `PUT /profile`, FTP minimum 50 W, progression levels use IF from measured power only.
+
+- [ ] Ramp test without an FTP: record absolute watts so it can suggest a first FTP (today `rampTestResult` returns null and no trace is kept)
+- [ ] Decide (user): fill `ftp_history` on every FTP change and compute TSS/IF with the FTP valid on the ride's date (today a recalculation applies today's FTP to all past rides; DECISIONS lists it as a known limit)
+- [ ] Decide (user): calorie need uses a fixed 178 cm, the male formula and age 30 without a birth date — add height/sex to the profile (migration) or show no number
+- [ ] Mark NP/IF from estimated power in the matched-rides list (RouteMatchingService) instead of showing them as measured
+- [ ] Heart rate above max HR + 5 is flagged a sensor anomaly: suggest raising max HR instead when it repeats
