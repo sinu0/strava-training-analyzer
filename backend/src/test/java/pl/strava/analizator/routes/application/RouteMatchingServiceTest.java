@@ -79,27 +79,31 @@ class RouteMatchingServiceTest {
     }
 
     @Test
-    void ridePointsCarryNormalizedPowerAndIntensityAndLeaveThemNullWhenNotComputed() {
+    void ridePointsCarryMeasuredNormalizedPowerAndIntensityOnly() {
         UUID groupId = UUID.randomUUID();
         UUID older = UUID.randomUUID();
         UUID current = UUID.randomUUID();
+        UUID estimated = UUID.randomUUID();
         MatchedRoute currentMatch = match(groupId, current);
         when(repository.findMatchByActivity(current, RouteMatchingAlgorithm.VERSION)).thenReturn(Optional.of(currentMatch));
         when(repository.findGroup(groupId)).thenReturn(Optional.of(RouteGroup.builder().id(groupId).familyId(UUID.randomUUID()).build()));
-        when(repository.findMatchesByGroup(groupId)).thenReturn(List.of(match(groupId, older), currentMatch));
+        when(repository.findMatchesByGroup(groupId)).thenReturn(List.of(match(groupId, older), currentMatch, match(groupId, estimated)));
         when(activities.findByIds(any())).thenReturn(List.of(
-                Activity.builder().id(older).sportType("cycling").startedAt(OffsetDateTime.parse("2026-08-24T08:30:00Z")).build(),
-                Activity.builder().id(current).sportType("cycling").startedAt(OffsetDateTime.parse("2026-09-06T08:49:00Z")).build()));
+                Activity.builder().id(older).sportType("cycling").deviceWatts(true).startedAt(OffsetDateTime.parse("2026-08-24T08:30:00Z")).build(),
+                Activity.builder().id(current).sportType("cycling").deviceWatts(true).startedAt(OffsetDateTime.parse("2026-09-06T08:49:00Z")).build(),
+                Activity.builder().id(estimated).sportType("cycling").deviceWatts(false).avgPowerW((short) 180).startedAt(OffsetDateTime.parse("2026-09-10T08:00:00Z")).build()));
         when(metrics.findNumericValues(any(), org.mockito.ArgumentMatchers.eq("normalized_power")))
-                .thenReturn(Map.of(current, new BigDecimal("167.4"), older, new BigDecimal("162")));
+                .thenReturn(Map.of(current, new BigDecimal("167.4"), older, new BigDecimal("162"), estimated, new BigDecimal("190")));
         when(metrics.findNumericValues(any(), org.mockito.ArgumentMatchers.eq("intensity_factor")))
                 .thenReturn(Map.of(current, new BigDecimal("0.72")));
         RouteMatchingService service = new RouteMatchingService(repository, activities, metrics, new RouteMatchingAlgorithm());
 
         List<MatchedRidePointDto> trend = service.findForActivity(current).orElseThrow().getTrend();
 
-        assertThat(trend).extracting(MatchedRidePointDto::getNormalizedPowerW).containsExactly(162.0, 167.4);
-        assertThat(trend).extracting(MatchedRidePointDto::getIntensityFactor).containsExactly(null, 0.72);
+        assertThat(trend).extracting(MatchedRidePointDto::getNormalizedPowerW).containsExactly(162.0, 167.4, null);
+        assertThat(trend).extracting(MatchedRidePointDto::getIntensityFactor).containsExactly(null, 0.72, null);
+        // Strava's estimate for a ride without a meter is no measurement
+        assertThat(trend.get(2).getAveragePowerW()).isNull();
     }
 
     private static MatchedRoute match(UUID groupId, UUID activityId) {

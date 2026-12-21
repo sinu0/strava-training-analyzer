@@ -166,11 +166,13 @@ public class RouteMatchingService {
         for (int i = 0; i < activities.size(); i++) {
             Activity activity = activities.get(i);
             Double speed = speeds.get(i);
+            // Strava's estimate for a ride without a meter is no measurement to compare rides by
+            boolean measured = Boolean.TRUE.equals(activity.getDeviceWatts());
             result.add(MatchedRidePointDto.builder().activityId(activity.getId()).activityName(activity.getName())
                     .startedAt(activity.getStartedAt()).averageSpeedKmh(speed).movingTimeSec(activity.getMovingTimeSec())
-                    .averagePowerW(activity.getAvgPowerW()).averageHeartrate(activity.getAvgHeartrate())
-                    .normalizedPowerW(toDouble(normalizedPower.get(activity.getId())))
-                    .intensityFactor(toDouble(intensity.get(activity.getId())))
+                    .averagePowerW(measured ? activity.getAvgPowerW() : null).averageHeartrate(activity.getAvgHeartrate())
+                    .normalizedPowerW(measured ? toDouble(normalizedPower.get(activity.getId())) : null)
+                    .intensityFactor(measured ? toDouble(intensity.get(activity.getId())) : null)
                     .relativeEffort(activity.getRelativeEffort())
                     .similarityPercent(matchByActivity.get(activity.getId()).getSimilarityPercent().doubleValue())
                     .smoothedSpeedKmh(smoothed(speeds, i)).build());
