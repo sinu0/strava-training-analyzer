@@ -41,8 +41,11 @@ export default function WorkoutPlayerPage() {
   const hrTargetNow = useRef<number | null>(null);
   const hrSamples = useRef<HrModeSample[]>(restored.hr);
 
+  // counts every recorded second, so the trace is saved even without FTP (no power points then)
+  const [samplesSeen, setSamplesSeen] = useState(0);
   const onSample = useCallback((sample: RideSample) => {
     recordSample(sample);
+    setSamplesSeen((count) => count + 1);
     if (hrTargetNow.current != null) hrSamples.current.push({ bpm: sample.heartRateBpm, watts: sample.powerWatts, targetBpm: hrTargetNow.current });
     if (sample.powerWatts != null && ftpWatts) {
       const point = { sec: sample.elapsedMs / 1000, pct: (sample.powerWatts / ftpWatts) * 100 };
@@ -53,14 +56,16 @@ export default function WorkoutPlayerPage() {
   const [storedHrTarget, setHrTarget] = useLocalStorage<number | null>('workout-hr-target', null);
   const hrTargetBpm = storedHrTarget ?? defaultHrTarget(execution?.lthrBpm);
   const trainer = useTrainerSession(execution, { onSample, onHeartbeat: player.reconcile, hrTargetBpm, restoredMetrics: restored.metrics });
-  // persisted every 15 s, not every second: a 2-hour trace is a few hundred kB of JSON
+  // persisted every 15 s, not every second (a 2-hour trace is a few hundred kB of JSON), and at once when the ride
+  // ends: Android may kill the tab on the summary screen
   const savedAt = useRef(0);
   const { metricsState } = trainer;
+  const ended = execution?.status === 'COMPLETED' || execution?.status === 'ABORTED';
   useEffect(() => {
-    if (!actualPower.length || Date.now() - savedAt.current < TRACE_SAVE_MS) return;
+    if (!samplesSeen || (!ended && Date.now() - savedAt.current < TRACE_SAVE_MS)) return;
     savedAt.current = Date.now();
     saveTrace(executionId, { power: actualPower, hr: hrSamples.current, metrics: metricsState() });
-  }, [actualPower, executionId, metricsState]);
+  }, [samplesSeen, ended, actualPower, executionId, metricsState]);
 
   hrTargetNow.current = trainer.snapshot.mode === 'hr' ? trainer.snapshot.hr.targetBpm : null;
   const [autoPause, setAutoPause] = useLocalStorage('workout-auto-pause', true);

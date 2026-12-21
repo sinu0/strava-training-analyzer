@@ -14,7 +14,8 @@ export const workoutMessages = defineMessages({
       inTarget: 'Tętno w celu (±3)',
       avgBpm: 'Śr. tętno',
       power: 'Moc: 1. → 2. połowa',
-      explain: 'Liczone po 5 minutach rozjazdu. Spadek mocy przy tym samym tętnie to dryf: do ok. 5% świadczy o dobrej bazie tlenowej; więcej to zmęczenie, upał albo za mało picia.',
+      perBeat: 'na uderzenie serca {value}',
+      explain: 'Liczone po 5 minutach rozjazdu; dryf (zmiana mocy na uderzenie serca) od 20 minut jazdy. Spadek do ok. 5% świadczy o dobrej bazie tlenowej; więcej to zmęczenie, upał albo za mało picia.',
     },
     rampTest: {
       suggested: 'FTP z testu rampowego',
@@ -89,7 +90,8 @@ export const workoutMessages = defineMessages({
       inTarget: 'Pulse on target (±3)',
       avgBpm: 'Avg heart rate',
       power: 'Power: 1st → 2nd half',
-      explain: 'Counted after the first 5 minutes. Power falling at the same pulse is drift: up to about 5% means a good aerobic base; more points to fatigue, heat or too little to drink.',
+      perBeat: 'per heartbeat {value}',
+      explain: 'Counted after the first 5 minutes; drift (power per heartbeat) from 20 minutes of riding. A fall up to about 5% means a good aerobic base; more points to fatigue, heat or too little to drink.',
     },
     rampTest: {
       suggested: 'FTP from the ramp test',

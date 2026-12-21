@@ -122,11 +122,20 @@ describe('TrainerSession', () => {
     // pulse well below the target for 20 s → one small step up
     for (let sec = 1; sec <= 21; sec += 1) {
       strap.push({ heartRateBpm: 100 }, sec * 1000);
+      trainer.push({ powerWatts: 125 }, sec * 1000);
       await session.syncControl(controlInput({ stepIndex: 1, nowMs: sec * 1000 }));
     }
     expect(trainer.setTargetPower).toHaveBeenLastCalledWith(130);
 
-    await session.syncControl(controlInput({ running: false, nowMs: 22_000 }));
+    // stopped pedalling with auto-pause off: the falling pulse must not wind the power up
+    for (let sec = 22; sec <= 90; sec += 1) {
+      strap.push({ heartRateBpm: 90 }, sec * 1000);
+      trainer.push({ powerWatts: 0 }, sec * 1000);
+      await session.syncControl(controlInput({ stepIndex: 1, nowMs: sec * 1000 }));
+    }
+    expect(trainer.setTargetPower).toHaveBeenLastCalledWith(130);
+
+    await session.syncControl(controlInput({ running: false, nowMs: 91_000 }));
     expect(trainer.release).toHaveBeenCalledTimes(1);
   });
 

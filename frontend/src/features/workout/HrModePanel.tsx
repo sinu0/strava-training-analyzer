@@ -9,7 +9,7 @@ import type { HrModeSummary } from './hrModeSummary';
 /** Heart-rate mode ride in the workout summary: time on the pulse target and the power drift at that pulse. */
 export default function HrModePanel({ summary }: { summary: HrModeSummary }) {
   const t = workoutMessages.useT();
-  const drift = `${summary.driftPct > 0 ? '+' : ''}${summary.driftPct}%`;
+  const drift = summary.driftPct == null ? undefined : t('hrMode.perBeat', { value: `${summary.driftPct > 0 ? '+' : ''}${summary.driftPct}%` });
   return (
     <Panel variant="inset" sx={{ mb: 3 }}>
       <Typography variant="h5" component="h2" sx={{ mb: 1.5 }}>{t('hrMode.title', { minutes: summary.minutes })}</Typography>

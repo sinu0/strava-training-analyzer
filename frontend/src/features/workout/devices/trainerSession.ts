@@ -2,6 +2,7 @@ import type { WorkoutStep } from '@/types/training';
 
 import { ergTarget, shouldSendErg, type ErgCommand, type ErgTarget } from './ergController';
 import { DEFAULT_HR_TARGET_BPM, clampHrTarget, hrPowerBounds, startHrControl, stepHrControl, type HrControlState } from './hrController';
+import { PEDALLING_MIN_WATTS } from '../pedalClock';
 import { complianceOf, createLiveMetrics, smoothPower, type Compliance, type LiveMetrics, type LiveMetricsState, type PowerSample } from './liveMetrics';
 import { devicesMessages } from './messages';
 import { isTrainer } from './types';
@@ -203,8 +204,11 @@ export class TrainerSession {
         if (!trainer.status().capabilities.erg) return;
         const { ftpWatts } = this.options;
         const live = this.live(input.nowMs);
+        // not pedalling (auto-pause off): the pulse falls for a reason the controller must not answer with more watts,
+        // so it holds as if the pulse were missing and the rider restarts against the same load
+        const pedalling = live.powerWatts != null && live.powerWatts >= PEDALLING_MIN_WATTS;
         this.hrControl = stepHrControl(this.hrControl ?? startHrControl(ftpWatts, input.nowMs, live.powerWatts), {
-          nowMs: input.nowMs, bpm: live.heartRateBpm, targetBpm: this.hrTargetBpm, bounds: hrPowerBounds(ftpWatts),
+          nowMs: input.nowMs, bpm: pedalling ? live.heartRateBpm : null, targetBpm: this.hrTargetBpm, bounds: hrPowerBounds(ftpWatts),
         });
         // stepIndex is fixed: only the controller moves the power, never a step change
         const next = { watts: this.hrControl.watts, stepIndex: -1 };

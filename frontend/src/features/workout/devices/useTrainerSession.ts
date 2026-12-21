@@ -73,9 +73,16 @@ export function useTrainerSession(
   executionRef.current = execution;
 
   useEffect(() => session.subscribe(rerender), [session]);
-  // the rider's last control mode carries over to the next ride (e.g. heart-rate mode for easy weeks)
+  // the rider's last control mode carries over to the next ride (e.g. heart-rate mode for easy weeks), except that
+  // heart-rate mode never starts a ride with power targets: a ramp test or intervals would be capped at 85 % FTP
   const [storedMode, setStoredMode] = useLocalStorage<ControlMode>('workout-control-mode', 'erg');
-  useEffect(() => { session.setMode(CONTROL_MODES.includes(storedMode) ? storedMode : 'erg'); }, [session, storedMode]);
+  const [rideMode, setRideMode] = useState<ControlMode | null>(null);
+  const remembered = CONTROL_MODES.includes(storedMode) ? storedMode : 'erg';
+  const structured = (execution?.stepsSnapshot ?? []).some((step) =>
+    step.powerPctFtpLow != null || step.powerPctFtpHigh != null || step.onPowerPctFtpLow != null || step.onPowerPctFtpHigh != null);
+  const mode = rideMode ?? (remembered === 'hr' && structured ? 'erg' : remembered);
+  useEffect(() => { session.setMode(mode); }, [session, mode]);
+  const chooseMode = useCallback((next: ControlMode) => { setRideMode(next); setStoredMode(next); }, [setStoredMode]);
   useEffect(() => { if (hrTargetBpm != null) session.setHrTarget(hrTargetBpm); }, [session, hrTargetBpm]);
 
   useEffect(() => {
@@ -181,7 +188,7 @@ export function useTrainerSession(
     connectError,
     connect,
     disconnect,
-    setMode: setStoredMode,
+    setMode: chooseMode,
     setResistance: useCallback((percent: number) => session.setResistance(percent), [session]),
     startSpinDown,
     metricsState: useCallback(() => session.metricsState(), [session]),

@@ -39,6 +39,17 @@ describe('useTrainerSession', () => {
     localStorage.removeItem('workout-control-mode');
   });
 
+  it('starts a workout with power targets in ERG even after heart-rate rides, until the rider picks HR again', () => {
+    localStorage.setItem('workout-control-mode', JSON.stringify('hr'));
+    const ramp = { ...execution, stepsSnapshot: [{ type: 'steady', durationSec: 60, powerPctFtpLow: 50, powerPctFtpHigh: 50 }] } as unknown as WorkoutExecution;
+    const { result, unmount } = renderHook(() => useTrainerSession(ramp, { search: '' }));
+    expect(result.current.snapshot.mode).toBe('erg');
+    act(() => result.current.setMode('hr'));
+    expect(result.current.snapshot.mode).toBe('hr');
+    unmount();
+    localStorage.removeItem('workout-control-mode');
+  });
+
   it('does not reconnect known devices before the execution is loaded', async () => {
     renderHook(() => useTrainerSession(null, { search: '' }));
     await Promise.resolve();
