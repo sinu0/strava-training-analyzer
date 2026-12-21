@@ -28,9 +28,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import pl.strava.analizator.application.AnalyticsService;
-import pl.strava.analizator.application.BlockHealthService;
 import pl.strava.analizator.application.TrainingPlanService;
-import pl.strava.analizator.application.dto.BlockHealthDto;
 import pl.strava.analizator.application.dto.CoachMemoryPreferenceDto;
 import pl.strava.analizator.application.dto.CoachMemorySummaryDto;
 import pl.strava.analizator.application.dto.DurabilityInsightDto;
@@ -58,7 +56,6 @@ class TrainingDataAdapterTest {
     @Mock private DailyMetricRepository dailyMetricRepository;
     @Mock private AiPredictionRepository aiPredictionRepository;
     @Mock private AnalyticsService analyticsService;
-    @Mock private BlockHealthService blockHealthService;
     @Mock private TrainingPlanService trainingPlanService;
 
     private TrainingDataAdapter adapter;
@@ -68,7 +65,7 @@ class TrainingDataAdapterTest {
         adapter = new TrainingDataAdapter(
                 activityRepository, activityMetricRepository,
                 athleteProfileRepository, dailyMetricRepository,
-                aiPredictionRepository, analyticsService, blockHealthService, trainingPlanService, java.time.Clock.systemDefaultZone());
+                aiPredictionRepository, analyticsService, trainingPlanService, java.time.Clock.systemDefaultZone());
         lenient().when(analyticsService.getPowerCurve(any(), any()))
                 .thenReturn(pl.strava.analizator.application.dto.PowerCurveDto.builder().efforts(Map.of()).build());
         lenient().when(analyticsService.getDurabilityInsights()).thenReturn(DurabilityInsightDto.builder()
@@ -90,7 +87,6 @@ class TrainingDataAdapterTest {
                         .nextRecommendation("Broń jednej jakościowej sesji progowej.")
                         .build()
         ));
-        lenient().when(trainingPlanService.getPrograms()).thenReturn(List.of());
         lenient().when(trainingPlanService.getCalendarView(any(), any())).thenReturn(List.of());
         lenient().when(trainingPlanService.getCoachMemory()).thenReturn(CoachMemorySummaryDto.builder()
                 .headline("LIGHTEN zwykle wchodzi")
@@ -104,18 +100,6 @@ class TrainingDataAdapterTest {
                                 .guidance("Najpierw tnij koszt, potem przenoś.")
                                 .build()
                 ))
-                .build());
-        lenient().when(blockHealthService.getCurrentBlockHealth()).thenReturn(BlockHealthDto.builder()
-                .status("STABLE_PRODUCTIVE")
-                .label("Blok stabilny")
-                .description("Blok trzyma kierunek.")
-                .goalExecutionStatus("ON_TARGET")
-                .goalExecutionScore(84)
-                .adjustmentDays(0)
-                .missedStimulusDays(0)
-                .overloadDays(0)
-                .keySignals(List.of("Bodziec celu: 1/1"))
-                .nextFocus("Broń głównego akcentu.")
                 .build());
     }
 
@@ -391,8 +375,6 @@ class TrainingDataAdapterTest {
         assertThat(systems.getFirst()).containsEntry("system", "THRESHOLD");
         assertThat(context.getCoachSummary()).containsEntry("readinessLabel", "Tempo");
         assertThat(context.getCoachSummary()).containsKey("nextFocus");
-        assertThat(context.getBlockHealth()).containsEntry("status", "STABLE_PRODUCTIVE");
-        assertThat(context.getBlockHealth()).containsEntry("goalExecutionScore", 84);
         assertThat(context.getCoachMemory()).containsEntry("headline", "LIGHTEN zwykle wchodzi");
         assertThat(context.getCoachMemory()).containsEntry("coachNote", "LIGHTEN zwykle akceptowany, SHIFT częściej odrzucany.");
     }

@@ -73,7 +73,7 @@ export function calendarDays(from: string, to: string, today: string): CalendarD
     days.push({
       date, planned, compliance: rode ? 96 : null,
       actual: rode && session ? { id: `ride-${date}`, name: session[0], sportType: 'Ride', durationMin: session[3], distanceKm: session[4], tss: session[2] - 3 } : null,
-      projection: date === today ? { plannedTss: 18, projectedCtl: 64, projectedAtl: 66, projectedTsb: -2, projectedReadiness: 72, dayType: 'EASY', dayLabel: '', taperDay: false } : null,
+      projection: date === today ? { plannedTss: 18, projectedCtl: 64, projectedAtl: 66, projectedTsb: -2, projectedReadiness: 72, dayType: 'EASY', dayLabel: '' } : null,
     });
   }
   return days;

@@ -260,8 +260,6 @@ public class PromptRegistry {
                          - Negative TSB alone is not a reason for full rest. Full rest needs at least one red flag: TSB < -30, readiness < 25, ATL >= 1.35 × CTL, or a major recent load spike.
                          - The readiness payload already contains structured dayType/dayLabel/dayFocus, sessionVariants, fuelingHint, recoveryHint, tomorrowHint, and 72h quality windows — use them as the first source of truth, then add coaching nuance.
                          - durability contains aerobic decoupling and power fade trends. If durability is weak, protect the long ride or threshold durability work instead of stacking random intensity.
-                         - programReview contains the current weekly objective, recent execution quality, and the next 3-7 days of planned work. Use it to connect today's call with the rest of the week instead of recommending an isolated session.
-                         - blockHealth tells you if the block is stable, over-adjusted, or missing key stimulus. If blockHealth is not stable, protect the main weekly stimulus before adding extra load.
                          - coachMemory summarizes which corrections this athlete usually accepts or rejects. Use it to tune the fallback or tone, but never override safety or block protection.
                          - Identify the underrepresented zone from zoneDistribution and prioritize it if athlete is fresh.
                          - Specify duration in minutes, target power range (or %FTP), and target HR zone.
@@ -293,15 +291,9 @@ public class PromptRegistry {
                          DURABILITY:
                          {{durability}}
 
-                          BLOCK HEALTH:
-                          {{blockHealth}}
-
                          COACH MEMORY:
                          {{coachMemory}}
  
-                          PROGRAM REVIEW (objective, recent execution, next 3-7 days):
-                          {{programReview}}
-                        
                         RECENT ACTIVITIES (last 7 days):
                         {{recentActivities}}
                         
@@ -326,9 +318,9 @@ public class PromptRegistry {
                         """ + UNIVERSAL_SYSTEM_RULES + """
                         
                         TRAINING COACH SUMMARY SPECIFICS:
-                        - Build the narrative from progressionLevels, programReview, coachSummary, readiness, durability, blockHealth, and coachMemory.
+                        - Build the narrative from progressionLevels, coachSummary, readiness, durability, and coachMemory.
                         - weekReview should explain whether the current week is on track for its main objective.
-                        - blockReview should describe whether the bigger energy-system direction is improving, stable, or slipping, and explicitly mention blockHealth when the block is drifting.
+                        - blockReview should describe whether the bigger energy-system direction is improving, stable, or slipping,.
                         - keyWins must focus on the 1-3 strongest useful positives, not vanity stats.
                         - keyRisks must focus on practical blockers: low readiness, durability fade, missed stimulus, or forced auto-swaps.
                         - If coachMemory is clear, mention whether the athlete usually accepts load cuts, shifts, or swaps, but do not let preference memory overrule red flags.
@@ -350,14 +342,8 @@ public class PromptRegistry {
                          DURABILITY:
                          {{durability}}
 
-                         BLOCK HEALTH:
-                         {{blockHealth}}
-
                          PROGRESSION LEVELS:
                          {{progressionLevels}}
-
-                         PROGRAM REVIEW:
-                         {{programReview}}
 
                         STRUCTURED COACH SUMMARY:
                         {{coachSummary}}

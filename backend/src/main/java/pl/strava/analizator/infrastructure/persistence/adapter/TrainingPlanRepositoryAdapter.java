@@ -35,13 +35,6 @@ public class TrainingPlanRepositoryAdapter implements TrainingPlanRepository {
     }
 
     @Override
-    public List<TrainingPlan> findByProgramId(UUID programId) {
-        return jpaRepository.findByProgramIdOrderByDateAsc(programId).stream()
-                .map(mapper::toDomain)
-                .toList();
-    }
-
-    @Override
     public TrainingPlan save(TrainingPlan plan) {
         var entity = mapper.toEntity(plan);
         var saved = jpaRepository.save(entity);

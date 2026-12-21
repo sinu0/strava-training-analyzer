@@ -28,20 +28,16 @@ import pl.strava.analizator.application.dto.CalendarDayDto;
 import pl.strava.analizator.application.dto.CoachMemorySummaryDto;
 import pl.strava.analizator.application.dto.CreateTrainingPlanRequest;
 import pl.strava.analizator.application.dto.RecordAdjustmentFeedbackRequest;
-import pl.strava.analizator.application.dto.TrainingGoalScorecardDto;
 import pl.strava.analizator.application.dto.TrainingPlanDto;
-import pl.strava.analizator.application.dto.TrainingPlanProgramDto;
 import pl.strava.analizator.application.dto.WorkoutStepInputDto;
 import pl.strava.analizator.domain.model.Activity;
 import pl.strava.analizator.domain.model.AdjustmentFeedbackDecision;
 import pl.strava.analizator.domain.model.AthleteProfile;
 import pl.strava.analizator.domain.model.GoalPriority;
 import pl.strava.analizator.routes.domain.PlannedRoute;
-import pl.strava.analizator.domain.model.ProgramGoal;
 import pl.strava.analizator.domain.model.TrainingAdjustmentFeedback;
 import pl.strava.analizator.domain.model.TrainingDayEnvironment;
 import pl.strava.analizator.domain.model.TrainingPlan;
-import pl.strava.analizator.domain.model.TrainingPlanProgram;
 import pl.strava.analizator.domain.model.TrainingPlanStatus;
 import pl.strava.analizator.domain.model.WorkoutCategory;
 import pl.strava.analizator.domain.model.WorkoutStep;
@@ -53,7 +49,6 @@ import pl.strava.analizator.domain.port.DailyMetricRepository;
 import pl.strava.analizator.routes.domain.port.PlannedRouteRepository;
 import pl.strava.analizator.domain.port.TrainingAdjustmentFeedbackRepository;
 import pl.strava.analizator.domain.port.TrainingDayEnvironmentPort;
-import pl.strava.analizator.domain.port.TrainingPlanProgramRepository;
 import pl.strava.analizator.domain.port.TrainingPlanRepository;
 import pl.strava.analizator.domain.port.WorkoutTemplateRepository;
 
@@ -64,8 +59,6 @@ class TrainingPlanServiceTest {
 
     @Mock
     private TrainingPlanRepository trainingPlanRepository;
-    @Mock
-    private TrainingPlanProgramRepository programRepository;
     @Mock
     private WorkoutTemplateRepository workoutTemplateRepository;
     @Mock
@@ -119,110 +112,6 @@ class TrainingPlanServiceTest {
 
         assertThat(result).hasSize(1);
         assertThat(result.getFirst().getSessionRole()).isEqualTo("ENDURANCE");
-    }
-
-    @Test
-    void getPrograms_includesWeeklyObjectives() {
-        UUID programId = UUID.randomUUID();
-        TrainingPlanProgram program = TrainingPlanProgram.builder()
-                .id(programId)
-                .name("BUILD_BASE 2w")
-                .goal(ProgramGoal.BUILD_BASE)
-                .goalPriority(GoalPriority.B)
-                .startDate(LocalDate.of(2025, 1, 6))
-                .endDate(LocalDate.of(2025, 1, 19))
-                .targetWeeklyTss(BigDecimal.valueOf(400))
-                .generatedBy("auto")
-                .build();
-        when(programRepository.findAll()).thenReturn(List.of(program));
-        when(trainingPlanRepository.findByProgramId(programId)).thenReturn(List.of(
-                buildPlan(LocalDate.of(2025, 1, 7), BigDecimal.valueOf(90)),
-                buildPlan(LocalDate.of(2025, 1, 11), BigDecimal.valueOf(140))
-        ));
-
-        List<TrainingPlanProgramDto> result = service.getPrograms();
-
-        assertThat(result).hasSize(1);
-        assertThat(result.get(0).getWeeklyObjectives()).hasSize(2);
-        assertThat(result.get(0).getWeeklyObjectives().get(0).getObjectiveType()).isEqualTo("BASE_ENDURANCE");
-        assertThat(result.get(0).getWeeklyObjectives().get(0).getPlannedTss()).isEqualByComparingTo(BigDecimal.valueOf(230));
-        assertThat(result.get(0).getWeeklyObjectives().get(0).getFuelingLabel()).isEqualTo("Dowóz na długi tlen");
-    }
-
-    @Test
-    void getPrograms_includesGoalScorecardsForActualWork() {
-        UUID programId = UUID.randomUUID();
-        LocalDate weekStart = LocalDate.of(2025, 1, 6);
-        TrainingPlanProgram program = TrainingPlanProgram.builder()
-                .id(programId)
-                .name("BUILD_PEAK 1w")
-                .goal(ProgramGoal.BUILD_PEAK)
-                .goalPriority(GoalPriority.A)
-                .startDate(weekStart)
-                .endDate(weekStart.plusDays(6))
-                .targetWeeklyTss(BigDecimal.valueOf(180))
-                .generatedBy("auto")
-                .build();
-        TrainingPlan thresholdPlan = TrainingPlan.builder()
-                .id(UUID.randomUUID())
-                .date(weekStart.plusDays(1))
-                .plannedType("THRESHOLD")
-                .plannedTss(BigDecimal.valueOf(100))
-                .plannedDurationMin(60)
-                .status(TrainingPlanStatus.PLANNED)
-                .programId(programId)
-                .build();
-        TrainingPlan endurancePlan = TrainingPlan.builder()
-                .id(UUID.randomUUID())
-                .date(weekStart.plusDays(5))
-                .plannedType("ENDURANCE")
-                .plannedTss(BigDecimal.valueOf(80))
-                .plannedDurationMin(90)
-                .status(TrainingPlanStatus.PLANNED)
-                .programId(programId)
-                .build();
-        when(programRepository.findAll()).thenReturn(List.of(program));
-        when(trainingPlanRepository.findByProgramId(programId)).thenReturn(List.of(thresholdPlan, endurancePlan));
-
-        UUID thresholdActivityId = UUID.randomUUID();
-        UUID enduranceActivityId = UUID.randomUUID();
-        when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(List.of(
-                Activity.builder().deviceWatts(true)
-                        .id(thresholdActivityId)
-                        .name("Threshold Ride")
-                        .sportType("Ride")
-                        .startedAt(weekStart.plusDays(1).atTime(8, 0).atOffset(ZoneOffset.UTC))
-                        .movingTimeSec(62 * 60)
-                        .distanceM(BigDecimal.valueOf(36000))
-                        .build(),
-                Activity.builder().deviceWatts(true)
-                        .id(enduranceActivityId)
-                        .name("Long Endurance")
-                        .sportType("Ride")
-                        .startedAt(weekStart.plusDays(5).atTime(9, 0).atOffset(ZoneOffset.UTC))
-                        .movingTimeSec(95 * 60)
-                        .distanceM(BigDecimal.valueOf(65000))
-                        .build()
-        ));
-        when(activityMetricRepository.findNumericValues(List.of(thresholdActivityId, enduranceActivityId), "training_stress_score"))
-                .thenReturn(Map.of(
-                        thresholdActivityId, BigDecimal.valueOf(95),
-                        enduranceActivityId, BigDecimal.valueOf(75)));
-
-        TrainingGoalScorecardDto scorecard = service.getPrograms().getFirst().getGoalScorecards().getFirst();
-
-        assertThat(scorecard.getPlannedTss()).isEqualByComparingTo(BigDecimal.valueOf(180));
-        assertThat(scorecard.getActualTss()).isEqualByComparingTo(BigDecimal.valueOf(170));
-        assertThat(scorecard.getPlannedQualityDays()).isEqualTo(1);
-        assertThat(scorecard.getCompletedQualityDays()).isEqualTo(0);
-        assertThat(scorecard.getGoalFocusLabel()).isEqualTo("Budowa progu");
-        assertThat(scorecard.getGoalFocusRole()).isEqualTo("THRESHOLD_QUALITY");
-        assertThat(scorecard.getPlannedGoalSessions()).isEqualTo(1);
-        assertThat(scorecard.getCompletedGoalSessions()).isEqualTo(0);
-        assertThat(scorecard.getGoalExecutionScore()).isNull();
-        assertThat(scorecard.getGoalExecutionStatus()).isEqualTo("UNKNOWN");
-        assertThat(scorecard.getAvgExecutionScore()).isNull();
-        assertThat(scorecard.isOnTrack()).isFalse();
     }
 
     @Test
@@ -900,29 +789,6 @@ class TrainingPlanServiceTest {
         assertThat(projectedDay.getAdjustment()).isNotNull();
         assertThat(projectedDay.getAdjustment().getType()).isEqualTo("LIGHTEN");
         assertThat(projectedDay.getAdjustment().getTitle()).contains("Zdejmij intensywność");
-    }
-
-    private void stubProgramSave() {
-        when(programRepository.save(any(TrainingPlanProgram.class))).thenAnswer(inv -> {
-            TrainingPlanProgram p = inv.getArgument(0);
-            return TrainingPlanProgram.builder()
-                    .id(UUID.randomUUID())
-                    .name(p.getName())
-                    .goal(p.getGoal())
-                    .goalPriority(p.getGoalPriority() != null ? p.getGoalPriority() : GoalPriority.B)
-                    .startDate(p.getStartDate())
-                    .endDate(p.getEndDate())
-                    .eventDate(p.getEventDate())
-                    .taperStartDate(p.getTaperStartDate())
-                    .targetWeeklyTss(p.getTargetWeeklyTss())
-                    .targetWeeklyHours(p.getTargetWeeklyHours())
-                    .weekdayAvailabilityMinutes(p.getWeekdayAvailabilityMinutes())
-                    .weekendAvailabilityMinutes(p.getWeekendAvailabilityMinutes())
-                    .preferredLongRideDay(p.getPreferredLongRideDay())
-                    .environmentPreference(p.getEnvironmentPreference())
-                    .generatedBy(p.getGeneratedBy())
-                    .build();
-        });
     }
 
     private void stubPlanSave() {

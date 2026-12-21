@@ -41,27 +41,4 @@ public final class TrainingSessionRoleResolver {
             default -> TrainingSessionRole.ENDURANCE;
         };
     }
-
-    public static boolean matchesGoalFocus(TrainingSessionRole goalFocusRole, TrainingSessionRole sessionRole) {
-        if (goalFocusRole == TrainingSessionRole.LONG_ENDURANCE) {
-            return sessionRole == TrainingSessionRole.LONG_ENDURANCE || sessionRole == TrainingSessionRole.ENDURANCE;
-        }
-        return goalFocusRole == sessionRole;
-    }
-
-    public static TrainingSessionRole fromObjectiveType(String objectiveType) {
-        if (objectiveType == null) {
-            return TrainingSessionRole.ENDURANCE;
-        }
-        if (objectiveType.contains("VO2")) {
-            return TrainingSessionRole.VO2_QUALITY;
-        }
-        if (objectiveType.contains("THRESHOLD") || objectiveType.contains("SHARPEN")) {
-            return TrainingSessionRole.THRESHOLD_QUALITY;
-        }
-        if (objectiveType.contains("RECOVERY") || objectiveType.contains("TAPER")) {
-            return TrainingSessionRole.RECOVERY;
-        }
-        return TrainingSessionRole.LONG_ENDURANCE;
-    }
 }

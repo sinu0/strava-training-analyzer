@@ -3822,7 +3822,6 @@ export interface components {
             /** Format: int32 */
             projectedReadiness?: number;
             projectedTsb?: number;
-            taperDay?: boolean;
         };
         TrainingExecutionAssessmentDto: {
             algorithmVersion?: string;

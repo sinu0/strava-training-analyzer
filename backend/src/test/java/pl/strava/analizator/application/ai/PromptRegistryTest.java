@@ -161,8 +161,6 @@ class PromptRegistryTest {
         vars.put("powerCurve", "{}");
         vars.put("durability", "{}");
         vars.put("progressionLevels", "{}");
-        vars.put("blockHealth", "{}");
-        vars.put("programReview", "{}");
         vars.put("coachSummary", "{}");
         vars.put("coachMemory", "{}");
         vars.put("recentPredictionHistory", "none");

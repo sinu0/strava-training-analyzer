@@ -39,17 +39,12 @@ import pl.strava.analizator.application.dto.CreateTrainingPlanRequest;
 import pl.strava.analizator.application.dto.RecordAdjustmentFeedbackRequest;
 import pl.strava.analizator.application.dto.TrainingDayProjectionDto;
 import pl.strava.analizator.application.dto.TrainingExecutionAssessmentDto;
-import pl.strava.analizator.application.dto.TrainingGoalScorecardDto;
 import pl.strava.analizator.application.dto.TrainingPlanDto;
-import pl.strava.analizator.application.dto.TrainingPlanProgramDto;
-import pl.strava.analizator.application.dto.TrainingWeekObjectiveDto;
 import pl.strava.analizator.domain.model.Activity;
 import pl.strava.analizator.domain.model.AthleteProfile;
 import pl.strava.analizator.domain.model.AdjustmentFeedbackDecision;
-import pl.strava.analizator.domain.model.ProgramGoal;
 import pl.strava.analizator.domain.model.TrainingAdjustmentFeedback;
 import pl.strava.analizator.domain.model.TrainingPlan;
-import pl.strava.analizator.domain.model.TrainingPlanProgram;
 import pl.strava.analizator.domain.model.TrainingPlanStatus;
 import pl.strava.analizator.domain.model.TrainingSessionRole;
 import pl.strava.analizator.domain.model.TrainingSessionRoleResolver;
@@ -61,7 +56,6 @@ import pl.strava.analizator.domain.port.ActivityRepository;
 import pl.strava.analizator.domain.port.AthleteProfileRepository;
 import pl.strava.analizator.domain.port.DailyMetricRepository;
 import pl.strava.analizator.domain.port.TrainingAdjustmentFeedbackRepository;
-import pl.strava.analizator.domain.port.TrainingPlanProgramRepository;
 import pl.strava.analizator.domain.port.TrainingPlanRepository;
 import pl.strava.analizator.domain.port.WorkoutTemplateRepository;
 
@@ -73,7 +67,6 @@ public class TrainingPlanService {
 
     private final TrainingPlanRepository trainingPlanRepository;
     private final pl.strava.analizator.domain.port.WorkoutExecutionRepository executionRepository;
-    private final TrainingPlanProgramRepository programRepository;
     private final WorkoutTemplateRepository workoutTemplateRepository;
     private final ActivityRepository activityRepository;
     private final ActivityMetricRepository activityMetricRepository;
@@ -322,12 +315,6 @@ public class TrainingPlanService {
         return plans.stream().map(TrainingPlan::getActualActivityId).filter(Objects::nonNull).collect(Collectors.toSet());
     }
 
-    public List<TrainingPlanProgramDto> getPrograms() {
-        return programRepository.findAll().stream()
-                .map(program -> enrichProgramDto(program, trainingPlanRepository.findByProgramId(program.getId())))
-                .toList();
-    }
-
     private TrainingPlanDto toDto(TrainingPlan plan) {
         String templateName = plan.getWorkoutNameSnapshot();
         if (templateName == null && plan.getWorkoutTemplateId() != null) {
@@ -385,7 +372,6 @@ public class TrainingPlanService {
             ctl = CtlAtlTsbCalculator.nextCtl(yesterdayCtl.get().doubleValue(), todayTss);
             atl = CtlAtlTsbCalculator.nextAtl(yesterdayAtl.get().doubleValue(), todayTss);
         }
-        Map<UUID, TrainingPlanProgram> programs = new HashMap<>();
         // the day before the projection counts too: a hard day today followed by a hard plan tomorrow can SHIFT
         TrainingPlan previousPlanned = activePlan(planByDate.getOrDefault(projectionStart.minusDays(1), List.of()))
                 .filter(p -> p.getPlannedTss() != null && p.getPlannedTss().signum() > 0).orElse(null);
@@ -404,7 +390,6 @@ public class TrainingPlanService {
             // the morning of that day, like TSB
             int projectedReadiness = ReadinessScore.rounded(ctl, atl, projectedTsb);
             DayTypeClassifier.DayType projectedDayType = DayTypeClassifier.classify(projectedReadiness, projectedTsb, ctl, atl);
-            boolean taperDay = isTaperDay(plan, date, programs);
 
             TrainingDayProjectionDto projection = TrainingDayProjectionDto.builder()
                     .plannedTss(round(plannedTss))
@@ -414,11 +399,10 @@ public class TrainingPlanService {
                     .projectedReadiness(projectedReadiness)
                     .dayType(projectedDayType.type())
                     .dayLabel(projectedDayType.label())
-                    .taperDay(taperDay)
                     .build();
 
             TrainingAdjustmentSuggestionDto adjustment = buildAdjustmentSuggestion(
-                    date, plan, previousPlanned, projectedTsb, projectedReadiness, taperDay, coachMemory);
+                    date, plan, previousPlanned, projectedTsb, projectedReadiness, coachMemory);
 
             result.put(date, new ProjectionContext(projection, adjustment));
 
@@ -441,17 +425,9 @@ public class TrainingPlanService {
             TrainingPlan previousPlanned,
             double projectedTsb,
             int projectedReadiness,
-            boolean taperDay,
             CoachMemorySummaryDto coachMemory) {
         if (currentPlan == null || currentPlan.getPlannedTss() == null || currentPlan.getPlannedTss().compareTo(BigDecimal.ZERO) <= 0) {
             return null;
-        }
-        if (taperDay && currentPlan.getPlannedTss().compareTo(BigDecimal.valueOf(75)) > 0) {
-            return buildAdjustmentSuggestion(
-                    "TAPER",
-                    "Zostaw świeżość na start",
-                    "Ten dzień wpada już w taper — skróć objętość i zostaw tylko krótki akcent.",
-                    coachMemory);
         }
         if (projectedTsb < -25 && currentPlan.getPlannedTss().compareTo(BigDecimal.valueOf(80)) >= 0) {
             return buildAdjustmentSuggestion(
@@ -603,22 +579,6 @@ public class TrainingPlanService {
         return Set.of("THRESHOLD", "VO2MAX", "ANAEROBIC", "SWEET_SPOT").contains(plan.getPlannedType());
     }
 
-    private boolean isTaperDay(
-            TrainingPlan plan,
-            LocalDate date,
-            Map<UUID, TrainingPlanProgram> programs) {
-        if (plan == null || plan.getProgramId() == null) {
-            return false;
-        }
-        TrainingPlanProgram program = programs.computeIfAbsent(
-                plan.getProgramId(),
-                id -> programRepository.findById(id).orElse(null));
-        return program != null
-                && program.getTaperStartDate() != null
-                && !date.isBefore(program.getTaperStartDate())
-                && !date.isAfter(program.getEndDate());
-    }
-
     private BigDecimal round(double value) {
         return BigDecimal.valueOf(value).setScale(2, RoundingMode.HALF_UP);
     }
@@ -626,9 +586,6 @@ public class TrainingPlanService {
     private record ProjectionContext(
             TrainingDayProjectionDto projection,
             TrainingAdjustmentSuggestionDto adjustment) {
-    }
-
-    private record WeeklyFuelingAdvice(String label, String guidance) {
     }
 
     double[] computeDayWeights(List<DayOfWeek> trainingDays) {
@@ -653,415 +610,8 @@ public class TrainingPlanService {
         return weights;
     }
 
-    private TrainingPlanProgramDto enrichProgramDto(TrainingPlanProgram program, List<TrainingPlan> plans) {
-        List<TrainingWeekObjectiveDto> weeklyObjectives = buildWeeklyObjectives(program, plans);
-        return mapProgramDto(program, weeklyObjectives, buildGoalScorecards(program, plans, weeklyObjectives));
-    }
-
     private TrainingExecutionAssessmentDto assessExecution(TrainingPlan plan, Activity activity, CalendarActivitySummaryDto summary, Double tssCompliance) {
         var execution = plan != null ? executionRepository.findLatestByScheduledWorkoutId(plan.getId()).orElse(null) : null;
         return new TrainingExecutionAssessmentService().assess(plan, activity, summary, tssCompliance, execution);
-    }
-
-    private List<TrainingGoalScorecardDto> buildGoalScorecards(
-            TrainingPlanProgram program,
-            List<TrainingPlan> plans,
-            List<TrainingWeekObjectiveDto> weeklyObjectives) {
-        OffsetDateTime from = program.getStartDate().atStartOfDay(clock.getZone()).toOffsetDateTime();
-        OffsetDateTime to = program.getEndDate().plusDays(1).atStartOfDay(clock.getZone()).toOffsetDateTime();
-        List<Activity> activities = activityRepository.findByStartedAtBetween(from, to);
-        Map<LocalDate, List<Activity>> activitiesByDate = new LinkedHashMap<>();
-        for (Activity activity : activities) {
-            activitiesByDate.computeIfAbsent(activity.getStartedAt().atZoneSameInstant(clock.getZone()).toLocalDate(), ignored -> new ArrayList<>()).add(activity);
-        }
-        List<UUID> activityIds = activities.stream().map(Activity::getId).toList();
-        Map<UUID, BigDecimal> tssByActivity = new ActivityLoadService(activityMetricRepository).getLoads(activities);
-
-        Map<LocalDate, List<TrainingPlan>> plansByWeek = new LinkedHashMap<>();
-        for (TrainingPlan plan : plans) {
-            LocalDate weekStart = plan.getDate().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
-            plansByWeek.computeIfAbsent(weekStart, ignored -> new ArrayList<>()).add(plan);
-        }
-
-        return weeklyObjectives.stream()
-                .map(objective -> buildGoalScorecard(
-                        objective,
-                        plansByWeek.getOrDefault(objective.getWeekStart(), List.of()),
-                        activitiesByDate,
-                        tssByActivity))
-                .toList();
-    }
-
-    private TrainingGoalScorecardDto buildGoalScorecard(
-            TrainingWeekObjectiveDto objective,
-            List<TrainingPlan> weekPlans,
-            Map<LocalDate, List<Activity>> activitiesByDate,
-            Map<UUID, BigDecimal> tssByActivity) {
-        TrainingSessionRole goalFocusRole = resolveGoalFocusRole(objective);
-        BigDecimal actualTss = BigDecimal.ZERO;
-        int plannedQualityDays = 0;
-        int completedQualityDays = 0;
-        int scoreSum = 0;
-        int scoredDays = 0;
-        int plannedGoalSessions = 0;
-        int completedGoalSessions = 0;
-        int goalScoreSum = 0;
-        int goalScoredDays = 0;
-
-        Set<UUID> linkedIds = linkedActivityIds(weekPlans);
-        for (TrainingPlan plan : weekPlans) {
-            TrainingSessionRole sessionRole = resolveTrainingRole(plan);
-            if (plan.getPlannedType() != null && isHardCategory(plan.getPlannedType())) {
-                plannedQualityDays++;
-            }
-            if (TrainingSessionRoleResolver.matchesGoalFocus(goalFocusRole, sessionRole)) {
-                plannedGoalSessions++;
-            }
-
-            boolean singlePlan = weekPlans.stream().filter(p -> p.getDate().equals(plan.getDate())).count() == 1;
-            Activity activity = plan.getActualActivityId() != null || singlePlan
-                    ? resolveCalendarActivity(plan, activitiesByDate, linkedIds) : null;
-            if (activity == null) {
-                continue;
-            }
-            BigDecimal tss = tssByActivity.get(activity.getId());
-            if (tss != null) {
-                actualTss = actualTss.add(tss);
-            }
-            CalendarActivitySummaryDto activityDto = CalendarActivitySummaryDto.builder()
-                    .id(activity.getId())
-                    .name(activity.getName())
-                    .sportType(activity.getSportType())
-                    .durationMin(activity.getMovingTimeSec() != null ? activity.getMovingTimeSec() / 60 : null)
-                    .distanceKm(activity.getDistanceM() != null
-                            ? activity.getDistanceM().divide(BigDecimal.valueOf(1000), 2, RoundingMode.HALF_UP)
-                            : null)
-                    .tss(tss)
-                    .build();
-            Double tssCompliance = null;
-            if (plan.getPlannedTss() != null && tss != null && plan.getPlannedTss().compareTo(BigDecimal.ZERO) > 0) {
-                tssCompliance = tss.divide(plan.getPlannedTss(), 4, RoundingMode.HALF_UP)
-                        .multiply(BigDecimal.valueOf(100))
-                        .doubleValue();
-            }
-            TrainingExecutionAssessmentDto execution = assessExecution(plan, activity, activityDto, tssCompliance);
-            if (execution != null && execution.getScore() != null) {
-                scoreSum += execution.getScore();
-                scoredDays++;
-                if (TrainingSessionRoleResolver.matchesGoalFocus(goalFocusRole, sessionRole)) {
-                    goalScoreSum += execution.getScore();
-                    goalScoredDays++;
-                    if (countsAsGoalStimulus(execution)) {
-                        completedGoalSessions++;
-                    }
-                }
-                if (plan.getPlannedType() != null
-                        && isHardCategory(plan.getPlannedType())
-                        && !"MISSED_STIMULUS".equals(execution.getOutcome())
-                        && !"TOO_EASY".equals(execution.getOutcome())) {
-                    completedQualityDays++;
-                }
-            }
-        }
-
-        BigDecimal plannedTss = objective.getPlannedTss() != null ? objective.getPlannedTss() : BigDecimal.ZERO;
-        Integer goalExecutionScore = calculateGoalExecutionScore(
-                plannedGoalSessions, completedGoalSessions, goalScoreSum, goalScoredDays);
-        String goalExecutionStatus = determineGoalExecutionStatus(
-                plannedGoalSessions, completedGoalSessions, goalExecutionScore);
-        return TrainingGoalScorecardDto.builder()
-                .weekStart(objective.getWeekStart())
-                .weekEnd(objective.getWeekEnd())
-                .label(objective.getLabel())
-                .plannedTss(plannedTss)
-                .actualTss(actualTss)
-                .plannedQualityDays(plannedQualityDays)
-                .completedQualityDays(completedQualityDays)
-                .goalFocusLabel(objective.getLabel())
-                .goalFocusRole(goalFocusRole.name())
-                .plannedGoalSessions(plannedGoalSessions)
-                .completedGoalSessions(completedGoalSessions)
-                .goalExecutionScore(goalExecutionScore)
-                .goalExecutionStatus(goalExecutionStatus)
-                .avgExecutionScore(scoredDays > 0 ? Math.round((float) scoreSum / scoredDays) : null)
-                .onTrack(isScorecardOnTrack(plannedTss, actualTss, plannedQualityDays, completedQualityDays)
-                        && isGoalExecutionOnTrack(goalExecutionStatus))
-                .build();
-    }
-
-    private TrainingSessionRole resolveGoalFocusRole(TrainingWeekObjectiveDto objective) {
-        return TrainingSessionRoleResolver.fromObjectiveType(objective.getObjectiveType());
-    }
-
-    private boolean countsAsGoalStimulus(TrainingExecutionAssessmentDto execution) {
-        return !"MISSED_STIMULUS".equals(execution.getOutcome())
-                && !"TOO_EASY".equals(execution.getOutcome())
-                && execution.getScore() != null && execution.getScore() >= 70;
-    }
-
-    private Integer calculateGoalExecutionScore(
-            int plannedGoalSessions,
-            int completedGoalSessions,
-            int goalScoreSum,
-            int goalScoredDays) {
-        if (goalScoredDays == 0) return null;
-        double completionScore = plannedGoalSessions == 0
-                ? 100
-                : (completedGoalSessions * 100.0) / plannedGoalSessions;
-        double executionScore = goalScoredDays == 0 ? 0 : (double) goalScoreSum / goalScoredDays;
-        return (int) Math.round((completionScore * 0.65) + (executionScore * 0.35));
-    }
-
-    private String determineGoalExecutionStatus(
-            int plannedGoalSessions,
-            int completedGoalSessions,
-            Integer goalExecutionScore) {
-        if (goalExecutionScore == null) return "UNKNOWN";
-        if (plannedGoalSessions == 0) {
-            return "STABLE";
-        }
-        if (completedGoalSessions >= plannedGoalSessions && goalExecutionScore != null && goalExecutionScore >= 75) {
-            return "ON_TARGET";
-        }
-        if (completedGoalSessions > 0) {
-            return "PARTIAL";
-        }
-        return "MISSED";
-    }
-
-    private boolean isGoalExecutionOnTrack(String goalExecutionStatus) {
-        return !"MISSED".equals(goalExecutionStatus);
-    }
-
-    private boolean isScorecardOnTrack(
-            BigDecimal plannedTss,
-            BigDecimal actualTss,
-            int plannedQualityDays,
-            int completedQualityDays) {
-        if (plannedTss.compareTo(BigDecimal.ZERO) <= 0) {
-            return completedQualityDays >= plannedQualityDays;
-        }
-        BigDecimal lowerBound = plannedTss.multiply(BigDecimal.valueOf(0.85));
-        BigDecimal upperBound = plannedTss.multiply(BigDecimal.valueOf(1.15));
-        boolean tssOnTrack = actualTss.compareTo(lowerBound) >= 0 && actualTss.compareTo(upperBound) <= 0;
-        boolean qualityOnTrack = plannedQualityDays == 0 || completedQualityDays >= plannedQualityDays;
-        return tssOnTrack && qualityOnTrack;
-    }
-
-    private boolean isHardCategory(String plannedType) {
-        try {
-            return HARD_CATEGORIES.contains(WorkoutCategory.valueOf(plannedType));
-        } catch (IllegalArgumentException ex) {
-            return false;
-        }
-    }
-
-    private TrainingPlanProgramDto mapProgramDto(
-            TrainingPlanProgram program,
-            List<TrainingWeekObjectiveDto> weeklyObjectives,
-            List<TrainingGoalScorecardDto> goalScorecards) {
-        TrainingPlanProgramDto base = TrainingPlanProgramDto.fromDomain(program);
-        return new TrainingPlanProgramDto(
-                base.getId(),
-                base.getName(),
-                base.getGoal(),
-                base.getGoalPriority(),
-                base.getStartDate(),
-                base.getEndDate(),
-                base.getEventDate(),
-                base.getTaperStartDate(),
-                weeklyObjectives,
-                goalScorecards,
-                base.getTargetWeeklyTss(),
-                base.getTargetWeeklyHours(),
-                base.getWeekdayAvailabilityMinutes(),
-                base.getWeekendAvailabilityMinutes(),
-                base.getPreferredLongRideDay(),
-                base.getEnvironmentPreference(),
-                base.getGeneratedBy(),
-                base.getCreatedAt()
-        );
-    }
-
-    private List<TrainingWeekObjectiveDto> buildWeeklyObjectives(TrainingPlanProgram program, List<TrainingPlan> plans) {
-        if (program == null) {
-            return List.of();
-        }
-        Map<LocalDate, List<TrainingPlan>> plansByWeek = new LinkedHashMap<>();
-        for (TrainingPlan plan : plans) {
-            LocalDate weekStart = plan.getDate().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
-            plansByWeek.computeIfAbsent(weekStart, ignored -> new ArrayList<>()).add(plan);
-        }
-
-        int totalWeeks = (int) ChronoUnit.WEEKS.between(program.getStartDate(), program.getEndDate().plusDays(1));
-        List<TrainingWeekObjectiveDto> objectives = new ArrayList<>();
-        int weekIndex = 0;
-        for (LocalDate weekStart = program.getStartDate(); !weekStart.isAfter(program.getEndDate()); weekStart = weekStart.plusWeeks(1)) {
-            WeekObjective objective = determineWeekObjective(program.getGoal(), weekIndex, Math.max(totalWeeks, 1));
-            List<TrainingPlan> weekPlans = plansByWeek.getOrDefault(weekStart, List.of());
-            BigDecimal plannedTss = weekPlans.stream()
-                    .map(TrainingPlan::getPlannedTss)
-                    .filter(tss -> tss != null)
-                    .reduce(BigDecimal.ZERO, BigDecimal::add);
-            objectives.add(toWeeklyObjectiveDto(weekStart, objective, plannedTss, weekPlans));
-            weekIndex++;
-        }
-        return objectives;
-    }
-
-    private TrainingWeekObjectiveDto toWeeklyObjectiveDto(
-            LocalDate weekStart,
-            WeekObjective objective,
-            BigDecimal plannedTss,
-            List<TrainingPlan> weekPlans) {
-        WeeklyFuelingAdvice fuelingAdvice = determineWeeklyFuelingAdvice(objective, plannedTss);
-        return new TrainingWeekObjectiveDto(
-                weekStart,
-                weekStart.plusDays(6),
-                objective.type(),
-                objective.label(),
-                objective.focus(),
-                plannedTss,
-                objective.maxQualityDays(),
-                weekPlans.stream()
-                        .map(TrainingPlan::getPlannedType)
-                        .filter(type -> type != null)
-                        .distinct()
-                        .toList(),
-                fuelingAdvice.label(),
-                fuelingAdvice.guidance()
-        );
-    }
-
-    private WeeklyFuelingAdvice determineWeeklyFuelingAdvice(WeekObjective objective, BigDecimal plannedTss) {
-        if (objective.recoveryLike() || objective.taperLike()) {
-            return new WeeklyFuelingAdvice(
-                    "Bez zbędnego ładowania",
-                    "Najwyższy dowóz zostaw tylko pod jedyny mocniejszy dzień, a lekkie dni trzymaj normalnie bez dokładania nadmiaru węgli.");
-        }
-        if (objective.type().contains("VO2") || objective.type().contains("THRESHOLD") || objective.type().contains("SHARPEN")) {
-            return new WeeklyFuelingAdvice(
-                    "Węgle pod akcent",
-                    "Najwięcej węgli zaplanuj przed i po dniach jakościowych; obok nich trzymaj spokojniejsze dni bez ładowania na zapas.");
-        }
-        if (objective.type().contains("BASE") || plannedTss.compareTo(BigDecimal.valueOf(360)) >= 0) {
-            return new WeeklyFuelingAdvice(
-                    "Dowóz na długi tlen",
-                    "Najwięcej węgli zaplanuj pod długi tlen i jedyny akcent tygodnia; lekkie dni bez dodatkowego ładowania.");
-        }
-        return new WeeklyFuelingAdvice(
-                "Równo pod główne dni",
-                "Dowóz węgli ustaw pod dwa najważniejsze treningi tygodnia, a resztę dni trzymaj na zwykłym poziomie regeneracyjnym.");
-    }
-
-    private WeekObjective determineWeekObjective(ProgramGoal goal, int weekIndex, int totalWeeks) {
-        if (goal == ProgramGoal.RECOVERY_BLOCK) {
-            return new WeekObjective(
-                    "RECOVERY",
-                    "Regeneracja",
-                    "W tygodniu priorytetem jest odbudowa świeżości i lekka objętość.",
-                    RECOVERY_CATEGORIES,
-                    0,
-                    true,
-                    false);
-        }
-        if (goal == ProgramGoal.TAPER) {
-            return new WeekObjective(
-                    "TAPER",
-                    "Taper i świeżość",
-                    "Zmniejsz objętość, zostaw krótki akcent i pilnuj świeżości na start.",
-                    EnumSet.of(WorkoutCategory.ENDURANCE, WorkoutCategory.THRESHOLD, WorkoutCategory.RECOVERY),
-                    1,
-                    false,
-                    true);
-        }
-        if (goal == ProgramGoal.MAINTAIN_FITNESS) {
-            return new WeekObjective(
-                    "MAINTAIN",
-                    "Utrzymanie formy",
-                    "Jeden jakościowy bodziec i solidny tlen bez rozkręcania zmęczenia.",
-                    EnumSet.of(WorkoutCategory.TEMPO, WorkoutCategory.THRESHOLD, WorkoutCategory.ENDURANCE),
-                    1,
-                    false,
-                    false);
-        }
-        if (weekIndex % 4 == 3) {
-            return new WeekObjective(
-                    "RECOVERY",
-                    "Tydzień regeneracyjny",
-                    "Zdejmij obciążenie i zostaw tylko lekki lub umiarkowany bodziec.",
-                    RECOVERY_CATEGORIES,
-                    0,
-                    true,
-                    false);
-        }
-        if (goal == ProgramGoal.BUILD_BASE) {
-            return switch (weekIndex % 3) {
-                case 1 -> new WeekObjective(
-                        "BASE_TEMPO",
-                        "Budowa tempa",
-                        "Priorytetem jest stabilna praca tlenowa i umiarkowane tempo bez przeładowania jakością.",
-                        TEMPO_BLOCK_CATEGORIES,
-                        1,
-                        false,
-                        false);
-                default -> new WeekObjective(
-                        "BASE_ENDURANCE",
-                        "Budowa bazy",
-                        "Zbieraj objętość i długi tlen, a akcent trzymaj pod kontrolą.",
-                        EnumSet.of(WorkoutCategory.ENDURANCE, WorkoutCategory.TEMPO, WorkoutCategory.RECOVERY),
-                        1,
-                        false,
-                        false);
-            };
-        }
-        if (goal == ProgramGoal.BUILD_PEAK) {
-            if (weekIndex >= Math.max(1, totalWeeks - 1)) {
-                return new WeekObjective(
-                        "SHARPEN",
-                        "Szlif formy",
-                        "Zostaw 1-2 jakościowe bodźce, ale nie dokładuj zbędnej objętości.",
-                        EnumSet.of(WorkoutCategory.THRESHOLD, WorkoutCategory.VO2MAX, WorkoutCategory.ENDURANCE),
-                        2,
-                        false,
-                        false);
-            }
-            return switch (weekIndex % 2) {
-                case 1 -> new WeekObjective(
-                        "BUILD_VO2",
-                        "Budowa VO2",
-                        "Tydzień z naciskiem na VO2 i podtrzymaniem tlenu pomiędzy akcentami.",
-                        VO2_BLOCK_CATEGORIES,
-                        2,
-                        false,
-                        false);
-                default -> new WeekObjective(
-                        "BUILD_THRESHOLD",
-                        "Budowa progu",
-                        "Najważniejszy jest kontrolowany próg lub sweet spot oraz spokojne dni wokół niego.",
-                        THRESHOLD_BLOCK_CATEGORIES,
-                        2,
-                        false,
-                        false);
-            };
-        }
-        return new WeekObjective(
-                "GENERAL_BUILD",
-                "Rozwój ogólny",
-                "Połącz tlen z jednym jakościowym bodźcem, bez skrajności.",
-                EnumSet.of(WorkoutCategory.ENDURANCE, WorkoutCategory.TEMPO, WorkoutCategory.THRESHOLD),
-                1,
-                false,
-                false);
-    }
-
-    private record WeekObjective(
-            String type,
-            String label,
-            String focus,
-            Set<WorkoutCategory> preferredCategories,
-            int maxQualityDays,
-            boolean recoveryLike,
-            boolean taperLike) {
     }
 }

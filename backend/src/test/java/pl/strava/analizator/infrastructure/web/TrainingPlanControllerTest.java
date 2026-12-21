@@ -33,10 +33,7 @@ import pl.strava.analizator.application.dto.CalendarDayDto;
 import pl.strava.analizator.application.dto.RecordAdjustmentFeedbackRequest;
 import pl.strava.analizator.application.dto.TrainingDayProjectionDto;
 import pl.strava.analizator.application.dto.TrainingExecutionAssessmentDto;
-import pl.strava.analizator.application.dto.TrainingGoalScorecardDto;
 import pl.strava.analizator.application.dto.TrainingPlanDto;
-import pl.strava.analizator.application.dto.TrainingPlanProgramDto;
-import pl.strava.analizator.application.dto.TrainingWeekObjectiveDto;
 import pl.strava.analizator.domain.model.TrainingPlanStatus;
 import pl.strava.analizator.infrastructure.config.SecurityConfig;
 
@@ -162,7 +159,6 @@ class TrainingPlanControllerTest {
                         .projectedReadiness(68)
                         .dayType("TEMPO")
                         .dayLabel("Tempo")
-                        .taperDay(false)
                         .build())
                 .adjustment(TrainingAdjustmentSuggestionDto.builder()
                         .type("LIGHTEN")

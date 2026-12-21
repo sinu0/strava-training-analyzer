@@ -25,14 +25,8 @@ Recommend the optimal training session for today. The recommendation must be spe
 ### DURABILITY (aerobic decoupling Pa:HR drift, power fade trends)
 {{durability}}
 
-### BLOCK HEALTH (current block stability, over-adjustment flags, missing stimulus flags)
-{{blockHealth}}
-
 ### COACH MEMORY (athlete preference patterns — accepted or rejected previous corrections)
 {{coachMemory}}
-
-### PROGRAM REVIEW (weekly objective, recent execution quality, planned sessions for next 3-7 days)
-{{programReview}}
 
 ### RECENT ACTIVITIES (last 7 days, detailed session data)
 {{recentActivities}}
@@ -48,7 +42,7 @@ Recommend the optimal training session for today. The recommendation must be spe
 1. Start with the readiness payload. Extract dayType, dayLabel, and dayFocus. These are the system's pre-computed recommendation. Use them as your starting baseline.
 2. Verify against PMC state: Does TSB support the recommended intensity level? If readiness says "hard intervals" but TSB is −25, this is a conflict — flag it and recommend the TSB-appropriate alternative.
 3. Check guard rails: Is TSB below −30, readiness below 25, or ATL/CTL above 1.35? If any red flag is present, recommend rest or recovery. If none are present but TSB is negative, resist the urge to prescribe rest — the athlete is in productive fatigue and should train at an appropriate intensity.
-4. Apply block context: Does blockHealth need protection? Is there a missing stimulus type that today's session should address? Does programReview indicate a key session planned?
+4. Apply block context: Is there a missing stimulus type that today's session should address?
 5. Check zone distribution for underrepresented zones. If a zone is at <8% of total time, prioritize it — but only if TSB and readiness permit the intensity.
 6. Integrate durability data: If decoupling is high, protect the session structure (cap intensity, recommend flat terrain if outdoors).
 7. Apply coach memory: If the athlete rejects certain session types, offer alternatives. If they consistently skip rest days, offer minimum effective dose.
