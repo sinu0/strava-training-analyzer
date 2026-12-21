@@ -16,7 +16,7 @@ public class SegmentEffortRanker {
     public Map<UUID, Integer> rank(List<SegmentEffort> efforts) {
         Map<UUID, Integer> ranks = new HashMap<>();
         List<SegmentEffort> ordered = efforts.stream()
-                .filter(value -> value.getElapsedTimeSec() != null)
+                .filter(value -> value.getElapsedTimeSec() != null && value.getElapsedTimeSec() > 0) // as the records: 0 s is no time
                 .sorted(Comparator.comparing(SegmentEffort::getElapsedTimeSec))
                 .toList();
         Integer previousTime = null;

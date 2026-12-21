@@ -63,12 +63,13 @@ public class SegmentRepositoryAdapter implements SegmentRepository {
         };
         Sort order = switch (sort == null ? "recent" : sort) {
             case "name" -> Sort.by("name").ascending();
-            case "distance" -> Sort.by("distanceM").descending();
+            case "distance" -> Sort.by(Sort.Order.desc("distanceM").nullsLast());
             case "attempts" -> Sort.by("effortCount").descending();
-            case "best" -> Sort.by("bestElapsedTimeSec").ascending();
-            default -> Sort.by("latestEffortAt").descending();
+            case "best" -> Sort.by(Sort.Order.asc("bestElapsedTimeSec").nullsLast());
+            default -> Sort.by(Sort.Order.desc("latestEffortAt").nullsLast());
         };
-        var result = segments.findAll(spec, PageRequest.of(Math.max(0, page), Math.min(100, Math.max(1, size)), order));
+        // ties (many segments share one attempt or a date) need a unique key, or pages repeat and skip rows
+        var result = segments.findAll(spec, PageRequest.of(Math.max(0, page), Math.min(100, Math.max(1, size)), order.and(Sort.by("id"))));
         return new SegmentPage(result.getContent().stream().map(this::toDomain).toList(),
                 result.getTotalElements(), result.getNumber(), result.getSize(), result.getTotalPages());
     }
