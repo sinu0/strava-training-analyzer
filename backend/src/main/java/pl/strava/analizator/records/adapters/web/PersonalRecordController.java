@@ -1,4 +1,4 @@
-package pl.strava.analizator.infrastructure.web;
+package pl.strava.analizator.records.adapters.web;
 
 import java.util.List;
 
@@ -8,9 +8,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import lombok.RequiredArgsConstructor;
-import pl.strava.analizator.application.PersonalRecordService;
-import pl.strava.analizator.application.dto.PersonalRecordDto;
-import pl.strava.analizator.domain.gamification.PersonalRecord;
+import pl.strava.analizator.records.application.PersonalRecordService;
+import pl.strava.analizator.records.application.dto.PersonalRecordDto;
+import pl.strava.analizator.records.domain.PersonalRecord;
 
 @RestController
 @RequestMapping("/api/personal-records")

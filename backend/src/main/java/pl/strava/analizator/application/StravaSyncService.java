@@ -1,5 +1,6 @@
 package pl.strava.analizator.application;
 
+import pl.strava.analizator.records.application.PersonalRecordService;
 import pl.strava.analizator.domain.model.ActivitySource;
 
 import java.time.Instant;

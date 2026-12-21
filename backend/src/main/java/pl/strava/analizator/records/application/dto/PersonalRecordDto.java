@@ -1,4 +1,4 @@
-package pl.strava.analizator.application.dto;
+package pl.strava.analizator.records.application.dto;
 
 import java.time.LocalDate;
 import java.util.UUID;

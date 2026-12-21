@@ -1,4 +1,4 @@
-package pl.strava.analizator.domain.gamification;
+package pl.strava.analizator.records.domain;
 
 import java.time.LocalDate;
 import java.util.UUID;

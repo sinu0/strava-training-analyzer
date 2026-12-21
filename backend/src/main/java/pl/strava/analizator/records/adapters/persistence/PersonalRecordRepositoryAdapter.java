@@ -1,4 +1,4 @@
-package pl.strava.analizator.infrastructure.persistence.adapter;
+package pl.strava.analizator.records.adapters.persistence;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -7,11 +7,11 @@ import java.util.UUID;
 import org.springframework.stereotype.Component;
 
 import lombok.RequiredArgsConstructor;
-import pl.strava.analizator.domain.gamification.PersonalRecord;
-import pl.strava.analizator.domain.gamification.PersonalRecordType;
-import pl.strava.analizator.domain.port.PersonalRecordRepository;
-import pl.strava.analizator.infrastructure.persistence.jpa.PersonalRecordJpaRepository;
-import pl.strava.analizator.infrastructure.persistence.mapper.PersonalRecordMapper;
+import pl.strava.analizator.records.domain.PersonalRecord;
+import pl.strava.analizator.records.domain.PersonalRecordType;
+import pl.strava.analizator.records.domain.port.PersonalRecordRepository;
+import pl.strava.analizator.records.adapters.persistence.PersonalRecordJpaRepository;
+import pl.strava.analizator.records.adapters.persistence.PersonalRecordMapper;
 
 @Component
 @RequiredArgsConstructor

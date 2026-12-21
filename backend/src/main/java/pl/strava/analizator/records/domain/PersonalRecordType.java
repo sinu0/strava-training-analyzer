@@ -1,4 +1,4 @@
-package pl.strava.analizator.domain.gamification;
+package pl.strava.analizator.records.domain;
 
 /** Record kinds with the API's default label and unit (the frontend translates by type). */
 public enum PersonalRecordType {

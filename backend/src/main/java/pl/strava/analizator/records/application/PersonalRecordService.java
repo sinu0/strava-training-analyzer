@@ -1,4 +1,4 @@
-package pl.strava.analizator.application;
+package pl.strava.analizator.records.application;
 
 import java.math.BigDecimal;
 import java.time.DayOfWeek;
@@ -17,8 +17,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import pl.strava.analizator.domain.gamification.PersonalRecord;
-import pl.strava.analizator.domain.gamification.PersonalRecordType;
+import pl.strava.analizator.records.domain.PersonalRecord;
+import pl.strava.analizator.records.domain.PersonalRecordType;
 import pl.strava.analizator.domain.metrics.MetricNames;
 import pl.strava.analizator.domain.model.Activity;
 import pl.strava.analizator.domain.model.ActivityCoreView;
@@ -26,7 +26,7 @@ import pl.strava.analizator.domain.model.ActivityDataQualityPolicy;
 import pl.strava.analizator.domain.port.ActivityMetricRepository;
 import pl.strava.analizator.domain.port.ActivityReadRepository;
 import pl.strava.analizator.domain.port.ActivityRepository;
-import pl.strava.analizator.domain.port.PersonalRecordRepository;
+import pl.strava.analizator.records.domain.port.PersonalRecordRepository;
 import pl.strava.analizator.domain.vo.BestEfforts;
 
 @Service

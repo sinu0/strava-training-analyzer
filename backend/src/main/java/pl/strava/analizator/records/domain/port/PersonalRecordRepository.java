@@ -1,10 +1,10 @@
-package pl.strava.analizator.domain.port;
+package pl.strava.analizator.records.domain.port;
 
 import java.util.List;
 import java.util.UUID;
 
-import pl.strava.analizator.domain.gamification.PersonalRecord;
-import pl.strava.analizator.domain.gamification.PersonalRecordType;
+import pl.strava.analizator.records.domain.PersonalRecord;
+import pl.strava.analizator.records.domain.PersonalRecordType;
 
 public interface PersonalRecordRepository {
 

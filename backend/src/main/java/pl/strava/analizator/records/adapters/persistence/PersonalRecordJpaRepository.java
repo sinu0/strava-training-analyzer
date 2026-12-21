@@ -1,4 +1,4 @@
-package pl.strava.analizator.infrastructure.persistence.jpa;
+package pl.strava.analizator.records.adapters.persistence;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -8,7 +8,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import pl.strava.analizator.infrastructure.persistence.entity.PersonalRecordEntity;
+import pl.strava.analizator.records.adapters.persistence.PersonalRecordEntity;
 
 public interface PersonalRecordJpaRepository extends JpaRepository<PersonalRecordEntity, UUID> {
 

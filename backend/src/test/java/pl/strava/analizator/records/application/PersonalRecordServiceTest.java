@@ -1,4 +1,4 @@
-package pl.strava.analizator.application;
+package pl.strava.analizator.records.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -19,15 +19,15 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import pl.strava.analizator.domain.gamification.PersonalRecord;
+import pl.strava.analizator.records.domain.PersonalRecord;
 import pl.strava.analizator.domain.vo.BestEfforts;
-import pl.strava.analizator.domain.gamification.PersonalRecordType;
+import pl.strava.analizator.records.domain.PersonalRecordType;
 import pl.strava.analizator.domain.model.Activity;
 import pl.strava.analizator.domain.model.ActivityCoreView;
 import pl.strava.analizator.domain.port.ActivityReadRepository;
 import pl.strava.analizator.domain.port.ActivityMetricRepository;
 import pl.strava.analizator.domain.port.ActivityRepository;
-import pl.strava.analizator.domain.port.PersonalRecordRepository;
+import pl.strava.analizator.records.domain.port.PersonalRecordRepository;
 
 @ExtendWith(MockitoExtension.class)
 class PersonalRecordServiceTest {
