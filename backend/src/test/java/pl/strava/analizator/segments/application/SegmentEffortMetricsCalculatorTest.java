@@ -40,8 +40,23 @@ class SegmentEffortMetricsCalculatorTest {
         assertThat(result.getAveragePowerW()).isEqualTo((short) 220);
         assertThat(result.getAverageHeartrate()).isEqualTo((short) 140);
         assertThat(result.getAverageCadence()).isNull();
-        assertThat(result.getAverageSpeedMs()).isEqualByComparingTo(BigDecimal.valueOf(5));
+        assertThat(result.getAverageSpeedMs()).isEqualByComparingTo("8.667"); // 130 m in 15 s, as Strava defines it
         assertThat(result.getElevationGainM()).isEqualByComparingTo(BigDecimal.valueOf(2));
         assertThat(result.getDistanceM()).isEqualByComparingTo(BigDecimal.valueOf(130));
+    }
+
+    @Test
+    void stravasOwnAveragesWinOverAPerSampleStreamAverage() {
+        Activity activity = Activity.builder().id(UUID.randomUUID())
+                .powerStream(new int[]{200, 200, 200, 200})
+                .heartrateStream(new int[]{150, 0, 0, 150}) // dropouts would pull a sample average to 75
+                .build();
+        SegmentEffort effort = SegmentEffort.builder().segmentId(7L).activityId(activity.getId()).startIndex(0).endIndex(3)
+                .averagePowerW((short) 231).averageHeartrate((short) 152).build();
+
+        SegmentEffort result = calculator.enrich(activity, effort);
+
+        assertThat(result.getAveragePowerW()).isEqualTo((short) 231);
+        assertThat(result.getAverageHeartrate()).isEqualTo((short) 152);
     }
 }

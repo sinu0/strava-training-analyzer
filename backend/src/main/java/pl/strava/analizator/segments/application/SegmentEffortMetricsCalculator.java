@@ -24,12 +24,19 @@ public class SegmentEffortMetricsCalculator {
             routePolyline = PolylineCodec.encodeLatLng(
                     activity.getLatStream(), activity.getLngStream(), start, end);
         }
+        BigDecimal effortDistance = distance != null ? distance : effort.getDistanceM();
+        // Strava's own averages are over time and skip dropouts; a per-sample stream average is only the fallback
         return effort.toBuilder()
-                .distanceM(distance != null ? distance : effort.getDistanceM())
-                .averagePowerW(averageShort(activity.getPowerStream(), start, end, effort.getAveragePowerW()))
-                .averageHeartrate(averageShort(activity.getHeartrateStream(), start, end, effort.getAverageHeartrate()))
-                .averageCadence(averageShort(activity.getCadenceStream(), start, end, effort.getAverageCadence()))
-                .averageSpeedMs(averageDecimal(activity.getVelocityStream(), start, end, effort.getAverageSpeedMs()))
+                .distanceM(effortDistance)
+                .averagePowerW(effort.getAveragePowerW() != null ? effort.getAveragePowerW()
+                        : averageShort(activity.getPowerStream(), start, end, null))
+                .averageHeartrate(effort.getAverageHeartrate() != null ? effort.getAverageHeartrate()
+                        : averageShort(activity.getHeartrateStream(), start, end, null))
+                .averageCadence(effort.getAverageCadence() != null ? effort.getAverageCadence()
+                        : averageShort(activity.getCadenceStream(), start, end, null))
+                .averageSpeedMs(effortDistance != null && effort.getElapsedTimeSec() != null && effort.getElapsedTimeSec() > 0
+                        ? effortDistance.divide(BigDecimal.valueOf(effort.getElapsedTimeSec()), 3, RoundingMode.HALF_UP)
+                        : averageDecimal(activity.getVelocityStream(), start, end, effort.getAverageSpeedMs()))
                 .elevationGainM(elevationGain(activity.getAltitudeStream(), start, end, effort.getElevationGainM()))
                 .build();
     }
