@@ -235,3 +235,13 @@ export function buildActivityDetailModel({ activity: a, streams, matched, segmen
     }),
   };
 }
+
+/**
+ * Every how many samples the thinned streams keep one (the backend's step: 1 at full resolution). Lap start/end
+ * indexes count full-rate samples, so a lap is cut from a thinned stream at index / step.
+ */
+export function streamStep(streams: { originalPoints?: number; resolution?: string } | undefined): number {
+  const resolution = Number(streams?.resolution);
+  const original = streams?.originalPoints ?? 0;
+  return !Number.isFinite(resolution) || resolution <= 0 || original <= resolution ? 1 : Math.ceil(original / resolution);
+}

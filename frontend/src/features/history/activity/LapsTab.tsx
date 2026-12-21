@@ -26,6 +26,8 @@ interface LapsTabProps {
   heartrateStream?: number[] | null;
   velocityStream?: number[] | null;
   timeStream?: number[] | null;
+  /** The streams keep one sample in `streamStep`; lap indexes count full-rate samples. */
+  streamStep?: number;
   onHoverIndex?: (idx: number | null) => void;
   onSelectRange?: (range: BrushRange | null) => void;
 }
@@ -38,6 +40,7 @@ export default function LapsTab({
   heartrateStream,
   velocityStream,
   timeStream,
+  streamStep = 1,
   onHoverIndex,
   onSelectRange,
 }: LapsTabProps) {
@@ -99,9 +102,10 @@ export default function LapsTab({
         if ((time[j] ?? 0) - t0 >= endSec) { endIdx = j; break; }
       }
 
-      return endIdx > startIdx ? { ...lap, startIndex: startIdx, endIndex: endIdx } : lap;
+      // found in the thinned stream: back to full-rate sample indexes, like Strava's
+      return endIdx > startIdx ? { ...lap, startIndex: startIdx * streamStep, endIndex: endIdx * streamStep } : lap;
     });
-  }, [laps, timeStream]);
+  }, [laps, timeStream, streamStep]);
 
   const handleToggleExpand = useCallback((idx: number) => {
     setExpandedIndex((prev) => (prev === idx ? null : idx));
@@ -210,6 +214,7 @@ export default function LapsTab({
             velocityStream={velocityStream}
             altitudeStream={altitudeStream}
             timeStream={timeStream}
+            streamStep={streamStep}
             isBestPower={idx === bestPowerIdx}
             isBestNP={idx === bestNPIdx}
             isExpanded={expandedIndex === idx}

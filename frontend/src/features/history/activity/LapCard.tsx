@@ -33,6 +33,8 @@ interface LapCardProps {
   timeStream?: number[] | null;
   altitudeStream?: number[] | null;
   velocityStream?: number[] | null;
+  /** The streams keep one sample in `streamStep` (lap indexes count full-rate samples). */
+  streamStep?: number;
   isBestPower: boolean;
   isBestNP: boolean;
   isExpanded: boolean;
@@ -42,8 +44,8 @@ interface LapCardProps {
 }
 
 function sliceStream(stream: number[] | null | undefined, start: number | null, end: number | null): number[] {
-  if (!stream || start == null || end == null || start < 0 || end > stream.length || end <= start) return [];
-  return stream.slice(start, end);
+  if (!stream || start == null || end == null || start < 0 || end <= start || start >= stream.length) return [];
+  return stream.slice(start, Math.min(end, stream.length));
 }
 
 interface LapChartPoint {
@@ -63,6 +65,7 @@ export default function LapCard({
   timeStream,
   altitudeStream,
   velocityStream,
+  streamStep = 1,
   isBestPower,
   isBestNP,
   isExpanded,
@@ -91,8 +94,8 @@ export default function LapCard({
 
   const mergedChartData = useMemo((): LapChartPoint[] => {
     if (!isExpanded) return [];
-    const start = lap.startIndex;
-    const end = lap.endIndex;
+    const start = lap.startIndex == null ? null : Math.floor(lap.startIndex / streamStep);
+    const end = lap.endIndex == null ? null : Math.ceil(lap.endIndex / streamStep);
 
     const pwr = sliceStream(powerStream, start, end);
     const hr = sliceStream(heartrateStream, start, end);
@@ -120,7 +123,7 @@ export default function LapCard({
       });
     }
     return points;
-  }, [isExpanded, lap.startIndex, lap.endIndex, powerStream, heartrateStream, velocityStream, altitudeStream, timeStream]);
+  }, [isExpanded, lap.startIndex, lap.endIndex, streamStep, powerStream, heartrateStream, velocityStream, altitudeStream, timeStream]);
 
   const hasChartData = mergedChartData.length > 0;
   const hasPower = mergedChartData.some((p) => p.power != null);

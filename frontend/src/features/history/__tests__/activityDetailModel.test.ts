@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { MatchedRideSummary } from '@/types/matchedRides';
 import type { ActivitySegments, SegmentEffort } from '@/types/segments';
 
-import { buildActivityDetailModel, buckets } from '../activityDetailModel';
+import { buildActivityDetailModel, buckets, streamStep } from '../activityDetailModel';
 import { historyMessages } from '../messages';
 
 import type { ActivityStreams, ActivityV2Detail } from '../types';
@@ -144,5 +144,14 @@ describe('buckets', () => {
   it('averages a stream into at most n points', () => {
     expect(buckets([1, 3, 5, 7, 9, 11], 3)).toEqual([2, 6, 10]);
     expect(buckets([1, null, 3], 10)).toEqual([1, 3]);
+  });
+});
+
+describe('streamStep', () => {
+  it('matches the backend: one sample in ceil(original / resolution), 1 at full resolution', () => {
+    expect(streamStep({ originalPoints: 7200, resolution: '1000' })).toBe(8);
+    expect(streamStep({ originalPoints: 900, resolution: '1000' })).toBe(1);
+    expect(streamStep({ originalPoints: 7200, resolution: 'full' })).toBe(1);
+    expect(streamStep(undefined)).toBe(1);
   });
 });

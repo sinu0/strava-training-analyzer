@@ -13,7 +13,7 @@ import { useActivitySegments } from '@/hooks/useSegments';
 import { getLocale } from '@/i18n';
 import { EmptyState, ErrorState, LoadingState, Page } from '@/ui';
 
-import { buildActivityDetailModel } from './activityDetailModel';
+import { buildActivityDetailModel, streamStep } from './activityDetailModel';
 import ActivityDetailView, { type DetailTab } from './ActivityDetailView';
 import { historyMessages } from './messages';
 import { useActivityLaps, useActivityStreams, useV2Activity } from './useHistory';
@@ -62,6 +62,7 @@ export default function ActivityDetailPage() {
           heartrateStream={streams.data?.heartrate}
           velocityStream={streams.data?.velocity}
           timeStream={streams.data?.time}
+          streamStep={streamStep(streams.data)}
         />
       ) : <EmptyState title={t('detail.noLapsTitle')} />;
 
