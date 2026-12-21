@@ -3,7 +3,6 @@ package pl.strava.analizator.gamification.application;
 import java.math.BigDecimal;
 import java.time.DayOfWeek;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -23,14 +22,18 @@ public class SeasonWrappedService {
 
     private final ActivityReadRepository activityReadRepository;
     private final StreakService streakService;
+    private final java.time.Clock clock;
 
     @Transactional(readOnly = true)
     public Map<String, Object> generate(int year) {
-        OffsetDateTime from = OffsetDateTime.of(year, 1, 1, 0, 0, 0, 0, ZoneOffset.UTC);
-        OffsetDateTime to = OffsetDateTime.of(year + 1, 1, 1, 0, 0, 0, 0, ZoneOffset.UTC);
+        java.time.ZoneId zone = clock.getZone();
+        OffsetDateTime from = java.time.LocalDate.of(year, 1, 1).atStartOfDay(zone).toOffsetDateTime();
+        OffsetDateTime to = java.time.LocalDate.of(year + 1, 1, 1).atStartOfDay(zone).toOffsetDateTime();
 
         // summary rows only: loading full activities parsed every ride's streams (~285 kB each, 1.2 s a year)
-        List<ActivityCoreView> activities = activityReadRepository.findCoresBetween(from, to);
+        // rides only: gym, runs and walks are over half of all activities and are not "rides" in a cycling season
+        List<ActivityCoreView> activities = activityReadRepository.findCoresBetween(from, to).stream()
+                .filter(ActivityCoreView::isCycling).toList();
 
         double totalKm = activities.stream().mapToDouble(a -> toDouble(a.getDistanceM()) / 1000.0).sum();
         double totalElevation = activities.stream().mapToDouble(a -> toDouble(a.getElevationGainM())).sum();
@@ -52,7 +55,7 @@ public class SeasonWrappedService {
         Map<String, Double> monthHours = new LinkedHashMap<>();
         for (var a : activities) {
             if (a.getStartedAt() != null) {
-                String month = String.format("%02d", a.getStartedAt().getMonthValue());
+                String month = String.format("%02d", a.getStartedAt().atZoneSameInstant(zone).getMonthValue());
                 monthHours.merge(month, a.getMovingTimeSec() != null ? a.getMovingTimeSec() / 3600.0 : 0, Double::sum);
             }
         }
@@ -66,7 +69,7 @@ public class SeasonWrappedService {
         Map<String, Long> hours = activities.stream()
                 .filter(a -> a.getStartedAt() != null)
                 .collect(Collectors.groupingBy(
-                        a -> String.format("%02d:00", a.getStartedAt().toLocalTime().getHour()),
+                        a -> String.format("%02d:00", a.getStartedAt().atZoneSameInstant(zone).getHour()),
                         Collectors.counting()));
         String favoriteTime = hours.entrySet().stream()
                 .max(Map.Entry.comparingByValue())
@@ -77,7 +80,7 @@ public class SeasonWrappedService {
         Map<String, Long> days = activities.stream()
                 .filter(a -> a.getStartedAt() != null)
                 .collect(Collectors.groupingBy(
-                        a -> getDayLabel(a.getStartedAt().getDayOfWeek()),
+                        a -> getDayLabel(a.getStartedAt().atZoneSameInstant(zone).getDayOfWeek()),
                         Collectors.counting()));
         String favoriteDay = days.entrySet().stream()
                 .max(Map.Entry.comparingByValue())

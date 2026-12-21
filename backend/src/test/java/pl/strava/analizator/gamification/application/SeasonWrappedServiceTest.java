@@ -17,6 +17,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
+import org.mockito.Spy;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -31,6 +32,9 @@ class SeasonWrappedServiceTest {
 
     @Mock
     private StreakService streakService;
+
+    @Spy
+    private java.time.Clock clock = java.time.Clock.fixed(java.time.Instant.parse("2025-01-01T00:00:00Z"), ZoneOffset.UTC);
 
     @InjectMocks
     private SeasonWrappedService service;
@@ -53,11 +57,23 @@ class SeasonWrappedServiceTest {
     private static ActivityCoreView ride(String name, int month, int day, int hour, double km, double elev, Integer movingSec) {
         return ActivityCoreView.builder()
                 .name(name)
+                .sportType("cycling")
                 .startedAt(OffsetDateTime.of(2024, month, day, hour, 30, 0, 0, ZoneOffset.UTC))
                 .distanceM(BigDecimal.valueOf(km * 1000))
                 .elevationGainM(BigDecimal.valueOf(elev))
                 .movingTimeSec(movingSec)
                 .build();
+    }
+
+    @Test
+    void countsRidesOnlyNotGymOrRuns() {
+        ActivityCoreView gym = ride("Gym", 1, 8, 18, 0, 0, 3600).toBuilder().sportType("strength").build();
+        ActivityCoreView run = ride("Run", 1, 9, 7, 10, 50, 3000).toBuilder().sportType("running").build();
+        when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of(ride("A", 1, 6, 8, 100, 1000, 3600), gym, run));
+
+        Map<String, Object> r = service.generate(2024);
+
+        assertThat(r).containsEntry("totalRides", 1).containsEntry("totalKm", 100.0).containsEntry("totalHours", 1.0);
     }
 
     @Test
@@ -106,7 +122,7 @@ class SeasonWrappedServiceTest {
 
     @Test
     void nullDistanceElevationAndMovingTimeCountAsZero() {
-        ActivityCoreView bare = ActivityCoreView.builder().name("bare")
+        ActivityCoreView bare = ActivityCoreView.builder().name("bare").sportType("cycling")
                 .startedAt(OffsetDateTime.of(2024, 3, 4, 7, 0, 0, 0, ZoneOffset.UTC)).build();
         when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of(bare));
 
