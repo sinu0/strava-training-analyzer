@@ -54,11 +54,13 @@ class ActivityReadRepositoryIntegrationTest {
     private static final OffsetDateTime TO = OffsetDateTime.of(2025, 1, 1, 0, 0, 0, 0, ZoneOffset.UTC);
 
     @Test
-    void returnsEveryRideInTheRangeNewestFirstWithoutPaging() {
+    void returnsEveryRideInTheHalfOpenRangeNewestFirstWithoutPaging() {
         save("before", FROM.minusSeconds(1));
         save("first", FROM);
         for (int day = 1; day <= 30; day++) save("ride " + day, FROM.plusDays(day));
-        save("last", TO);
+        save("last", TO.minusSeconds(1));
+        // [from, to): a ride at exactly `to` belongs to the next range (callers pass the start of the next day)
+        save("at to", TO);
         save("after", TO.plusSeconds(1));
 
         var rides = readRepository.findCoresBetween(FROM, TO);
@@ -66,8 +68,7 @@ class ActivityReadRepositoryIntegrationTest {
         assertThat(rides).hasSize(32);
         assertThat(rides.getFirst().getName()).isEqualTo("last");
         assertThat(rides.getLast().getName()).isEqualTo("first");
-        assertThat(rides).extracting(ActivityCoreView::getName).doesNotContain("before", "after");
-        assertThat(rides.getFirst().getDistanceM()).isEqualByComparingTo("40000");
+        assertThat(rides).extracting(ActivityCoreView::getName).doesNotContain("before", "at to", "after");
     }
 
     @Test

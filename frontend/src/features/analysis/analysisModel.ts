@@ -145,13 +145,13 @@ export function buildCompareModel({ comparison, loadA, loadB, powerA, powerB, pe
   } : null;
 
   const { period1: selected, period2: base } = comparison;
-  const rounded = (v: number | null) => (v == null ? null : Math.round(v));
+  // raw values: the change and its percent come from them, rounding is for display only (1.4 h → 2.4 h is +71 %, not +100 %)
   const figures: Array<{ key: DifferenceKey; label: string; a: number | null; b: number | null; unit: string }> = [
-    { key: 'ctl', label: t('metricCtl'), a: rounded(mean(pointsA.map((p) => p.ctl))), b: rounded(mean(pointsB.map((p) => p.ctl))), unit: '' },
-    { key: 'atl', label: t('metricAtl'), a: rounded(mean(pointsA.map((p) => p.atl))), b: rounded(mean(pointsB.map((p) => p.atl))), unit: '' },
-    { key: 'time', label: t('metricTime'), a: Math.round(base.totalTimeSec / 3600), b: Math.round(selected.totalTimeSec / 3600), unit: ' h' },
-    { key: 'distance', label: t('metricDistance'), a: Math.round(base.totalDistanceM / 1000), b: Math.round(selected.totalDistanceM / 1000), unit: ' km' },
-    { key: 'elevation', label: t('metricElevation'), a: Math.round(base.totalElevationM), b: Math.round(selected.totalElevationM), unit: ' m' },
+    { key: 'ctl', label: t('metricCtl'), a: mean(pointsA.map((p) => p.ctl)), b: mean(pointsB.map((p) => p.ctl)), unit: '' },
+    { key: 'atl', label: t('metricAtl'), a: mean(pointsA.map((p) => p.atl)), b: mean(pointsB.map((p) => p.atl)), unit: '' },
+    { key: 'time', label: t('metricTime'), a: base.totalTimeSec / 3600, b: selected.totalTimeSec / 3600, unit: ' h' },
+    { key: 'distance', label: t('metricDistance'), a: base.totalDistanceM / 1000, b: selected.totalDistanceM / 1000, unit: ' km' },
+    { key: 'elevation', label: t('metricElevation'), a: base.totalElevationM, b: selected.totalElevationM, unit: ' m' },
     { key: 'activities', label: t('metricActivities'), a: base.activityCount, b: selected.activityCount, unit: '' },
   ];
   const differences = figures.map(({ key, label, a, b, unit }) => ({
