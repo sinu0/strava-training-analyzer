@@ -27,7 +27,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import pl.strava.analizator.application.dto.SyncStatus;
 import pl.strava.analizator.application.ai.AiActivityNoteService;
-import pl.strava.analizator.application.heatmap.HeatmapService;
+import pl.strava.analizator.heatmap.application.HeatmapService;
 import pl.strava.analizator.domain.metrics.LapMetricsService;
 import pl.strava.analizator.domain.model.Activity;
 import pl.strava.analizator.domain.model.AthleteProfile;

@@ -10,7 +10,7 @@ import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 
 import pl.strava.analizator.application.ai.AiActivityNoteService;
-import pl.strava.analizator.application.heatmap.HeatmapService;
+import pl.strava.analizator.heatmap.application.HeatmapService;
 import pl.strava.analizator.domain.model.Activity;
 import pl.strava.analizator.domain.model.AthleteProfile;
 import pl.strava.analizator.domain.model.DailySummary;

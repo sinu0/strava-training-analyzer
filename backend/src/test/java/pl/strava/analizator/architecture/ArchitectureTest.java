@@ -101,6 +101,14 @@ class ArchitectureTest {
     }
 
     @Test
+    void heatmap_adapters_should_only_be_used_inside_heatmap() {
+        noClasses().that().resideOutsideOfPackage("..heatmap..")
+                .should().dependOnClassesThat().resideInAPackage("..heatmap.adapters..")
+                .allowEmptyShould(true)
+                .check(classes);
+    }
+
+    @Test
     void equipment_adapters_should_only_be_used_inside_equipment() {
         noClasses().that().resideOutsideOfPackage("..equipment..")
                 .should().dependOnClassesThat().resideInAPackage("..equipment.adapters..")

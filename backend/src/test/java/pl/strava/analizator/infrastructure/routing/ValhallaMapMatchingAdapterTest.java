@@ -28,10 +28,10 @@ import com.github.tomakehurst.wiremock.stubbing.Scenario;
 
 import pl.strava.analizator.application.PolylineCodec;
 import pl.strava.analizator.domain.geo.GeoPoint;
-import pl.strava.analizator.domain.heatmap.MatchProfile;
-import pl.strava.analizator.domain.heatmap.MatchedTrace;
-import pl.strava.analizator.domain.heatmap.MatchedTrace.Edge;
-import pl.strava.analizator.domain.heatmap.MatchedTrace.PointType;
+import pl.strava.analizator.heatmap.domain.MatchProfile;
+import pl.strava.analizator.heatmap.domain.MatchedTrace;
+import pl.strava.analizator.heatmap.domain.MatchedTrace.Edge;
+import pl.strava.analizator.heatmap.domain.MatchedTrace.PointType;
 import pl.strava.analizator.domain.port.MapMatcher.MapMatcherUnavailableException;
 
 class ValhallaMapMatchingAdapterTest {

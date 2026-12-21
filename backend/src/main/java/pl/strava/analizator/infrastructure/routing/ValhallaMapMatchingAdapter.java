@@ -25,11 +25,11 @@ import lombok.extern.slf4j.Slf4j;
 import pl.strava.analizator.application.PolylineCodec;
 import pl.strava.analizator.domain.geo.Geo;
 import pl.strava.analizator.domain.geo.GeoPoint;
-import pl.strava.analizator.domain.heatmap.MatchProfile;
-import pl.strava.analizator.domain.heatmap.MatchedTrace;
-import pl.strava.analizator.domain.heatmap.MatchedTrace.Edge;
-import pl.strava.analizator.domain.heatmap.MatchedTrace.Point;
-import pl.strava.analizator.domain.heatmap.MatchedTrace.PointType;
+import pl.strava.analizator.heatmap.domain.MatchProfile;
+import pl.strava.analizator.heatmap.domain.MatchedTrace;
+import pl.strava.analizator.heatmap.domain.MatchedTrace.Edge;
+import pl.strava.analizator.heatmap.domain.MatchedTrace.Point;
+import pl.strava.analizator.heatmap.domain.MatchedTrace.PointType;
 import pl.strava.analizator.domain.port.MapMatcher;
 
 /** Valhalla {@code /trace_attributes} map matching; long traces go in chunks merged into one {@link MatchedTrace}. */
