@@ -65,7 +65,10 @@ The clock follows the pedals (`pedalClock.ts`): a new execution starts paused, �
 starts it, and 5 s without power (stopped or link lost) pauses it. A pause the rider pressed
 stays until the rider resumes; without a paired trainer the clock is manual. "Auto-pauza" in
 the devices panel switches it off. "Zakończ" completes the workout when the step is open-ended
-or ≥ 90 % of the planned time is ridden, otherwise it asks and aborts. Free ride: Plan →
+or ≥ 90 % of the planned time is ridden, otherwise it asks and aborts. The plan then becomes
+COMPLETED, PARTIAL (an abort after 5 min of riding) or SKIPPED (a shorter abort); a plan already
+done keeps its status and ride. Compliance is the time spent inside the power target (a
+single-value target counts ±3 % FTP); heart-rate mode rides get no power score. Free ride: Plan →
 Library → "Jazda swobodna" (one open step, no target). Cues: 3-2-1 beeps before a timed step
 ends, a higher tone on the next step and a blinking step block; volume slider in the devices
 panel. Trainer notifications drive the 1 Hz tick and the clock (timers are only a fallback),
