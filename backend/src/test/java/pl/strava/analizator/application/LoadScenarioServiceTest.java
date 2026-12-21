@@ -44,6 +44,24 @@ class LoadScenarioServiceTest {
     }
 
     @Test
+    void aRangeStartingLaterReplaysThePlansFromTomorrow() {
+        LocalDate today = LocalDate.of(2026, 7, 20);
+        LocalDate from = today.plusDays(5);
+        PmcDataDto baseline = PmcDataDto.builder().date(today)
+                .ctl(BigDecimal.valueOf(40)).atl(BigDecimal.valueOf(40)).tsb(BigDecimal.ZERO).build();
+        when(analyticsService.getPmc(today, today)).thenReturn(List.of(baseline));
+        when(trainingPlanService.getPlans(today.plusDays(1), from.plusDays(1))).thenReturn(List.of(
+                TrainingPlanDto.builder().date(today.plusDays(4)).plannedTss(BigDecimal.valueOf(150)).build()));
+
+        var result = service.calculate(from, from.plusDays(1));
+
+        assertThat(result.getAvailability()).isEqualTo(pl.strava.analizator.domain.model.DataAvailability.AVAILABLE);
+        assertThat(result.getPoints()).hasSize(2);
+        assertThat(result.getPoints().get(0).getDate()).isEqualTo(from);
+        assertThat(result.getPoints().get(0).getForm()).isNegative(); // the 150 TSS on the eve of the range still weighs
+    }
+
+    @Test
     void calculatesDeterministicScenarioFromCurrentLoadAndPlannedTss() {
         LocalDate from = LocalDate.of(2026, 7, 20);
         PmcDataDto baseline = PmcDataDto.builder().date(from.minusDays(1))
