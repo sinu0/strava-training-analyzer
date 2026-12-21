@@ -161,4 +161,23 @@ class V2TodayServiceTest {
         org.assertj.core.api.Assertions.assertThat(V2TodayService.trainingStateMessage("OVERREACHING_SUSPECTED")).contains("przeciążenie");
         org.assertj.core.api.Assertions.assertThat(V2TodayService.trainingStateMessage("NEUTRAL")).isNull();
     }
+
+    @Test
+    void theLastRideIsFoundBehindAPageOfGymSessions() {
+        List<ActivitySummaryDto> gyms = java.util.stream.IntStream.range(0, 50).mapToObj(i -> ActivitySummaryDto.builder()
+                .id(UUID.randomUUID()).sportType("strength").startedAt(OffsetDateTime.now().minusDays(i)).build()).toList();
+        ActivitySummaryDto ride = ActivitySummaryDto.builder().id(UUID.randomUUID()).sportType("cycling")
+                .startedAt(OffsetDateTime.now().minusDays(60)).build();
+        when(activityService.findActivities(isNull(), isNull(), any(), org.mockito.ArgumentMatchers.eq(0), anyInt()))
+                .thenReturn(ActivitySummaryPageDto.builder().items(gyms).build());
+        when(activityService.findActivities(isNull(), isNull(), any(), org.mockito.ArgumentMatchers.eq(1), anyInt()))
+                .thenReturn(ActivitySummaryPageDto.builder().items(List.of(ride)).build());
+        when(trainingLoadService.getLoad(any(), any())).thenReturn(pl.strava.analizator.application.dto.LoadAnalyticsDto.builder()
+                .availability(pl.strava.analizator.domain.model.DataAvailability.UNKNOWN).points(List.of()).build());
+        when(syncService.getLastSyncStatus()).thenReturn(new SyncStatus("completed", null, 0, 0, null));
+        when(coachService.getTodayDecision()).thenThrow(new IllegalStateException("no recommendation"));
+
+        assertThat(service.getToday().getLastActivity().getId()).isEqualTo(ride.getId());
+    }
 }
+
