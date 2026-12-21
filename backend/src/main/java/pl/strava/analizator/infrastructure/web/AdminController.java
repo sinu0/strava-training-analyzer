@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.application.StravaConfigPort;
 import pl.strava.analizator.application.dto.StravaConfigDto;
-import pl.strava.analizator.application.heatmap.HeatmapService;
+import pl.strava.analizator.heatmap.application.HeatmapService;
 import pl.strava.analizator.weather.application.WeatherCacheService;
 
 @RestController

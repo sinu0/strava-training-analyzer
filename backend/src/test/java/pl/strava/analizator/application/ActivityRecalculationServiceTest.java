@@ -39,7 +39,7 @@ class ActivityRecalculationServiceTest {
     private final MetricPersistenceService metricPersistence = mock(MetricPersistenceService.class);
     private final ActivityImportPipeline pipeline = new ActivityImportPipeline(metricRegistry,
             metricPersistence, evaluation, effects, summaries,
-            mock(pl.strava.analizator.application.heatmap.HeatmapService.class), null, null, null, null, null);
+            mock(pl.strava.analizator.heatmap.application.HeatmapService.class), null, null, null, null, null);
     private final ActivityRecalculationService service =
             new ActivityRecalculationService(profiles, activities, pipeline);
 

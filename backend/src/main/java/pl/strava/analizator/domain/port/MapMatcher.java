@@ -4,8 +4,8 @@ import java.util.List;
 import java.util.Optional;
 
 import pl.strava.analizator.domain.geo.GeoPoint;
-import pl.strava.analizator.domain.heatmap.MatchProfile;
-import pl.strava.analizator.domain.heatmap.MatchedTrace;
+import pl.strava.analizator.heatmap.domain.MatchProfile;
+import pl.strava.analizator.heatmap.domain.MatchedTrace;
 
 /** Snaps a GPS trace to the road network (HMM map matching). */
 public interface MapMatcher {

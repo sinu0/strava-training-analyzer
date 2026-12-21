@@ -1,3 +1,0 @@
-package pl.strava.analizator.application.dto;
-
-public record HeatmapSegmentDto(double lat1, double lon1, double lat2, double lon2, int count) {}
