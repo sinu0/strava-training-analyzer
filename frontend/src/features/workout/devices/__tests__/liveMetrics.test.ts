@@ -30,6 +30,16 @@ describe('live metrics', () => {
     expect(session.tss).toBeCloseTo(100, 0);
   });
 
+  it('carries on with the same totals after a reload (state → new instance)', () => {
+    const tick = (m: ReturnType<typeof createLiveMetrics>, watts: number) => m.tick({ powerWatts: watts, heartRateBpm: 140, cadenceRpm: 90, speedKph: 36 }, 0);
+    const straight = createLiveMetrics(250);
+    const before = createLiveMetrics(250);
+    for (let i = 0; i < 100; i += 1) { tick(straight, 150 + (i % 40) * 5); tick(before, 150 + (i % 40) * 5); }
+    const after = createLiveMetrics(250, JSON.parse(JSON.stringify(before.state())));
+    for (let i = 100; i < 160; i += 1) { tick(straight, 150 + (i % 40) * 5); tick(after, 150 + (i % 40) * 5); }
+    expect(after.snapshot().session).toEqual(straight.snapshot().session);
+  });
+
   it('integrates virtual distance from trainer speed', () => {
     const metrics = createLiveMetrics(250);
     for (let second = 0; second < 360; second += 1) metrics.tick({ powerWatts: 200, heartRateBpm: null, cadenceRpm: 90, speedKph: 36 }, 0);

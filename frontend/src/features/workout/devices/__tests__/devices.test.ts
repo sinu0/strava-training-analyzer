@@ -71,6 +71,19 @@ describe('FTMS trainer (Elite Suito)', () => {
     expect(trainer.status().targetWatts).toBeNull();
   });
 
+  it('resumes the trainer after a pause before the next target (FTMS may ignore targets while paused)', async () => {
+    const transport = new FakeBleTransport();
+    const suito = transport.add(fakeFtmsTrainer());
+    transport.chooser = suito.id;
+    const trainer = await connectTrainer(transport);
+
+    await trainer.release();
+    await trainer.setTargetPower(200);
+    await trainer.setTargetPower(210);
+
+    expect(suito.writes.map((write) => write.bytes)).toEqual([[0x00], [0x07], [0x08, 0x02], [0x07], [0x05, 0xc8, 0x00], [0x05, 0xd2, 0x00]]);
+  });
+
   it('surfaces a refused command without breaking the session', async () => {
     const transport = new FakeBleTransport();
     const suito = transport.add(fakeFtmsTrainer({ result: FtmsResult.ControlNotPermitted }));
@@ -188,6 +201,22 @@ describe('automatic reconnection', () => {
     expect(transport.connectCount).toBe(3);
     expect(suito.writes[suito.writes.length - 1]?.bytes).toEqual([0x05, 0xb4, 0x00]);
     expect(states).toContain('RECONNECTING');
+  });
+
+  it('runs one reconnect at a time when the link drops again during setup', async () => {
+    const transport = new FakeBleTransport();
+    const suito = transport.add(fakeFtmsTrainer());
+    transport.chooser = suito.id;
+    const trainer = await connectTrainer(transport);
+
+    // the drop is reported twice (disconnect event + failed setup): only one retry may follow
+    transport.dropDuringSetup = 1;
+    suito.dropConnection();
+    await vi.advanceTimersByTimeAsync(60_000);
+    await flush();
+
+    expect(trainer.status().state).toBe('CONNECTED');
+    expect(transport.connectCount).toBe(3);
   });
 
   it('does not reconnect after the rider disconnects on purpose', async () => {

@@ -1,11 +1,13 @@
 package pl.strava.analizator.application;
 
+import pl.strava.analizator.records.application.PersonalRecordService;
 import pl.strava.analizator.domain.model.ActivitySource;
 
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Set;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -46,7 +48,17 @@ public class StravaSyncService {
     private final ActivityImportPipeline pipeline;
 
     private static final int RECENT_LOOKBACK_DAYS = 7;
+    /** One ride whose detail keeps failing is that ride's failure; this many in a row means Strava is down. */
+    private static final int MAX_CONSECUTIVE_TRANSIENT = 3;
+    /** A ride changed sport or indoor status during this run: its records may no longer count (runs hold the run lock). */
+    private boolean recordsNeedRebuild;
     private volatile Instant lastAutoSyncCheckAt;
+
+    /** A ride with a broken clock (future start) must not push the sync anchor past now. */
+    private static OffsetDateTime anchor(OffsetDateTime latest) {
+        OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
+        return latest != null && latest.isAfter(now) ? now : latest;
+    }
 
     public SyncStatus getLastSyncStatus() {
         return statusTracker.current();
@@ -71,6 +83,7 @@ public class StravaSyncService {
         int totalImported = 0;
         int totalSkipped = 0;
         int totalFailed = 0;
+        int consecutiveTransient = 0;
         int page = 1;
 
         try {
@@ -89,8 +102,13 @@ public class StravaSyncService {
                         } else {
                             totalSkipped++;
                         }
-                    } catch (RateLimitException | TransientSourceException e) {
+                        consecutiveTransient = 0;
+                    } catch (RateLimitException e) {
                         throw e;
+                    } catch (TransientSourceException e) {
+                        if (++consecutiveTransient >= MAX_CONSECUTIVE_TRANSIENT) throw e;
+                        log.warn("Activity {} not imported, Strava error: {}", activity.getExternalId(), e.getMessage());
+                        totalFailed++;
                     } catch (Exception e) {
                         log.error("Error importing activity {}: {}", activity.getExternalId(), e.getMessage());
                         totalFailed++;
@@ -105,15 +123,16 @@ public class StravaSyncService {
         } catch (RateLimitException e) {
             log.warn("Full sync paused due to rate limit at page {} ({} imported, {} skipped). Resets at {}",
                     page, totalImported, totalSkipped, e.getResetsAt(), totalFailed);
-            recalculateDailyMetricsIfChanged(totalImported, totalSkipped);
+            recalculateDailyMetricsIfChanged(totalImported + totalFailed, totalSkipped);
             return statusTracker.update(new SyncStatus("rate_limited", Instant.now(), totalImported, totalSkipped, e.getResetsAt(), totalFailed));
         } catch (Exception e) {
             log.error("Sync failed at page {}: {}", page, e.getMessage());
+            rebuildAfterAbort(totalImported);
             statusTracker.update(new SyncStatus("failed", Instant.now(), totalImported, totalSkipped, null, totalFailed));
             throw e;
         }
 
-        updateDerivedDataIfChanged(totalImported, totalSkipped, progress);
+        updateDerivedDataIfChanged(totalImported + totalFailed, totalSkipped, progress);
         progress.onStage(SyncStage.COMPLETE);
         SyncStatus completed = statusTracker.update(new SyncStatus("completed", Instant.now(), totalImported, totalSkipped, null, totalFailed));
         log.info("Full sync completed: {} imported, {} skipped, {} failed", totalImported, totalSkipped, totalFailed);
@@ -137,7 +156,7 @@ public class StravaSyncService {
         statusTracker.update(new SyncStatus("in_progress", Instant.now(), 0, 0, null));
 
         OffsetDateTime thirtyDaysAgo = OffsetDateTime.now(ZoneOffset.UTC).minusDays(30);
-        OffsetDateTime latestActivity = activityRepository.findLatestStartedAtBySource(ActivitySource.STRAVA).orElse(null);
+        OffsetDateTime latestActivity = anchor(activityRepository.findLatestStartedAtBySource(ActivitySource.STRAVA).orElse(null));
         // look a week back: a ride that failed earlier is retried; complete rides are skipped without API calls
         long afterEpoch = latestActivity != null
                 ? latestActivity.minusDays(RECENT_LOOKBACK_DAYS).toEpochSecond()
@@ -150,6 +169,7 @@ public class StravaSyncService {
         try {
             progress.onStage(SyncStage.FETCH_SUMMARY);
             List<Activity> activities = syncDataSource.fetchActivitiesPage(profile, 1, afterEpoch);
+            int consecutiveTransient = 0;
             for (Activity activity : activities) {
                 try {
                     boolean imported = importActivity(profile, activity, progress);
@@ -158,8 +178,13 @@ public class StravaSyncService {
                     } else {
                         totalSkipped++;
                     }
-                } catch (RateLimitException | TransientSourceException e) {
+                    consecutiveTransient = 0;
+                } catch (RateLimitException e) {
                     throw e;
+                } catch (TransientSourceException e) {
+                    if (++consecutiveTransient >= MAX_CONSECUTIVE_TRANSIENT) throw e;
+                    log.warn("Recent activity {} not imported, Strava error: {}", activity.getExternalId(), e.getMessage());
+                    totalFailed++;
                 } catch (Exception e) {
                     log.error("Error importing recent activity {}: {}", activity.getExternalId(), e.getMessage());
                     totalFailed++;
@@ -168,15 +193,16 @@ public class StravaSyncService {
         } catch (RateLimitException e) {
             log.warn("Recent sync paused due to rate limit ({} imported, {} skipped). Resets at {}",
                     totalImported, totalSkipped, e.getResetsAt(), totalFailed);
-            recalculateDailyMetricsIfChanged(totalImported, totalSkipped);
+            recalculateDailyMetricsIfChanged(totalImported + totalFailed, totalSkipped);
             return statusTracker.update(new SyncStatus("rate_limited", Instant.now(), totalImported, totalSkipped, e.getResetsAt(), totalFailed));
         } catch (Exception e) {
             log.error("Recent sync failed: {}", e.getMessage());
+            rebuildAfterAbort(totalImported);
             statusTracker.update(new SyncStatus("failed", Instant.now(), totalImported, totalSkipped, null, totalFailed));
             throw e;
         }
 
-        updateDerivedDataIfChanged(totalImported, totalSkipped, progress);
+        updateDerivedDataIfChanged(totalImported + totalFailed, totalSkipped, progress);
         progress.onStage(SyncStage.COMPLETE);
         SyncStatus completed = statusTracker.update(new SyncStatus("completed", Instant.now(), totalImported, totalSkipped, null, totalFailed));
         log.info("Recent sync completed: {} imported, {} skipped, {} failed", totalImported, totalSkipped, totalFailed);
@@ -198,15 +224,16 @@ public class StravaSyncService {
             return false;
         }
 
-        if (existing != null && ActivityImportPipeline.hasFullData(existing) && hasDerivedData(existing)) {
-            log.debug("Activity {} is complete, skipping", summaryActivity.getExternalId());
-            return false;
+        // a processed ride is not fetched again, even without streams (manual entry, 4xx on /streams): those cost
+        // 3 calls on every run and kept a FULL sync from finishing; stream repair is resyncStreams' job
+        if (existing != null && hasDerivedData(existing)) {
+            return applyStravaEdits(profile, existing, summaryActivity, progress);
         }
 
         if (existing == null || !ActivityImportPipeline.hasFullData(existing)) {
             progress.onStage(SyncStage.FETCH_DETAIL);
             Activity fullActivity = syncDataSource.fetchActivityWithStreams(
-                    profile, summaryActivity.getExternalId());
+                    profile, summaryActivity.getExternalId()).keepingStreamsOf(existing);
             List<Lap> enrichedLaps = lapMetricsService.enrichLaps(fullActivity, profile.getFtpWatts());
             Instant now = Instant.now();
             progress.onStage(SyncStage.STORE_ACTIVITY);
@@ -225,6 +252,41 @@ public class StravaSyncService {
 
         requirePipelineSuccess(pipeline.run(existing, null, profile, ActivityImportPipeline.DERIVED_ONLY, progress),
                 summaryActivity);
+        return true;
+    }
+
+    /**
+     * A processed ride edited on Strava (renamed, sport changed, marked as trainer or commute) takes the list
+     * summary's values without extra API calls; a change of sport or indoor status also redoes what depends on it.
+     * Returns whether the ride changed.
+     */
+    private boolean applyStravaEdits(AthleteProfile profile, Activity existing, Activity summary,
+                                     SyncProgressListener progress) {
+        Activity edited = existing.toBuilder()
+                .name(summary.getName() != null ? summary.getName() : existing.getName())
+                .sportType(summary.getSportType() != null ? summary.getSportType() : existing.getSportType())
+                .stravaSportType(summary.getStravaSportType() != null ? summary.getStravaSportType() : existing.getStravaSportType())
+                .trainer(summary.getTrainer() != null ? summary.getTrainer() : existing.getTrainer())
+                .commute(summary.getCommute() != null ? summary.getCommute() : existing.getCommute())
+                .build();
+        boolean kindChanged = !java.util.Objects.equals(edited.getSportType(), existing.getSportType())
+                || edited.isIndoor() != existing.isIndoor();
+        if (!kindChanged && java.util.Objects.equals(edited.getName(), existing.getName())
+                && java.util.Objects.equals(edited.getStravaSportType(), existing.getStravaSportType())
+                && java.util.Objects.equals(edited.getTrainer(), existing.getTrainer())
+                && java.util.Objects.equals(edited.getCommute(), existing.getCommute())) {
+            log.debug("Activity {} is processed, skipping", summary.getExternalId());
+            return false;
+        }
+        log.info("Activity {} was edited on Strava, updating it", summary.getExternalId());
+        Activity saved = activityRepository.save(edited.toBuilder().updatedAt(Instant.now()).build());
+        if (kindChanged) {
+            // shortcut: elevation gain stays as imported (a ride turned trainer keeps its barometric gain) until a stream resync
+            recordsNeedRebuild = true;
+            requirePipelineSuccess(pipeline.run(saved, null, profile, Set.of(ActivityImportPipeline.Step.HEATMAP,
+                    ActivityImportPipeline.Step.ROUTE_MATCH, // a run turned ride joins its route group
+                    ActivityImportPipeline.Step.METRICS, ActivityImportPipeline.Step.TRAINING_EFFECT), progress), summary);
+        }
         return true;
     }
 
@@ -253,6 +315,7 @@ public class StravaSyncService {
                 .orElseThrow(() -> new ProfileNotFoundException("No athlete profile found. Connect Strava first."));
     }
 
+    /** {@code imported} also counts failed rides: one may fail in a pipeline step after it was stored. */
     private void updateDerivedDataIfChanged(int imported, int skipped, SyncProgressListener progress) {
         if (imported <= 0) {
             log.debug("Skipping derived-data rebuild: import did not change any activities");
@@ -262,6 +325,16 @@ public class StravaSyncService {
         recalculateDailyMetrics(imported, skipped);
         progress.onStage(SyncStage.DERIVE_INSIGHTS);
         detectPersonalRecords();
+    }
+
+    /** Rides stored before the run broke off are skipped as processed by the retry, so the PMC must take them in now. */
+    private void rebuildAfterAbort(int imported) {
+        if (imported <= 0) return;
+        try {
+            dailyMetricsService.recalculateAll();
+        } catch (RuntimeException rebuild) {
+            log.error("Failed to recalculate daily metrics after an aborted sync: {}", rebuild.getMessage());
+        }
     }
 
     private void recalculateDailyMetricsIfChanged(int imported, int skipped) {
@@ -283,7 +356,7 @@ public class StravaSyncService {
 
     public NewActivitiesCheck checkForNewActivities() {
         AthleteProfile profile = getProfile();
-        OffsetDateTime latestActivity = activityRepository.findLatestStartedAtBySource(ActivitySource.STRAVA).orElse(null);
+        OffsetDateTime latestActivity = anchor(activityRepository.findLatestStartedAtBySource(ActivitySource.STRAVA).orElse(null));
         long afterEpoch = latestActivity != null ? latestActivity.toEpochSecond() : 0;
 
         int count = 0;
@@ -331,7 +404,7 @@ public class StravaSyncService {
                 return false;
             }
 
-            OffsetDateTime latestActivity = activityRepository.findLatestStartedAtBySource(ActivitySource.STRAVA).orElse(null);
+            OffsetDateTime latestActivity = anchor(activityRepository.findLatestStartedAtBySource(ActivitySource.STRAVA).orElse(null));
             if (latestActivity == null) {
                 log.debug("Skipping auto-sync: no activities in DB yet, use manual sync first");
                 return false;
@@ -366,7 +439,13 @@ public class StravaSyncService {
 
     private void detectPersonalRecords() {
         try {
-            personalRecordService.detectNewRecords();
+            if (recordsNeedRebuild) {
+                // records only ever grow; one held by a ride that became a walk or a trainer ride must go
+                personalRecordService.rebuildRecords();
+                recordsNeedRebuild = false;
+            } else {
+                personalRecordService.detectNewRecords();
+            }
         } catch (Exception e) {
             log.warn("Personal record detection failed (non-critical): {}", e.getMessage());
         }

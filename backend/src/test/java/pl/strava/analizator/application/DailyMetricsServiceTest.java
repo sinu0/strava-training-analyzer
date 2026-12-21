@@ -339,11 +339,30 @@ class DailyMetricsServiceTest {
     }
 
     @Test
+    void recalculateAll_aWalkWithoutHeartRateDoesNotRestartThePmc() {
+        UUID knownId = UUID.randomUUID();
+        UUID walkId = UUID.randomUUID();
+        ActivityCoreView known = ActivityCoreView.builder().deviceWatts(true).id(knownId).sportType("cycling")
+                .startedAt(OffsetDateTime.of(2026, 9, 1, 8, 0, 0, 0, ZoneOffset.UTC)).build();
+        ActivityCoreView walk = ActivityCoreView.builder().id(walkId).sportType("walking")
+                .startedAt(OffsetDateTime.of(2026, 9, 3, 8, 0, 0, 0, ZoneOffset.UTC)).build();
+        when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of(known, walk));
+        when(activityMetricRepository.findNumericValues(List.of(knownId, walkId), "training_stress_score"))
+                .thenReturn(Map.of(knownId, BigDecimal.valueOf(80)));
+
+        service.recalculateAll();
+
+        // the day after the walk still has CTL: no 84-day warm-up was started by it
+        verify(dailyMetricRepository).saveAll(eq(LocalDate.of(2026, 9, 4)), argThat(metrics -> metrics.stream()
+                .anyMatch(metric -> "ctl".equals(metric.getMetricName()) && metric.getNumericValue().signum() > 0)));
+    }
+
+    @Test
     void recalculateAll_anUnknownRideTodayDoesNotEraseThePmcHistory() {
         UUID knownId = UUID.randomUUID();
         UUID unknownId = UUID.randomUUID();
         ActivityCoreView known = ActivityCoreView.builder().deviceWatts(true).id(knownId)
-                .startedAt(OffsetDateTime.of(2026, 9, 1, 8, 0, 0, 0, ZoneOffset.UTC)).build();
+                .startedAt(OffsetDateTime.of(2026, 8, 30, 8, 0, 0, 0, ZoneOffset.UTC)).build();
         ActivityCoreView unknown = ActivityCoreView.builder().id(unknownId)
                 .startedAt(CLOCK.instant().atOffset(ZoneOffset.UTC)).build();
         List<UUID> ids = List.of(knownId, unknownId);
@@ -357,6 +376,19 @@ class DailyMetricsServiceTest {
                 .anyMatch(metric -> "ctl".equals(metric.getMetricName()) && metric.getNumericValue().signum() > 0)));
         verify(dailyMetricRepository).saveAll(eq(LocalDate.of(2026, 9, 5)), argThat(metrics -> metrics.stream()
                 .anyMatch(metric -> "training_monotony".equals(metric.getMetricName()))));
+    }
+
+    @Test
+    void aShortChainStoresNoMonotonyInsteadOfZeroWithAWarning() {
+        UUID id = UUID.randomUUID();
+        when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of(ActivityCoreView.builder().id(id)
+                .startedAt(CLOCK.instant().atOffset(ZoneOffset.UTC).minusDays(2)).build()));
+        when(activityMetricRepository.findNumericValues(List.of(id), "training_stress_score")).thenReturn(Map.of(id, BigDecimal.valueOf(60)));
+
+        service.recalculateAll();
+
+        verify(dailyMetricRepository, org.mockito.Mockito.never()).saveAll(any(), argThat(metrics -> metrics.stream()
+                .anyMatch(metric -> "training_monotony_warning".equals(metric.getMetricName()))));
     }
 
     @Test

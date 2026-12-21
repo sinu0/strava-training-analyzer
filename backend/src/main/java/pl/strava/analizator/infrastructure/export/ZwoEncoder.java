@@ -14,8 +14,6 @@ import pl.strava.analizator.domain.model.WorkoutTemplate;
 public final class ZwoEncoder {
 
     private static final int DEFAULT_DURATION = 300;
-    private static final int DEFAULT_POWER_LOW = 50;
-    private static final int DEFAULT_POWER_HIGH = 75;
     private static final int DEFAULT_REPEAT = 1;
 
     private ZwoEncoder() {
@@ -40,90 +38,111 @@ public final class ZwoEncoder {
         return sb.toString().getBytes(StandardCharsets.UTF_8);
     }
 
+    /** Zwift needs a length; an open step (lap button, free ride without one) gets an hour the rider skips out of. */
+    private static final int OPEN_STEP_SEC = 3600;
+
     private static void encodeStep(StringBuilder sb, WorkoutStep step) {
         String type = step.getType() != null ? step.getType().toLowerCase(Locale.ROOT) : "steady";
-        switch (type) {
-            case "warmup" -> encodeWarmup(sb, step);
-            case "cooldown" -> encodeCooldown(sb, step);
-            case "interval" -> encodeInterval(sb, step);
-            case "rest", "recovery" -> encodeRest(sb, step);
-            case "ramp" -> encodeRamp(sb, step);
-            case "freeride" -> encodeFreeRide(sb, step);
-            default -> encodeSteadyState(sb, step);
+        if ("interval".equals(type) && (step.getRepeat() != null || step.getOnDurationSec() != null)) {
+            encodeInterval(sb, step);
+            return;
         }
-        encodeInstructions(sb, step);
-    }
-
-    private static void encodeWarmup(StringBuilder sb, WorkoutStep step) {
-        int duration = safeInt(step.getDurationSec(), DEFAULT_DURATION);
-        double powerLow = pctToFraction(safeInt(step.getPowerPctFtpLow(), DEFAULT_POWER_LOW));
-        double powerHigh = pctToFraction(safeInt(step.getPowerPctFtpHigh(), DEFAULT_POWER_HIGH));
-        sb.append(String.format(Locale.US,
-                "        <Warmup Duration=\"%d\" PowerLow=\"%.2f\" PowerHigh=\"%.2f\" />\n",
-                duration, powerLow, powerHigh));
-    }
-
-    private static void encodeCooldown(StringBuilder sb, WorkoutStep step) {
-        int duration = safeInt(step.getDurationSec(), DEFAULT_DURATION);
-        double powerLow = pctToFraction(safeInt(step.getPowerPctFtpLow(), 30));
-        double powerHigh = pctToFraction(safeInt(step.getPowerPctFtpHigh(), 55));
-        sb.append(String.format(Locale.US,
-                "        <Cooldown Duration=\"%d\" PowerLow=\"%.2f\" PowerHigh=\"%.2f\" />\n",
-                duration, powerLow, powerHigh));
-    }
-
-    private static void encodeSteadyState(StringBuilder sb, WorkoutStep step) {
-        int duration = safeInt(step.getDurationSec(), DEFAULT_DURATION);
-        double power = pctToFraction(safeInt(step.getPowerPctFtpHigh(), DEFAULT_POWER_HIGH));
-        sb.append(String.format(Locale.US,
-                "        <SteadyState Duration=\"%d\" Power=\"%.2f\" />\n",
-                duration, power));
+        boolean open = isOpen(step.getDurationType()) || step.getDurationSec() == null;
+        Integer power = target(step.getPowerPctFtpLow(), step.getPowerPctFtpHigh());
+        if (open || power == null || "freeride".equals(type)) {
+            // ERG needs a power target: heart-rate or target-less steps ride free, with the target as a cue
+            element(sb, "FreeRide", "Duration=\"" + (open ? OPEN_STEP_SEC : step.getDurationSec()) + "\"" + cadence(step.getCadenceRpmLow(), step.getCadenceRpmHigh(), "Cadence"),
+                    cues(step.getInstructions(), hrCue(step.getHeartRateBpmLow(), step.getHeartRateBpmHigh()), open ? OPEN_CUE : null));
+            return;
+        }
+        int duration = step.getDurationSec();
+        int low = step.getPowerPctFtpLow() != null ? step.getPowerPctFtpLow() : power;
+        int high = step.getPowerPctFtpHigh() != null ? step.getPowerPctFtpHigh() : power;
+        String cad = cadence(step.getCadenceRpmLow(), step.getCadenceRpmHigh(), "Cadence");
+        String attrs = switch (type) {
+            // Zwift reads PowerLow → PowerHigh as start → end: a cooldown starts high (as the player rides it)
+            case "cooldown" -> String.format(Locale.US, "Duration=\"%d\" PowerLow=\"%.2f\" PowerHigh=\"%.2f\"", duration, high / 100.0, low / 100.0);
+            case "warmup", "ramp" -> String.format(Locale.US, "Duration=\"%d\" PowerLow=\"%.2f\" PowerHigh=\"%.2f\"", duration, low / 100.0, high / 100.0);
+            // a range is ridden at its middle, as in the player
+            default -> String.format(Locale.US, "Duration=\"%d\" Power=\"%.2f\"", duration, power / 100.0);
+        };
+        String tag = switch (type) {
+            case "cooldown" -> "Cooldown";
+            case "warmup" -> "Warmup";
+            case "ramp" -> "Ramp";
+            default -> "SteadyState";
+        };
+        element(sb, tag, attrs + cad, cues(step.getInstructions()));
     }
 
     private static void encodeInterval(StringBuilder sb, WorkoutStep step) {
-        int repeat = safeInt(step.getRepeat(), DEFAULT_REPEAT);
-        int onDuration = safeInt(step.getOnDurationSec(), DEFAULT_DURATION);
-        int offDuration = safeInt(step.getOffDurationSec(), DEFAULT_DURATION);
-        double onPower = pctToFraction(safeInt(step.getOnPowerPctFtpHigh(), 100));
-        double offPower = pctToFraction(safeInt(step.getOffPowerPctFtpHigh(), 50));
-        sb.append(String.format(Locale.US,
-                "        <IntervalsT Repeat=\"%d\" OnDuration=\"%d\" OffDuration=\"%d\" OnPower=\"%.2f\" OffPower=\"%.2f\" />\n",
-                repeat, onDuration, offDuration, onPower, offPower));
-    }
-
-    private static void encodeRest(StringBuilder sb, WorkoutStep step) {
-        int duration = safeInt(step.getDurationSec(), DEFAULT_DURATION);
-        double power = pctToFraction(safeInt(step.getPowerPctFtpHigh(), 40));
-        sb.append(String.format(Locale.US,
-                "        <SteadyState Duration=\"%d\" Power=\"%.2f\" />\n",
-                duration, power));
-    }
-
-    private static void encodeRamp(StringBuilder sb, WorkoutStep step) {
-        int duration = safeInt(step.getDurationSec(), DEFAULT_DURATION);
-        double powerLow = pctToFraction(safeInt(step.getPowerPctFtpLow(), DEFAULT_POWER_LOW));
-        double powerHigh = pctToFraction(safeInt(step.getPowerPctFtpHigh(), DEFAULT_POWER_HIGH));
-        sb.append(String.format(Locale.US,
-                "        <Ramp Duration=\"%d\" PowerLow=\"%.2f\" PowerHigh=\"%.2f\" />\n",
-                duration, powerLow, powerHigh));
-    }
-
-    private static void encodeFreeRide(StringBuilder sb, WorkoutStep step) {
-        int duration = safeInt(step.getDurationSec(), DEFAULT_DURATION);
-        sb.append(String.format(Locale.US, "        <FreeRide Duration=\"%d\" />\n", duration));
-    }
-
-    private static void encodeInstructions(StringBuilder sb, WorkoutStep step) {
-        if (step.getInstructions() == null || step.getInstructions().isBlank()) {
+        int repeat = Math.max(1, safeInt(step.getRepeat(), DEFAULT_REPEAT));
+        Integer onPower = target(step.getOnPowerPctFtpLow(), step.getOnPowerPctFtpHigh());
+        Integer offPower = target(step.getOffPowerPctFtpLow(), step.getOffPowerPctFtpHigh());
+        int on = safeInt(step.getOnDurationSec(), DEFAULT_DURATION);
+        int off = step.getOffDurationSec() != null ? Math.max(0, step.getOffDurationSec()) : 0; // no rest is no rest
+        if (onPower == null) {
+            // heart-rate intervals: free-ride blocks with the targets as cues
+            for (int r = 0; r < repeat; r++) {
+                element(sb, "FreeRide", "Duration=\"" + on + "\"", cues(r == 0 ? step.getInstructions() : null,
+                        hrCue(step.getOnHeartRateBpmLow(), step.getOnHeartRateBpmHigh())));
+                if (off > 0) {
+                    element(sb, "FreeRide", "Duration=\"" + off + "\"", cues(hrCue(step.getOffHeartRateBpmLow(), step.getOffHeartRateBpmHigh())));
+                }
+            }
             return;
         }
-        sb.append("        <textevent timeoffset=\"0\" message=\"")
-                .append(escapeXml(step.getInstructions()))
-                .append("\" />\n");
+        String cad = cadence(step.getOnCadenceRpmLow(), step.getOnCadenceRpmHigh(), "Cadence")
+                + cadence(step.getOffCadenceRpmLow(), step.getOffCadenceRpmHigh(), "CadenceResting");
+        if (off == 0) {
+            element(sb, "SteadyState", String.format(Locale.US, "Duration=\"%d\" Power=\"%.2f\"", on * repeat, onPower / 100.0)
+                    + cadence(step.getOnCadenceRpmLow(), step.getOnCadenceRpmHigh(), "Cadence"), cues(step.getInstructions()));
+            return;
+        }
+        element(sb, "IntervalsT", String.format(Locale.US,
+                "Repeat=\"%d\" OnDuration=\"%d\" OffDuration=\"%d\" OnPower=\"%.2f\" OffPower=\"%.2f\"",
+                repeat, on, off, onPower / 100.0, (offPower != null ? offPower : 50) / 100.0) + cad, cues(step.getInstructions()));
     }
 
-    private static double pctToFraction(int pct) {
-        return pct / 100.0;
+    private static final String OPEN_CUE = "Krok otwarty: przejdź dalej, gdy skończysz";
+
+    private static boolean isOpen(String durationType) {
+        return durationType != null && (durationType.equalsIgnoreCase("OPEN") || durationType.equalsIgnoreCase("LAP_BUTTON"));
+    }
+
+    /** The middle of a range, or its one known end. */
+    private static Integer target(Integer low, Integer high) {
+        if (low != null && high != null) return Math.round((low + high) / 2f);
+        return low != null ? low : high;
+    }
+
+    private static String cadence(Integer low, Integer high, String attribute) {
+        Integer rpm = target(low, high);
+        return rpm == null ? "" : " " + attribute + "=\"" + rpm + "\"";
+    }
+
+    private static String hrCue(Integer low, Integer high) {
+        if (low == null && high == null) return null;
+        return "Tętno " + (low != null && high != null ? low + "–" + high : low != null ? "≥ " + low : "≤ " + high) + " bpm";
+    }
+
+    private static List<String> cues(String... texts) {
+        return java.util.Arrays.stream(texts).filter(t -> t != null && !t.isBlank()).toList();
+    }
+
+    /** A step with its cues nested inside, where Zwift reads them. */
+    private static void element(StringBuilder sb, String tag, String attributes, List<String> cues) {
+        sb.append("        <").append(tag).append(' ').append(attributes);
+        if (cues.isEmpty()) {
+            sb.append(" />\n");
+            return;
+        }
+        sb.append(">\n");
+        for (int i = 0; i < cues.size(); i++) {
+            sb.append("            <textevent timeoffset=\"").append(i * 10).append("\" message=\"")
+                    .append(escapeXml(cues.get(i))).append("\" />\n");
+        }
+        sb.append("        </").append(tag).append(">\n");
     }
 
     private static int safeInt(Integer value, int fallback) {
@@ -139,9 +158,12 @@ public final class ZwoEncoder {
     }
 
     private static String escapeXml(String text) {
+        if (text == null) return "";
         return text.replace("&", "&amp;")
                 .replace("<", "&lt;")
                 .replace(">", "&gt;")
-                .replace("\"", "&quot;");
+                .replace("\"", "&quot;")
+                .replace("\n", "&#10;")
+                .replaceAll("[\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F]", ""); // not allowed in XML 1.0
     }
 }

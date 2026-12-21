@@ -25,8 +25,6 @@ export interface DataTableRow {
   to?: string;
   /** Picks the row (a list with a detail beside it): the first column becomes a toggle button stretched over the row, pressed when `highlight`. */
   onClick?: () => void;
-  /** Accessible name of the `onClick` button; defaults to the first column's content. */
-  ariaLabel?: string;
 }
 
 export interface DataTableProps {
@@ -80,7 +78,7 @@ export default function DataTable({ columns, rows, ariaLabel, size = 'md', hideH
                       {row.cells[c.key]}
                     </Box>
                   ) : index === 0 && row.onClick ? (
-                    <Box component="button" type="button" onClick={row.onClick} aria-pressed={Boolean(row.highlight)} aria-label={row.ariaLabel}
+                    <Box component="button" type="button" onClick={row.onClick} aria-pressed={Boolean(row.highlight)}
                       sx={{ font: 'inherit', color: 'inherit', textAlign: 'inherit', background: 'none', border: 0, p: 0, m: 0, cursor: 'pointer', outline: 'none', '&::after': { content: '""', position: 'absolute', inset: 0 } }}>
                       {row.cells[c.key]}
                     </Box>

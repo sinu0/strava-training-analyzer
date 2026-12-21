@@ -74,7 +74,15 @@ abstract class BleDevice implements FitnessDevice {
   async start(): Promise<void> {
     this.closedByUser = false;
     this.update({ state: 'CONNECTING', error: null });
-    await this.open();
+    try {
+      await this.open();
+    } catch (error) {
+      // the caller shows the error and never attaches this instance: stop any reconnect a drop during setup scheduled
+      this.closedByUser = true;
+      if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
+      throw error;
+    }
   }
 
   async disconnect(): Promise<void> {
@@ -137,6 +145,8 @@ abstract class BleDevice implements FitnessDevice {
   }
 
   private scheduleReconnect() {
+    // a drop during setup reports twice (disconnect event + failed open): two parallel opens on one GATT would fight
+    if (this.reconnectTimer) return;
     const delay = RECONNECT_DELAYS_MS[Math.min(this.reconnectAttempt, RECONNECT_DELAYS_MS.length - 1)] ?? 30_000;
     this.reconnectAttempt += 1;
     this.reconnectTimer = setTimeout(() => {
@@ -179,6 +189,8 @@ class TrainerBleDevice extends BleDevice implements Trainer {
   private queue: Promise<unknown> = Promise.resolve();
   private lastCrank: { sample: CrankRevolutions; changedAt: number } | null = null;
   private lastTarget: number | null = null;
+  /** Stop/Pause was sent: FTMS trainers may ignore targets until Start/Resume. */
+  private paused = false;
   private spinDownTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(transport: BleTransport, handle: BleDeviceHandle) {
@@ -203,7 +215,10 @@ class TrainerBleDevice extends BleDevice implements Trainer {
     this.requireControlSupport('erg');
     const bounded = this.powerRange ? Math.max(this.powerRange.min, Math.min(this.powerRange.max, watts)) : watts;
     // during a spin-down the trainer must spin freely: remember the target and apply it when calibration ends
-    if (!spinDownActive(this.status().spinDown)) await this.command(encodeSetTargetPower(bounded));
+    if (!spinDownActive(this.status().spinDown)) {
+      await this.resumeIfPaused();
+      await this.command(encodeSetTargetPower(bounded));
+    }
     this.lastTarget = bounded;
     this.update({ targetWatts: bounded });
   }
@@ -215,7 +230,10 @@ class TrainerBleDevice extends BleDevice implements Trainer {
     const bottom = Math.max(0, Math.min(range.min, top));
     const level = bottom + ((top - bottom) * Math.max(0, Math.min(100, percent))) / 100;
     // shortcut: a resistance level sent during a spin-down is dropped, not replayed; calibration is offered only while paused
-    if (!spinDownActive(this.status().spinDown)) await this.command(encodeSetTargetResistance(level));
+    if (!spinDownActive(this.status().spinDown)) {
+      await this.resumeIfPaused();
+      await this.command(encodeSetTargetResistance(level));
+    }
     this.lastTarget = null;
     this.update({ targetWatts: null });
   }
@@ -224,7 +242,14 @@ class TrainerBleDevice extends BleDevice implements Trainer {
     this.lastTarget = null;
     this.update({ targetWatts: null });
     if (!this.ftms || !this.hasControl || spinDownActive(this.status().spinDown)) return;
-    await this.command(encodeStopOrPause('pause')).catch(() => undefined);
+    await this.command(encodeStopOrPause('pause')).then(() => { this.paused = true; }, () => undefined);
+  }
+
+  private async resumeIfPaused() {
+    if (!this.paused) return;
+    // a trainer that refuses Start/Resume may still take the target: send it anyway
+    await this.command(encodeStartOrResume()).catch(() => undefined);
+    this.paused = false;
   }
 
   async startSpinDown(): Promise<void> {
@@ -310,6 +335,7 @@ class TrainerBleDevice extends BleDevice implements Trainer {
       await this.takeControl();
       if (this.hasControl) {
         await this.command(encodeStartOrResume()).catch(() => undefined);
+        this.paused = false;
         if (this.lastTarget != null) await this.setTargetPower(this.lastTarget).catch(() => undefined);
       }
     }
@@ -361,6 +387,8 @@ class TrainerBleDevice extends BleDevice implements Trainer {
 
   private send(value: DataView): Promise<boolean> {
     const opCode = value.getUint8(0);
+    // throws before a timer and a pending entry exist, so nothing stale can clear a later command's pending
+    const connection = this.link();
     return new Promise<boolean>((resolve, reject) => {
       const timer = setTimeout(() => {
         if (this.pending?.opCode === opCode) this.pending = null;
@@ -371,10 +399,11 @@ class TrainerBleDevice extends BleDevice implements Trainer {
         resolve: (ok) => {
           clearTimeout(timer);
           if (!ok && opCode !== 0x00) this.update({ error: devicesMessages.t('commandRejected') });
+          else if (ok && this.status().error === devicesMessages.t('commandRejected')) this.update({ error: null });
           resolve(ok);
         },
       };
-      this.link().write(GATT.fitnessMachineService, GATT.fitnessMachineControlPoint, value).catch((error: unknown) => {
+      connection.write(GATT.fitnessMachineService, GATT.fitnessMachineControlPoint, value).catch((error: unknown) => {
         clearTimeout(timer);
         this.pending = null;
         reject(error instanceof Error ? error : new Error(String(error)));

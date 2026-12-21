@@ -142,7 +142,7 @@ export default function StravaConfigSection({
             >
               {t('stravaConfig.save')}
             </Button>
-            <Tooltip title={t('stravaConfig.resetTooltip')}>
+            <Tooltip describeChild title={t('stravaConfig.resetTooltip')}>
               <Button
                 startIcon={resetPending ? <CircularProgress size={16} color="inherit" /> : null}
                 onClick={onResetConfig}

@@ -27,6 +27,17 @@ class ArchitectureTest {
     }
 
     @Test
+    void today_comes_from_the_app_clock() {
+        // the container runs in UTC: a zone-less now() puts 00:00–02:00 in Warsaw on the wrong day
+        noClasses().should().callMethod(java.time.LocalDate.class, "now")
+                .orShould().callMethod(java.time.LocalDateTime.class, "now")
+                .orShould().callMethod(java.time.OffsetDateTime.class, "now")
+                .orShould().callMethod(java.time.ZonedDateTime.class, "now")
+                .because("today is the athlete's day: use now(clock) with the injected Clock")
+                .check(classes);
+    }
+
+    @Test
     void domain_should_not_depend_on_infrastructure() {
         noClasses().that().resideInAPackage("..domain..")
                 .should().dependOnClassesThat().resideInAnyPackage(INFRA)
@@ -96,6 +107,110 @@ class ArchitectureTest {
         // other features see weather through weather.domain / weather.application only
         noClasses().that().resideOutsideOfPackage("..weather..")
                 .should().dependOnClassesThat().resideInAPackage("..weather.adapters..")
+                .allowEmptyShould(true)
+                .check(classes);
+    }
+
+    @Test
+    void heatmap_adapters_should_only_be_used_inside_heatmap() {
+        noClasses().that().resideOutsideOfPackage("..heatmap..")
+                .should().dependOnClassesThat().resideInAPackage("..heatmap.adapters..")
+                .allowEmptyShould(true)
+                .check(classes);
+    }
+
+    @Test
+    void routes_adapters_should_only_be_used_inside_routes() {
+        noClasses().that().resideOutsideOfPackage("..routes..")
+                .should().dependOnClassesThat().resideInAPackage("..routes.adapters..")
+                .allowEmptyShould(true)
+                .check(classes);
+    }
+
+    @Test
+    void feedback_adapters_should_only_be_used_inside_feedback() {
+        noClasses().that().resideOutsideOfPackage("..feedback..")
+                .should().dependOnClassesThat().resideInAPackage("..feedback.adapters..")
+                .allowEmptyShould(true)
+                .check(classes);
+    }
+
+    @Test
+    void elevation_adapters_should_only_be_used_inside_elevation() {
+        noClasses().that().resideOutsideOfPackage("..elevation..")
+                .should().dependOnClassesThat().resideInAPackage("..elevation.adapters..")
+                .allowEmptyShould(true)
+                .check(classes);
+    }
+
+    @Test
+    void quality_adapters_should_only_be_used_inside_quality() {
+        noClasses().that().resideOutsideOfPackage("..quality..")
+                .should().dependOnClassesThat().resideInAPackage("..quality.adapters..")
+                .allowEmptyShould(true)
+                .check(classes);
+    }
+
+    @Test
+    void segments_adapters_should_only_be_used_inside_segments() {
+        noClasses().that().resideOutsideOfPackage("..segments..")
+                .should().dependOnClassesThat().resideInAPackage("..segments.adapters..")
+                .allowEmptyShould(true)
+                .check(classes);
+    }
+
+    @Test
+    void records_adapters_should_only_be_used_inside_records() {
+        noClasses().that().resideOutsideOfPackage("..records..")
+                .should().dependOnClassesThat().resideInAPackage("..records.adapters..")
+                .allowEmptyShould(true)
+                .check(classes);
+    }
+
+    @Test
+    void gamification_adapters_should_only_be_used_inside_gamification() {
+        noClasses().that().resideOutsideOfPackage("..gamification..")
+                .should().dependOnClassesThat().resideInAPackage("..gamification.adapters..")
+                .allowEmptyShould(true)
+                .check(classes);
+    }
+
+    @Test
+    void form_adapters_should_only_be_used_inside_form() {
+        noClasses().that().resideOutsideOfPackage("..form..")
+                .should().dependOnClassesThat().resideInAPackage("..form.adapters..")
+                .allowEmptyShould(true)
+                .check(classes);
+    }
+
+    @Test
+    void health_adapters_should_only_be_used_inside_health() {
+        noClasses().that().resideOutsideOfPackage("..health..")
+                .should().dependOnClassesThat().resideInAPackage("..health.adapters..")
+                .allowEmptyShould(true)
+                .check(classes);
+    }
+
+    @Test
+    void equipment_adapters_should_only_be_used_inside_equipment() {
+        noClasses().that().resideOutsideOfPackage("..equipment..")
+                .should().dependOnClassesThat().resideInAPackage("..equipment.adapters..")
+                .allowEmptyShould(true)
+                .check(classes);
+    }
+
+    @Test
+    void weight_adapters_should_only_be_used_inside_weight() {
+        noClasses().that().resideOutsideOfPackage("..weight..")
+                .should().dependOnClassesThat().resideInAPackage("..weight.adapters..")
+                .allowEmptyShould(true)
+                .check(classes);
+    }
+
+    @Test
+    void preferences_adapters_should_only_be_used_inside_preferences() {
+        noClasses().that().resideOutsideOfPackage("..preferences..")
+                .should().dependOnClassesThat().resideInAPackage("..preferences.adapters..")
                 .allowEmptyShould(true)
                 .check(classes);
     }

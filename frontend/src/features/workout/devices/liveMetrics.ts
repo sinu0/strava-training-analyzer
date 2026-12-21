@@ -53,11 +53,17 @@ export function complianceOf(powerWatts: number | null, target: ErgTarget | null
   return 'in';
 }
 
+type AccumulatorState = Pick<Accumulator, 'durationSec' | 'power' | 'heart' | 'cadence'>;
+
 class Accumulator {
   durationSec = 0;
-  private power = { sum: 0, count: 0, max: 0 };
-  private heart = { sum: 0, count: 0, max: 0 };
-  private cadence = { sum: 0, count: 0 };
+  power = { sum: 0, count: 0, max: 0 };
+  heart = { sum: 0, count: 0, max: 0 };
+  cadence = { sum: 0, count: 0 };
+
+  static from(state: AccumulatorState) {
+    return Object.assign(new Accumulator(), structuredClone(state));
+  }
 
   add(values: TickValues) {
     this.durationSec += 1;
@@ -90,22 +96,36 @@ class Accumulator {
   }
 }
 
+/** Session totals as plain JSON, so a reloaded player carries on with the same NP, TSS and kJ. */
+export interface LiveMetricsState {
+  session: AccumulatorState;
+  joules: number;
+  distanceKm: number;
+  rolling: number[];
+  fourthPowerSum: number;
+  fourthPowerCount: number;
+}
+
 /**
  * Session and step statistics fed once per second (the recording rate).
  * NP uses the standard 30 s rolling average raised to the 4th power.
  */
-export function createLiveMetrics(ftpWatts: number | null) {
-  const session = new Accumulator();
+export function createLiveMetrics(ftpWatts: number | null, restored?: LiveMetricsState | null) {
+  const session = restored ? Accumulator.from(restored.session) : new Accumulator();
+  // the current step's own window starts over after a reload
   let step = new Accumulator();
   let stepIndex: number | null = null;
-  let joules = 0;
-  let distanceKm = 0;
-  const rolling: number[] = [];
-  let rollingSum = 0;
-  let fourthPowerSum = 0;
-  let fourthPowerCount = 0;
+  let joules = restored?.joules ?? 0;
+  let distanceKm = restored?.distanceKm ?? 0;
+  const rolling: number[] = [...(restored?.rolling ?? [])];
+  let rollingSum = rolling.reduce((sum, watts) => sum + watts, 0);
+  let fourthPowerSum = restored?.fourthPowerSum ?? 0;
+  let fourthPowerCount = restored?.fourthPowerCount ?? 0;
 
   return {
+    state(): LiveMetricsState {
+      return { session: structuredClone({ durationSec: session.durationSec, power: session.power, heart: session.heart, cadence: session.cadence }), joules, distanceKm, rolling: [...rolling], fourthPowerSum, fourthPowerCount };
+    },
     tick(values: TickValues, currentStepIndex: number) {
       if (stepIndex !== currentStepIndex) {
         step = new Accumulator();

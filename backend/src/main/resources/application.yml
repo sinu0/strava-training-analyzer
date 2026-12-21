@@ -1,6 +1,11 @@
 spring:
   application:
     name: strava-analizator
+  task:
+    scheduling:
+      # one thread by default: the 03:00 AI batch or the 04:30 route generator held up auto-sync and the backfill tick
+      pool:
+        size: 4
   autoconfigure:
     exclude:
       - org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration

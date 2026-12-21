@@ -22,7 +22,8 @@ export const isRampTest = (name: string | null | undefined) => name === RAMP_TES
 export function rampTestSteps(): WorkoutStep[] {
   return Array.from({ length: STEPS }, (_, index) => {
     const pct = START_PCT + index * STEP_PCT;
-    return { type: 'interval', name: `${pct}%`, durationType: 'TIME', durationSec: STEP_SEC, powerPctFtpLow: pct, powerPctFtpHigh: pct };
+    // steady, not interval: an interval is an on/off pair with repeats, which exporters and the player expand
+    return { type: 'steady', name: `${pct}%`, durationType: 'TIME', durationSec: STEP_SEC, powerPctFtpLow: pct, powerPctFtpHigh: pct };
   });
 }
 
@@ -34,7 +35,7 @@ export interface RampTestResult {
 
 /**
  * FTP from the ride's power trace (1 Hz points in % of the FTP the test ran with): best continuous 60 s mean × 0.75.
- * shortcut: the trace lives in the player's memory, so a page reload during the test loses the result; persist it if that bites.
+ * The player keeps the trace across a reload (`traceStore`, saved every 15 s), so at most the last 15 s are lost.
  */
 export function rampTestResult(points: ActualPowerPoint[], ftpWatts: number | null): RampTestResult | null {
   if (!ftpWatts || points.length < MIN_TEST_SAMPLES) return null;

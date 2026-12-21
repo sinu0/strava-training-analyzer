@@ -1,5 +1,7 @@
 package pl.strava.analizator.application;
 
+import pl.strava.analizator.preferences.application.TrainingPreferencesService;
+import pl.strava.analizator.health.application.HealthService;
 import pl.strava.analizator.domain.model.DataAvailability;
 
 import java.time.Clock;
@@ -26,6 +28,8 @@ public class AthleteSnapshotService {
     private final TrainingPlanRepository plans;
     private final CoachingFeedbackRepository feedback;
     private final pl.strava.analizator.domain.port.ActivityRepository activities;
+    private final pl.strava.analizator.domain.port.DailySummaryRepository dailySummaries;
+    private final PlanDayCompletion planCompletion;
 
     public AthleteSnapshot today() {
         LocalDate date = LocalDate.now(clock);
@@ -35,11 +39,15 @@ public class AthleteSnapshotService {
         var latest = load.getPoints().stream().filter(TrainingLoadService::complete).reduce((a,b) -> b).orElse(null);
         var recovery = health.getRecoveryStatus(date);
         List<TrainingPlan> todayPlans = plans.findByDateRange(date, date);
+        Integer checkIn = dailySummaries.findByDate(date).map(pl.strava.analizator.domain.model.DailySummary::checkInAdjustment).orElse(null);
+        var recent = feedback.findBetween(date.minusDays(14).atStartOfDay(clock.getZone()).toInstant(), clock.instant());
+        // rides only: a gym session or a dog walk is not today's training and does not use up the riding time
+        var completedActivities = activities.findByStartedAtBetween(date.atStartOfDay(clock.getZone()).toOffsetDateTime(), java.time.OffsetDateTime.now(clock))
+                .stream().filter(pl.strava.analizator.domain.model.Activity::isCycling).toList();
         var planned = todayPlans.stream().filter(p -> p.getActualActivityId() == null
                         && (p.getStatus() == TrainingPlanStatus.PLANNED || p.getStatus() == TrainingPlanStatus.PARTIAL))
                 .findFirst().orElse(null);
-        var recent = feedback.findBetween(date.minusDays(14).atStartOfDay(clock.getZone()).toInstant(), clock.instant());
-        var completedActivities = activities.findByStartedAtBetween(date.atStartOfDay(clock.getZone()).toOffsetDateTime(), java.time.OffsetDateTime.now(clock));
+        if (planned != null && planCompletion.doneByTheDaysRide(date)) planned = null;
         Integer available = settings.getAvailableMinutes().get(date.getDayOfWeek().name());
         if (available != null) available = Math.max(0, available - completedActivities.stream()
                 .map(a -> a.getMovingTimeSec()).filter(Objects::nonNull).mapToInt(Integer::intValue).sum() / 60);
@@ -57,12 +65,22 @@ public class AthleteSnapshotService {
                 .availableMinutes(available).environment(settings.getEnvironment())
                 .ctl(latest != null ? latest.getCtl().doubleValue() : null).atl(latest != null ? latest.getAtl().doubleValue() : null)
                 .form(latest != null ? latest.getTsb().doubleValue() : null).loadAsOf(load.getAsOf())
-                .recoveryScore(recovery != null && DataAvailability.AVAILABLE == recovery.availability() ? recovery.score() : null)
+                .recoveryScore(recoveryScore(recovery, checkIn))
                 .goalType(settings.getGoalType()).goalTarget(settings.getTargetValue()).goalDeadline(settings.getDeadline())
                 .plannedWorkoutId(planned != null ? planned.getId() : null).plannedType(planned != null ? planned.getPlannedType() : null)
                 .plannedDurationMinutes(planned != null ? planned.getPlannedDurationMin() : null)
                 .plannedTss(planned != null && planned.getPlannedTss() != null ? planned.getPlannedTss().doubleValue() : null)
                 .blocked(blocked).returnToTraining(returning).alreadyCompletedToday(!completedActivities.isEmpty() || todayPlans.stream().anyMatch(p -> p.getActualActivityId() != null || p.getStatus() == TrainingPlanStatus.COMPLETED))
                 .recentAverageRpe(rpe.isPresent() ? rpe.getAsDouble() : null).feedbackCount(recent.size()).dataGaps(List.copyOf(gaps)).build();
+    }
+
+    /**
+     * Device recovery plus today's check-in, with the same points the readiness score adds; without device data the
+     * check-in alone moves a neutral 50 (the worst answers give 30, under the coach's REST line of 35).
+     */
+    private static Integer recoveryScore(HealthService.RecoveryStatus recovery, Integer checkIn) {
+        Integer device = recovery != null && DataAvailability.AVAILABLE == recovery.availability() ? recovery.score() : null;
+        if (checkIn == null) return device;
+        return Math.max(0, Math.min(100, (device != null ? device : 50) + checkIn));
     }
 }

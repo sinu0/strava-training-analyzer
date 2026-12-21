@@ -35,9 +35,9 @@ describe('athlete profile form', () => {
   });
 
   it('flags values outside the backend limits', () => {
-    const errors = validateProfileForm({ ...profileFormFrom(profile), ftpWatts: '90', maxHrBpm: '260', restingHrBpm: 'abc' });
+    const errors = validateProfileForm({ ...profileFormFrom(profile), ftpWatts: '40', maxHrBpm: '260', restingHrBpm: 'abc' });
 
-    expect(errors).toEqual({ ftpWatts: { min: 100, max: 500 }, maxHrBpm: { min: 120, max: 250 }, restingHrBpm: { min: 30, max: 100 } });
+    expect(errors).toEqual({ ftpWatts: { min: 50, max: 500 }, maxHrBpm: { min: 120, max: 250 }, restingHrBpm: { min: 30, max: 100 } });
     expect(validateProfileForm(profileFormFrom(profile))).toEqual({});
   });
 });

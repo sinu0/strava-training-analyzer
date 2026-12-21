@@ -36,7 +36,7 @@ import pl.strava.analizator.domain.model.Activity;
 import pl.strava.analizator.domain.model.AdjustmentFeedbackDecision;
 import pl.strava.analizator.domain.model.AthleteProfile;
 import pl.strava.analizator.domain.model.GoalPriority;
-import pl.strava.analizator.domain.model.PlannedRoute;
+import pl.strava.analizator.routes.domain.PlannedRoute;
 import pl.strava.analizator.domain.model.ProgramGoal;
 import pl.strava.analizator.domain.model.TrainingAdjustmentFeedback;
 import pl.strava.analizator.domain.model.TrainingDayEnvironment;
@@ -50,7 +50,7 @@ import pl.strava.analizator.domain.port.ActivityMetricRepository;
 import pl.strava.analizator.domain.port.ActivityRepository;
 import pl.strava.analizator.domain.port.AthleteProfileRepository;
 import pl.strava.analizator.domain.port.DailyMetricRepository;
-import pl.strava.analizator.domain.port.PlannedRouteRepository;
+import pl.strava.analizator.routes.domain.port.PlannedRouteRepository;
 import pl.strava.analizator.domain.port.TrainingAdjustmentFeedbackRepository;
 import pl.strava.analizator.domain.port.TrainingDayEnvironmentPort;
 import pl.strava.analizator.domain.port.TrainingPlanProgramRepository;
@@ -87,6 +87,11 @@ class TrainingPlanServiceTest {
 
     @InjectMocks
     private TrainingPlanService service;
+
+    @org.junit.jupiter.api.BeforeEach
+    void todayNotRolledUpYet() {
+        org.mockito.Mockito.lenient().when(dailyMetricRepository.findNumericValue(any(), eq("training_load_coverage"))).thenReturn(Optional.empty());
+    }
 
     @Test
     void getPlans_returnsPlansInRange() {
@@ -305,6 +310,9 @@ class TrainingPlanServiceTest {
         assertThat(scheduled.getWorkoutNameSnapshot()).isEqualTo("Sweet Spot snapshot");
         assertThat(scheduled.getWorkoutStepsSnapshot()).containsExactlyElementsOf(scaledSteps);
         assertThat(scheduled.getWorkoutStepsSnapshot()).isNotSameAs(scaledSteps);
+        // 15 min at sweet spot, not the template's 10 min load
+        assertThat(scheduled.getPlannedTss()).isEqualByComparingTo(WorkoutTemplateService.stepsTss(scaledSteps));
+        assertThat(scheduled.getPlannedTss()).isGreaterThan(java.math.BigDecimal.valueOf(15));
         assertThat(scheduled.getFtpWatts()).isEqualTo(286);
         assertThat(scheduled.getLthrBpm()).isEqualTo(171);
         assertThat(scheduled.getMaxHrBpm()).isEqualTo(188);
@@ -349,6 +357,22 @@ class TrainingPlanServiceTest {
         service.updateStatus(id, TrainingPlanStatus.COMPLETED);
 
         verify(trainingPlanRepository).updateStatus(id, TrainingPlanStatus.COMPLETED);
+    }
+
+    @Test
+    void recordAdjustmentFeedback_aSecondAnswerReplacesTheFirst() {
+        UUID planId = UUID.randomUUID();
+        LocalDate date = LocalDate.of(2025, 1, 7);
+        TrainingAdjustmentFeedback first = feedback("LIGHTEN", AdjustmentFeedbackDecision.ACCEPTED).toBuilder().date(date).planId(planId).build();
+        when(trainingAdjustmentFeedbackRepository.findByDateBetween(date, date)).thenReturn(List.of(first));
+
+        service.recordAdjustmentFeedback(RecordAdjustmentFeedbackRequest.builder().date(date).planId(planId)
+                .suggestionType("LIGHTEN").feedback("REJECTED").build());
+
+        ArgumentCaptor<TrainingAdjustmentFeedback> captor = ArgumentCaptor.forClass(TrainingAdjustmentFeedback.class);
+        verify(trainingAdjustmentFeedbackRepository).save(captor.capture());
+        assertThat(captor.getValue().getId()).isEqualTo(first.getId());
+        assertThat(captor.getValue().getDecision()).isEqualTo(AdjustmentFeedbackDecision.REJECTED);
     }
 
     @Test
@@ -495,6 +519,64 @@ class TrainingPlanServiceTest {
 
         assertThat(result.getActual().getId()).isEqualTo(linkedId);
         assertThat(result.getActual().getName()).isEqualTo("Planned Ride");
+    }
+
+    @Test
+    void getCalendarView_showsAPlanRiddenOnAnotherDayAndDoesNotLendItsRide() {
+        // Monday's plan ridden on Tuesday: Monday shows the ride, Tuesday's own plan does not take it by date
+        LocalDate monday = LocalDate.of(2025, 1, 6);
+        LocalDate tuesday = monday.plusDays(1);
+        UUID rideId = UUID.randomUUID();
+        TrainingPlan mondayPlan = buildPlan(monday, BigDecimal.valueOf(60)).toBuilder().actualActivityId(rideId).build();
+        TrainingPlan tuesdayPlan = buildPlan(tuesday, BigDecimal.valueOf(40)).toBuilder().id(UUID.randomUUID()).build();
+        Activity ride = Activity.builder().deviceWatts(true).id(rideId).name("Indoor").sportType("VirtualRide")
+                .startedAt(tuesday.atTime(18, 0).atOffset(ZoneOffset.UTC)).movingTimeSec(3600).build();
+        when(trainingPlanRepository.findByDateRange(monday, tuesday)).thenReturn(List.of(mondayPlan, tuesdayPlan));
+        when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(List.of(ride));
+        when(activityMetricRepository.findNumericValues(any(), eq("training_stress_score"))).thenReturn(Map.of(rideId, BigDecimal.valueOf(60)));
+
+        List<CalendarDayDto> days = service.getCalendarView(monday, tuesday);
+
+        assertThat(days.get(0).getSessions().getFirst().getActual().getId()).isEqualTo(rideId);
+        assertThat(days.get(1).getSessions().getFirst().getActual()).isNull();
+    }
+
+    @Test
+    void getCalendarView_aLinkedRideAfterTheRangeStillCarriesItsTss() {
+        LocalDate sunday = LocalDate.of(2025, 1, 5);
+        UUID rideId = UUID.randomUUID();
+        TrainingPlan plan = buildPlan(sunday, BigDecimal.valueOf(60)).toBuilder().actualActivityId(rideId).build();
+        Activity ride = Activity.builder().deviceWatts(true).id(rideId).name("Poniedziałek").sportType("Ride")
+                .startedAt(sunday.plusDays(1).atTime(18, 0).atOffset(ZoneOffset.UTC)).movingTimeSec(3600).build();
+        when(trainingPlanRepository.findByDateRange(sunday, sunday)).thenReturn(List.of(plan));
+        when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(List.of());
+        when(activityRepository.findById(rideId)).thenReturn(Optional.of(ride));
+        when(activityMetricRepository.findNumericValues(any(), eq("training_stress_score"))).thenReturn(Map.of(rideId, BigDecimal.valueOf(60)));
+
+        CalendarDayDto day = service.getCalendarView(sunday, sunday).getFirst();
+
+        assertThat(day.getSessions().getFirst().getActual().getTss()).isEqualByComparingTo("60");
+        assertThat(day.getCompliance()).isEqualTo(100.0);
+    }
+
+    @Test
+    void getCalendarView_dateFallbackSkipsWalksAndRidesLinkedOutsideTheRange() {
+        LocalDate day = LocalDate.of(2025, 1, 6);
+        TrainingPlan plan = buildPlan(day, BigDecimal.valueOf(60));
+        Activity walk = Activity.builder().id(UUID.randomUUID()).name("Spacer").sportType("Walk")
+                .startedAt(day.atTime(9, 0).atOffset(ZoneOffset.UTC)).movingTimeSec(1800).build();
+        Activity ride = Activity.builder().deviceWatts(true).id(UUID.randomUUID()).name("Jazda").sportType("Ride")
+                .startedAt(day.atTime(17, 0).atOffset(ZoneOffset.UTC)).movingTimeSec(3600).build();
+        when(trainingPlanRepository.findByDateRange(day, day)).thenReturn(List.of(plan));
+        when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(List.of(walk, ride));
+        when(activityMetricRepository.findNumericValues(any(), eq("training_stress_score"))).thenReturn(Map.of());
+
+        // the walk is not a candidate: the one ride is the plan's
+        assertThat(service.getCalendarView(day, day).getFirst().getSessions().getFirst().getActual().getId()).isEqualTo(ride.getId());
+
+        // the ride belongs to a plan of the day before (outside the fetched range): not lent
+        when(executionRepository.isActivityLinked(ride.getId())).thenReturn(true);
+        assertThat(service.getCalendarView(day, day).getFirst().getSessions().getFirst().getActual()).isNull();
     }
 
     @Test
@@ -693,6 +775,79 @@ class TrainingPlanServiceTest {
         assertThat(result.getPlanned().getPlannedType()).isEqualTo("ENDURANCE");
         assertThat(result.getPlanned().getPlannedDescription()).isEqualTo("Long Ride Outdoor");
         org.mockito.Mockito.verify(trainingPlanRepository, org.mockito.Mockito.never()).save(any());
+    }
+
+    @Test
+    void getCalendarView_projectionCountsTodaysPlanBeforeTodaysRide() {
+        LocalDate today = LocalDate.now();
+        LocalDate tomorrow = today.plusDays(1);
+        when(trainingPlanRepository.findByDateRange(today, tomorrow)).thenReturn(List.of(
+                buildPlan(today, BigDecimal.valueOf(100)), buildPlan(tomorrow, BigDecimal.valueOf(50))));
+        when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(List.of());
+        // today's row already decayed as a rest day (no ride yet)
+        when(dailyMetricRepository.findNumericValue(today, "ctl")).thenReturn(Optional.of(BigDecimal.valueOf(68.3)));
+        when(dailyMetricRepository.findNumericValue(today, "atl")).thenReturn(Optional.of(BigDecimal.valueOf(64.3)));
+        when(dailyMetricRepository.findNumericValue(today.minusDays(1), "ctl")).thenReturn(Optional.of(BigDecimal.valueOf(70)));
+        when(dailyMetricRepository.findNumericValue(today.minusDays(1), "atl")).thenReturn(Optional.of(BigDecimal.valueOf(75)));
+        when(dailyMetricRepository.findNumericValue(today, "daily_tss")).thenReturn(Optional.of(BigDecimal.ZERO));
+
+        CalendarDayDto projectedDay = service.getCalendarView(today, tomorrow).stream()
+                .filter(day -> day.getDate().equals(tomorrow)).findFirst().orElseThrow();
+
+        // tomorrow starts after today's 100 TSS: CTL 70.71, ATL 78.57
+        assertThat(projectedDay.getProjection().getProjectedTsb()).isEqualByComparingTo(BigDecimal.valueOf(-7.86));
+    }
+
+    @Test
+    void getCalendarView_aSkippedPlanGetsNoAdjustment() {
+        LocalDate today = LocalDate.now();
+        LocalDate tomorrow = today.plusDays(1);
+        LocalDate to = today.plusDays(2);
+        TrainingPlan skipped = buildPlan(tomorrow, BigDecimal.valueOf(95)).toBuilder().status(TrainingPlanStatus.SKIPPED).build();
+        when(trainingPlanRepository.findByDateRange(today, to)).thenReturn(List.of(skipped));
+        when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(List.of());
+        // TSB -40: a ridden 95 TSS day would get LIGHTEN
+        when(dailyMetricRepository.findNumericValue(today, "ctl")).thenReturn(Optional.of(BigDecimal.valueOf(50)));
+        when(dailyMetricRepository.findNumericValue(today, "atl")).thenReturn(Optional.of(BigDecimal.valueOf(90)));
+
+        CalendarDayDto day = service.getCalendarView(today, to).stream().filter(d -> d.getDate().equals(tomorrow)).findFirst().orElseThrow();
+
+        assertThat(day.getAdjustment()).isNull();
+    }
+
+    @Test
+    void getCalendarView_aHardPlanTodayMakesTomorrowsHardPlanAShiftCandidate() {
+        LocalDate today = LocalDate.now();
+        LocalDate tomorrow = today.plusDays(1);
+        LocalDate to = today.plusDays(2);
+        when(trainingPlanRepository.findByDateRange(today, to)).thenReturn(List.of(
+                buildPlan(today, BigDecimal.valueOf(90)), buildPlan(tomorrow, BigDecimal.valueOf(90))));
+        when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(List.of());
+        when(dailyMetricRepository.findNumericValue(today, "ctl")).thenReturn(Optional.of(BigDecimal.valueOf(70)));
+        when(dailyMetricRepository.findNumericValue(today, "atl")).thenReturn(Optional.of(BigDecimal.valueOf(75)));
+
+        CalendarDayDto day = service.getCalendarView(today, to).stream().filter(d -> d.getDate().equals(tomorrow)).findFirst().orElseThrow();
+
+        assertThat(day.getAdjustment()).isNotNull();
+        assertThat(day.getAdjustment().getType()).isEqualTo("SHIFT");
+    }
+
+    @Test
+    void getCalendarView_anAnsweredSuggestionIsNotShownAgain() {
+        LocalDate today = LocalDate.now();
+        LocalDate tomorrow = today.plusDays(1);
+        LocalDate to = today.plusDays(2);
+        when(trainingPlanRepository.findByDateRange(today, to)).thenReturn(List.of(
+                buildPlan(today, BigDecimal.valueOf(90)), buildPlan(tomorrow, BigDecimal.valueOf(90))));
+        when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(List.of());
+        when(dailyMetricRepository.findNumericValue(today, "ctl")).thenReturn(Optional.of(BigDecimal.valueOf(70)));
+        when(dailyMetricRepository.findNumericValue(today, "atl")).thenReturn(Optional.of(BigDecimal.valueOf(75)));
+        when(trainingAdjustmentFeedbackRepository.findByDateBetween(today, to)).thenReturn(List.of(
+                feedback("SHIFT", AdjustmentFeedbackDecision.ACCEPTED).toBuilder().date(tomorrow).build()));
+
+        CalendarDayDto day = service.getCalendarView(today, to).stream().filter(d -> d.getDate().equals(tomorrow)).findFirst().orElseThrow();
+
+        assertThat(day.getAdjustment()).isNull();
     }
 
     @Test

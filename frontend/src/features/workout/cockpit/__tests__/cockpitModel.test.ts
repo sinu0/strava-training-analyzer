@@ -55,7 +55,8 @@ describe('buildCockpitModel', () => {
     ]);
 
     expect(model.control).toEqual({
-      mode: 'erg', canErg: true, canResistance: true, ergBadge: 'ERG 273 W', resistancePct: 30, resistanceLabel: 'Opór: 30%',
+      mode: 'erg', canErg: true, canResistance: true, canHr: true, hrTargetLabel: 'Cel tętna: 130 bpm',
+      ergBadge: 'ERG 273 W', resistancePct: 30, resistanceLabel: 'Opór: 30%',
       hint: 'Trenażer trzyma cel 273 W niezależnie od przełożenia i kadencji.',
     });
 
@@ -64,6 +65,28 @@ describe('buildCockpitModel', () => {
     expect(model.profile.trace).toHaveLength(actualPower.length);
     expect(model.profile.trace[1]).toEqual({ sec: 6, level: actualPower[1]!.pct });
     expect(model.dock).toEqual({ paused: false, lapStep: false, intensity: '+0%' });
+  });
+
+  it('heart-rate mode: the target of the moment is the pulse, ± shows the bpm target, ERG badge shows the controller power', () => {
+    const snapshot = {
+      ...sessionSnapshot, target: null, compliance: 'unknown' as const, mode: 'hr' as const, hr: { targetBpm: 132, watts: 150, outOfReach: null as 'ceiling' | 'floor' | null },
+      live: { ...sessionSnapshot.live, powerWatts: 152, heartRateBpm: 140 },
+      devices: { ...sessionSnapshot.devices, trainer: { ...sessionSnapshot.devices.trainer!, targetWatts: 150 } },
+    };
+    const model = buildCockpitModel({ ...base, snapshot });
+    expect(model.live.power.target).toEqual({ label: 'cel 132 bpm · powyżej celu', tone: 'error' });
+    expect(model.live.heartRate).toEqual({ value: '140', hint: 'Cel tętna: 132 bpm', tone: 'error' });
+    expect(model.control.ergBadge).toBe('ERG 150 W');
+    expect(model.control.hint).toContain('112–238 W');
+    expect(model.dock.intensity).toBe('132 bpm');
+
+    const noPulse = buildCockpitModel({ ...base, snapshot: { ...snapshot, live: { ...snapshot.live, heartRateBpm: null } } });
+    expect(noPulse.control.hint).toBe('Brak tętna — moc trzymana bez zmian. Połącz pasek HR.');
+    expect(noPulse.live.power.target?.tone).toBe('neutral');
+
+    const ceiling = buildCockpitModel({ ...base, snapshot: { ...snapshot, hr: { ...snapshot.hr, watts: 238, outOfReach: 'ceiling' } } });
+    expect(ceiling.control.hint).toContain('238 W');
+    expect(ceiling.control.hint).toContain('obniż cel');
   });
 
   it('warns calmly when paused, offline, saving, recording only in memory and without a wake lock', () => {

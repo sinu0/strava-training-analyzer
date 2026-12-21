@@ -28,7 +28,7 @@ class MetricRegistryTest {
         NormalizedPowerCalculator npCalc = new NormalizedPowerCalculator();
         HeartRateTssCalculator hrTssCalc = new HeartRateTssCalculator();
 
-        MetricRegistry registry = new MetricRegistry(List.of(npCalc, hrTssCalc), new ObjectMapper());
+        MetricRegistry registry = new MetricRegistry(List.of(npCalc, hrTssCalc), new ObjectMapper(), java.time.Clock.systemDefaultZone());
 
         // Activity with power but no HR → NP supported, hrTSS not
         Activity activity = Activity.builder()
@@ -47,7 +47,7 @@ class MetricRegistryTest {
     void calculateAllActivityMetrics_handlesCalculationException() {
         NormalizedPowerCalculator npCalc = new NormalizedPowerCalculator();
 
-        MetricRegistry registry = new MetricRegistry(List.of(npCalc), new ObjectMapper());
+        MetricRegistry registry = new MetricRegistry(List.of(npCalc), new ObjectMapper(), java.time.Clock.systemDefaultZone());
 
         // Activity without power → NP not supported, nothing calculated
         Activity activity = Activity.builder().build();
@@ -60,7 +60,7 @@ class MetricRegistryTest {
     @Test
     void calculateAllActivityMetrics_serializesStructuredMetricResults() {
         PowerCurveCalculator powerCurveCalculator = new PowerCurveCalculator();
-        MetricRegistry registry = new MetricRegistry(List.of(powerCurveCalculator), new ObjectMapper());
+        MetricRegistry registry = new MetricRegistry(List.of(powerCurveCalculator), new ObjectMapper(), java.time.Clock.systemDefaultZone());
 
         Activity activity = Activity.builder()
                 .powerStream(new int[]{200, 210, 400, 410, 420, 200, 210, 220, 230, 240})
@@ -86,7 +86,7 @@ class MetricRegistryTest {
         };
 
         TimeInZonesCalculator zonesCalc = new TimeInZonesCalculator();
-        MetricRegistry registry = new MetricRegistry(List.of(brokenCalculator, zonesCalc), new ObjectMapper());
+        MetricRegistry registry = new MetricRegistry(List.of(brokenCalculator, zonesCalc), new ObjectMapper(), java.time.Clock.systemDefaultZone());
 
         Activity activity = Activity.builder()
                 .heartrateStream(new int[]{130, 140, 150, 145, 135, 140, 150, 145, 135, 140})
@@ -105,7 +105,7 @@ class MetricRegistryTest {
     @Test
     void calculateAllActivityMetrics_attachesVersionedProvenance() {
         NormalizedPowerCalculator calculator = new NormalizedPowerCalculator();
-        MetricRegistry registry = new MetricRegistry(List.of(calculator), new ObjectMapper());
+        MetricRegistry registry = new MetricRegistry(List.of(calculator), new ObjectMapper(), java.time.Clock.systemDefaultZone());
         Activity activity = Activity.builder()
                 .startedAt(OffsetDateTime.of(2026, 7, 18, 8, 0, 0, 0, ZoneOffset.UTC))
                 .powerStream(new int[]{200, 210, 190, 205, 215, 195})

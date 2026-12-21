@@ -12,6 +12,9 @@ public interface WorkoutExecutionRepository {
     Optional<WorkoutExecution> findByFinishIdempotencyKey(String key);
     Optional<WorkoutExecution> findActive();
     Optional<WorkoutExecution> findLatestByScheduledWorkoutId(UUID id);
-    List<WorkoutExecution> findCompletedWithoutActivity();
+    /** Completed or aborted runs not linked to a ride yet (an aborted run still was a ride). */
+    List<WorkoutExecution> findFinishedWithoutActivity();
+    boolean isActivityLinked(UUID activityId);
+    Optional<WorkoutExecution> findByActivityId(UUID activityId);
     WorkoutExecution save(WorkoutExecution execution);
 }

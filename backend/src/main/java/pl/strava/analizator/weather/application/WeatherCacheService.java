@@ -1,6 +1,7 @@
 package pl.strava.analizator.weather.application;
 
 import java.time.Instant;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -30,6 +31,7 @@ public class WeatherCacheService {
     private static final String SCHEDULER_TIMEZONE = "Europe/Warsaw";
 
     private final WeatherForecastPort forecast;
+    private final Clock clock;
     private final WeatherCacheRepository cache;
     private final WeatherLocationRepository locations;
 
@@ -47,7 +49,7 @@ public class WeatherCacheService {
         List<WeatherLocation> all = locations.findAllByName();
         log.info("Starting weather cache refresh for {} user locations", all.size());
         lastJobStatus = new JobStatus("in_progress", Instant.now(), 0, 0, null);
-        cache.deleteBefore(LocalDate.now().minusDays(2));
+        cache.deleteBefore(LocalDate.now(clock).minusDays(2));
 
         int processed = 0;
         int failed = 0;

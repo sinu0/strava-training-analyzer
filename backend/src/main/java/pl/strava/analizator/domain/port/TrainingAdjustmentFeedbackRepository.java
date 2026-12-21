@@ -9,4 +9,6 @@ public interface TrainingAdjustmentFeedbackRepository {
     TrainingAdjustmentFeedback save(TrainingAdjustmentFeedback feedback);
 
     List<TrainingAdjustmentFeedback> findByCreatedAtAfter(OffsetDateTime createdAfter);
+
+    List<TrainingAdjustmentFeedback> findByDateBetween(java.time.LocalDate from, java.time.LocalDate to);
 }

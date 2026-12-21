@@ -86,6 +86,23 @@ class WorkoutExportServiceTest {
         verify(workoutTemplateRepository, org.mockito.Mockito.never()).findById(any());
     }
 
+    @Test
+    void scheduledExportUsesTodaysFtpOverThePlanningCopy() {
+        UUID id = UUID.randomUUID();
+        TrainingPlan plan = TrainingPlan.builder().id(id).workoutNameSnapshot("SST")
+                .workoutStepsSnapshot(List.of(WorkoutStep.builder().type("steady").durationSec(900)
+                        .powerPctFtpLow(92).powerPctFtpHigh(96).build()))
+                .ftpWatts(250).plannedDurationMin(15).status(TrainingPlanStatus.PLANNED).build();
+        when(trainingPlanRepository.findById(id)).thenReturn(Optional.of(plan));
+        when(athleteProfileRepository.findFirst()).thenReturn(Optional.of(
+                pl.strava.analizator.domain.model.AthleteProfile.builder().ftpWatts((short) 280).build()));
+        when(workoutFileExporter.encodeAsFit(any(), eq(280))).thenReturn(new byte[]{1});
+
+        service.exportScheduledAsFit(id);
+
+        verify(workoutFileExporter).encodeAsFit(any(), eq(280));
+    }
+
     private WorkoutTemplate buildTemplate(UUID id) {
         return WorkoutTemplate.builder()
                 .id(id)

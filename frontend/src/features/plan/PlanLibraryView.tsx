@@ -2,6 +2,7 @@ import AirRoundedIcon from '@mui/icons-material/AirRounded';
 import BoltRoundedIcon from '@mui/icons-material/BoltRounded';
 import DirectionsBikeRoundedIcon from '@mui/icons-material/DirectionsBikeRounded';
 import EventRoundedIcon from '@mui/icons-material/EventRounded';
+import FileUploadRoundedIcon from '@mui/icons-material/FileUploadRounded';
 import FlashOnRoundedIcon from '@mui/icons-material/FlashOnRounded';
 import MoreHorizRoundedIcon from '@mui/icons-material/MoreHorizRounded';
 import PlayArrowRoundedIcon from '@mui/icons-material/PlayArrowRounded';
@@ -14,6 +15,7 @@ import ViewStreamRoundedIcon from '@mui/icons-material/ViewStreamRounded';
 import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded';
 import { Box, Button, Divider, Stack, Typography } from '@mui/material';
 import { visuallyHidden } from '@mui/utils';
+import { useRef } from 'react';
 
 import type { WorkoutCategory } from '@/types/training';
 import { ChoiceList, DataTable, FilterSelect, Metric, PageHeader, Panel, PowerProfileThumb, RoundAction, SearchField, StatusPill } from '@/ui';
@@ -21,7 +23,7 @@ import { ChoiceList, DataTable, FilterSelect, Metric, PageHeader, Panel, PowerPr
 import { planMessages } from './messages';
 
 import type { LibraryBand, LibraryFilters, LibrarySort, LibraryViewModel } from './libraryModel';
-import type { ReactNode } from 'react';
+import type { ChangeEvent, ReactNode } from 'react';
 
 export interface PlanLibraryViewProps {
   model: LibraryViewModel;
@@ -36,6 +38,9 @@ export interface PlanLibraryViewProps {
   onFreeRide: () => void;
   /** Opens the ramp test (1-min steps up to failure) on the trainer, planned for today. */
   onRampTest: () => void;
+  /** Uploads a chosen .zwo file as a new template. */
+  onImportZwo: (file: File) => void;
+  importing?: boolean;
   starting?: boolean;
   /** Opens the full session (steps, export, delete). */
   onDetails: () => void;
@@ -56,11 +61,12 @@ const CATEGORY_ICON: Record<WorkoutCategory | '', ReactNode> = {
 const BAND_KEYS = ['duration', 'tss', 'intensity'] as const;
 
 /** Plan → Library (mockup `plan-library.webp`): type list and filters, searchable session list, the chosen session. Props only. */
-export default function PlanLibraryView({ model, filters, onFilters, onSelect, onSchedule, onStart, onFreeRide, onRampTest, starting, onDetails }: PlanLibraryViewProps) {
+export default function PlanLibraryView({ model, filters, onFilters, onSelect, onSchedule, onStart, onFreeRide, onRampTest, onImportZwo, importing, starting, onDetails }: PlanLibraryViewProps) {
   const t = planMessages.useT();
   const set = (patch: Partial<LibraryFilters>) => onFilters({ ...filters, ...patch });
   const hidden = (label: string) => <Box component="span" sx={visuallyHidden}>{label}</Box>;
   const { selected } = model;
+  const fileInput = useRef<HTMLInputElement>(null);
   return (
     <Stack spacing={4}>
       <Box sx={{ display: 'grid', gap: 3, alignItems: 'center', gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 1fr) auto' } }}>
@@ -100,6 +106,13 @@ export default function PlanLibraryView({ model, filters, onFilters, onSelect, o
           <Divider />
           <Button variant="outlined" startIcon={<DirectionsBikeRoundedIcon />} onClick={onFreeRide} disabled={starting}>{t('freeRide')}</Button>
           <Button variant="outlined" startIcon={<TrendingUpRoundedIcon />} onClick={onRampTest} disabled={starting}>{t('rampTest')}</Button>
+          <Button variant="outlined" startIcon={<FileUploadRoundedIcon />} disabled={importing} onClick={() => fileInput.current?.click()}>{t('importZwo')}</Button>
+          <Box component="input" ref={fileInput} type="file" accept=".zwo,application/xml,text/xml" hidden aria-label={t('importZwo')} data-testid="zwo-input"
+              onChange={(event: ChangeEvent<HTMLInputElement>) => {
+                const file = event.target.files?.[0];
+                event.target.value = '';
+                if (file) onImportZwo(file);
+              }} />
         </Stack>
 
         <Stack spacing={2} sx={{ minWidth: 0 }}>
@@ -124,7 +137,6 @@ export default function PlanLibraryView({ model, filters, onFilters, onSelect, o
               id: row.id,
               highlight: row.selected,
               onClick: () => onSelect(row.id),
-              ariaLabel: row.name,
               cells: {
                 name: (
                   <Box sx={{ minWidth: 0 }}>
@@ -138,7 +150,7 @@ export default function PlanLibraryView({ model, filters, onFilters, onSelect, o
                 intensity: row.intensity,
               },
             }))} />
-          ) : <Typography variant="body2" color="text.secondary" sx={{ py: 2 }}>{t('noMatch')}</Typography>}
+          ) : <Typography variant="body2" color="text.secondary" sx={{ py: 2 }}>{model.filtered ? t('noMatch') : t('libraryEmptyDescription')}</Typography>}
         </Stack>
 
         {selected ? (

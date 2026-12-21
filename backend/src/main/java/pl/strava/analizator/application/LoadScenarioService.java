@@ -25,12 +25,17 @@ public class LoadScenarioService {
 
     private final AnalyticsService analyticsService;
     private final TrainingPlanService trainingPlanService;
+    private final pl.strava.analizator.domain.port.DailyMetricRepository dailyMetricRepository;
+    private final java.time.Clock clock;
 
     public LoadScenarioDto calculate(LocalDate from, LocalDate to) {
         if (from.isAfter(to)) throw new IllegalArgumentException("'from' must be before 'to'");
         if (to.isAfter(from.plusDays(90))) throw new IllegalArgumentException("Scenario range cannot exceed 90 days");
 
-        LocalDate baselineDate = from.minusDays(1);
+        LocalDate today = LocalDate.now(clock);
+        // a range starting later has no PMC on its eve yet: replay the plans from tomorrow and show only the range
+        LocalDate start = from.isAfter(today.plusDays(1)) ? today.plusDays(1) : from;
+        LocalDate baselineDate = start.minusDays(1);
         List<PmcDataDto> baselinePoints = analyticsService.getPmc(baselineDate, baselineDate);
         PmcDataDto baseline = baselinePoints.isEmpty() ? null : baselinePoints.get(0);
         if (baseline == null || isMissingBaseline(baseline)) {
@@ -40,23 +45,33 @@ public class LoadScenarioService {
                     .points(List.of()).build();
         }
 
-        Map<LocalDate, BigDecimal> plannedTss = trainingPlanService.getPlans(from, to).stream()
+        Map<LocalDate, BigDecimal> plannedTss = trainingPlanService.getPlans(start, to).stream()
+                .filter(plan -> !"SKIPPED".equals(plan.getStatus()))
                 .collect(Collectors.toMap(TrainingPlanDto::getDate,
                         plan -> plan.getPlannedTss() != null ? plan.getPlannedTss() : BigDecimal.ZERO,
                         BigDecimal::add));
+        // days already ridden count what was ridden: past days always, today once a ride has a load
+        Map<LocalDate, BigDecimal> riddenTss = start.isAfter(today) ? Map.of()
+                : dailyMetricRepository.findNumericSeries("daily_tss",
+                        pl.strava.analizator.domain.vo.DateRange.of(start, to.isBefore(today) ? to : today));
         double ctl = baseline.getCtl().doubleValue();
         double atl = baseline.getAtl().doubleValue();
         List<LoadScenarioPointDto> points = new ArrayList<>();
-        for (LocalDate date = from; !date.isAfter(to); date = date.plusDays(1)) {
-            BigDecimal tss = plannedTss.getOrDefault(date, BigDecimal.ZERO);
+        for (LocalDate date = start; !date.isAfter(to); date = date.plusDays(1)) {
+            BigDecimal ridden = riddenTss.get(date);
+            BigDecimal tss = date.isBefore(today) ? (ridden != null ? ridden : BigDecimal.ZERO)
+                    : ridden != null && ridden.signum() > 0 ? ridden
+                    : plannedTss.getOrDefault(date, BigDecimal.ZERO);
+            double form = ctl - atl; // start of the day, like TSB in the PMC: the day's own load shows tomorrow
             ctl = CtlAtlTsbCalculator.nextCtl(ctl, tss.doubleValue());
             atl = CtlAtlTsbCalculator.nextAtl(atl, tss.doubleValue());
+            if (date.isBefore(from)) continue;
             points.add(LoadScenarioPointDto.builder()
                     .date(date)
                     .plannedTss(tss)
                     .ctl(decimal(ctl))
                     .atl(decimal(atl))
-                    .form(decimal(ctl - atl))
+                    .form(decimal(form))
                     .build());
         }
         return LoadScenarioDto.builder()

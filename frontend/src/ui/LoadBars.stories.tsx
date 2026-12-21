@@ -31,3 +31,8 @@ export const DailyTss: Story = {
   args: { tone: 'info', height: 32, ariaLabel: 'Zaplanowane TSS: 0, 82, 0, 88, 0, 105, 40', bars: [0, 82, 0, 88, 0, 105, 40].map((value) => ({ value })) },
 };
 export const AllZero: Story = { args: { ariaLabel: 'Brak obciążenia', bars: [0, 0, 0, 0].map((value) => ({ value })) } };
+
+/** A week holding a ride without TSS: its value is a lower bound, shown with a dashed cap. */
+export const PartialWeek: Story = {
+  args: { bars: [{ value: 320, label: '19 paź' }, { value: 410, label: '26 paź', partial: true }, { value: 380, label: '2 lis' }, { value: 455, label: '9 lis', current: true }] },
+};

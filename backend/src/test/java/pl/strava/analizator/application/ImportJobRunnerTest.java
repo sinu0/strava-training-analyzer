@@ -20,7 +20,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import pl.strava.analizator.application.dto.SyncStatus;
 import pl.strava.analizator.domain.model.ProcessingJob;
-import pl.strava.analizator.application.form.FormModelJobService;
+import pl.strava.analizator.form.application.FormModelJobService;
 import pl.strava.analizator.domain.port.ProcessingJobRepository;
 
 @ExtendWith(MockitoExtension.class)
@@ -30,6 +30,8 @@ class ImportJobRunnerTest {
     @Mock private StravaSyncService syncService;
     @Mock private StravaRepairService repairService;
     @Mock private FormModelJobService formModelJobService;
+    @Mock private DailyMetricsService dailyMetricsService;
+    @Mock private pl.strava.analizator.quality.application.SensorQualityService sensorQualityService;
 
     private ImportJobRunner runner;
     private ProcessingJob current;
@@ -37,7 +39,7 @@ class ImportJobRunnerTest {
 
     @BeforeEach
     void setUp() {
-        runner = new ImportJobRunner(jobRepository, syncService, repairService, formModelJobService);
+        runner = new ImportJobRunner(jobRepository, syncService, repairService, formModelJobService, dailyMetricsService, sensorQualityService);
         current = ProcessingJob.builder()
                 .id(UUID.randomUUID())
                 .jobType("IMPORT")
@@ -71,6 +73,20 @@ class ImportJobRunnerTest {
                 .contains("FETCH_DETAIL", "COMPLETE");
         assertThat(current.getStatus()).isEqualTo("COMPLETED");
         assertThat(current.getAttempt()).isEqualTo(1);
+    }
+
+    @Test
+    void aRepairJobImportsNewRidesBeforeTheRepair() {
+        current = current.toBuilder().mode("ACTIVITY_METADATA").build();
+        when(syncService.syncRecent(any())).thenReturn(new SyncStatus("completed", Instant.now(), 2, 0, null));
+        when(repairService.resyncActivityMetadata(any())).thenReturn(new SyncStatus("completed", Instant.now(), 0, 0, null));
+
+        runner.start(current.getId());
+
+        org.mockito.InOrder order = org.mockito.Mockito.inOrder(syncService, repairService);
+        order.verify(syncService).syncRecent(any());
+        order.verify(repairService).resyncActivityMetadata(any());
+        assertThat(current.getStatus()).isEqualTo("COMPLETED");
     }
 
     @Test
@@ -157,4 +173,35 @@ class ImportJobRunnerTest {
         assertThat(current.getStatus()).isEqualTo("FAILED");
         assertThat(current.getErrorMessage()).contains("Daily metrics rebuild failed").contains("db down");
     }
+
+    @Test
+    void aRetryAfterABrokenDailyRebuildRebuildsTheDailyMetrics() {
+        current = current.toBuilder().stage("UPDATE_DAILY").status("RETRYABLE").attempt(1).build();
+        when(syncService.syncRecent(any())).thenReturn(new SyncStatus("completed", Instant.now(), 0, 120, null));
+
+        runner.start(current.getId());
+
+        org.mockito.Mockito.verify(dailyMetricsService).recalculateAll();
+        assertThat(current.getStatus()).isEqualTo("COMPLETED");
+    }
+
+    @Test
+    void anOrdinaryRunWithNothingNewDoesNotRebuild() {
+        when(syncService.syncRecent(any())).thenReturn(new SyncStatus("completed", Instant.now(), 0, 120, null));
+
+        runner.start(current.getId());
+
+        org.mockito.Mockito.verify(dailyMetricsService, org.mockito.Mockito.never()).recalculateAll();
+    }
+
+    @Test
+    void newRidesAreCheckedForSensorQualityWithoutTheMlSidecar() {
+        when(syncService.syncRecent(any())).thenReturn(new SyncStatus("completed", Instant.now(), 2, 0, null));
+
+        runner.start(current.getId());
+
+        org.mockito.Mockito.verify(sensorQualityService).assessPending();
+        org.mockito.Mockito.verify(sensorQualityService).refreshProposals();
+    }
 }
+

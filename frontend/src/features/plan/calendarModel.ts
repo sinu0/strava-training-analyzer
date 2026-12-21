@@ -63,7 +63,8 @@ export interface CalendarViewModel {
   season: { title: string; detail: string } | null;
   week: { title: string; range: string; tss: string; time: string; km: string; done: number | null; rows: CalendarWeekRow[] };
   day: CalendarDayDetail;
-  rhythm: { values: number[]; marker: number; ticks: ProfileTick[]; current: number; ariaLabel: string };
+  /** `partial`: the 7-day window holds a ride without TSS, so the value is a lower bound. */
+  rhythm: { values: number[]; partial: boolean[]; marker: number; ticks: ProfileTick[]; current: number; ariaLabel: string };
   ahead: Array<{ key: 'load' | 'quality' | 'rest'; title: string; detail: string }>;
 }
 
@@ -107,9 +108,12 @@ export function planName(plan: TrainingPlan): string {
   return plan.workoutTemplateName ?? categoryLabel(plan.plannedType) ?? plan.plannedType ?? '';
 }
 
-/** Rides of a day: the activity list when present, otherwise the single matched ride. */
+/**
+ * Rides of a day: the activity list (an empty list means none that day); the single matched ride only when there is
+ * no list. A plan's `actual` may be a ride from another day, so it must not count here again.
+ */
 function rides(day: CalendarDay | undefined): CalendarActivity[] {
-  return day?.activities?.length ? day.activities : day?.actual ? [day.actual] : [];
+  return day?.activities ?? (day?.actual ? [day.actual] : []);
 }
 
 /**
@@ -157,6 +161,9 @@ export function buildCalendarModel({ month, selected, today, days, season, t, lo
   const format = (date: string, options: Intl.DateTimeFormatOptions) => at(date).toLocaleDateString(locale, options);
   const short = (date: string) => format(date, { day: 'numeric', month: 'short' });
   const weekLoad = (monday: string) => Math.round(sum(weekOf(monday).map(load)));
+  // a ride without TSS counts 0, so such a week's load is only a lower bound: say so with "≥"
+  const weekGaps = (monday: string) => weekOf(monday).some((date) => rides(get(date)).some((ride) => ride.tss == null));
+  const atLeast = (value: number, gaps: boolean) => (gaps ? `≥${value}` : String(value));
 
   const summaryOf = (date: string) => {
     const plans = dayPlans(get(date));
@@ -183,7 +190,8 @@ export function buildCalendarModel({ month, selected, today, days, season, t, lo
   // header: this week's load against the five before it
   const thisMonday = weekOf(today)[0]!;
   const mondays = Array.from({ length: 6 }, (_, index) => addDays(thisMonday, (index - 5) * 7));
-  const bars = mondays.map((monday) => ({ label: short(monday), value: weekLoad(monday), current: monday === thisMonday }));
+  const barGaps = mondays.map(weekGaps);
+  const bars = mondays.map((monday, index) => ({ label: short(monday), value: weekLoad(monday), current: monday === thisMonday, partial: barGaps[index] }));
   const current = bars[5]!.value;
   const previous = bars[4]!.value;
   const change = previous ? (current - previous) / previous : null;
@@ -216,6 +224,8 @@ export function buildCalendarModel({ month, selected, today, days, season, t, lo
     const date = addDays(bandFrom, index);
     return Math.round(sum(Array.from({ length: 7 }, (_, back) => load(addDays(date, -back)))));
   });
+  const partial = Array.from({ length: 42 }, (_, index) => Array.from({ length: 7 }, (_, back) => addDays(bandFrom, index - back))
+    .some((date) => rides(get(date)).some((ride) => ride.tss == null)));
 
   // the next 14 days
   const next = Array.from({ length: 14 }, (_, index) => addDays(today, index));
@@ -228,13 +238,14 @@ export function buildCalendarModel({ month, selected, today, days, season, t, lo
     weekdays: t('weekdays').split(' '),
     weeks,
     load: {
-      value: String(current),
-      delta: change == null ? null : {
+      value: atLeast(current, barGaps[5]!),
+      // comparing two weeks when either is a lower bound would invent a trend
+      delta: change == null || barGaps[4] || barGaps[5] ? null : {
         text: new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0, signDisplay: 'exceptZero' }).format(change),
         tone: change >= 0 ? 'primary' : 'neutral',
       },
       bars,
-      ariaLabel: t('loadBarsAria', { values: bars.map((bar) => `${bar.label} ${bar.value}`).join(', ') }),
+      ariaLabel: t('loadBarsAria', { values: bars.map((bar, index) => `${bar.label} ${atLeast(bar.value, barGaps[index]!)}`).join(', ') }),
     },
     season: season ? {
       title: season.goal,
@@ -257,10 +268,11 @@ export function buildCalendarModel({ month, selected, today, days, season, t, lo
     day: dayDetail(get(selected), selected, state(selected), t, locale),
     rhythm: {
       values,
+      partial,
       marker: Math.round((at(today).getTime() - at(bandFrom).getTime()) / 86_400_000),
       ticks: Array.from({ length: 6 }, (_, index) => ({ label: short(addDays(bandFrom, index * 7)), sub: t('weekTick', { index: index + 1 }) })),
       current: 4,
-      ariaLabel: t('rhythmAria', { from: short(bandFrom), to: short(addDays(bandFrom, 41)) }),
+      ariaLabel: t('rhythmAria', { from: short(bandFrom), to: short(addDays(bandFrom, 41)) }) + (partial.some(Boolean) ? ` ${t('rhythmPartial')}` : ''),
     },
     ahead: [
       { key: 'load', title: t('ahead.load', { tss: Math.round(sum(nextPlans.map((plan) => plan.plannedTss ?? 0))) }), detail: t('ahead.sessions', { count: nextPlans.length }) },
@@ -273,7 +285,8 @@ export function buildCalendarModel({ month, selected, today, days, season, t, lo
 function dayDetail(day: CalendarDay | undefined, date: string, state: PlanDayState, t: PlanT, locale: string): CalendarDayDetail {
   const plans = dayPlans(day);
   const first = plans[0];
-  const ridden = rides(day);
+  // the plan's ride may fall on another day: the detail still names it
+  const ridden = first && !rides(day).length && day?.actual ? [day.actual] : rides(day);
   const minutes = first ? plannedMinutes(day) : sum(ridden.map((ride) => ride.durationMin ?? 0));
   const dayTss = first ? plannedTss(day) : sumKnown(ridden.map((ride) => ride.tss));
   const dayKm = sumKnown(ridden.map((ride) => ride.distanceKm));

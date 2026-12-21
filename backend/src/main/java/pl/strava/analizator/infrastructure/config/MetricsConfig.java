@@ -19,7 +19,6 @@ import pl.strava.analizator.domain.metrics.calculator.TRIMPCalculator;
 import pl.strava.analizator.domain.metrics.calculator.TrainingMonotonyCalculator;
 import pl.strava.analizator.domain.metrics.calculator.TrainingStressScoreCalculator;
 import pl.strava.analizator.domain.metrics.calculator.VariabilityIndexCalculator;
-import pl.strava.analizator.domain.metrics.calculator.WPrimeBalanceCalculator;
 
 @Configuration
 public class MetricsConfig {
@@ -102,10 +101,5 @@ public class MetricsConfig {
     @Bean
     public GradeAdjustedPaceCalculator gradeAdjustedPaceCalculator() {
         return new GradeAdjustedPaceCalculator();
-    }
-
-    @Bean
-    public WPrimeBalanceCalculator wPrimeBalanceCalculator() {
-        return new WPrimeBalanceCalculator();
     }
 }

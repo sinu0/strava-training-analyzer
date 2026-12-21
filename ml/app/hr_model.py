@@ -23,7 +23,7 @@ from datetime import date, timedelta
 import numpy as np
 import pandas as pd
 
-MODEL_VERSION = "hr-model-5"
+MODEL_VERSION = "hr-model-6"
 TAU_GRID = tuple(range(10, 130, 10))
 REFERENCE_TEMP_C = 15.0
 POWER_SCALE = 100.0
@@ -269,8 +269,11 @@ def run(rides: list[Ride], window_days: int = 21, min_rides: int = 3, min_minute
         if daily is not None:
             days_out.append(daily)
         prior_fit = _window_fit(prior, min_rides, min_minutes)
+        kinds = {r.indoor for r in prior}
         for ride in (r for r in rides if r.day == day):
-            rides_out.append(_ride_cost(ride, prior_fit))
+            # the indoor offset is fitted only from a window holding both kinds: the first trainer ride after an
+            # outdoor autumn, judged by the outdoor model, read as "lower HR at power" (adaptation)
+            rides_out.append(_ride_cost(ride, prior_fit if ride.indoor in kinds else None))
     return {"modelVersion": MODEL_VERSION, "hrMax": _round(hr_max), "days": days_out, "rides": rides_out}
 
 

@@ -22,12 +22,14 @@ export interface ProfileBandProps {
   ticks?: ProfileTick[];
   /** Index of the tick that is now: bold, with an accent rule under it. */
   currentTick?: number;
+  /** Points whose value is only a lower bound (data missing): hatched above the line. Say so in `ariaLabel` too. */
+  partial?: boolean[];
 }
 
 const WIDTH = 300;
 
 /** Elevation-profile band (sheet 1 "Pasmo wysokości"): a glowing line over a fading fill, both fading out at the ends. */
-export default function ProfileBand({ values, height = 72, markerIndex, ariaLabel, ticks, currentTick }: ProfileBandProps) {
+export default function ProfileBand({ values, height = 72, markerIndex, ariaLabel, ticks, currentTick, partial }: ProfileBandProps) {
   const tokens = useTokens();
   const fillId = useId();
   const fadeId = useId();
@@ -38,6 +40,10 @@ export default function ProfileBand({ values, height = 72, markerIndex, ariaLabe
   const line = flat ? `M0,${height / 2} L${WIDTH},${height / 2}` : smoothPath(points);
   const marker = markerIndex == null ? undefined : points[markerIndex];
   const a11y = ariaLabel ? { role: 'img', 'aria-label': ariaLabel } : { 'aria-hidden': true };
+  const hatchId = useId();
+  // each partial point owns the slice halfway to its neighbours, from the top down to the line
+  const step = points.length > 1 ? WIDTH / (points.length - 1) : 0;
+  const hatched = points.filter((_, index) => partial?.[index]).map((point) => ({ x: Math.max(0, point.x - step / 2), y: point.y }));
 
   const band = (
     <Box {...a11y} sx={{ position: 'relative', width: '100%', height }}>
@@ -54,8 +60,12 @@ export default function ProfileBand({ values, height = 72, markerIndex, ariaLabe
             <stop offset="100%" stopColor={tokens.media.ink} stopOpacity={0} />
           </linearGradient>
           <mask id={fadeId}><rect width={WIDTH} height={height} fill={`url(#${fadeId}-g)`} /></mask>
+          <pattern id={hatchId} width={6} height={6} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <line x1={0} y1={0} x2={0} y2={6} stroke={stroke} strokeWidth={1.5} strokeOpacity={0.35} />
+          </pattern>
         </defs>
         <g mask={`url(#${fadeId})`}>
+          {hatched.map((slice) => <rect key={slice.x} x={slice.x} y={0} width={step} height={slice.y} fill={`url(#${hatchId})`} />)}
           {flat ? null : <path d={`${line} L${WIDTH},${height} L0,${height} Z`} fill={`url(#${fillId})`} />}
           <path d={line} fill="none" stroke={stroke} strokeWidth={flat ? 1 : 2} strokeOpacity={flat ? 0.5 : 1}
             strokeLinecap="round" vectorEffect="non-scaling-stroke" style={{ filter: `drop-shadow(0 0 4px ${alpha(stroke, 0.7)})` }} />

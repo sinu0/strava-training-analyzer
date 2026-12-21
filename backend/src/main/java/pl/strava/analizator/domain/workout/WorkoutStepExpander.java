@@ -15,7 +15,8 @@ public final class WorkoutStepExpander {
         }
         List<WorkoutStep> result = new ArrayList<>();
         for (WorkoutStep step : source) {
-            if (!"interval".equalsIgnoreCase(step.getType())) {
+            // an "interval" without an on/off structure is a plain step (as WorkoutTemplateService reads it)
+            if (!"interval".equalsIgnoreCase(step.getType()) || (step.getRepeat() == null && step.getOnDurationSec() == null)) {
                 result.add(step);
                 continue;
             }

@@ -39,12 +39,14 @@ class WorkoutExecutionServiceTest {
     @Mock WorkoutExecutionEventRepository eventRepository;
     @Mock TrainingPlanRepository planRepository;
     @Mock pl.strava.analizator.domain.port.CoachingFeedbackRepository coachingFeedbackRepository;
+    @Mock WorkoutActivityMatchingService activityMatching;
+    @Mock pl.strava.analizator.domain.port.AthleteProfileRepository profileRepository;
     private WorkoutExecutionService service;
 
     @BeforeEach
     void setUp() {
         service = new WorkoutExecutionService(executionRepository, eventRepository, planRepository,
-                Clock.fixed(NOW, ZoneOffset.UTC), coachingFeedbackRepository);
+                Clock.fixed(NOW, ZoneOffset.UTC), coachingFeedbackRepository, activityMatching, profileRepository);
         org.mockito.Mockito.lenient().when(executionRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
         org.mockito.Mockito.lenient().when(eventRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
         org.mockito.Mockito.lenient().when(eventRepository.nextSequence(any())).thenReturn(1);
@@ -111,6 +113,27 @@ class WorkoutExecutionServiceTest {
     }
 
     @Test
+    void aWorkoutPlannedBeforeANewFtpRunsAtTheNewFtp() {
+        UUID planId = UUID.randomUUID();
+        TrainingPlan planned = TrainingPlan.builder().id(planId).date(LocalDate.of(2026, 9, 3))
+                .plannedDescription("Sweet spot").ftpWatts(250).lthrBpm(165)
+                .workoutStepsSnapshot(List.of(WorkoutStep.builder().type("steady").name("SST")
+                        .durationType("OPEN").build()))
+                .status(TrainingPlanStatus.PLANNED).build();
+        when(executionRepository.findByStartIdempotencyKey("ftp-1")).thenReturn(Optional.empty());
+        when(executionRepository.findActive()).thenReturn(Optional.empty());
+        when(planRepository.findById(planId)).thenReturn(Optional.of(planned));
+        when(profileRepository.findFirst()).thenReturn(Optional.of(
+                pl.strava.analizator.domain.model.AthleteProfile.builder().ftpWatts((short) 280).build()));
+
+        WorkoutExecution started = service.start(planId, "ftp-1", NOW, null);
+
+        assertThat(started.getFtpWatts()).isEqualTo(280);
+        // a threshold the profile lacks keeps the plan's copy
+        assertThat(started.getLthrBpm()).isEqualTo(165);
+    }
+
+    @Test
     void refusesSecondActiveExecution() {
         UUID planId = UUID.randomUUID();
         when(executionRepository.findByStartIdempotencyKey("start-2")).thenReturn(Optional.empty());
@@ -156,6 +179,60 @@ class WorkoutExecutionServiceTest {
         assertThat(retry.getId()).isEqualTo(first.getId());
         assertThat(first.getStatus()).isEqualTo(WorkoutExecutionStatus.COMPLETED);
         verify(planRepository).updateStatus(planId, TrainingPlanStatus.COMPLETED);
+    }
+
+    @Test
+    void aMistakenRunOnADonePlanLeavesThePlanDone() {
+        UUID planId = UUID.randomUUID();
+        WorkoutExecution running = execution(planId, WorkoutExecutionStatus.RUNNING);
+        when(executionRepository.findById(running.getId())).thenReturn(Optional.of(running));
+        when(executionRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+        when(planRepository.findById(planId)).thenReturn(Optional.of(pl.strava.analizator.domain.model.TrainingPlan.builder()
+                .id(planId).status(TrainingPlanStatus.COMPLETED).actualActivityId(UUID.randomUUID()).build()));
+
+        service.finish(running.getId(), "finish-abort", NOW, true);
+
+        verify(planRepository, org.mockito.Mockito.never()).updateStatus(any(), any());
+    }
+
+    @Test
+    void anAbortAfterMinutesOfRidingIsPartialNotSkipped() {
+        UUID planId = UUID.randomUUID();
+        WorkoutExecution running = execution(planId, WorkoutExecutionStatus.RUNNING).toBuilder().workoutElapsedMs(600_000).build();
+        when(executionRepository.findById(running.getId())).thenReturn(Optional.of(running));
+        when(executionRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+
+        service.finish(running.getId(), "finish-abort", NOW, true);
+
+        verify(planRepository).updateStatus(planId, TrainingPlanStatus.PARTIAL);
+    }
+
+    @Test
+    void anEventStampedBeforeTheServersLastReconcileDoesNotCountThatTimeTwice() {
+        WorkoutExecution running = execution(UUID.randomUUID(), WorkoutExecutionStatus.RUNNING);
+        when(executionRepository.findById(running.getId())).thenReturn(Optional.of(running));
+        WorkoutExecutionEventRequest request = new WorkoutExecutionEventRequest();
+        request.setType("INTENSITY");
+        request.setIntensityDeltaPct(5);
+        request.setIdempotencyKey("late-clock");
+        request.setOccurredAt(NOW.minusSeconds(30)); // the device clock is 30 s behind the server
+
+        WorkoutExecution updated = service.applyEvent(running.getId(), request);
+
+        assertThat(updated.getRunningSince()).isEqualTo(NOW);
+    }
+
+    @Test
+    void anIntensityEventWithoutADeltaIsRejected() {
+        WorkoutExecution running = execution(UUID.randomUUID(), WorkoutExecutionStatus.RUNNING);
+        when(executionRepository.findById(running.getId())).thenReturn(Optional.of(running));
+        WorkoutExecutionEventRequest request = new WorkoutExecutionEventRequest();
+        request.setType("INTENSITY");
+        request.setIdempotencyKey("no-delta");
+        request.setOccurredAt(NOW);
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.applyEvent(running.getId(), request))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test

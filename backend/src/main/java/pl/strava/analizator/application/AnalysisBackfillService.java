@@ -1,5 +1,8 @@
 package pl.strava.analizator.application;
 
+import pl.strava.analizator.segments.application.SegmentAnalysisService;
+import pl.strava.analizator.routes.application.RouteMatchingAlgorithm;
+import pl.strava.analizator.routes.application.RouteMatchingService;
 import java.io.InterruptedIOException;
 import java.net.SocketException;
 import java.net.UnknownHostException;
@@ -24,8 +27,8 @@ import pl.strava.analizator.domain.model.SyncState;
 import pl.strava.analizator.domain.port.ActivityRepository;
 import pl.strava.analizator.domain.port.AnalysisBackfillRepository;
 import pl.strava.analizator.domain.port.AthleteProfileRepository;
-import pl.strava.analizator.domain.port.RouteMatchRepository;
-import pl.strava.analizator.domain.port.SegmentRepository;
+import pl.strava.analizator.routes.domain.port.RouteMatchRepository;
+import pl.strava.analizator.segments.domain.port.SegmentRepository;
 import pl.strava.analizator.domain.port.SyncStateRepository;
 
 @Service
@@ -118,6 +121,11 @@ public class AnalysisBackfillService {
         } catch (RateLimitException exception) {
             save(current.toBuilder().status("RATE_LIMITED").rateLimitResetsAt(exception.getResetsAt())
                     .errorMessage("Strava rate limit reached; backfill will resume automatically").build());
+        } catch (SourceActivityNotFoundException gone) {
+            // deleted on Strava: rides are picked in a fixed order, so failing here stopped the backfill for good
+            log.warn("Segment backfill skips activity {}: {}", local.getId(), gone.getMessage());
+            segments.markActivityScanned(local.getId(), "UNAVAILABLE", 0);
+            save(current.toBuilder().status("RUNNING").processed(current.getProcessed() + 1).build());
         } catch (Exception exception) {
             log.warn("Segment backfill failed for activity {}: {}", local.getId(), exception.getMessage());
             save(failure(current, exception, current.getProcessed()));
@@ -132,7 +140,15 @@ public class AnalysisBackfillService {
         int processed = 0;
         try {
             for (Activity activity : activities.findByIds(ids)) {
-                routeMatchingService.matchActivity(activity);
+                try {
+                    routeMatchingService.matchActivity(activity);
+                } catch (IllegalArgumentException | IndexOutOfBoundsException broken) {
+                    // a ride whose track cannot be decoded is marked, or it is picked first again on every tick;
+                    // other failures (database) still stop the backfill instead of marking every ride
+                    log.warn("Route fingerprint of activity {} not computed: {}", activity.getId(), broken.getMessage());
+                    routes.saveFingerprint(pl.strava.analizator.routes.domain.RouteFingerprint.builder().activityId(activity.getId())
+                            .algorithmVersion(RouteMatchingAlgorithm.VERSION).capability("UNAVAILABLE").computedAt(clock.instant()).build());
+                }
                 processed++;
             }
             save(current.toBuilder().status("RUNNING")

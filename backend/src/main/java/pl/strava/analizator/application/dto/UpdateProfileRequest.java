@@ -3,6 +3,7 @@ package pl.strava.analizator.application.dto;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
+import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Positive;
@@ -22,7 +23,8 @@ public class UpdateProfileRequest {
 
     private String name;
 
-    @Min(100) @Max(500)
+    // a ramp test of an untrained rider can give under 100 W
+    @Min(50) @Max(500)
     private Short ftpWatts;
 
     @Min(100) @Max(220)
@@ -34,7 +36,8 @@ public class UpdateProfileRequest {
     @Min(30) @Max(100)
     private Short restingHrBpm;
 
-    @Positive
+    // the column is DECIMAL(5,2): a larger value was a 500
+    @Positive @DecimalMax("400")
     private BigDecimal weightKg;
 
     private LocalDate dateOfBirth;

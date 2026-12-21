@@ -17,6 +17,9 @@ function format(value: number | null | undefined, digits = 1, sign = false) {
   }).format(value);
 }
 
+// docs/FORM_MONITORING_SCIENCE.md (Hopkins 2000; Lamberts 2011 typical error 1.3-4.4%): ~2% of ~200 W power at 80% HRmax.
+const MIN_MEANINGFUL_CHANGE_W = 4;
+
 /** Six-week blocks as a list (load → fitness change), plus rank associations once there are enough blocks. */
 export default function TrainingBlocksCard() {
   const t = fitnessMessages.useT();
@@ -39,7 +42,7 @@ export default function TrainingBlocksCard() {
             })}>
             {block.powerAt80Change == null
               ? <EmptyValue label={t('blocks.noChange')} />
-              : <StatusPill size="sm" variant="outline" tone={block.powerAt80Change > 0 ? 'success' : 'neutral'} label={`${format(block.powerAt80Change, 1, true)} W`} />}
+              : <StatusPill size="sm" variant="outline" tone={block.powerAt80Change > MIN_MEANINGFUL_CHANGE_W ? 'success' : 'neutral'} label={`${format(block.powerAt80Change, 1, true)} W`} />}
           </StatusRow>
         ))}
       </StatusList>

@@ -168,7 +168,7 @@ export const TooltipOpen: Story = {
   name: 'Tooltip',
   render: () => (
     <Stack sx={{ pt: 6, alignItems: 'flex-start' }}>
-      <Tooltip title="Normalized power: 231 W" open placement="top" arrow>
+      <Tooltip describeChild title="Normalized power: 231 W" open placement="top" arrow>
         <Button variant="outlined">NP</Button>
       </Tooltip>
     </Stack>

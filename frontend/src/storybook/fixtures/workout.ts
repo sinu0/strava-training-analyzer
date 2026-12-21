@@ -12,7 +12,7 @@ export const workoutSteps: WorkoutStep[] = [
   { type: 'steady', name: 'Próg 1', durationType: 'TIME', durationSec: 600, powerPctFtpLow: 95, powerPctFtpHigh: 100, cadenceRpmLow: 88, cadenceRpmHigh: 95, instructions: 'Równo, bez szarpania. Oddech pod kontrolą.' },
   { type: 'recovery', name: 'Przerwa', durationType: 'TIME', durationSec: 300, powerPctFtpLow: 50, powerPctFtpHigh: 55 },
   { type: 'steady', name: 'Próg 2', durationType: 'TIME', durationSec: 600, powerPctFtpLow: 95, powerPctFtpHigh: 100, cadenceRpmLow: 88, cadenceRpmHigh: 95 },
-  { type: 'cooldown', name: 'Schłodzenie', durationType: 'TIME', durationSec: 600, powerPctFtpLow: 60, powerPctFtpHigh: 45 },
+  { type: 'cooldown', name: 'Schłodzenie', durationType: 'TIME', durationSec: 600, powerPctFtpLow: 45, powerPctFtpHigh: 60 },
   { type: 'freeRide', name: 'Swobodnie', durationType: 'LAP_BUTTON' },
 ];
 
@@ -68,6 +68,7 @@ export const sessionSnapshot: SessionSnapshot = {
   compliance: 'in',
   mode: 'erg',
   resistancePct: 30,
+  hr: { targetBpm: 130, watts: null, outOfReach: null },
   devices: connectedDevices,
   controlError: null,
 };
@@ -106,6 +107,7 @@ export function fakeSessionApi(snapshot: SessionSnapshot = sessionSnapshot, extr
     setMode: fn(),
     setResistance: fn(),
     startSpinDown: fn(async () => undefined),
+    metricsState: fn(() => ({ session: { durationSec: 0, power: { sum: 0, count: 0, max: 0 }, heart: { sum: 0, count: 0, max: 0 }, cadence: { sum: 0, count: 0 } }, joules: 0, distanceKm: 0, rolling: [], fourthPowerSum: 0, fourthPowerCount: 0 })),
     ...extra,
   };
 }

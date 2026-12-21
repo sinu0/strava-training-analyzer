@@ -16,7 +16,8 @@ export type WakeMode = 'ACTIVE' | 'FALLBACK' | 'OFF';
  * Durable workout execution: restores from device or server, reconciles the
  * clock, persists offline, keeps the screen awake and syncs rider actions.
  */
-export function useWorkoutExecution(executionId: string) {
+/** `controlMode` is read when the ride ends: 'hr' when the trainer followed a heart-rate target (no power compliance). */
+export function useWorkoutExecution(executionId: string, controlMode?: () => 'hr' | undefined) {
   const monotonicNow = useMemo(() => createMonotonicClock(), []);
   const [execution, setExecution] = useState<WorkoutExecution | null>(null);
   const [loading, setLoading] = useState(true);
@@ -25,8 +26,25 @@ export function useWorkoutExecution(executionId: string) {
   const [saving, setSaving] = useState(false);
   const [locked, setLocked] = useState(false);
   const [wakeMode, setWakeMode] = useState<WakeMode>('OFF');
-  const persistedBucket = useRef(-1);
+  const persistedBucket = useRef('');
   const finalized = useRef(false);
+  // one mutation at a time: a slow PAUSE overtaken by RESUME was rejected (409) and dropped, the server stayed paused
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  const queued = useRef(0);
+  const enqueue = useCallback((send: () => Promise<WorkoutExecution | null | undefined>) => {
+    queued.current += 1;
+    const next = queue.current.then(send).then((server) => {
+      // only the newest answer may replace the local state; an older one would undo the actions sent after it
+      if (server && queued.current === 1) setExecution(server);
+    }).finally(() => {
+      queued.current -= 1;
+    });
+    queue.current = next.catch(() => undefined);
+    return next;
+  }, []);
+  const finishTapped = useRef(false);
+  const controlModeRef = useRef(controlMode);
+  controlModeRef.current = controlMode;
   const activeExecutionId = execution?.id;
   const executionStatus = execution?.status;
 
@@ -101,7 +119,9 @@ export function useWorkoutExecution(executionId: string) {
 
   useEffect(() => {
     if (!execution) return;
-    const bucket = Math.floor(execution.workoutElapsedMs / 10_000);
+    // a skip, step back or intensity change is stored at once, not at the next 10 s of riding
+    const bucket = [Math.floor(execution.workoutElapsedMs / 10_000), execution.currentStepIndex, execution.intensityAdjustmentPct,
+      execution.skippedStepIndexes.length, execution.repeatedStepIndexes.length].join(':');
     if (bucket !== persistedBucket.current || execution.status !== 'RUNNING') {
       persistedBucket.current = bucket;
       void saveActiveExecution(execution);
@@ -115,15 +135,32 @@ export function useWorkoutExecution(executionId: string) {
       ?? (globalThis.crypto?.randomUUID?.() ?? `finish-${Date.now()}`);
     localStorage.setItem(`workout-finish-key:${execution.id}`, key);
     setSaving(true);
-    void sendExecutionMutation(execution.id, execution.status === 'ABORTED' ? 'abort' : 'complete', {
-      idempotencyKey: key, occurredAt: execution.finishedAt ?? new Date().toISOString(),
-    }).then((server) => server && setExecution(server)).finally(() => setSaving(false));
-  }, [execution]);
+    void enqueue(async () => {
+      if (execution.status === 'COMPLETED' && !finishTapped.current && navigator.onLine) {
+        try {
+          await flushWorkoutQueue();
+          const server = await getExecution(execution.id);
+          // this device's timer ran out while another device paused the ride: follow the server, do not end it early
+          if (server.status === 'PAUSED') {
+            finalized.current = false;
+            return server;
+          }
+        } catch {
+          // no answer: send as usual, the offline queue keeps it
+        }
+      }
+      return sendExecutionMutation(execution.id, execution.status === 'ABORTED' ? 'abort' : 'complete', {
+        idempotencyKey: key, occurredAt: execution.finishedAt ?? new Date().toISOString(), controlMode: controlModeRef.current?.(),
+      });
+    }).finally(() => setSaving(false));
+  }, [execution, enqueue]);
 
+  // paused counts too: rides start paused until the pedals turn, and pairing or a spin-down must not let the screen sleep
+  const holdWake = executionStatus === 'RUNNING' || executionStatus === 'PAUSED';
   useEffect(() => {
     let sentinel: WakeSentinel | null = null;
     const request = async () => {
-      if (executionStatus !== 'RUNNING') return;
+      if (!holdWake) return;
       try {
         const wakeLock = (navigator as WakeNavigator).wakeLock;
         if (!wakeLock) {
@@ -147,7 +184,7 @@ export function useWorkoutExecution(executionId: string) {
       void sentinel?.release();
       setWakeMode('OFF');
     };
-  }, [executionStatus]);
+  }, [holdWake]);
 
   const sendAction = useCallback((type: WorkoutAction, delta?: number) => {
     if (!execution) return;
@@ -159,17 +196,19 @@ export function useWorkoutExecution(executionId: string) {
     setExecution(local);
     const key = globalThis.crypto?.randomUUID?.() ?? `event-${Date.now()}-${type}`;
     setSaving(true);
-    void sendExecutionMutation(execution.id, 'events', {
+    void enqueue(() => sendExecutionMutation(execution.id, 'events', {
       type, idempotencyKey: key, occurredAt: new Date(nowMs).toISOString(),
       ...(delta != null ? { intensityDeltaPct: delta } : {}),
-    }).then((server) => server && setExecution(server)).finally(() => setSaving(false));
-  }, [execution, monotonicNow]);
+    })).finally(() => setSaving(false));
+  }, [execution, monotonicNow, enqueue]);
 
   const abort = useCallback(() => {
+    finishTapped.current = true;
     setExecution((current) => (current ? workoutReducer(current, { type: 'ABORT', nowMs: monotonicNow() }) : current));
   }, [monotonicNow]);
 
   const complete = useCallback(() => {
+    finishTapped.current = true;
     setExecution((current) => (current ? workoutReducer(current, { type: 'COMPLETE', nowMs: monotonicNow() }) : current));
   }, [monotonicNow]);
 

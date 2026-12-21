@@ -26,7 +26,7 @@ public class TimeInZonesCalculator implements ActivityMetricCalculator<TimeInZon
 
     @Override
     public String calculatorVersion() {
-        return "3"; // 2: % of FTP / HRmax, elapsed seconds; 3: LTHR first
+        return "4"; // 2: % of FTP / HRmax, elapsed seconds; 3: LTHR first; 4: 0 bpm (dropout) skipped
     }
 
     @Override
@@ -46,11 +46,12 @@ public class TimeInZonesCalculator implements ActivityMetricCalculator<TimeInZon
         double[] hrUpper = lthr != null ? LTHR_UPPER_PCT : HR_MAX_UPPER_PCT;
         int[] time = activity.getTimeStream();
 
+        // heart rate 0 is a strap dropout (Strava sends null), skipped like a power dropout
         return TimeInZones.builder()
                 .powerZoneSeconds(activity.hasPowerData() && ftp != null
                         ? zoneSeconds(activity.getPowerStream(), time, ftp, POWER_UPPER_PCT, Integer.MIN_VALUE) : null)
                 .hrZoneSeconds(activity.hasHeartrateData() && hrAnchor != null
-                        ? zoneSeconds(activity.getHeartrateStream(), time, hrAnchor, hrUpper, Integer.MIN_VALUE) : null)
+                        ? zoneSeconds(activity.getHeartrateStream(), time, hrAnchor, hrUpper, 1) : null)
                 .build();
     }
 

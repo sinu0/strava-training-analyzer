@@ -38,6 +38,8 @@ import type { ControlMode } from '../devices/trainerSession';
 
 /** Phone on the handlebar in landscape: wide but short, below the `md` breakpoint. */
 const SHORT_LANDSCAPE = '@media (orientation: landscape) and (max-height: 520px)';
+/** One press of the heart-rate ± buttons. */
+const HR_STEP_BPM = 2;
 const PROFILE_TICKS = [125, 100, 75, 50, 25].map((level) => ({ level, label: `${level}%` }));
 const STAT_ICON = { time: <TimerOutlinedIcon />, distance: <RouteOutlinedIcon />, work: <BoltRoundedIcon />, tss: <LayersOutlinedIcon /> };
 const CUE_ICON: Record<string, ReactNode> = { 'power-up': <ArrowUpwardRoundedIcon />, 'power-down': <ArrowDownwardRoundedIcon /> };
@@ -58,6 +60,8 @@ export interface CockpitViewProps {
   onIntensity(delta: number): void;
   onAbort(): void;
   onMode(mode: ControlMode): void;
+  /** Moves the heart-rate target by this many bpm. */
+  onHrTarget(deltaBpm: number): void;
   onResistance(percent: number): void;
 }
 
@@ -67,7 +71,7 @@ export interface CockpitViewProps {
  * Fullscreen, read from 1–2 m. Props only — `TrainerCockpit` maps the runner and the trainer session.
  */
 export default function CockpitView({
-  model, sheet, onBack, onOpenDevices, onOpenMedia, floating, onTogglePause, onPrevious, onSkip, onIntensity, onAbort, onMode, onResistance,
+  model, sheet, onBack, onOpenDevices, onOpenMedia, floating, onTogglePause, onPrevious, onSkip, onIntensity, onAbort, onMode, onHrTarget, onResistance,
 }: CockpitViewProps) {
   const t = cockpitMessages.useT();
   const resistanceId = useId();
@@ -192,6 +196,7 @@ export default function CockpitView({
                   items={[
                     { value: 'erg', label: t('deviceSheet.capabilities.erg'), disabled: !control.canErg },
                     { value: 'resistance', label: t('controlMode.resistance'), disabled: !control.canResistance },
+                    { value: 'hr', label: t('controlMode.hr'), disabled: !control.canHr },
                     { value: 'free', label: t('controlMode.free') },
                   ]} />
               </Box>
@@ -206,6 +211,13 @@ export default function CockpitView({
                 <Typography id={resistanceId} variant="caption" component="p">{control.resistanceLabel}</Typography>
                 <Slider value={control.resistancePct} min={0} max={100} step={5} onChange={(_, value) => onResistance(value as number)} aria-labelledby={resistanceId} />
               </Box>
+            ) : null}
+            {control.mode === 'hr' ? (
+              <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', mt: 1.5 }}>
+                <RoundAction aria-label={t('controlMode.hrDown')} variant="bubble" size="md" icon={<RemoveRoundedIcon />} onClick={() => onHrTarget(-HR_STEP_BPM)} />
+                <Typography variant="h4" component="p" aria-live="polite">{control.hrTargetLabel}</Typography>
+                <RoundAction aria-label={t('controlMode.hrUp')} variant="bubble" size="md" icon={<AddRoundedIcon />} onClick={() => onHrTarget(HR_STEP_BPM)} />
+              </Stack>
             ) : null}
           </Box>
 

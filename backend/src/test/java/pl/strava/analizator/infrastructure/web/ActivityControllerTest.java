@@ -11,10 +11,10 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import pl.strava.analizator.application.StravaSyncService;
 import pl.strava.analizator.application.WorkoutEvaluationService;
-import pl.strava.analizator.application.heatmap.HeatmapService;
-import pl.strava.analizator.application.dto.ActivityHeatmapDto;
-import pl.strava.analizator.application.dto.ActivityHeatmapBoundsDto;
-import pl.strava.analizator.application.dto.HeatmapSegmentDto;
+import pl.strava.analizator.heatmap.application.HeatmapService;
+import pl.strava.analizator.heatmap.application.dto.ActivityHeatmapDto;
+import pl.strava.analizator.heatmap.application.dto.ActivityHeatmapBoundsDto;
+import pl.strava.analizator.heatmap.application.dto.HeatmapSegmentDto;
 import pl.strava.analizator.domain.port.ActivityRepository;
 import pl.strava.analizator.domain.port.ActivityTrainingEffectRepository;
 import pl.strava.analizator.domain.port.AthleteProfileRepository;

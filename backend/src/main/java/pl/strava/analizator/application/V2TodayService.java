@@ -1,5 +1,7 @@
 package pl.strava.analizator.application;
 
+import pl.strava.analizator.health.application.HealthService;
+import pl.strava.analizator.domain.model.SportTypes;
 import pl.strava.analizator.domain.model.DataAvailability;
 
 import java.math.BigDecimal;
@@ -41,6 +43,7 @@ public class V2TodayService {
     private final AthleteProfileRepository athleteProfileRepository;
     private final HealthService healthService;
     private final TrainingStateService trainingStateService;
+    private final PlanDayCompletion planCompletion;
 
     public TodayDto getToday() {
         LocalDate today = LocalDate.now(clock);
@@ -87,8 +90,11 @@ public class V2TodayService {
                     .message("Dane regeneracji są dostępne")
                     .source("daily_summaries").asOf(today).build());
         }
-        TrainingPlanDto nextTraining = trainingPlanService.getPlans(today, today.plusDays(14)).stream()
+        List<TrainingPlanDto> upcoming = trainingPlanService.getPlans(today, today.plusDays(14));
+        boolean todaysPlanRidden = planCompletion.doneByTheDaysRide(today);
+        TrainingPlanDto nextTraining = upcoming.stream()
                 .filter(plan -> plan.getActualActivityId() == null && ("PLANNED".equals(plan.getStatus()) || "PARTIAL".equals(plan.getStatus())))
+                .filter(plan -> !(todaysPlanRidden && today.equals(plan.getDate())))
                 .min(Comparator.comparing(TrainingPlanDto::getDate))
                 .orElse(null);
 
@@ -149,10 +155,18 @@ public class V2TodayService {
         };
     }
 
+    /** The last ride, not the last gym session or walk: Today's "last ride" card and the break detection read it. */
     private ActivitySummaryDto findLastActivity() {
         OffsetDateTime now = OffsetDateTime.now(clock);
-        return activityService.findActivities(null, null, now, 0, 1).getItems().stream()
-                .findFirst().orElse(null);
+        // a winter of gym sessions and walks can push the last ride past the first page
+        // shortcut: gives up after 500 non-ride activities, a ride-only query when that happens
+        for (int page = 0; page < 10; page++) {
+            var items = activityService.findActivities(null, null, now, page, 50).getItems();
+            var ride = items.stream().filter(activity -> SportTypes.isCycling(activity.getSportType())).findFirst();
+            if (ride.isPresent()) return ride.get();
+            if (items.size() < 50) return null;
+        }
+        return null;
     }
 
     private ActivityDataQualityDto findQuality(ActivitySummaryDto activity, List<TodayDto.EvidenceDto> evidence) {

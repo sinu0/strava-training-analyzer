@@ -60,20 +60,23 @@ function CalendarScreen() {
 
 export const Calendar: Story = { parameters: { mockup: mockup('calendar', 1585) }, render: () => <CalendarScreen /> };
 
-function LibraryScreen() {
+function LibraryScreen({ templates = variedTemplates }: { templates?: typeof variedTemplates }) {
   const t = planMessages.useT();
   const [filters, setFilters] = useState(NO_FILTERS);
   const [selectedId, setSelectedId] = useState<string | null>('template-3');
-  const model = buildLibraryModel({ templates: variedTemplates, filters, selectedId, t, locale: 'pl-PL' });
+  const model = buildLibraryModel({ templates, filters, selectedId, t, locale: 'pl-PL' });
   return (
     <Shell>
       <PlanLibraryView model={model} filters={filters} onFilters={setFilters} onSelect={setSelectedId}
-        onSchedule={() => undefined} onStart={() => undefined} onFreeRide={() => undefined} onRampTest={() => undefined} onDetails={() => undefined} />
+        onSchedule={() => undefined} onStart={() => undefined} onFreeRide={() => undefined} onRampTest={() => undefined} onImportZwo={() => undefined} onDetails={() => undefined} />
     </Shell>
   );
 }
 
 export const Library: Story = { parameters: { mockup: mockup('library', 1586) }, render: () => <LibraryScreen /> };
+
+/** No templates yet: the start buttons and the ZWO import stay, the list says how to begin. */
+export const LibraryEmpty: Story = { render: () => <LibraryScreen templates={[]} /> };
 
 function ScenarioScreen() {
   const t = planMessages.useT();

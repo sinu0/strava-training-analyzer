@@ -16,7 +16,10 @@ export type PowerCurve = ApiShape<Schemas['PowerCurveDto'], {
   unknownSourceActivities?: number;
 }>;
 
-export type WeeklySummary = ApiShape<Schemas['WeeklySummaryDto']>;
+export type WeeklySummary = ApiShape<Schemas['WeeklySummaryDto'], {
+  /** null when a ride day of the week has no TSS (no power, HR or FTP): unknown, never 0 */
+  totalTss: number | null;
+}>;
 
 export type PeriodSummary = ApiShape<Schemas['PeriodSummaryDto']>;
 

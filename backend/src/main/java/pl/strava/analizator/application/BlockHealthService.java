@@ -41,9 +41,9 @@ public class BlockHealthService {
             return BlockHealthDto.builder()
                     .status("NO_ACTIVE_BLOCK")
                     .label("Brak aktywnego bloku")
-                    .description("Wygeneruj program, żeby ocenić jakość bieżącego bloku i ryzyka stagnacji.")
+                    .description("Brak programu treningowego: jakości bloku nie oceniono. Wykonanie widać w kalendarzu i przeglądzie tygodnia.")
                     .keySignals(List.of("Brak aktywnego programu treningowego."))
-                    .nextFocus("Najpierw ustaw blok lub tydzień docelowy.")
+                    .nextFocus("Oceniaj wykonanie z kalendarza i przeglądu tygodnia.")
                     .build();
         }
 

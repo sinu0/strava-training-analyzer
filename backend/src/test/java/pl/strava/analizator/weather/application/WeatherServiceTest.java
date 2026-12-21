@@ -37,6 +37,7 @@ class WeatherServiceTest {
     @Mock private WeatherForecastPort forecast;
     @Mock private WeatherCacheRepository cache;
     @Mock private WeatherLocationRepository locations;
+    @org.mockito.Spy private java.time.Clock clock = java.time.Clock.system(java.time.ZoneId.of("Europe/Warsaw"));
     @InjectMocks private WeatherService service;
 
     private static final WeatherObservation PLEASANT = new WeatherObservation(18.2, 16.0, 0.0, 1);
@@ -164,5 +165,15 @@ class WeatherServiceTest {
         assertThat(gradient.getDays()).isEmpty();
         assertThat(gradient.getCurrent().getTemperature()).isNull();
         assertThat(gradient.getCurrent().getOutdoorScore()).isNull();
+    }
+
+    @Test
+    void deletingALocationDropsItsCachedForecast() {
+        org.mockito.Mockito.when(locations.findByName("Dom")).thenReturn(java.util.Optional.of(
+                new pl.strava.analizator.weather.domain.WeatherLocation(null, "Dom", 50.0, 19.0, false)));
+
+        service.deleteLocation("Dom");
+
+        org.mockito.Mockito.verify(cache).deleteLocation("Dom");
     }
 }

@@ -56,6 +56,31 @@ describe('workoutReducer', () => {
     expect(skipped.skippedStepIndexes).toEqual([2]);
   });
 
+  it('keeps the server clock over an hour of 250 ms ticks with a fractional monotonic source', () => {
+    let mono = 0.4;
+    const clock = createMonotonicClock(() => started, () => mono);
+    let current = state();
+    for (let i = 0; i < 4 * 60 * 60; i++) {
+      mono += 250.37;
+      current = reconcileWorkout(current, clock());
+    }
+    // 180 s of timed steps, then the open-ended step holds the rest: elapsed equals wall time to the ms
+    expect(current.workoutElapsedMs).toBe(clock() - started);
+  });
+
+  it('keeps the end-of-workout time when Finish comes after the workout completed itself', () => {
+    const finished = { ...state(), stepsSnapshot: state().stepsSnapshot.slice(0, 2) };
+    const done = reconcileWorkout(finished, started + 200_000);
+    expect(done.status).toBe('COMPLETED');
+    expect(workoutReducer(done, { type: 'COMPLETE', nowMs: started + 300_000 }).finishedAt).toBe(done.finishedAt);
+  });
+
+  it('treats a lower-case lap_button step as open-ended, like the server', () => {
+    // the backend stores the step's duration type in any case
+    const lower = { ...state(), stepsSnapshot: [{ type: 'freeRide' as const, durationSec: 60, durationType: 'lap_button' }] };
+    expect(reconcileWorkout(lower, started + 120_000).status).toBe('RUNNING');
+  });
+
   it('derives presentation time from a monotonic source', () => {
     let mono = 10;
     const clock = createMonotonicClock(() => 1_000, () => mono);

@@ -21,6 +21,7 @@ public class WeeklyReviewService {
     private final TrainingPlanRepository plans;
     private final ActivityRepository activities;
     private final CoachingFeedbackRepository feedback;
+    private final pl.strava.analizator.domain.port.WorkoutExecutionRepository executions;
 
     public WeeklyReviewDto review(LocalDate from) {
         LocalDate to = from.plusDays(6);
@@ -28,9 +29,18 @@ public class WeeklyReviewService {
         var scheduled = plans.findByDateRange(from, to);
         var start = from.atStartOfDay(clock.getZone()).toOffsetDateTime();
         var end = to.plusDays(1).atStartOfDay(clock.getZone()).toOffsetDateTime();
-        var rides = activities.findByStartedAtBetween(start, end);
+        // planned sessions are rides: gym sessions and walks are not compared with them
+        var rides = activities.findByStartedAtBetween(start, end).stream().filter(pl.strava.analizator.domain.model.Activity::isCycling).toList();
+        // as the calendar: a ride linked to a plan or a player run is not the date fallback's to borrow
+        var linked = scheduled.stream().map(p -> p.getActualActivityId()).filter(Objects::nonNull).collect(java.util.stream.Collectors.toSet());
+        var ridesByDay = rides.stream().filter(a -> a.getStartedAt() != null)
+                .filter(a -> !linked.contains(a.getId()) && !executions.isActivityLinked(a.getId())).collect(java.util.stream.Collectors.groupingBy(
+                a -> a.getStartedAt().atZoneSameInstant(clock.getZone()).toLocalDate(), java.util.stream.Collectors.counting()));
+        var plansByDay = scheduled.stream().collect(java.util.stream.Collectors.groupingBy(p -> p.getDate(), java.util.stream.Collectors.counting()));
         var responses = feedback.findBetween(start.toInstant(), end.toInstant().isAfter(clock.instant()) ? clock.instant() : end.toInstant());
-        int completed = (int) scheduled.stream().filter(p -> p.getActualActivityId() != null || p.getStatus() == TrainingPlanStatus.COMPLETED).count();
+        // the calendar's rule too: the day's only plan is done by the day's only ride, even when ridden outdoors or on Zwift
+        int completed = (int) scheduled.stream().filter(p -> p.getActualActivityId() != null || p.getStatus() == TrainingPlanStatus.COMPLETED
+                || (p.getStatus() != TrainingPlanStatus.SKIPPED && plansByDay.get(p.getDate()) == 1 && ridesByDay.getOrDefault(p.getDate(), 0L) == 1)).count();
         var rpe = responses.stream().map(r -> r.getRpe()).filter(Objects::nonNull).mapToInt(Integer::intValue).average();
         var reasons = new ArrayList<String>();
         if (scheduled.isEmpty()) reasons.add("Brak planu: nie oceniono zgodności wykonania.");

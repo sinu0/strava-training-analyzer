@@ -71,8 +71,11 @@ public class WorkoutComplianceEvaluator {
                 long overlap = Math.max(0, Math.min(end, window.endMs) - Math.max(start, window.startMs));
                 if (overlap > 0) {
                     observed += overlap;
-                    if (watts[i] >= ftp * window.lowPct / 100.0
-                            && watts[i] <= ftp * window.highPct / 100.0) matched += overlap;
+                    // a single-value target (ZWO Power="0.88" → 88–88 %) never matches whole watts: score a band of at
+                    // least ±3 % FTP around it, about what ERG holds; wider bands from templates stay as they are
+                    double mid = (window.lowPct + window.highPct) / 2.0;
+                    double low = Math.min(window.lowPct, mid - MIN_HALF_BAND_PCT), high = Math.max(window.highPct, mid + MIN_HALF_BAND_PCT);
+                    if (watts[i] >= ftp * low / 100.0 && watts[i] <= ftp * high / 100.0) matched += overlap;
                 }
             }
         }
@@ -82,6 +85,8 @@ public class WorkoutComplianceEvaluator {
                 .score(coverage >= 0.9 ? (int)Math.round(matched * 100.0 / observed) : null)
                 .coverage(coverage).reason(coverage >= 0.9 ? "Czas w celu mocy; pomiar urządzenia." : "Za małe pokrycie czasowe, aby ocenić wykonanie.").build();
     }
+
+    static final double MIN_HALF_BAND_PCT = 3;
 
     private record TargetWindow(long startMs, long endMs, int lowPct, int highPct) {
     }

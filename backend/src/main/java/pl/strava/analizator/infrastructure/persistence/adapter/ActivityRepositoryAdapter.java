@@ -68,9 +68,8 @@ public class ActivityRepositoryAdapter implements ActivityRepository {
     }
 
     @Override
-    public List<Activity> findBySource(String source) {
-        return jpaRepository.findBySourceOrderByStartedAtDesc(source)
-                .stream().map(mapper::toDomain).toList();
+    public List<UUID> findIdsBySource(String source) {
+        return jpaRepository.findIdsBySource(source);
     }
 
     @Override
@@ -132,5 +131,11 @@ public class ActivityRepositoryAdapter implements ActivityRepository {
     public List<Activity> findByIds(List<UUID> ids) {
         if (ids == null || ids.isEmpty()) return List.of();
         return jpaRepository.findAllById(ids).stream().map(mapper::toDomain).toList();
+    }
+
+    @Override
+    @org.springframework.transaction.annotation.Transactional
+    public void updateLaps(UUID id, List<pl.strava.analizator.domain.vo.Lap> laps) {
+        jpaRepository.updateLaps(id, mapper.lapsToMaps(laps));
     }
 }

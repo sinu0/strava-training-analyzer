@@ -1,5 +1,6 @@
 import { Box, ButtonBase, Typography, type SxProps, type Theme } from '@mui/material';
 import { alpha, useTheme } from '@mui/material/styles';
+import { visuallyHidden } from '@mui/utils';
 
 import { getAppThemeTokens } from '@/theme/theme';
 
@@ -46,7 +47,7 @@ export function HudStrip({ power, powerTone, target, targetTone, heartRate, coun
   const theme = useTheme();
   const tokens = getAppThemeTokens(theme);
   return (
-    <ButtonBase aria-label={ariaLabel} onClick={onClick} sx={[{
+    <ButtonBase onClick={onClick} sx={[{
       position: 'absolute', zIndex: 2, ...glass(theme), borderRadius: `${tokens.radius.pill}px`, px: 2, py: 0.75,
       display: 'flex', gap: 2, justifyContent: 'space-between', alignItems: 'baseline',
     }, ...(Array.isArray(sx) ? sx : [sx])]}>
@@ -56,6 +57,7 @@ export function HudStrip({ power, powerTone, target, targetTone, heartRate, coun
       {target ? <Typography variant="body2" component="span" noWrap sx={{ minWidth: 0, color: toneColor(theme, targetTone ?? 'neutral') }}>{target}</Typography> : null}
       <Typography variant="h5" component="span" sx={{ color: toneColor(theme, 'error'), flexShrink: 0 }}>♥ {heartRate}</Typography>
       <Typography variant="h5" component="span" sx={{ flexShrink: 0 }}>{countdown}</Typography>
+      <Box component="span" sx={visuallyHidden}>{ariaLabel}</Box>
     </ButtonBase>
   );
 }

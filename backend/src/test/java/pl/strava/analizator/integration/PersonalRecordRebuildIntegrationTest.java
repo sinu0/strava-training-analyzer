@@ -17,19 +17,19 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
 
-import pl.strava.analizator.domain.gamification.PersonalRecord;
-import pl.strava.analizator.domain.gamification.PersonalRecordType;
-import pl.strava.analizator.domain.port.PersonalRecordRepository;
-import pl.strava.analizator.infrastructure.persistence.adapter.PersonalRecordRepositoryAdapter;
-import pl.strava.analizator.infrastructure.persistence.jpa.PersonalRecordJpaRepository;
-import pl.strava.analizator.infrastructure.persistence.mapper.PersonalRecordMapperImpl;
+import pl.strava.analizator.records.domain.PersonalRecord;
+import pl.strava.analizator.records.domain.PersonalRecordType;
+import pl.strava.analizator.records.domain.port.PersonalRecordRepository;
+import pl.strava.analizator.records.adapters.persistence.PersonalRecordRepositoryAdapter;
+import pl.strava.analizator.records.adapters.persistence.PersonalRecordJpaRepository;
+import pl.strava.analizator.records.adapters.persistence.PersonalRecordMapperImpl;
 
 /** deleteAll followed by saves in one transaction replaces the stored records. */
 @Tag("integration")
 @Testcontainers
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@Import({PersonalRecordRepositoryAdapter.class, PersonalRecordMapperImpl.class})
+@Import({PersonalRecordRepositoryAdapter.class, PersonalRecordMapperImpl.class, pl.strava.analizator.infrastructure.config.ClockConfig.class})
 class PersonalRecordRebuildIntegrationTest {
 
     @Container

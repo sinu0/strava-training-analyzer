@@ -58,6 +58,14 @@ describe('weatherScoring', () => {
     expect(adjusted.days[0]?.bestWindowScore).toBeGreaterThan(0);
   });
 
+  it("does not offer today's hours that are already over as the best window", () => {
+    const profile = { ...defaultWeatherScoringProfile, comfortableWindMax: 10, riskyWindMax: 14 };
+    // 27 April at 10:15 local time: 08–10 is gone, the window starts at 10:00
+    const adjusted = adaptWeatherGradientForProfile(rawGradient, profile, new Date(2026, 3, 27, 10, 15));
+
+    expect(adjusted.days[0]?.bestWindowStart).toBe('10:00');
+  });
+
   it('builds a wait recommendation when the current hour is worse than the best window', () => {
     const adjusted = adaptWeatherGradientForProfile(
       {

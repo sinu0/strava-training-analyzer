@@ -59,7 +59,8 @@ Integration branch: `integration/backend-cleanup` (master + all backend fix/refa
 
 - [x] (`fix/ui-unknown-values`, phase 2) Laps "0 W", form card "0%", Plan week/day TSS and km ("≥N" lower bound, '—'), decision simulator readiness 50, cardiac-cost "+0 bpm", Season Wrapped "undefined km", AI accuracy "0%", sleep stages as 0 h, Today "0 → 0 TSS", weather "score 0"
 - [x] (`7dbebbb`) Plan day row "N min · 0 TSS" for a ride without TSS
-- [ ] Plan load bars / rhythm / week time still count a ride without TSS or duration as 0 (`calendarModel.ts` `dayLoad`, `dayMinutes`) — needs a design for partial bars
+- [x] Plan header load: a week holding a ride without TSS reads "≥N" (value + aria), its bar gets a dashed cap (`@/ui` `LoadBars` `partial`), no week-on-week trend
+- [x] Plan rhythm band: days whose 7-day window holds a ride without TSS are hatched (`ProfileBand` `partial`) and the caption says the load may be higher
 
 ## After the merge to master (saved 2026-12-20 at the user's request)
 
@@ -73,6 +74,121 @@ Do these only once both integration branches are in master — they move many fi
 - [x] Analysis uses `ui/PmcChart` (areas) like the Plan (user 2026-12-20)
 - [x] Migrate `formatDuration` to 3 styles: clock `1:05:30`, text `1 h 05 min`, compact `1h05` (user 2026-12-20)
 - [ ] Split `AnalyticsService` / `TrainingPlanService` (after AI phase 4)
+- [x] Let the morning check-in reach the coach (device recovery + the readiness check-in points, neutral 50 without devices): `AthleteSnapshotService` reads recovery only from device data (`HealthService`), so a "slept badly, very sore" check-in never triggers the low-recovery REST rule while the Today readiness score does include it
+- [x] Decided 2026-12-21: NP with stops: skip stops (moving mask); the user runs the recalculation
+- [x] Split decoupling and power fade by time on a 1 Hz moving-only series (now by sample count, stops included: a 15 min stop in the second half gives 15 % decoupling)
+- [x] Run HR and speed peaks through the 1 Hz hold in `PeakEffortCalculator` (now sample-counted; 2 s recording doubles the window)
+- [x] Treat heart rate 0 as missing in HR metrics (zones, decoupling) (Strava null → 0 in `StravaActivityMapper.extractIntStream`; 6 old rides, e.g. 2020-10-29 with 25 % zeros, skew decoupling, HR peaks and time in zones)
+- [x] Readiness/plan fall back to yesterday's CTL/ATL/TSB when today has no row (`AnalyticsService` ~300, `TrainingPlanService` ~350): on an unknown day today shows AVAILABLE readiness, against DECISIONS; needs a way to tell "unknown day" from "not rolled up yet" (00:00–00:05)
+- [x] Plan projections start tomorrow from today's stored CTL/ATL, which already count today as 0 TSS before today's workout: start from yesterday and apply today's planned TSS when today has no ride (`TrainingPlanService` ~343)
+- [x] Feed `ReadinessScore`/`DayTypeClassifier` with yesterday's CTL/ATL (start of day) like TSB: after syncing today's ride the same day's readiness drops (`DailyMetricsService` ~390, `AnalyticsService` ~337)
+- [x] Monotony with stdev 0 (equal days, or a 1-day window at a chain start) stores 0 with a warning; store unknown (`TrainingMonotonyCalculator` ~52; nothing reads it yet)
+- [x] Other UTC `startedAt.toLocalDate()` dates: `AnalyticsService` ~743/~1034, `MetricRegistry` ~48 (`as_of`) — use the clock zone
+- [x] Update frontend deps within ranges (2026-12-21: fonts/types, axios, TanStack Query, plugin-react, Playwright, MUI 9.6, vitest 5.1.2; initial JS 207.8/210 kB)
+- [x] Sync: a FULL run refetches every stored ride without streams (3 calls each) and restarts at page 1 after a 429, so with ~30+ such rides it never finishes; never refetch a stored ride, leave stream repair to `resyncStreams` (live: 1 of 1143 rides has no streams)
+- [x] Sync: `resyncStreams` stores new streams but runs only HEATMAP — rerun metrics/effect + daily rebuild, and skip the save when the new fetch has no time stream (`StravaRepairService` ~127)
+- [x] Sync: a ride failing in a pipeline step after it is stored now triggers the daily rebuild
+- [ ] Sync: rerun failed post-store steps (workout/route match, segments) on the next sync — needs a per-ride record of what is done
+- [x] Decided 2026-12-21: rides deleted on Strava: flag and hide from calculations, keep the rows
+- [x] Mapper: carry the previous value over null stream samples (decimal streams: altitude, distance, speed; HR/power 0 stays a known dropout) instead of 0 (altitude would add false climbing; none in the live data today) (`StravaActivityMapper` ~261)
+- [x] Take `@axe-core/playwright` 4.14: its new `label-content-name-mismatch` rule fails 119 stories + the Today a11y e2e (aria-labels that do not contain the visible text, e.g. the NP button, `ChoiceCardGroup`) — fix the labels first
+- [x] Decided 2026-12-21: stay on recharts 3.10 / React 19.2, budgets unchanged
+- [x] Decided 2026-12-21: remove the block-health signals that never fire
+- [x] Decided 2026-12-21: a goal week with every goal session skipped shows MISSED
+- [x] Decided 2026-12-21: equipment km: sum cycling ride distance since the part was added
+- [x] Decided 2026-12-21: period comparison of different lengths: show per-week figures
+- [ ] Delete (user, live DB, after a backup): 42 run/walk and 10 virtual-ride rows in `matched_routes`/`route_fingerprints` (hidden on read since 2026-12-21)
+- [ ] AI `get_power_curve` tool (`McpToolService` ~265) slides windows over samples, not seconds, without the measured-power filter: reuse `AnalyticsService.getPowerCurve` or drop with AI phase 8.3
 - [ ] Remove merged worktrees and branches (user's consent), `graphify update .`
-- [ ] Move the next features to `<feature>/{domain,application,adapters}` (weather done; candidates: routes, health, weight)
+- [ ] Move the next features to `<feature>/{domain,application,adapters}` (weather, reader, equipment, weight, heatmap, health, routes, gamification, records, feedback, segments, elevation, quality, form, preferences done; workout area skipped as risky)
 
+## Sync leftovers (review 2026-12-21)
+
+- [ ] Retry rides whose later pipeline steps failed (segments, route match): needs a per-ride marker (Flyway migration, user's call)
+- [x] Decided 2026-12-21: late uploads: periodic (weekly) FULL list walk, no webhook
+- [x] Load repair jobs ride by ride instead of every ride with streams at once
+
+## Records leftovers (review 2026-12-21)
+
+- [x] Decided 2026-12-21: records: fastest average speed from 20 km; e-bike rides excluded from speed and distance records
+- [ ] Delete a ride's stored segment efforts missing from a re-import (Strava new effort IDs); none seen live
+- [ ] Format frontend dates in Europe/Warsaw (DECISIONS "Dates"): 64 `toLocale*String` calls use the browser zone; same result in Poland, wrong abroad — one shared formatter in `utils/formatters.ts`, then a mechanical migration
+- [x] Decided 2026-12-21: remove the program read path
+- [x] Decided 2026-12-21: equipment km: sum ride distance since the purchase date
+- [x] Decided 2026-12-21: rides without calories: estimate from kJ or mark the energy need partial
+- [x] Group Open-Meteo hours by their `time` field instead of position — checked 2026-12-21: Open-Meteo returns 24 hours a day with one UTC offset per response, so `time` equals the position; hours before a DST switch in the same response are one hour off either way (twice a year, accepted)
+- [ ] Load matched-ride points from activity summaries instead of full rides with streams (largest group today: 8 rides)
+- [x] Stop the route generator's attempt loop on a straight-line or engine-fallback preview (24 sequential previews when Valhalla is slow)
+- [x] Decided 2026-12-21: nightly route suggestions off when there is no routing engine
+- [x] Decided 2026-12-21: badges: unlockedAt = the ride's date; evaluate after each sync
+- [x] Decided 2026-12-21: Today REST hero keeps the start button with a short rest warning
+- [ ] Split the expected-RPE model's intensity feature by source (IF with a meter, %HRmax without)
+- [x] Fitness panel: take "latest" from trusted days only and show its date
+- [x] Training blocks: colour a change green only above max(SWC, typical error), as the science doc says
+- [x] Forecast card: hide or mark a `nextDate` already in the past
+- [x] Segment backfill: skip a ride Strava answers 404 for (needs a not-found domain exception from the Strava adapter; a revoked token must still stop it)
+- [x] Rebuild the daily metrics after a RECALCULATION job that broke off in UPDATE_DAILY (today the PMC stays empty until a rerun or the 00:05 rollup)
+- [x] `/jobs/latest`: filter by job type — checked: intended, the data page draws FORM_MODEL stages for the follow-up job; the import's result stays in the job history
+
+
+## Sensor quality and day-form leftovers (review 2026-12-21)
+
+Fixed the same night: sensor checks without ML, rejected/confirmed proposals coming back, orphaned RUNNING training run, norm restart after a break, actual speed over moving time, reassess after stream resync, ML answer without predictions.
+
+- [ ] Store the strict-detector flag with each stream assessment and reassess when a period is created, rejected or confirmed (needs a migration; today a rejected proposal leaves strict verdicts behind)
+- [ ] Assess new rides after refreshing proposals, or reassess rides inside a new proposal (today the result depends on run order)
+- [x] Show "not checked" instead of TRUSTED for a ride with no stream verdict (ActivitySensorCard; the API already sends no verdict)
+- [x] Refresh the training state without the ML sidecar (nightly 00:10; the HR model itself needs the sidecar)
+- [x] Exclude days covered by a confirmed non-trusted period from the calibration reference ratio
+- [x] Decided 2026-12-21: trainer rides count as activity for the day-form break
+- [x] Pick the walk-forward champion per fold from earlier months only (sidecar `walk_forward.py`, day-form-2)
+- [ ] Query sensor details for one ride by its id (SensorSettingsService.activity reads ~9 whole tables)
+- [x] Skip the power stream in `kilojoulesBefore` when power is untrusted
+
+## Backup on the home server (checked 2026-12-21)
+
+The server's database is covered only by the nightly Proxmox vzdump of VM103 (02:00, crash-consistent copy of `/srv/appdata/strava/pgdata`). `scripts/backup.sh` targets the local compose (`docker compose exec db`) and does not run against the `strava` stack.
+
+- [x] Decided 2026-12-21: no logical dump; the nightly vzdump is enough
+- [ ] Let `scripts/backup.sh` take the container name from an env var (e.g. `BACKUP_DB_CONTAINER=strava-db`) so it also runs on the server
+
+## Athlete thresholds leftovers (review 2026-12-21)
+
+Fixed the same night: a run and a FIT export use today's thresholds (not the plan's copy), LTHR/max/resting order and weight range at `PUT /profile`, FTP minimum 50 W, progression levels use IF from measured power only.
+
+- [ ] Ramp test without an FTP: record absolute watts so it can suggest a first FTP (today `rampTestResult` returns null and no trace is kept)
+- [x] Decided 2026-12-21: fill ftp_history and compute TSS/IF with the FTP valid on the ride's date
+- [x] Decided 2026-12-21: add height and sex to the profile (migration); no calorie need without them
+- [x] Mark NP/IF from estimated power in the matched-rides list (RouteMatchingService): shown as no value
+- [ ] Heart rate above max HR + 5 is flagged a sensor anomaly: suggest raising max HR instead when it repeats
+
+## Settings and Data screens leftovers (review 2026-12-21, not fixed yet)
+
+- [ ] Sync tab: follow the latest unfinished job when it has no job id of its own (switching tabs loses it and re-enables every button), invalidate `['syncStatus']` after starting, disable Recalculate while an import runs (`RecalculationJobService` checks only RECALCULATION)
+- [ ] Sync tab: treat RETRYABLE as busy and show `retryAt` (use `buildJobModel(job).busy` like the Data page)
+- [ ] Invalidate caches when a job leaves QUEUED/RUNNING for any end status, not only COMPLETED (`useDataJobs.ts:49`); seed the created job into the query cache so a fast job still refreshes
+- [ ] Auto-sync interval field shows 30 before the config loads and Save writes it (`SyncStatusSection.tsx:66`)
+- [ ] Confirm dialogs for "Rebuild heatmap" (deletes all map-matched tracks; refuse a second run while one runs) and Strava credentials "Reset"
+- [ ] Athlete tab: do not reset an edited form when `profile.updatedAt` changes after a token refresh (`AthleteTab.tsx:37`)
+- [ ] Run the photo and stream repairs as async jobs instead of inside the HTTP request holding the run lock (504 after 600 s)
+- [ ] Add `REFRESH_METADATA` to `IMPORT_STAGES` (`dataJobsModel.ts:5`); translate job type, stage and error text on the Data page
+
+## Decisions of 2026-12-21 to implement
+
+- [ ] Implement: NP with stops: skip stops (moving mask); the user runs the recalculation
+- [ ] Implement: rides deleted on Strava: flag and hide from calculations, keep the rows
+- [ ] Implement: remove the block-health signals that never fire
+- [ ] Implement: a goal week with every goal session skipped shows MISSED
+- [ ] Implement: equipment km: sum cycling ride distance since the part was added
+- [ ] Implement: period comparison of different lengths: show per-week figures
+- [ ] Implement: late uploads: periodic (weekly) FULL list walk, no webhook
+- [ ] Implement: records: fastest average speed from 20 km; e-bike rides excluded from speed and distance records
+- [ ] Implement: remove the program read path
+- [ ] Implement: equipment km: sum ride distance since the purchase date
+- [ ] Implement: rides without calories: estimate from kJ or mark the energy need partial
+- [ ] Implement: nightly route suggestions off when there is no routing engine
+- [ ] Implement: badges: unlockedAt = the ride's date; evaluate after each sync
+- [ ] Implement: Today REST hero keeps the start button with a short rest warning
+- [ ] Implement: trainer rides count as activity for the day-form break
+- [ ] Implement: fill ftp_history and compute TSS/IF with the FTP valid on the ride's date
+- [ ] Implement: add height and sex to the profile (migration); no calorie need without them

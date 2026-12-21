@@ -4,6 +4,7 @@ import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.Clock;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HexFormat;
@@ -30,6 +31,7 @@ public class MetricRegistry {
 
     private final List<ActivityMetricCalculator<?>> activityCalculators;
     private final ObjectMapper objectMapper;
+    private final Clock clock;
 
     public Map<String, MetricResult> calculateAllActivityMetrics(Activity activity, AthleteProfile profile) {
         Map<String, MetricResult> results = new HashMap<>();
@@ -45,7 +47,7 @@ public class MetricRegistry {
                         .withProvenance(
                                 calculator.calculatorVersion(),
                                 fingerprint(activity, profile),
-                                activity.getStartedAt() != null ? activity.getStartedAt().toLocalDate() : null);
+                                activity.getStartedAt() != null ? activity.getStartedAt().atZoneSameInstant(clock.getZone()).toLocalDate() : null);
                 results.put(calculator.metricName(), result);
             } catch (MetricCalculationException e) {
                 log.debug("Metric {} is unavailable for activity {}: {}",

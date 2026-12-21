@@ -17,8 +17,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import lombok.RequiredArgsConstructor;
-import pl.strava.analizator.application.quality.SensorQualityService;
-import pl.strava.analizator.application.quality.SensorTrustSnapshot;
+import pl.strava.analizator.quality.application.SensorQualityService;
+import pl.strava.analizator.quality.application.SensorTrustSnapshot;
 import pl.strava.analizator.domain.form.HourlyWeather;
 import pl.strava.analizator.domain.form.WeatherHour;
 import pl.strava.analizator.domain.hrmodel.HrModelResult;
@@ -34,11 +34,11 @@ import pl.strava.analizator.domain.port.ActivityWeatherRepository;
 import pl.strava.analizator.domain.port.AthleteProfileRepository;
 import pl.strava.analizator.domain.port.HrModelPort;
 import pl.strava.analizator.domain.port.HrModelRepository;
-import pl.strava.analizator.domain.quality.MovingMask;
-import pl.strava.analizator.domain.quality.SensorTrust;
-import pl.strava.analizator.domain.quality.SensorTrustResolver;
-import pl.strava.analizator.domain.quality.SensorType;
-import pl.strava.analizator.domain.quality.StreamQuality;
+import pl.strava.analizator.quality.domain.MovingMask;
+import pl.strava.analizator.quality.domain.SensorTrust;
+import pl.strava.analizator.quality.domain.SensorTrustResolver;
+import pl.strava.analizator.quality.domain.SensorType;
+import pl.strava.analizator.quality.domain.StreamQuality;
 
 /**
  * Rebuilds the rolling heart-rate model from every ride with measured power and heart rate that the

@@ -73,6 +73,14 @@ describe('buildCalendarModel', () => {
     expect(model.season).toEqual({ title: 'Rozwój FTP', detail: '6 tyg. do 20.12.2026' });
   });
 
+  it('marks a week holding a ride without TSS as a lower bound and drops the trend', () => {
+    const gappy = buildCalendarModel({ ...base, days: [...days, day('2026-11-08', null, ride('2026-11-08', null as unknown as number))], season: null });
+    expect(gappy.load.value).toBe('203');
+    expect(gappy.load.delta).toBeNull();
+    expect(gappy.load.ariaLabel).toContain('2 lis ≥140');
+    expect(gappy.load.bars.map((bar) => bar.partial)).toEqual([false, false, false, false, true, false]);
+  });
+
   it('lists the selected week day by day', () => {
     expect(model.week.title).toBe('Ten tydzień');
     expect(model.week.range).toMatch(/^9.15 listopada$/);
@@ -126,6 +134,26 @@ describe('unknown ride values in the week summary', () => {
     expect(w.tss).toBe('≥90');
     expect(w.km).toBe('30');
     expect(w.done).toBeNull();
+  });
+
+  it('counts a plan ridden on the next day once, on the day it was ridden', () => {
+    // Monday's plan ridden on Tuesday: the backend sends Monday an empty ride list and the Tuesday ride as its actual
+    const tuesdayRide = ride('2026-11-10', 60);
+    const days = [
+      day('2026-11-09', { ...plan('2026-11-09'), status: 'COMPLETED' }, tuesdayRide, { activities: [] }),
+      day('2026-11-10', null, tuesdayRide, { activities: [tuesdayRide] }),
+    ];
+    const model = buildCalendarModel({ ...base, selected: '2026-11-09', days });
+    expect(model.week.tss).toBe('60');
+    expect(model.day.rows.some((row) => row.value === '60 TSS')).toBe(true);
+  });
+
+  it('hatches the rhythm days whose 7-day window holds a ride without TSS', () => {
+    // band starts 12.10; a ride without TSS on 9.11 (index 28) affects 9.11–15.11 (indexes 28–34)
+    const rhythm = buildCalendarModel({ ...base, selected: '2026-11-09', days: [day('2026-11-09', null, noTss('2026-11-09'))] }).rhythm;
+    expect(rhythm.partial.flatMap((value, index) => (value ? [index] : []))).toEqual([28, 29, 30, 31, 32, 33, 34]);
+    expect(rhythm.ariaLabel).toContain('zakreskowane');
+    expect(buildCalendarModel({ ...base, selected: '2026-11-09', days: [day('2026-11-09', null, ride('2026-11-09', 90))] }).rhythm.partial.some(Boolean)).toBe(false);
   });
 
   it('says only the time on a day whose ride has no TSS, not "0 TSS"', () => {

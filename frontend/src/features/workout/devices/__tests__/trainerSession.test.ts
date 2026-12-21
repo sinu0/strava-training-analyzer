@@ -101,6 +101,50 @@ describe('TrainerSession', () => {
     expect(session.snapshot(1_000).mode).toBe('free');
   });
 
+  it('heart-rate mode holds controller power, ignores step targets and follows the pulse', async () => {
+    const session = new TrainerSession({ ftpWatts: 250 });
+    const trainer = stubDevice('trainer', { erg: true, power: true });
+    const strap = stubDevice('heartRate', { heartRate: true });
+    session.attach(trainer);
+    session.attach(strap);
+    session.setHrTarget(130);
+    session.setMode('hr');
+
+    await session.syncControl(controlInput({ nowMs: 0 }));
+    expect(trainer.setTargetPower).toHaveBeenLastCalledWith(125);
+    expect(session.snapshot(0).target).toBeNull();
+    expect(session.snapshot(0).hr).toEqual({ targetBpm: 130, watts: 125, outOfReach: null });
+
+    // the step change does not move the power in this mode
+    await session.syncControl(controlInput({ stepIndex: 1, nowMs: 1_000 }));
+    expect(trainer.setTargetPower).toHaveBeenCalledTimes(1);
+
+    // pulse well below the target for 20 s → one small step up
+    for (let sec = 1; sec <= 21; sec += 1) {
+      strap.push({ heartRateBpm: 100 }, sec * 1000);
+      trainer.push({ powerWatts: 125 }, sec * 1000);
+      await session.syncControl(controlInput({ stepIndex: 1, nowMs: sec * 1000 }));
+    }
+    expect(trainer.setTargetPower).toHaveBeenLastCalledWith(130);
+
+    // stopped pedalling with auto-pause off: the falling pulse must not wind the power up
+    for (let sec = 22; sec <= 90; sec += 1) {
+      strap.push({ heartRateBpm: 90 }, sec * 1000);
+      trainer.push({ powerWatts: 0 }, sec * 1000);
+      await session.syncControl(controlInput({ stepIndex: 1, nowMs: sec * 1000 }));
+    }
+    expect(trainer.setTargetPower).toHaveBeenLastCalledWith(130);
+
+    await session.syncControl(controlInput({ running: false, nowMs: 91_000 }));
+    expect(trainer.release).toHaveBeenCalledTimes(1);
+  });
+
+  it('clamps the heart-rate target to a sane range', () => {
+    const session = new TrainerSession({ ftpWatts: 250 });
+    session.setHrTarget(300);
+    expect(session.snapshot(0).hr.targetBpm).toBe(185);
+  });
+
   it('falls back from ERG to free ride when the step has no power target', async () => {
     const session = new TrainerSession({ ftpWatts: 250 });
     const trainer = stubDevice('trainer', { erg: true });
@@ -145,5 +189,22 @@ describe('TrainerSession', () => {
     await session.syncControl(controlInput({ nowMs: 1_200 }));
     await session.syncControl(controlInput({ nowMs: 1_500 }));
     expect(trainer.release).toHaveBeenCalledTimes(2);
+  });
+
+  it('resends resistance after the trainer comes back from a dropped link', async () => {
+    const session = new TrainerSession({ ftpWatts: 250 });
+    const trainer = stubDevice('trainer', { erg: true, resistance: true });
+    session.attach(trainer);
+    session.setMode('resistance');
+    session.setResistance(40);
+    await session.syncControl(controlInput());
+    await session.syncControl(controlInput({ nowMs: 300 }));
+    expect(trainer.setResistance).toHaveBeenCalledTimes(1);
+
+    // the trainer forgets what it held while the link was down
+    trainer.setStatus({ state: 'RECONNECTING' });
+    trainer.setStatus({ state: 'CONNECTED' });
+    await session.syncControl(controlInput({ nowMs: 600 }));
+    expect(trainer.setResistance).toHaveBeenCalledTimes(2);
   });
 });

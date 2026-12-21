@@ -1,5 +1,6 @@
 package pl.strava.analizator.application;
 
+import pl.strava.analizator.records.application.PersonalRecordService;
 import java.time.Instant;
 import java.util.UUID;
 

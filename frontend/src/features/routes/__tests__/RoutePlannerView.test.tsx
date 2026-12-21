@@ -28,8 +28,8 @@ describe('RoutePlannerView', () => {
     const handleExportGpx = vi.fn();
     const handleDeleteRoute = vi.fn();
     renderView({ handleSelectRoute, handleExportGpx, handleDeleteRoute, selectedRouteId: 'route-1' });
-    const pick = screen.getByRole('button', { name: 'Ojców valley' });
-    expect(screen.getByRole('button', { name: 'Tyniec loop' }).getAttribute('aria-pressed')).toBe('true');
+    const pick = screen.getByRole('button', { name: /^Ojców valley/ });
+    expect(screen.getByRole('button', { name: /^Tyniec loop/ }).getAttribute('aria-pressed')).toBe('true');
     fireEvent.click(pick);
     expect(handleSelectRoute).toHaveBeenCalledWith(savedRoutes[1]);
     fireEvent.click(screen.getAllByRole('button', { name: 'Pobierz GPX' })[0]!);

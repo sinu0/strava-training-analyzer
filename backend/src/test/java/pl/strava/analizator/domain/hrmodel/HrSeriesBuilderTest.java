@@ -9,10 +9,10 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
-import pl.strava.analizator.domain.quality.MovingMask;
-import pl.strava.analizator.domain.quality.SensorType;
-import pl.strava.analizator.domain.quality.StreamQuality;
-import pl.strava.analizator.domain.quality.StreamVerdict;
+import pl.strava.analizator.quality.domain.MovingMask;
+import pl.strava.analizator.quality.domain.SensorType;
+import pl.strava.analizator.quality.domain.StreamQuality;
+import pl.strava.analizator.quality.domain.StreamVerdict;
 
 class HrSeriesBuilderTest {
 

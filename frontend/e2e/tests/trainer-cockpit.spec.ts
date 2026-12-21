@@ -69,7 +69,7 @@ test.describe('Tryb trenażera', () => {
     await page.getByRole('button', { name: 'Pauza' }).click();
     await expect(page.getByRole('button', { name: 'Wznów' })).toBeVisible();
     await expect(page.getByText(/^ERG \d+ W$/)).toHaveCount(0);
-    expect(calls.some((call) => call.path.endsWith('/events') && (call.body as { type?: string })?.type === 'PAUSE')).toBe(true);
+    await expect.poll(() => calls.some((call) => call.path.endsWith('/events') && (call.body as { type?: string })?.type === 'PAUSE')).toBe(true);
 
     await page.getByRole('button', { name: 'Wznów' }).click();
     await page.getByRole('button', { name: 'Pomiń' }).click();
@@ -93,11 +93,12 @@ test.describe('Tryb trenażera', () => {
 
     await pedal(false);
     await expect(page.getByRole('button', { name: 'Wznów' })).toBeVisible({ timeout: 15_000 });
-    expect(events()).toContain('PAUSE');
+    // the button flips at once (optimistic), the event request follows a moment later
+    await expect.poll(events).toContain('PAUSE');
 
     await pedal(true);
     await expect(page.getByRole('button', { name: 'Pauza' })).toBeVisible({ timeout: 10_000 });
-    expect(events()).toContain('RESUME');
+    await expect.poll(events).toContain('RESUME');
   });
 
   test('jazda swobodna: jeden otwarty krok bez celu, "Zakończ" kończy trening jako ukończony', async ({ page }) => {
@@ -112,7 +113,31 @@ test.describe('Tryb trenażera', () => {
 
     await page.getByRole('button', { name: 'Zakończ' }).click();
     await expect(page.getByText('Trening ukończony')).toBeVisible();
-    expect(calls.some((call) => call.path.endsWith('/complete'))).toBe(true);
+    await expect.poll(() => calls.some((call) => call.path.endsWith('/complete'))).toBe(true);
+  });
+
+  test('tryb tętna: jazda swobodna z mocą dobieraną do tętna, cel ± i zapamiętany tryb', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await mockWorkoutApi(page, {
+      workoutNameSnapshot: 'Jazda swobodna', stepsSnapshot: [{ type: 'freeRide', name: 'Jazda swobodna', durationType: 'OPEN' }],
+    });
+    await page.goto('/workout/exec-e2e?devices=sim');
+    await connectSimulatedDevices(page);
+    await expect(page.getByText(/^ERG \d+ W$/)).toHaveCount(0);
+
+    const control = page.getByRole('region', { name: 'Sterowanie' });
+    await control.getByRole('button', { name: 'Tętno', exact: true }).click();
+    // the controller drives ERG even though the step has no power target
+    await expect(page.getByText(/^ERG \d+ W$/)).toBeVisible({ timeout: 10_000 });
+    await expect(control.getByText('Cel tętna: 130 bpm', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Podnieś cel tętna' }).click();
+    await expect(control.getByText('Cel tętna: 132 bpm', { exact: true })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Dane na żywo' }).getByText(/cel 132 bpm/)).toBeVisible();
+
+    await page.reload();
+    await connectSimulatedDevices(page);
+    await expect(control.getByText('Cel tętna: 132 bpm', { exact: true })).toBeVisible();
+    await expect(page.getByText(/^ERG \d+ W$/)).toBeVisible({ timeout: 10_000 });
   });
 
   test('nagrywa przejazd w aplikacji i po treningu udostępnia plik FIT', async ({ page }) => {
@@ -128,8 +153,8 @@ test.describe('Tryb trenażera', () => {
     await expect(page.getByText('REC', { exact: true })).toBeVisible();
     await page.waitForTimeout(4_000);
 
-    page.once('dialog', (dialog) => void dialog.accept());
     await page.getByRole('button', { name: 'Zakończ' }).click();
+    await page.getByRole('dialog', { name: 'Przerwać trening?' }).getByRole('button', { name: 'Przerwij' }).click();
     await expect(page.getByText('Trening przerwany')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Pobierz plik FIT' })).toHaveAttribute('href', '/api/v2/workouts/executions/exec-e2e/export/activity.fit');
     await expect(page.getByLabel('Dane z trenażera')).toBeVisible();

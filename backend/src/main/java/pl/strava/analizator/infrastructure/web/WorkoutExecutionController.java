@@ -1,9 +1,11 @@
 package pl.strava.analizator.infrastructure.web;
 
+import java.io.IOException;
 import java.util.List;
 import java.util.UUID;
 
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -12,12 +14,20 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.application.RideRecordingService;
+import pl.strava.analizator.application.WorkoutActivityMatchingService;
 import pl.strava.analizator.application.WorkoutExecutionService;
+import pl.strava.analizator.application.dto.RideCandidateDto;
+import pl.strava.analizator.application.dto.LinkRideRequest;
 import pl.strava.analizator.application.WorkoutExportService;
+import pl.strava.analizator.application.WorkoutTemplateService;
+import pl.strava.analizator.application.dto.WorkoutTemplateDto;
 import pl.strava.analizator.application.dto.FinishWorkoutExecutionRequest;
 import pl.strava.analizator.application.dto.RideSampleChunkRequest;
 import pl.strava.analizator.application.dto.StartWorkoutExecutionRequest;
@@ -34,11 +44,33 @@ public class WorkoutExecutionController {
     private final WorkoutExecutionService executionService;
     private final WorkoutExportService exportService;
     private final RideRecordingService recordingService;
+    private final WorkoutTemplateService templateService;
+    private final WorkoutActivityMatchingService matchingService;
+
+    @PostMapping(value = "/templates/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    public WorkoutTemplateDto importZwo(@RequestParam("file") MultipartFile file) throws IOException {
+        return templateService.importZwo(file.getBytes());
+    }
 
     @GetMapping("/scheduled/{id}")
     public TrainingPlanDto scheduled(@PathVariable UUID id) {
         var plan = exportService.findScheduled(id);
         return TrainingPlanDto.fromDomain(plan, plan.getWorkoutNameSnapshot(), null);
+    }
+
+    @GetMapping("/scheduled/{id}/ride-candidates")
+    public List<RideCandidateDto> rideCandidates(@PathVariable UUID id) {
+        return matchingService.rideCandidates(id).stream().map(RideCandidateDto::fromDomain).toList();
+    }
+
+    @PostMapping("/scheduled/{id}/link")
+    public ResponseEntity<Void> linkRide(@PathVariable UUID id, @RequestBody LinkRideRequest request) {
+        if (request.getActivityId() == null) {
+            throw new IllegalArgumentException("activityId is required");
+        }
+        matchingService.linkManually(id, request.getActivityId());
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/scheduled/{id}/executions/start")
@@ -67,13 +99,13 @@ public class WorkoutExecutionController {
     @PostMapping("/executions/{id}/complete")
     public WorkoutExecutionDto complete(@PathVariable UUID id, @RequestBody FinishWorkoutExecutionRequest request) {
         return WorkoutExecutionDto.fromDomain(executionService.finish(id, request.getIdempotencyKey(),
-                request.getOccurredAt(), false));
+                request.getOccurredAt(), false, request.getControlMode()));
     }
 
     @PostMapping("/executions/{id}/abort")
     public WorkoutExecutionDto abort(@PathVariable UUID id, @RequestBody FinishWorkoutExecutionRequest request) {
         return WorkoutExecutionDto.fromDomain(executionService.finish(id, request.getIdempotencyKey(),
-                request.getOccurredAt(), true));
+                request.getOccurredAt(), true, request.getControlMode()));
     }
 
     @PutMapping("/executions/{id}/feedback")

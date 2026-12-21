@@ -99,7 +99,6 @@ export default function PlanCalendarView({ model, onSelect, onMonth, onComplete,
               id: row.date,
               highlight: row.selected,
               onClick: () => onSelect(row.date),
-              ariaLabel: row.ariaLabel,
               cells: {
                 weekday: <Typography variant="body2" color="text.secondary" component="span">{row.weekday}</Typography>,
                 date: <Typography variant="body2" color="text.secondary" component="span">{row.dateLabel}</Typography>,
@@ -156,9 +155,10 @@ export default function PlanCalendarView({ model, onSelect, onMonth, onComplete,
               <Box>
                 <Typography variant="h4" component="h2">{t('rhythmTitle')}</Typography>
                 <Typography variant="body2" color="text.secondary">{t('rhythmDescription')}</Typography>
+                {rhythm.partial.some(Boolean) ? <Typography variant="caption" color="text.secondary">{t('rhythmPartial')}</Typography> : null}
               </Box>
             </Stack>
-            <ProfileBand values={rhythm.values} markerIndex={rhythm.marker} height={82} ariaLabel={rhythm.ariaLabel} ticks={rhythm.ticks} currentTick={rhythm.current} />
+            <ProfileBand values={rhythm.values} partial={rhythm.partial} markerIndex={rhythm.marker} height={82} ariaLabel={rhythm.ariaLabel} ticks={rhythm.ticks} currentTick={rhythm.current} />
           </Box>
           <Stack direction="row" spacing={4}>
             <Divider orientation="vertical" flexItem />

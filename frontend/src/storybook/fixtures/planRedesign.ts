@@ -5,7 +5,7 @@ import { PLAN_FROM, PLAN_TO, planQueries, workoutTemplates } from './plan';
 
 /** Redesigned Plan stories: varied workout profiles and the "no CTL/ATL start point" scenario (long break). */
 const warm: WorkoutStep = { type: 'warmup', durationSec: 600, powerPctFtpLow: 50, powerPctFtpHigh: 70 };
-const cool: WorkoutStep = { type: 'cooldown', durationSec: 600, powerPctFtpLow: 65, powerPctFtpHigh: 45 };
+const cool: WorkoutStep = { type: 'cooldown', durationSec: 600, powerPctFtpLow: 45, powerPctFtpHigh: 65 };
 const steady = (min: number, pct: number): WorkoutStep => ({ type: 'steady', durationSec: min * 60, powerPctFtpLow: pct - 3, powerPctFtpHigh: pct + 3 });
 const reps = (repeat: number, onMin: number, onPct: number, offMin: number): WorkoutStep => ({
   type: 'interval', repeat, onDurationSec: onMin * 60, onPowerPctFtpLow: onPct - 2, onPowerPctFtpHigh: onPct + 2,

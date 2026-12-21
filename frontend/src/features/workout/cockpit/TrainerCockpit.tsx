@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { Box } from '@mui/material';
+import { useCallback, useEffect, useState } from 'react';
 
 import type { ActualPowerPoint } from '@/features/workout/chart/WorkoutPowerChart';
 import { getLocale } from '@/i18n';
@@ -33,6 +34,8 @@ interface TrainerCockpitProps {
   /** Step cue volume 0–1. */
   cueVolume: number;
   onCueVolumeChange(value: number): void;
+  /** New heart-rate target (bpm) for the heart-rate mode. */
+  onHrTarget(bpm: number): void;
   onAction(type: WorkoutAction, delta?: number): void;
   onAbort(): void;
   onBack(): void;
@@ -47,11 +50,12 @@ function isTyping(target: EventTarget | null) {
  * (`buildCockpitModel`). Owns the device sheet, the sustained cue and the keyboard shortcuts.
  */
 export default function TrainerCockpit({
-  execution, api, online, saving, wakeMode, actualPower, recording, recordingLocked, recordingDegraded = false, onRecordingChange, autoPause, onAutoPauseChange, cueVolume, onCueVolumeChange, onAction, onAbort, onBack,
+  execution, api, online, saving, wakeMode, actualPower, recording, recordingLocked, recordingDegraded = false, onRecordingChange, autoPause, onAutoPauseChange, cueVolume, onCueVolumeChange, onHrTarget, onAction, onAbort, onBack,
 }: TrainerCockpitProps) {
   const t = cockpitMessages.useT();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [mediaMode, setMediaMode] = useState(false);
+  const [mediaOpened, setMediaOpened] = useState(false);
   const fullscreen = useFullscreen();
   const { snapshot } = api;
   const step = execution.stepsSnapshot[execution.currentStepIndex];
@@ -63,18 +67,26 @@ export default function TrainerCockpit({
     powerWatts: snapshot.live.powerWatts, cadenceRpm: snapshot.live.cadenceRpm, step,
   }), Date.now());
 
+  const hrMode = snapshot.mode === 'hr';
+  const hrTarget = snapshot.hr.targetBpm;
+  // in heart-rate mode ± (dock buttons, arrow keys) moves the pulse target, since workout power targets are ignored
+  const intensity = useCallback((delta: number) => {
+    if (hrMode) onHrTarget(hrTarget + Math.sign(delta) * 2);
+    else onAction('INTENSITY', delta);
+  }, [hrMode, hrTarget, onAction, onHrTarget]);
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (isTyping(event.target) || sheetOpen) return;
       if (event.key === ' ') { event.preventDefault(); onAction(paused ? 'RESUME' : 'PAUSE'); }
-      else if (event.key === 'ArrowUp') { event.preventDefault(); onAction('INTENSITY', 1); }
-      else if (event.key === 'ArrowDown') { event.preventDefault(); onAction('INTENSITY', -1); }
+      else if (event.key === 'ArrowUp') { event.preventDefault(); intensity(1); }
+      else if (event.key === 'ArrowDown') { event.preventDefault(); intensity(-1); }
       else if (event.key === 'ArrowRight') onAction('SKIP_STEP');
       else if (event.key === 'ArrowLeft') onAction('PREVIOUS_STEP');
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onAction, paused, sheetOpen]);
+  }, [intensity, onAction, paused, sheetOpen]);
 
   const model = buildCockpitModel({
     execution, snapshot, cue, online, saving, wakeMode, recording, recordingDegraded, actualPower, locale: getLocale(), t,
@@ -94,31 +106,37 @@ export default function TrainerCockpit({
   );
   const togglePause = () => onAction(paused ? 'RESUME' : 'PAUSE');
 
-  if (mediaMode) {
-    return (
+  // once opened, media stays mounted while the rider is on the full cockpit (changing the control mode, say),
+  // so the video keeps its place instead of starting over
+  const mediaView = mediaOpened ? (
+    <Box sx={{ display: mediaMode ? 'contents' : 'none' }}>
       <CockpitMediaView
-        model={model} sheet={sheet} fullscreen={fullscreen} floating={floating} media={<MediaDock paused={paused} ducked={model.step.flash} />}
+        model={model} sheet={mediaMode ? sheet : null} fullscreen={fullscreen} floating={floating} media={<MediaDock paused={paused} ducked={model.step.flash} />}
         onLeaveMedia={() => setMediaMode(false)} onOpenDevices={() => setSheetOpen(true)}
-        onTogglePause={togglePause} onSkip={() => onAction('SKIP_STEP')} onIntensity={(delta) => onAction('INTENSITY', delta)}
+        onTogglePause={togglePause} onSkip={() => onAction('SKIP_STEP')} onIntensity={intensity}
       />
-    );
-  }
-
+    </Box>
+  ) : null;
+  // one tree shape in both modes: a different root would remount the media and restart the video
   return (
-    <CockpitView
+    <>
+      {mediaView}
+      {mediaMode ? null : <CockpitView
       model={model}
       sheet={sheet}
       onBack={onBack}
       onOpenDevices={() => setSheetOpen(true)}
-      onOpenMedia={() => setMediaMode(true)}
+      onOpenMedia={() => { setMediaOpened(true); setMediaMode(true); }}
       floating={floating}
       onTogglePause={togglePause}
       onPrevious={() => onAction('PREVIOUS_STEP')}
       onSkip={() => onAction('SKIP_STEP')}
-      onIntensity={(delta) => onAction('INTENSITY', delta)}
+      onIntensity={intensity}
       onAbort={onAbort}
       onMode={api.setMode}
+      onHrTarget={(delta) => onHrTarget(hrTarget + delta)}
       onResistance={api.setResistance}
-    />
+      />}
+    </>
   );
 }

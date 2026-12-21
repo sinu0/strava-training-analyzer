@@ -58,6 +58,7 @@ public class AiPredictionService {
     private final String defaultProvider;
     private final String defaultModel;
     private final boolean enabled;
+    private final java.time.Clock clock;
     private final boolean batchEnabled;
     private final String batchCron;
     private final boolean knowledgeEnabled;
@@ -78,7 +79,9 @@ public class AiPredictionService {
                                 @Value("${ai.enabled:false}") boolean enabled,
                                 @Value("${ai.batch.enabled:true}") boolean batchEnabled,
                                 @Value("${ai.batch.cron:0 0 3 * * *}") String batchCron,
-                                @Value("${ai.knowledge.enabled:false}") boolean knowledgeEnabled) {
+                                @Value("${ai.knowledge.enabled:false}") boolean knowledgeEnabled,
+                                java.time.Clock clock) {
+        this.clock = clock;
         this.trainingDataPort = trainingDataPort;
         this.promptRegistry = promptRegistry;
         this.providerRegistry = providerRegistry;
@@ -174,7 +177,7 @@ public class AiPredictionService {
         boolean modelAvailable = false;
         String providerStatus = enabled ? "NOT_CONFIGURED" : "DISABLED";
         boolean todayTipsReady = !predictionRepository.findByCreatedAtBetween(
-                java.time.LocalDate.now().atStartOfDay(java.time.ZoneOffset.UTC).toInstant(),
+                java.time.LocalDate.now(clock).atStartOfDay(clock.getZone()).toInstant(),
                 Instant.now()).isEmpty();
 
         if (enabled && providerRegistry.hasProvider(defaultProvider)) {
@@ -585,8 +588,7 @@ public class AiPredictionService {
     }
 
     public List<PredictionResponseDto> getTodayTips() {
-        Instant startOfDay = java.time.LocalDate.now()
-                .atStartOfDay(java.time.ZoneOffset.UTC).toInstant();
+        Instant startOfDay = java.time.LocalDate.now(clock).atStartOfDay(clock.getZone()).toInstant();
         Instant now = Instant.now();
         List<AiPrediction> todayPredictions = predictionRepository.findByCreatedAtBetween(startOfDay, now);
         // Return latest prediction per type

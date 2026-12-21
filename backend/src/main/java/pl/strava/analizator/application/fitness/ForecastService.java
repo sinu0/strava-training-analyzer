@@ -10,7 +10,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 
 import lombok.RequiredArgsConstructor;
-import pl.strava.analizator.application.feedback.ActivityFeedbackService;
+import pl.strava.analizator.feedback.application.ActivityFeedbackService;
 import pl.strava.analizator.domain.port.ActivityReadRepository;
 import pl.strava.analizator.domain.port.DailyMetricRepository;
 import pl.strava.analizator.domain.port.ForecastPort;
@@ -33,8 +33,8 @@ public class ForecastService {
         DateRange range = DateRange.of(LocalDate.of(2000, 1, 1), today.plusDays(1));
         Map<LocalDate, Double> tss = new TreeMap<>();
         dailyMetricRepository.findNumericSeries("daily_tss", range).forEach((day, value) -> tss.put(day, value.doubleValue()));
-        // a day with a ride but no TSS is unknown (null), not a rest day
-        activityReadRepository.findAllCores()
+        // a day with a ride but no TSS is unknown (null), not a rest day; a gym session or walk is not (DECISIONS)
+        activityReadRepository.findAllCores().stream().filter(a -> a.getSportType() == null || a.isCycling()) // as in the PMC
                 .forEach(activity -> tss.putIfAbsent(
                         activity.getStartedAt().atZoneSameInstant(clock.getZone()).toLocalDate(), null));
         Map<LocalDate, Double> srpe = new TreeMap<>();

@@ -49,6 +49,27 @@ describe('FitnessPanel', () => {
     expect(screen.getByText('HRmax użyte: 186 bpm')).toBeDefined();
   });
 
+  it('takes latest from trusted days only and shows its date', () => {
+    hooks.history.data = {
+      reference: { from: '2025-06-22', to: '2025-08-20', days: 12, powerAt80HrMax: 200 },
+      days: [
+        { date: '2026-05-01', r2: 0.7, reliable: true, trustWeight: 1, powerAt80HrMax: 210 },
+        { date: '2026-05-10', r2: 0.7, reliable: true, trustWeight: 0.3, powerAt80HrMax: 180 },
+      ],
+    };
+    renderUi(<FitnessPanel from="2025-01-01" to="2026-09-26" />);
+    expect(screen.getByText('210 W')).toBeDefined();
+    expect(screen.queryByText('180 W')).toBeNull();
+    expect(screen.getByText(/Ostatni wiarygodny pomiar: .*2026/)).toBeDefined();
+  });
+
+  it('shows no latest value when every day is a suspect window', () => {
+    hooks.history.data = { days: [{ date: '2026-05-10', r2: 0.7, reliable: true, trustWeight: 0.3, powerAt80HrMax: 180 }] };
+    renderUi(<FitnessPanel from="2025-01-01" to="2026-09-26" />);
+    expect(screen.queryByText('180 W')).toBeNull();
+    expect(screen.getByText(/Brak ostatniego wiarygodnego pomiaru/)).toBeDefined();
+  });
+
   it('explains what is missing without reliable windows', () => {
     hooks.history.data = { days: [{ date: '2026-05-10', r2: -0.4, reliable: false }] };
     renderUi(<FitnessPanel from="2025-01-01" to="2026-09-26" />);
@@ -112,7 +133,7 @@ describe('ForecastCard and TrainingBlocksCard', () => {
   it('shows a trusted forecast with the model comparison', async () => {
     vi.resetModules();
     vi.doMock('../useFitness', () => ({
-      useForecast: () => ({ data: { trusted: true, champion: 'busso', nextDate: '2026-09-27', nextValue: -2.4,
+      useForecast: () => ({ data: { trusted: true, champion: 'busso', nextDate: '2099-09-27', nextValue: -2.4,
         algorithms: [{ name: 'busso', mae: 5.78, rows: 129 }, { name: 'mean', mae: 6.19, rows: 129 }] } }),
     }));
     const { default: Card } = await import('../ForecastCard');
@@ -120,6 +141,34 @@ describe('ForecastCard and TrainingBlocksCard', () => {
     expect(screen.getByText(/-2,4 bpm/)).toBeDefined();
     expect(screen.getByText('Busso (zmienna dawka)')).toBeDefined();
     expect(screen.getByText('5,78 bpm')).toBeDefined();
+    vi.doUnmock('../useFitness');
+  });
+
+  it('shows a stale notice instead of a past forecast date', async () => {
+    vi.resetModules();
+    vi.doMock('../useFitness', () => ({
+      useForecast: () => ({ data: { trusted: true, champion: 'busso', nextDate: '2020-01-02', nextValue: -2.4, algorithms: [] } }),
+    }));
+    const { default: Card } = await import('../ForecastCard');
+    renderUi(<Card />);
+    expect(screen.getByText(/Prognoza jest nieaktualna/)).toBeDefined();
+    expect(screen.queryByText(/-2,4 bpm/)).toBeNull();
+    vi.doUnmock('../useFitness');
+  });
+
+  it('keeps a change within the typical error neutral', async () => {
+    vi.resetModules();
+    vi.doMock('../useFitness', () => ({
+      useTrainingBlocks: () => ({ data: { minBlocks: 6, associations: [],
+        blocks: [{ from: '2026-02-24', to: '2026-04-06', powerAt80Change: 2 }, { from: '2026-04-07', to: '2026-05-18', powerAt80Change: 24 }] } }),
+    }));
+    const { default: Card } = await import('../TrainingBlocksCard');
+    renderUi(<Card />);
+    const look = (text: string) => {
+      const style = getComputedStyle(screen.getByText(text).parentElement as HTMLElement);
+      return `${style.color}|${style.borderColor}`;
+    };
+    expect(look('+2,0 W')).not.toBe(look('+24,0 W'));
     vi.doUnmock('../useFitness');
   });
 

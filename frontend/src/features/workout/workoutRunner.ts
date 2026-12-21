@@ -11,7 +11,8 @@ export type RunnerAction =
   | { type: 'ABORT'; nowMs: number };
 
 function durationMs(step: WorkoutStep): number | null {
-  if (step.durationSec == null || step.durationType === 'OPEN' || step.durationType === 'LAP_BUTTON') {
+  const type = step.durationType?.toUpperCase(); // the server ignores case too
+  if (step.durationSec == null || type === 'OPEN' || type === 'LAP_BUTTON') {
     return null;
   }
   return Math.max(0, step.durationSec * 1000);
@@ -103,6 +104,8 @@ export function workoutReducer(state: WorkoutExecution, action: RunnerAction): W
     case 'INTENSITY':
       return versioned({ ...reconciled, intensityAdjustmentPct: Math.max(-50, Math.min(50, reconciled.intensityAdjustmentPct + action.deltaPct)), runningSince: reconciled.status === 'RUNNING' ? now : null }, action.nowMs);
     case 'COMPLETE':
+      // already finished at the end of the last step: keep that time, as the server does
+      if (reconciled.status === 'COMPLETED') return reconciled;
       return versioned({ ...reconciled, status: 'COMPLETED', finishedAt: now, runningSince: null }, action.nowMs);
     case 'ABORT':
       if (reconciled.status === 'COMPLETED') throw new Error('A completed workout cannot be aborted');
@@ -116,7 +119,8 @@ export function createMonotonicClock(
 ) {
   const wallOrigin = wallNow();
   const monotonicOrigin = monotonicNow();
-  return () => wallOrigin + Math.max(0, monotonicNow() - monotonicOrigin);
+  // whole ms: runningSince goes through toISOString (ms), so a fraction was dropped and counted again on every tick
+  return () => wallOrigin + Math.floor(Math.max(0, monotonicNow() - monotonicOrigin));
 }
 
 export function totalWorkoutDurationMs(steps: WorkoutStep[]): number {

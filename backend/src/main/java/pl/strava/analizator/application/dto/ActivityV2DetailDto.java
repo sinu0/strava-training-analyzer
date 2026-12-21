@@ -23,6 +23,8 @@ public class ActivityV2DetailDto {
     private String externalId;
     private String source;
     private String sportType;
+    /** Ridden on a trainer or in a virtual world. */
+    private boolean indoor;
     private String name;
     private String description;
     private OffsetDateTime startedAt;

@@ -28,6 +28,11 @@ describe('toHistoryRows', () => {
     expect(row).toMatchObject({ virtual: true, power: '—', hr: '—', elevation: '—', score: null, route: null, segments: 0, type: { tone: 'info' } });
     expect(row?.meta).toMatch(/•  Trenażer$/);
   });
+
+  it('marks a trainer ride Strava files as a plain ride', () => {
+    const [row] = toHistoryRows([{ ...ride, sportType: 'cycling', indoor: true }], 'pl-PL', 'Trenażer');
+    expect(row?.virtual).toBe(true);
+  });
 });
 
 describe('date range presets', () => {

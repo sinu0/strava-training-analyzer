@@ -26,14 +26,14 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
 
-import pl.strava.analizator.application.HealthService;
-import pl.strava.analizator.application.RoutePlannerService;
-import pl.strava.analizator.domain.model.PlannedRoute;
+import pl.strava.analizator.health.application.HealthService;
+import pl.strava.analizator.routes.application.RoutePlannerService;
+import pl.strava.analizator.routes.domain.PlannedRoute;
 import pl.strava.analizator.domain.port.AthleteProfileRepository;
 import pl.strava.analizator.domain.port.DailySummaryRepository;
-import pl.strava.analizator.domain.port.RouteRoutingPort;
+import pl.strava.analizator.routes.domain.port.RouteRoutingPort;
 import pl.strava.analizator.infrastructure.persistence.adapter.DailySummaryRepositoryAdapter;
-import pl.strava.analizator.infrastructure.persistence.adapter.PlannedRouteRepositoryAdapter;
+import pl.strava.analizator.routes.adapters.persistence.PlannedRouteRepositoryAdapter;
 import pl.strava.analizator.infrastructure.persistence.mapper.DailySummaryEntityMapperImpl;
 
 /**
@@ -94,7 +94,7 @@ class GeneratedIdSaveIntegrationTest {
 
     @Test
     void firstHealthEntryOfTheDayIsSaved() {
-        healthService.updateHealthMetrics(new pl.strava.analizator.application.dto.HealthMetricsRequest(null, (short) 48, null, null, null, null));
+        healthService.updateHealthMetrics(new pl.strava.analizator.health.application.dto.HealthMetricsRequest(null, (short) 48, null, null, null, null));
 
         assertThat(dailySummaryRepository.findByDate(LocalDate.of(2026, 12, 20)))
                 .hasValueSatisfying(summary -> assertThat(summary.getRestingHrBpm()).isEqualTo((short) 48));

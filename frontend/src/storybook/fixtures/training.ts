@@ -5,19 +5,19 @@ import { localDate } from '@/utils/localDate';
 export const sweetSpotSteps: WorkoutStep[] = [
   { type: 'warmup', name: 'Rozgrzewka', durationSec: 600, powerPctFtpLow: 50, powerPctFtpHigh: 75 },
   { type: 'interval', name: 'Sweet spot', repeat: 2, onDurationSec: 1200, onPowerPctFtpLow: 88, onPowerPctFtpHigh: 93, offDurationSec: 300, offPowerPctFtpLow: 55, offPowerPctFtpHigh: 55 },
-  { type: 'cooldown', name: 'Schłodzenie', durationSec: 600, powerPctFtpLow: 65, powerPctFtpHigh: 45 },
+  { type: 'cooldown', name: 'Schłodzenie', durationSec: 600, powerPctFtpLow: 45, powerPctFtpHigh: 65 },
 ];
 
 const vo2Steps: WorkoutStep[] = [
   { type: 'warmup', durationSec: 900, powerPctFtpLow: 50, powerPctFtpHigh: 80 },
   { type: 'interval', repeat: 5, onDurationSec: 180, onPowerPctFtpLow: 110, onPowerPctFtpHigh: 120, offDurationSec: 180, offPowerPctFtpLow: 50, offPowerPctFtpHigh: 50 },
-  { type: 'cooldown', durationSec: 600, powerPctFtpLow: 60, powerPctFtpHigh: 40 },
+  { type: 'cooldown', durationSec: 600, powerPctFtpLow: 40, powerPctFtpHigh: 60 },
 ];
 
 const enduranceSteps: WorkoutStep[] = [
   { type: 'warmup', durationSec: 600, powerPctFtpLow: 50, powerPctFtpHigh: 65 },
   { type: 'steady', durationSec: 5400, powerPctFtpLow: 65, powerPctFtpHigh: 72 },
-  { type: 'cooldown', durationSec: 600, powerPctFtpLow: 60, powerPctFtpHigh: 45 },
+  { type: 'cooldown', durationSec: 600, powerPctFtpLow: 45, powerPctFtpHigh: 60 },
 ];
 
 export const sweetSpotTemplate: WorkoutTemplate = {

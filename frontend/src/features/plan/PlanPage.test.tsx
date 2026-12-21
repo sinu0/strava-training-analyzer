@@ -13,6 +13,7 @@ import PlanPage from './PlanPage';
 
 vi.mock('./useLoadScenario', () => ({ useLoadScenario: () => ({ data: scenarioNoStart, isLoading: false, isError: false }) }));
 const createEntry = vi.fn();
+const importZwo = vi.fn();
 vi.mock('@/hooks/useTrainingContext', () => ({ useTrainingContext: () => ({ data: trainingContext }) }));
 vi.mock('@/hooks/useTrainingPlan', () => ({
   useCalendarView: (from: string, to: string) => ({
@@ -20,6 +21,7 @@ vi.mock('@/hooks/useTrainingPlan', () => ({
   }),
   useWorkoutTemplates: () => ({ data: variedTemplates, isLoading: false }),
   useDeleteWorkoutTemplate: () => ({ mutate: vi.fn() }),
+  useImportZwo: () => ({ mutate: importZwo, isPending: false, isError: false, error: null }),
   useCreateWorkoutEntry: () => ({ mutate: createEntry, isPending: false, isError: false }),
   useWorkoutTemplate: () => ({ data: null }),
   useUpdatePlanStatus: () => ({ mutate: vi.fn() }),
@@ -39,6 +41,14 @@ function renderAt(route: string) {
 }
 
 describe('PlanPage', () => {
+  it('uploads a chosen ZWO file from the library', () => {
+    renderAt('/training?tab=library');
+    expect(screen.getByText('Importuj ZWO')).toBeDefined();
+    const file = new File(['<workout_file/>'], 'w.zwo', { type: 'application/xml' });
+    fireEvent.change(screen.getByTestId('zwo-input'), { target: { files: [file] } });
+    expect(importZwo).toHaveBeenCalledWith(file, expect.anything());
+  });
+
   it('runs the scenario from zero when there is no CTL/ATL start point', () => {
     renderAt('/training?tab=scenario&from=2026-11-11&to=2026-12-22');
     expect(screen.getByText('Brak punktu startowego')).toBeDefined();

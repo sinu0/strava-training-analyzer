@@ -69,4 +69,17 @@ class AthleteProfileServiceTest {
         assertThat(result.getCurrentZones().get(0).getZoneNumber()).isEqualTo((short) 3);
         assertThat(result.isStravaConnected()).isTrue();
     }
+
+    @Test
+    void aThresholdHeartRateAboveTheStoredMaxIsRefused() {
+        when(profileRepository.findFirst()).thenReturn(java.util.Optional.of(AthleteProfile.builder()
+                .id(UUID.randomUUID()).maxHrBpm((short) 185).build()));
+        pl.strava.analizator.application.dto.UpdateProfileRequest request = new pl.strava.analizator.application.dto.UpdateProfileRequest();
+        request.setLthrBpm((short) 190);
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> athleteProfileService.updateProfile(request))
+                .isInstanceOf(IllegalArgumentException.class);
+        org.mockito.Mockito.verify(profileRepository, org.mockito.Mockito.never()).save(org.mockito.ArgumentMatchers.any());
+    }
 }
+

@@ -8,7 +8,7 @@ import { formatDuration } from '@/utils/formatters';
 
 import { useChartVisuals } from './ChartFrame';
 import Panel from './Panel';
-import { strideIndices } from './streamSample';
+import { pauseIndices, strideIndices } from './streamSample';
 import ToggleGroup from './ToggleGroup';
 import { useTokens } from './tokens';
 
@@ -63,11 +63,26 @@ export default function StreamChart({
   const colors = [tokens.chart.primary, tokens.tone.error.fill, tokens.tone.info.fill, tokens.tone.success.fill, tokens.tone.warning.fill];
   const colored = series.map((s, i) => ({ ...s, color: s.color ?? colors[i % colors.length] }));
   const active = colored.find((s) => s.key === activeKey) ?? colored[0];
-  const data = useMemo(() => strideIndices(time.length, maxPoints).map((i) => {
-    const point: Record<string, number | null> = { t: time[i] ?? i };
-    for (const s of series) point[s.key] = s.values[i] ?? null;
-    return point;
-  }), [time, series, maxPoints]);
+  const data = useMemo(() => {
+    const kept = strideIndices(time.length, maxPoints);
+    // a stop is a gap, not a ramp: a null point before the first sample after it (gap > 10 s, or 3 × the usual step in thinned streams)
+    const typical = [...time.slice(1).map((v, i) => v - (time[i] ?? v))].sort((a, b) => a - b)[Math.floor(time.length / 2)] ?? 0;
+    const pauses = new Set(pauseIndices(time, Math.max(10, typical * 3)));
+    const out: Array<Record<string, number | null>> = [];
+    let last = -1;
+    for (const i of kept) {
+      if (last >= 0 && [...pauses].some((p) => p > last && p <= i)) {
+        const gap: Record<string, number | null> = { t: (time[last] ?? last) + 1 };
+        for (const s of series) gap[s.key] = null;
+        out.push(gap);
+      }
+      const point: Record<string, number | null> = { t: time[i] ?? i };
+      for (const s of series) point[s.key] = s.values[i] ?? null;
+      out.push(point);
+      last = i;
+    }
+    return out;
+  }, [time, series, maxPoints]);
   const end = time[time.length - 1] ?? 0;
   const ticks = Array.from({ length: Math.floor(end / 900) + 1 }, (_, i) => i * 900);
   const peakOf = (from: number, to: number) => Math.max(0, ...(active?.values.filter((v, i) => v != null && (time[i] ?? i) >= from && (time[i] ?? i) <= to) as number[] ?? []));
@@ -99,7 +114,7 @@ export default function StreamChart({
             ))}
             {active ? (
               <Area dataKey={active.key} type="monotone" stroke={active.color} strokeWidth={1.5} fill={`url(#${fillId})`} isAnimationActive={false}
-                connectNulls dot={false} activeDot={{ r: 6, fill: tokens.media.ink, stroke: active.color, strokeWidth: 3 }} />
+                dot={false} activeDot={{ r: 6, fill: tokens.media.ink, stroke: active.color, strokeWidth: 3 }} />
             ) : null}
             <Tooltip
               defaultIndex={defaultHoverIndex}
@@ -113,7 +128,7 @@ export default function StreamChart({
                     {colored.map((s) => (
                       <Stack key={s.key} direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
                         <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: s.color }} />
-                        <Typography variant="caption" sx={{ fontWeight: tokens.type.weight.regular }}>{s.label}: {point[s.key] ?? '–'} {s.unit}</Typography>
+                        <Typography variant="caption" sx={{ fontWeight: tokens.type.weight.regular }}>{s.label}: {point[s.key] == null ? '–' : point[s.key]!.toLocaleString(getLocale(), { maximumFractionDigits: 1 })} {s.unit}</Typography>
                       </Stack>
                     ))}
                   </Box>

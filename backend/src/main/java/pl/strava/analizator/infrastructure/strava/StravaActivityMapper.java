@@ -16,8 +16,8 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 
 import pl.strava.analizator.domain.model.Activity;
-import pl.strava.analizator.domain.model.Segment;
-import pl.strava.analizator.domain.model.SegmentEffort;
+import pl.strava.analizator.segments.domain.Segment;
+import pl.strava.analizator.segments.domain.SegmentEffort;
 import pl.strava.analizator.domain.vo.Lap;
 import pl.strava.analizator.infrastructure.strava.dto.StravaActivityDto;
 import pl.strava.analizator.infrastructure.strava.dto.StravaStreamDto;
@@ -62,7 +62,7 @@ public class StravaActivityMapper {
                 .calories(toInteger(dto.getCalories()))
                 .relativeEffort(dto.getSufferScore())
                 .avgTempC(dto.getAverageTemp())
-                .elevationLossM(computeElevationLoss(streamMap))
+                .elevationLossM(Boolean.TRUE.equals(dto.getTrainer()) ? null : computeElevationLoss(streamMap))
                 .gearId(null)
                 .summaryPolyline(dto.getMap() != null ? dto.getMap().getSummaryPolyline() : null)
                 .photoUrls(photoUrls != null ? photoUrls.stream().filter(Objects::nonNull).toList() : List.of())
@@ -182,6 +182,10 @@ public class StravaActivityMapper {
     }
 
     private BigDecimal computeElevationGain(StravaActivityDto dto, Map<String, StravaStreamDto> streamMap) {
+        // on a trainer the barometer still drifts (doors, heating): Strava's own total (0 there) is the truth
+        if (Boolean.TRUE.equals(dto.getTrainer())) {
+            return dto.getTotalElevationGain();
+        }
         double[] altitudeArr = extractDoubleStream(streamMap.get("altitude"));
         if (altitudeArr != null && altitudeArr.length >= 2) {
             double gain = 0;
@@ -263,13 +267,22 @@ public class StravaActivityMapper {
                 .toArray();
     }
 
+    /**
+     * Strava sends null where a sensor or GPS dropped out. A 0 altitude in the middle of a ride would add hundreds of
+     * metres of false climbing, so a gap holds the previous value (leading gaps take the first one).
+     */
     private double[] extractDoubleStream(StravaStreamDto stream) {
         if (stream == null || stream.getData() == null) {
             return null;
         }
-        return stream.getData().stream()
-                .mapToDouble(v -> v instanceof Number n ? n.doubleValue() : 0.0)
-                .toArray();
+        List<Object> data = stream.getData();
+        double[] values = new double[data.size()];
+        Double last = data.stream().filter(Number.class::isInstance).map(v -> ((Number) v).doubleValue()).findFirst().orElse(0.0);
+        for (int i = 0; i < values.length; i++) {
+            if (data.get(i) instanceof Number n) last = n.doubleValue();
+            values[i] = last;
+        }
+        return values;
     }
 
     private Short resolveMaxCadence(StravaActivityDto dto, List<StravaStreamDto> streams) {

@@ -3,6 +3,7 @@ import { Box, Typography } from '@mui/material';
 
 import { getLocale } from '@/i18n';
 import { EmptyValue, Metric, Panel, StatusList, StatusPill, StatusRow } from '@/ui';
+import { localDate } from '@/utils/localDate';
 
 import { fitnessMessages } from './messages';
 import { useForecast } from './useFitness';
@@ -23,9 +24,12 @@ export default function ForecastCard() {
   const data = forecast.data;
   if (!data) return null;
   const date = data.nextDate ? new Date(`${data.nextDate}T12:00:00Z`).toLocaleDateString(getLocale()) : '';
+  const stale = Boolean(data.nextDate) && data.nextDate! < localDate();
   return (
     <Panel title={t('forecast.title')} icon={<TimelineOutlinedIcon />}>
-      {data.trusted && data.nextValue != null ? (
+      {stale ? (
+        <Typography color="text.secondary" variant="body2" sx={{ mb: 2 }}>{t('forecast.stale', { date })}</Typography>
+      ) : data.trusted && data.nextValue != null ? (
         <Box sx={{ mb: 2 }}>
           <Metric variant="stat" size="md" label={t('forecast.nextHint')} value={t('forecast.next', { date, value: format(data.nextValue, 1, true) })} />
         </Box>

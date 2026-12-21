@@ -27,9 +27,16 @@ describe('planMath', () => {
   it('simulates CTL/ATL from zero like the backend model', () => {
     const points = simulateLoad('2026-11-11', '2026-11-13', { ctl: 0, atl: 0 }, new Map([['2026-11-11', 70]]));
     expect(points).toHaveLength(3);
-    expect(points[0]).toEqual({ date: '2026-11-11', plannedTss: 70, ctl: 1.67, atl: 10, form: -8.33 });
+    // form is the start of the day (the day's load shows tomorrow), as in the backend scenario
+    expect(points[0]).toEqual({ date: '2026-11-11', plannedTss: 70, ctl: 1.67, atl: 10, form: 0 });
+    expect(points[1]!.form).toBe(-8.33);
     expect(points[2]!.plannedTss).toBe(0);
     expect(points[2]!.atl).toBeLessThan(points[0]!.atl);
+  });
+
+  it('counts no load for a skipped plan', () => {
+    const day = { sessions: [{ planned: { plannedTss: 60, status: 'SKIPPED' } }, { planned: { plannedTss: 40, status: 'PLANNED' } }] } as unknown as Parameters<typeof plannedTss>[0];
+    expect(plannedTss(day)).toBe(40);
   });
 
   it('groups points into weeks and picks a verdict', () => {

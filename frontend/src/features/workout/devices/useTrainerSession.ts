@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 
+import { useLocalStorage } from '@/hooks/useLocalStorage';
 import type { WorkoutExecution } from '@/types/training';
 
 import { resolveDeviceSource, type DeviceSource } from './deviceSource';
@@ -7,7 +8,10 @@ import { devicesMessages } from './messages';
 import { TrainerSession, type ControlMode, type RideSample, type SessionSnapshot } from './trainerSession';
 import { isTrainer, type DeviceKind } from './types';
 
+import type { LiveMetricsState } from './liveMetrics';
+
 const TICK_MS = 1_000;
+const CONTROL_MODES: ControlMode[] = ['erg', 'resistance', 'free', 'hr'];
 /** Fallback timer; trainer notifications usually tick first (they are not throttled in a hidden tab, timers are). */
 const FALLBACK_MS = 250;
 
@@ -23,6 +27,8 @@ export interface TrainerSessionApi {
   setResistance(percent: number): void;
   /** Starts the trainer's spin-down; progress is in `snapshot.devices.trainer.spinDown`. */
   startSpinDown(): Promise<void>;
+  /** Session totals (NP, TSS, kJ…) to persist with the ride trace. */
+  metricsState(): LiveMetricsState;
 }
 
 function describeError(error: unknown): string | null {
@@ -37,8 +43,12 @@ function describeError(error: unknown): string | null {
  */
 export function useTrainerSession(
   execution: WorkoutExecution | null,
-  { search = typeof window === 'undefined' ? '' : window.location.search, onSample, onHeartbeat }: {
+  { search = typeof window === 'undefined' ? '' : window.location.search, onSample, onHeartbeat, hrTargetBpm, restoredMetrics }: {
     search?: string;
+    /** Session totals saved before a reload, read once. */
+    restoredMetrics?: LiveMetricsState | null;
+    /** Pulse the heart-rate mode holds. */
+    hrTargetBpm?: number;
     onSample?: (sample: RideSample) => void;
     /** Called right before each 1 Hz tick, e.g. to reconcile the workout clock when timers are throttled. */
     onHeartbeat?: () => void;
@@ -50,8 +60,9 @@ export function useTrainerSession(
   const heartbeatRef = useRef(onHeartbeat);
   heartbeatRef.current = onHeartbeat;
   const ftpWatts = execution?.ftpWatts ?? null;
+  const restoredRef = useRef(restoredMetrics);
   const session = useMemo(
-    () => new TrainerSession({ ftpWatts, onSample: (sample) => sampleRef.current?.(sample) }),
+    () => new TrainerSession({ ftpWatts, onSample: (sample) => sampleRef.current?.(sample), restoredMetrics: restoredRef.current }),
     [ftpWatts],
   );
   const [, rerender] = useReducer((count: number) => count + 1, 0);
@@ -62,6 +73,17 @@ export function useTrainerSession(
   executionRef.current = execution;
 
   useEffect(() => session.subscribe(rerender), [session]);
+  // the rider's last control mode carries over to the next ride (e.g. heart-rate mode for easy weeks), except that
+  // heart-rate mode never starts a ride with power targets: a ramp test or intervals would be capped at 85 % FTP
+  const [storedMode, setStoredMode] = useLocalStorage<ControlMode>('workout-control-mode', 'erg');
+  const [rideMode, setRideMode] = useState<ControlMode | null>(null);
+  const remembered = CONTROL_MODES.includes(storedMode) ? storedMode : 'erg';
+  const structured = (execution?.stepsSnapshot ?? []).some((step) =>
+    step.powerPctFtpLow != null || step.powerPctFtpHigh != null || step.onPowerPctFtpLow != null || step.onPowerPctFtpHigh != null);
+  const mode = rideMode ?? (remembered === 'hr' && structured ? 'erg' : remembered);
+  useEffect(() => { session.setMode(mode); }, [session, mode]);
+  const chooseMode = useCallback((next: ControlMode) => { setRideMode(next); setStoredMode(next); }, [setStoredMode]);
+  useEffect(() => { if (hrTargetBpm != null) session.setHrTarget(hrTargetBpm); }, [session, hrTargetBpm]);
 
   useEffect(() => {
     let active = true;
@@ -84,11 +106,14 @@ export function useTrainerSession(
     if (!hasExecution) return;
     let active = true;
     (['trainer', 'heartRate'] as const).forEach((kind) => {
+      // shown as connecting, so "Połącz" cannot start a second instance on the same GATT meanwhile
+      setConnecting((current) => ({ ...current, [kind]: true }));
       void source.reconnectKnown(kind).then((device) => {
         if (!device) return;
-        if (active) session.attach(device);
-        else void device.disconnect(); // player closed while reconnecting: do not leave the trainer held
-      });
+        // player closed meanwhile, or the rider connected by hand first: do not leave a second instance holding the link
+        if (active && !session.device(kind)) session.attach(device);
+        else if (session.device(kind) !== device) void device.disconnect();
+      }).finally(() => { if (active) setConnecting((current) => ({ ...current, [kind]: false })); });
     });
     return () => { active = false; };
   }, [hasExecution, session, source]);
@@ -128,7 +153,10 @@ export function useTrainerSession(
     setConnecting((current) => ({ ...current, [kind]: true }));
     try {
       const device = kind === 'trainer' ? await source.connectTrainer() : await source.connectHeartRate();
+      const previous = session.device(kind);
       session.attach(device);
+      // a replaced instance would keep its listeners and reconnect logic on the same device
+      if (previous && previous !== device) void previous.disconnect();
     } catch (error) {
       setConnectError(describeError(error));
     } finally {
@@ -160,8 +188,9 @@ export function useTrainerSession(
     connectError,
     connect,
     disconnect,
-    setMode: useCallback((mode: ControlMode) => session.setMode(mode), [session]),
+    setMode: chooseMode,
     setResistance: useCallback((percent: number) => session.setResistance(percent), [session]),
     startSpinDown,
+    metricsState: useCallback(() => session.metricsState(), [session]),
   };
 }

@@ -1,6 +1,8 @@
 package pl.strava.analizator.domain.metrics.calculator;
 
 import pl.strava.analizator.domain.metrics.ActivityMetricCalculator;
+import pl.strava.analizator.domain.metrics.MetricCalculationException;
+import pl.strava.analizator.domain.metrics.RideSeconds;
 import pl.strava.analizator.domain.model.Activity;
 import pl.strava.analizator.domain.model.AthleteProfile;
 
@@ -27,37 +29,36 @@ public class AerobicDecouplingCalculator implements ActivityMetricCalculator<Dou
     }
 
     @Override
+    public String calculatorVersion() {
+        return "4"; // 2: no value instead of 0 for missing data; 3: halves of riding time, stops left out; 4: 0 bpm skipped
+    }
+
+    @Override
     public Double calculate(Activity activity, AthleteProfile profile) {
         int[] powerStream = activity.getPowerStream();
         int[] hrStream = activity.getHeartrateStream();
 
         int len = Math.min(powerStream.length, hrStream.length);
-        int half = len / 2;
+        // halves of the riding time, stops and the heart-rate catch-up after each start left out
+        double[] seconds = RideSeconds.of(activity, len, true);
+        double firstHalfPower = RideSeconds.average(powerStream, seconds, 0, 0.5, Integer.MIN_VALUE);
+        double firstHalfHr = RideSeconds.average(hrStream, seconds, 0, 0.5, 1);
+        double secondHalfPower = RideSeconds.average(powerStream, seconds, 0.5, 1, Integer.MIN_VALUE);
+        double secondHalfHr = RideSeconds.average(hrStream, seconds, 0.5, 1, 1); // 0 bpm: strap dropout (Strava null)
 
-        double firstHalfPower = average(powerStream, 0, half);
-        double firstHalfHr = average(hrStream, 0, half);
-        double secondHalfPower = average(powerStream, half, len);
-        double secondHalfHr = average(hrStream, half, len);
-
-        if (firstHalfHr == 0 || secondHalfHr == 0) {
-            return 0.0;
+        // no heart rate or power in a half is missing data, not a perfect 0 % decoupling
+        if (!(firstHalfHr > 0) || !(secondHalfHr > 0) || Double.isNaN(secondHalfPower)) {
+            throw new MetricCalculationException("heart rate missing in one half of the ride");
         }
 
         double ratioFirst = firstHalfPower / firstHalfHr;
         double ratioSecond = secondHalfPower / secondHalfHr;
 
-        if (ratioFirst == 0) {
-            return 0.0;
+        if (!(ratioFirst > 0)) {
+            throw new MetricCalculationException("no power in the first half of the ride");
         }
 
         return ((ratioFirst - ratioSecond) / ratioFirst) * 100.0;
     }
 
-    private double average(int[] data, int from, int to) {
-        double sum = 0;
-        for (int i = from; i < to; i++) {
-            sum += data[i];
-        }
-        return sum / (to - from);
-    }
 }

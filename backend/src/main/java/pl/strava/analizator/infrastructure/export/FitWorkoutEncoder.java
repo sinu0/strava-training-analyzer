@@ -72,7 +72,7 @@ public final class FitWorkoutEncoder {
         }
         for (WorkoutStep step : source) {
             String type = step.getType() != null ? step.getType().toLowerCase(Locale.ROOT) : "steady";
-            if ("interval".equals(type)) {
+            if ("interval".equals(type) && (step.getRepeat() != null || step.getOnDurationSec() != null)) {
                 expandInterval(result, step);
                 continue;
             }
@@ -97,7 +97,8 @@ public final class FitWorkoutEncoder {
                 step.getOnCadenceRpmLow(), step.getOnCadenceRpmHigh(),
                 Intensity.ACTIVE, step.getName() != null ? step.getName() : "Interwał",
                 step.getInstructions(), false));
-        result.add(buildStep(
+        // no rest is no rest: a null one would be an open lap-button step stalling every repeat, 0 a 0 ms step
+        if (step.getOffDurationSec() != null && step.getOffDurationSec() > 0) result.add(buildStep(
                 step.getOffDurationSec(), "TIME",
                 step.getOffPowerPctFtpLow(), step.getOffPowerPctFtpHigh(),
                 step.getOffHeartRateBpmLow(), step.getOffHeartRateBpmHigh(),

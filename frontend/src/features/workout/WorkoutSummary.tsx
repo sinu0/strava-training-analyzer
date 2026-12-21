@@ -6,10 +6,13 @@ import type { WorkoutExecution } from '@/types/training';
 import { Metric, Panel } from '@/ui';
 
 import { formatClock } from './cockpit/format';
+import HrModePanel from './HrModePanel';
 import { workoutMessages } from './messages';
 import RampTestPanel, { type RampTestPanelProps } from './RampTestPanel';
 
 import type { SessionMetrics } from './devices/liveMetrics';
+import type { HrModeSummary } from './hrModeSummary';
+
 
 interface WorkoutSummaryProps {
   execution: WorkoutExecution;
@@ -20,10 +23,12 @@ interface WorkoutSummaryProps {
   onSave(feedback: { rpe: number | null; feeling: string | null; notes: string }): Promise<void>;
   /** Set for a ramp test: its FTP suggestion. */
   rampTest?: RampTestPanelProps;
+  /** Set when 10+ minutes were ridden in heart-rate mode. */
+  hrMode?: HrModeSummary | null;
 }
 
 /** Finished (or aborted) workout: ride figures, optional FIT download and RPE feedback. */
-export default function WorkoutSummary({ execution, ride, fitDownloadUrl, recordingState, saving, onSave, rampTest }: WorkoutSummaryProps) {
+export default function WorkoutSummary({ execution, ride, fitDownloadUrl, recordingState, saving, onSave, rampTest, hrMode }: WorkoutSummaryProps) {
   const t = workoutMessages.useT();
   const [rpe, setRpe] = useState<number | null>(execution.rpe ?? null);
   const [feeling, setFeeling] = useState<string | null>(execution.feeling ?? null);
@@ -64,6 +69,7 @@ export default function WorkoutSummary({ execution, ride, fitDownloadUrl, record
           </Panel>
         ) : null}
         {rampTest ? <RampTestPanel {...rampTest} /> : null}
+        {hrMode ? <HrModePanel summary={hrMode} /> : null}
         {recordingState === 'ready' && fitDownloadUrl ? (
           <Button component="a" href={fitDownloadUrl} download variant="outlined" startIcon={<DownloadIcon />} fullWidth sx={{ mb: 2 }}>
             {t('summary.downloadFit')}

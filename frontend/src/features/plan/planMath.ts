@@ -8,8 +8,9 @@ export function dayPlans(day: CalendarDay | null | undefined): TrainingPlan[] {
   return day?.sessions?.map(session => session.planned) ?? (day?.planned ? [day.planned] : []);
 }
 
+/** A skipped plan adds no load (as the backend scenario). */
 export function plannedTss(day: CalendarDay | null | undefined): number {
-  return dayPlans(day).reduce((sum, plan) => sum + (plan.plannedTss ?? 0), 0);
+  return dayPlans(day).filter((plan) => plan.status !== 'SKIPPED').reduce((sum, plan) => sum + (plan.plannedTss ?? 0), 0);
 }
 
 export function plannedMinutes(day: CalendarDay | null | undefined): number {
@@ -40,9 +41,10 @@ export function simulateLoad(from: string, to: string, start: { ctl: number; atl
   let { ctl, atl } = start;
   for (let date = from; date <= to; date = addDays(date, 1)) {
     const tss = tssByDate.get(date) ?? 0;
+    const form = ctl - atl; // start of the day, as the backend and the PMC: the day's load shows tomorrow
     ctl += (tss - ctl) / 42;
     atl += (tss - atl) / 7;
-    points.push({ date, plannedTss: tss, ctl: round(ctl), atl: round(atl), form: round(ctl - atl) });
+    points.push({ date, plannedTss: tss, ctl: round(ctl), atl: round(atl), form: round(form) });
   }
   return points;
 }

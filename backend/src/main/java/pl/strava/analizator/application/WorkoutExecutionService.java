@@ -8,8 +8,11 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import pl.strava.analizator.application.dto.WorkoutExecutionEventRequest;
 import pl.strava.analizator.domain.model.TrainingPlan;
 import pl.strava.analizator.domain.model.TrainingPlanStatus;
@@ -22,6 +25,7 @@ import pl.strava.analizator.domain.port.WorkoutExecutionRepository;
 import pl.strava.analizator.domain.workout.WorkoutRunner;
 import pl.strava.analizator.domain.workout.WorkoutStepExpander;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class WorkoutExecutionService {
@@ -32,6 +36,8 @@ public class WorkoutExecutionService {
     private final TrainingPlanRepository trainingPlanRepository;
     private final Clock clock;
     private final pl.strava.analizator.domain.port.CoachingFeedbackRepository coachingFeedbackRepository;
+    private final WorkoutActivityMatchingService activityMatching;
+    private final pl.strava.analizator.domain.port.AthleteProfileRepository profileRepository;
 
     @Transactional
     public WorkoutExecution start(UUID scheduledWorkoutId, String idempotencyKey, Instant requestedAt,
@@ -51,14 +57,19 @@ public class WorkoutExecutionService {
             throw new IllegalStateException("Scheduled workout has no executable snapshot");
         }
         Instant at = now(requestedAt);
+        // the thresholds of the day it is ridden: the plan's copy is from the day it was planned (a ramp test in
+        // between left every planned workout at the old watts) and stays only for values the profile lacks
+        var profile = profileRepository.findFirst().orElse(null);
         WorkoutExecution ready = WorkoutExecution.builder()
                 .id(UUID.randomUUID()).scheduledWorkoutId(plan.getId())
                 .workoutTemplateRevision(plan.getWorkoutTemplateRevision())
                 .workoutNameSnapshot(plan.getWorkoutNameSnapshot() != null
                         ? plan.getWorkoutNameSnapshot() : plan.getPlannedDescription())
                 .stepsSnapshot(expandedSteps)
-                .ftpWatts(plan.getFtpWatts()).lthrBpm(plan.getLthrBpm())
-                .maxHrBpm(plan.getMaxHrBpm()).restingHrBpm(plan.getRestingHrBpm())
+                .ftpWatts(current(profile == null ? null : profile.getFtpWatts(), plan.getFtpWatts()))
+                .lthrBpm(current(profile == null ? null : profile.getLthrBpm(), plan.getLthrBpm()))
+                .maxHrBpm(current(profile == null ? null : profile.getMaxHrBpm(), plan.getMaxHrBpm()))
+                .restingHrBpm(current(profile == null ? null : profile.getRestingHrBpm(), plan.getRestingHrBpm()))
                 .startedAt(at).status(WorkoutExecutionStatus.READY)
                 .currentStepIndex(0).workoutElapsedMs(0).stepElapsedMs(0)
                 .intensityAdjustmentPct(0).skippedStepIndexes(List.of()).repeatedStepIndexes(List.of())
@@ -70,6 +81,10 @@ public class WorkoutExecutionService {
         WorkoutExecution started = executionRepository.save(WorkoutRunner.start(ready, at));
         appendEvent(started, "START", idempotencyKey, at, "{}");
         return started;
+    }
+
+    private static Integer current(Short profileValue, Integer planned) {
+        return profileValue != null && profileValue > 0 ? Integer.valueOf(profileValue) : planned;
     }
 
     @Transactional
@@ -92,14 +107,20 @@ public class WorkoutExecutionService {
             return reconcileAndSave(execution, now(request.getOccurredAt()));
         }
         Instant at = now(request.getOccurredAt());
+        // a device clock behind the server: an event before the server's own last reconcile would count that time twice
+        if (execution.getRunningSince() != null && at.isBefore(execution.getRunningSince())) {
+            at = execution.getRunningSince();
+        }
         String type = request.getType() == null ? "CHECKPOINT" : request.getType().toUpperCase(Locale.ROOT);
+        if ("INTENSITY".equals(type) && request.getIntensityDeltaPct() == null) {
+            throw new IllegalArgumentException("INTENSITY needs intensityDeltaPct");
+        }
         WorkoutExecution updated = switch (type) {
             case "PAUSE" -> WorkoutRunner.pause(execution, at);
             case "RESUME" -> WorkoutRunner.resume(execution, at);
             case "SKIP_STEP" -> WorkoutRunner.skipStep(execution, at);
             case "PREVIOUS_STEP", "REPEAT_STEP" -> WorkoutRunner.previousStep(execution, at);
-            case "INTENSITY" -> WorkoutRunner.changeIntensity(execution,
-                    request.getIntensityDeltaPct() != null ? request.getIntensityDeltaPct() : 0, at);
+            case "INTENSITY" -> WorkoutRunner.changeIntensity(execution, request.getIntensityDeltaPct(), at);
             case "CHECKPOINT", "LAP" -> "LAP".equals(type)
                     ? WorkoutRunner.skipStep(execution, at) : WorkoutRunner.reconcile(execution, at);
             default -> throw new IllegalArgumentException("Unsupported execution event: " + type);
@@ -113,6 +134,10 @@ public class WorkoutExecutionService {
 
     @Transactional
     public WorkoutExecution finish(UUID id, String idempotencyKey, Instant requestedAt, boolean abort) {
+        return finish(id, idempotencyKey, requestedAt, abort, null);
+    }
+
+    public WorkoutExecution finish(UUID id, String idempotencyKey, Instant requestedAt, boolean abort, String controlMode) {
         requireKey(idempotencyKey);
         var existing = executionRepository.findByFinishIdempotencyKey(idempotencyKey);
         if (existing.isPresent()) {
@@ -132,11 +157,53 @@ public class WorkoutExecutionService {
             finished = abort ? WorkoutRunner.abort(execution, at) : WorkoutRunner.complete(execution, at);
         }
         finished = executionRepository.save(finished.toBuilder().finishIdempotencyKey(idempotencyKey).build());
-        appendEvent(finished, abort ? "ABORT" : "COMPLETE", idempotencyKey, at, "{}");
-        trainingPlanRepository.updateStatus(finished.getScheduledWorkoutId(),
-                abort ? TrainingPlanStatus.SKIPPED : TrainingPlanStatus.COMPLETED);
+        appendEvent(finished, abort ? "ABORT" : "COMPLETE", idempotencyKey, at,
+                HR_CONTROL_MODE.equals(controlMode) ? "{\"controlMode\":\"hr\"}" : "{}");
+        updatePlanStatus(finished, abort);
         saveCoachingFeedback(finished);
+        matchRideAfterCommit();
         return finished;
+    }
+
+    /**
+     * A plan already done (ride linked or COMPLETED) keeps its state: a mistaken Start → Finish on it must not turn it
+     * SKIPPED. An abort after {@link #PARTIAL_AFTER_MS} of riding is PARTIAL, so its ride can still be linked.
+     */
+    private void updatePlanStatus(WorkoutExecution finished, boolean abort) {
+        var plan = trainingPlanRepository.findById(finished.getScheduledWorkoutId()).orElse(null);
+        if (plan != null && (plan.getActualActivityId() != null || plan.getStatus() == TrainingPlanStatus.COMPLETED)) {
+            return;
+        }
+        TrainingPlanStatus status = !abort ? TrainingPlanStatus.COMPLETED
+                : finished.getWorkoutElapsedMs() >= PARTIAL_AFTER_MS ? TrainingPlanStatus.PARTIAL : TrainingPlanStatus.SKIPPED;
+        trainingPlanRepository.updateStatus(finished.getScheduledWorkoutId(), status);
+    }
+
+    static final long PARTIAL_AFTER_MS = 5 * 60_000L;
+    public static final String HR_CONTROL_MODE = "hr";
+
+    /**
+     * The ride may already be imported (the Garmin synced before Finish was tapped, or the offline queue sent it
+     * late); import-time matching would then wait for the next ride. Runs after commit, in its own transaction.
+     */
+    private void matchRideAfterCommit() {
+        Runnable match = () -> {
+            try {
+                activityMatching.matchPendingInNewTransaction();
+            } catch (RuntimeException e) {
+                log.warn("Matching rides after finishing a workout failed: {}", e.getMessage());
+            }
+        };
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    match.run();
+                }
+            });
+        } else {
+            match.run();
+        }
     }
 
     @Transactional

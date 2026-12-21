@@ -56,10 +56,12 @@ class AnalyticsServicePowerCurveRangeTest {
 
     @Test
     void powerCurveExcludesEstimatedAndUnprovenSources() {
-        var measured = pl.strava.analizator.domain.model.ActivityCoreView.builder().id(java.util.UUID.randomUUID()).deviceWatts(true).build();
-        var estimated = pl.strava.analizator.domain.model.ActivityCoreView.builder().id(java.util.UUID.randomUUID()).deviceWatts(false).build();
-        var unknown = pl.strava.analizator.domain.model.ActivityCoreView.builder().id(java.util.UUID.randomUUID()).build();
-        when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of(measured, estimated, unknown));
+        var measured = pl.strava.analizator.domain.model.ActivityCoreView.builder().id(java.util.UUID.randomUUID()).sportType("cycling").deviceWatts(true).build();
+        var estimated = pl.strava.analizator.domain.model.ActivityCoreView.builder().id(java.util.UUID.randomUUID()).sportType("cycling").deviceWatts(false).build();
+        var unknown = pl.strava.analizator.domain.model.ActivityCoreView.builder().id(java.util.UUID.randomUUID()).sportType("cycling").build();
+        // running power (a footpod) is measured too, but it is no cycling power
+        var run = pl.strava.analizator.domain.model.ActivityCoreView.builder().id(java.util.UUID.randomUUID()).sportType("running").deviceWatts(true).build();
+        when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of(measured, estimated, unknown, run));
         when(activityMetricRepository.findPowerCurves(List.of(measured.getId()))).thenReturn(java.util.Map.of(
                 measured.getId(), pl.strava.analizator.domain.vo.BestEfforts.fromJson(java.util.Map.of("efforts", java.util.Map.of("1200", 200)))));
         var curve = analyticsService.getPowerCurve(LocalDate.now(), LocalDate.now());
@@ -68,7 +70,7 @@ class AnalyticsServicePowerCurveRangeTest {
 
     @Test
     void unverifiedHistoryRequiresOptInAndIsExplicitlyLabeled() {
-        var unknown = pl.strava.analizator.domain.model.ActivityCoreView.builder().id(java.util.UUID.randomUUID()).build();
+        var unknown = pl.strava.analizator.domain.model.ActivityCoreView.builder().id(java.util.UUID.randomUUID()).sportType("cycling").build();
         when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of(unknown));
         when(activityMetricRepository.findPowerCurves(List.of(unknown.getId()))).thenReturn(java.util.Map.of(
                 unknown.getId(), pl.strava.analizator.domain.vo.BestEfforts.fromJson(java.util.Map.of("efforts", java.util.Map.of("1200", 200)))));

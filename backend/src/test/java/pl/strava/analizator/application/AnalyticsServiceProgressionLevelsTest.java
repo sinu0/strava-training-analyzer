@@ -59,25 +59,25 @@ class AnalyticsServiceProgressionLevelsTest {
         when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of(
                 ActivityCoreView.builder()
                         .id(thresholdCurrentId)
-                        .sportType("Ride")
+                        .sportType("Ride").deviceWatts(true)
                         .startedAt(today.minusDays(5).atTime(8, 0).atOffset(ZoneOffset.UTC))
                         .movingTimeSec(75 * 60)
                         .build(),
                 ActivityCoreView.builder()
                         .id(thresholdPreviousId)
-                        .sportType("Ride")
+                        .sportType("Ride").deviceWatts(true)
                         .startedAt(today.minusDays(28).atTime(8, 0).atOffset(ZoneOffset.UTC))
                         .movingTimeSec(50 * 60)
                         .build(),
                 ActivityCoreView.builder()
                         .id(vo2CurrentId)
-                        .sportType("Ride")
+                        .sportType("Ride").deviceWatts(true)
                         .startedAt(today.minusDays(3).atTime(8, 0).atOffset(ZoneOffset.UTC))
                         .movingTimeSec(60 * 60)
                         .build(),
                 ActivityCoreView.builder()
                         .id(longEnduranceId)
-                        .sportType("Ride")
+                        .sportType("Ride").deviceWatts(true)
                         .startedAt(today.minusDays(2).atTime(8, 0).atOffset(ZoneOffset.UTC))
                         .movingTimeSec(180 * 60)
                         .build()
@@ -113,4 +113,21 @@ class AnalyticsServiceProgressionLevelsTest {
         assertThat(vo2.getLevel()).isGreaterThan(0);
         assertThat(longEndurance.getDescription()).contains("Długi");
     }
+
+    @Test
+    void anIntensityFromEstimatedPowerCountsNoThresholdSession() {
+        UUID estimated = UUID.randomUUID();
+        when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of(ActivityCoreView.builder()
+                .id(estimated).sportType("Ride").deviceWatts(false)
+                .startedAt(LocalDate.now(ZoneOffset.UTC).minusDays(5).atTime(8, 0).atOffset(ZoneOffset.UTC))
+                .movingTimeSec(75 * 60).build()));
+        when(activityMetricRepository.findNumericValues(any(), eq("intensity_factor")))
+                .thenReturn(Map.of(estimated, BigDecimal.valueOf(0.96)));
+
+        ProgressionLevelDto threshold = analyticsService.getProgressionLevels().stream()
+                .filter(level -> "THRESHOLD".equals(level.getSystem())).findFirst().orElseThrow();
+
+        assertThat(threshold.getCurrentLoad()).isEqualByComparingTo(BigDecimal.ZERO);
+    }
 }
+

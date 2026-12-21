@@ -14,7 +14,8 @@ import pl.strava.analizator.infrastructure.persistence.entity.TrainingPlanEntity
 
 @Repository
 public interface TrainingPlanJpaRepository extends JpaRepository<TrainingPlanEntity, UUID> {
-    List<TrainingPlanEntity> findByDateBetweenOrderByDateAsc(LocalDate from, LocalDate to);
+    // same-day plans in one stable order: Today and the coach query separately and must pick the same plan
+    List<TrainingPlanEntity> findByDateBetweenOrderByDateAscCreatedAtAscIdAsc(LocalDate from, LocalDate to);
     List<TrainingPlanEntity> findByProgramIdOrderByDateAsc(UUID programId);
 
     @Modifying

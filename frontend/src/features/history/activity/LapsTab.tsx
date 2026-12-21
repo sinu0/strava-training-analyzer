@@ -7,6 +7,7 @@ import {
 import { useState, useMemo, useCallback } from 'react';
 
 import { activityMessages } from '@/features/history/activityMessages';
+import { getLocale } from '@/i18n';
 import type { ActivityLap } from '@/types/activity';
 import { Panel } from '@/ui';
 import { formatDuration, formatDistance, formatPower } from '@/utils/formatters';
@@ -26,6 +27,10 @@ interface LapsTabProps {
   heartrateStream?: number[] | null;
   velocityStream?: number[] | null;
   timeStream?: number[] | null;
+  /** The streams keep one sample in `streamStep`; lap indexes count full-rate samples. */
+  streamStep?: number;
+  /** The ride's flag; laps carry none. Only a true value makes lap power measured. */
+  deviceWatts?: boolean | null;
   onHoverIndex?: (idx: number | null) => void;
   onSelectRange?: (range: BrushRange | null) => void;
 }
@@ -38,6 +43,8 @@ export default function LapsTab({
   heartrateStream,
   velocityStream,
   timeStream,
+  streamStep = 1,
+  deviceWatts,
   onHoverIndex,
   onSelectRange,
 }: LapsTabProps) {
@@ -55,8 +62,8 @@ export default function LapsTab({
         best = i;
       }
     });
-    return bestVal > 0 ? best : -1;
-  }, [laps]);
+    return bestVal > 0 && deviceWatts === true ? best : -1;
+  }, [laps, deviceWatts]);
 
   const bestNPIdx = useMemo(() => {
     let best = 0;
@@ -99,9 +106,10 @@ export default function LapsTab({
         if ((time[j] ?? 0) - t0 >= endSec) { endIdx = j; break; }
       }
 
-      return endIdx > startIdx ? { ...lap, startIndex: startIdx, endIndex: endIdx } : lap;
+      // found in the thinned stream: back to full-rate sample indexes, like Strava's
+      return endIdx > startIdx ? { ...lap, startIndex: startIdx * streamStep, endIndex: endIdx * streamStep } : lap;
     });
-  }, [laps, timeStream]);
+  }, [laps, timeStream, streamStep]);
 
   const handleToggleExpand = useCallback((idx: number) => {
     setExpandedIndex((prev) => (prev === idx ? null : idx));
@@ -183,12 +191,12 @@ export default function LapsTab({
                     {formatDuration(lap.movingTimeSec, 'clock')}
                   </Typography>
                   <Typography color="text.secondary" variant="caption" sx={{ display: 'block' }}>
-                    {lap.avgPowerW != null ? formatPower(lap.avgPowerW) : '—'}
+                    {lap.avgPowerW != null ? `${deviceWatts === true ? '' : `${t('lapCard.powerEstimated')} `}${formatPower(lap.avgPowerW)}` : '—'}
                     {lap.normalizedPowerW != null && ` · NP ${lap.normalizedPowerW} W`}
                   </Typography>
                   <Typography color="text.secondary" variant="caption" sx={{ display: 'block' }}>
                     {formatDistance(lap.distanceM)}
-                    {lap.powerDropPct != null && ` · ${lap.powerDropPct > 0 ? '-' : '+'}${Math.abs(lap.powerDropPct).toFixed(1)}%`}
+                    {lap.powerDropPct != null && ` · ${lap.powerDropPct > 0 ? '-' : '+'}${Math.abs(lap.powerDropPct).toLocaleString(getLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`}
                   </Typography>
                 </Panel>
               );
@@ -210,6 +218,8 @@ export default function LapsTab({
             velocityStream={velocityStream}
             altitudeStream={altitudeStream}
             timeStream={timeStream}
+            streamStep={streamStep}
+            deviceWatts={deviceWatts}
             isBestPower={idx === bestPowerIdx}
             isBestNP={idx === bestNPIdx}
             isExpanded={expandedIndex === idx}

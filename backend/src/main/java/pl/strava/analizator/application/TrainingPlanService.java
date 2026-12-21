@@ -11,12 +11,14 @@ import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -139,6 +141,12 @@ public class TrainingPlanService {
                 : template != null && template.getSteps() != null
                         ? List.copyOf(new ArrayList<>(template.getSteps())) : List.of();
 
+        if (request.getScaledSteps() != null && request.getPlannedTss() == null) {
+            // a scaled workout's load is its own, not the template's
+            BigDecimal scaledTss = WorkoutTemplateService.stepsTss(snapshotSteps);
+            if (scaledTss != null) plannedTss = scaledTss;
+        }
+
         TrainingPlan plan = TrainingPlan.builder()
                 .date(request.getDate())
                 .plannedType(plannedType)
@@ -185,7 +193,13 @@ public class TrainingPlanService {
             throw new IllegalArgumentException("Adjustment feedback requires date, suggestionType, and feedback.");
         }
 
+        // one answer per suggestion: a second click changes it instead of counting twice in the coach memory
+        UUID existing = trainingAdjustmentFeedbackRepository.findByDateBetween(request.getDate(), request.getDate()).stream()
+                .filter(f -> f.getSuggestionType().equals(request.getSuggestionType())
+                        && java.util.Objects.equals(f.getPlanId(), request.getPlanId()))
+                .map(TrainingAdjustmentFeedback::getId).findFirst().orElse(null);
         trainingAdjustmentFeedbackRepository.save(TrainingAdjustmentFeedback.builder()
+                .id(existing)
                 .date(request.getDate())
                 .planId(request.getPlanId())
                 .suggestionType(request.getSuggestionType())
@@ -233,8 +247,12 @@ public class TrainingPlanService {
         Map<LocalDate, List<Activity>> activitiesByDate = activities.stream()
                 .collect(Collectors.groupingBy(a -> a.getStartedAt().atZoneSameInstant(clock.getZone()).toLocalDate()));
         Map<LocalDate, ProjectionContext> projections = buildProjections(from, to, plans, coachMemory);
+        // a suggestion the rider already answered is not shown again
+        Set<String> answered = trainingAdjustmentFeedbackRepository.findByDateBetween(from, to).stream()
+                .map(f -> f.getDate() + "|" + f.getSuggestionType()).collect(Collectors.toSet());
         List<UUID> ids = activities.stream().map(Activity::getId).toList();
-        Map<UUID, BigDecimal> tss = new ActivityLoadService(activityMetricRepository).getLoads(activities);
+        Map<UUID, BigDecimal> tss = new HashMap<>(new ActivityLoadService(activityMetricRepository).getLoads(activities));
+        Set<UUID> linkedIds = linkedActivityIds(plans);
         List<CalendarDayDto> result = new ArrayList<>();
         for (LocalDate date = from; !date.isAfter(to); date = date.plusDays(1)) {
             List<TrainingPlan> dailyPlans = plansByDate.getOrDefault(date, List.of());
@@ -243,7 +261,11 @@ public class TrainingPlanService {
             for (TrainingPlan plan : dailyPlans) {
                 // A date alone cannot match one recording to several scheduled sessions.
                 Activity actual = plan.getActualActivityId() != null || dailyPlans.size() == 1
-                        ? resolveCalendarActivity(plan, dailyActivities) : null;
+                        ? resolveCalendarActivity(plan, activitiesByDate, linkedIds) : null;
+                // a linked ride outside the range (ridden after the last fetched day) has no load in the batch yet
+                if (actual != null && !tss.containsKey(actual.getId())) {
+                    tss.putAll(new ActivityLoadService(activityMetricRepository).getLoads(List.of(actual)));
+                }
                 CalendarActivitySummaryDto summary = actual != null ? calendarSummary(actual, tss.get(actual.getId())) : null;
                 Double ratio = summary != null && summary.getTss() != null && plan.getPlannedTss() != null
                         && plan.getPlannedTss().signum() > 0
@@ -263,7 +285,8 @@ public class TrainingPlanService {
                     .compliance(first != null ? first.getCompliance() : null)
                     .execution(first != null ? first.getExecution() : null)
                     .projection(projection != null ? projection.projection() : null)
-                    .adjustment(projection != null ? projection.adjustment() : null).build());
+                    .adjustment(projection != null && projection.adjustment() != null
+                            && !answered.contains(date + "|" + projection.adjustment().getType()) ? projection.adjustment() : null).build());
         }
         return result;
     }
@@ -275,13 +298,28 @@ public class TrainingPlanService {
                 .tss(tss).build();
     }
 
-    private Activity resolveCalendarActivity(TrainingPlan plan, List<Activity> candidates) {
-        if (plan != null && plan.getActualActivityId() != null) {
-            return candidates.stream()
+    /**
+     * The ride of a plan: the linked one wherever it falls (a plan may be ridden on another day), else the one
+     * unlinked bike ride of the plan's day; a ride linked to another plan, also one outside the fetched range
+     * (plans are linked only together with their run), is never borrowed by the date fallback, nor is a walk or a run.
+     */
+    private Activity resolveCalendarActivity(TrainingPlan plan, Map<LocalDate, List<Activity>> activitiesByDate, Set<UUID> linkedIds) {
+        if (plan.getActualActivityId() != null) {
+            return activitiesByDate.values().stream().flatMap(List::stream)
                     .filter(activity -> plan.getActualActivityId().equals(activity.getId()))
-                    .findFirst().orElse(null);
+                    .findFirst()
+                    .or(() -> activityRepository.findById(plan.getActualActivityId()))
+                    .orElse(null);
         }
-        return candidates.size() == 1 ? candidates.getFirst() : null;
+        List<Activity> unlinked = activitiesByDate.getOrDefault(plan.getDate(), List.of()).stream()
+                .filter(Activity::isCycling)
+                .filter(activity -> !linkedIds.contains(activity.getId()) && !executionRepository.isActivityLinked(activity.getId()))
+                .toList();
+        return unlinked.size() == 1 ? unlinked.getFirst() : null;
+    }
+
+    private static Set<UUID> linkedActivityIds(Collection<TrainingPlan> plans) {
+        return plans.stream().map(TrainingPlan::getActualActivityId).filter(Objects::nonNull).collect(Collectors.toSet());
     }
 
     public List<TrainingPlanProgramDto> getPrograms() {
@@ -325,31 +363,47 @@ public class TrainingPlanService {
 
         Map<LocalDate, List<TrainingPlan>> planByDate = projectionPlans.stream().collect(Collectors.groupingBy(TrainingPlan::getDate));
 
+        // yesterday stands in only until today is rolled up; a rolled-up day without CTL is an unknown day (DECISIONS)
+        LocalDate fallback = dailyMetricRepository.findNumericValue(today, "training_load_coverage").isPresent() ? today : today.minusDays(1);
         BigDecimal ctlValue = dailyMetricRepository.findNumericValue(today, "ctl")
-                .or(() -> dailyMetricRepository.findNumericValue(today.minusDays(1), "ctl"))
+                .or(() -> dailyMetricRepository.findNumericValue(fallback, "ctl"))
                 .orElse(null);
         BigDecimal atlValue = dailyMetricRepository.findNumericValue(today, "atl")
-                .or(() -> dailyMetricRepository.findNumericValue(today.minusDays(1), "atl"))
+                .or(() -> dailyMetricRepository.findNumericValue(fallback, "atl"))
                 .orElse(null);
         if (ctlValue == null || atlValue == null) return Map.of();
 
         double ctl = ctlValue.doubleValue();
         double atl = atlValue.doubleValue();
+        // before today's ride, today's stored CTL/ATL count today as a rest day: replay today with its plan instead
+        boolean rodeToday = dailyMetricRepository.findNumericValue(today, "daily_tss").filter(tss -> tss.signum() > 0).isPresent();
+        Optional<BigDecimal> yesterdayCtl = dailyMetricRepository.findNumericValue(today.minusDays(1), "ctl");
+        Optional<BigDecimal> yesterdayAtl = dailyMetricRepository.findNumericValue(today.minusDays(1), "atl");
+        if (!rodeToday && yesterdayCtl.isPresent() && yesterdayAtl.isPresent()) {
+            double todayTss = planByDate.getOrDefault(today, List.of()).stream().filter(p -> p.getStatus() != TrainingPlanStatus.SKIPPED)
+                    .map(TrainingPlan::getPlannedTss).filter(java.util.Objects::nonNull).mapToDouble(BigDecimal::doubleValue).sum();
+            ctl = CtlAtlTsbCalculator.nextCtl(yesterdayCtl.get().doubleValue(), todayTss);
+            atl = CtlAtlTsbCalculator.nextAtl(yesterdayAtl.get().doubleValue(), todayTss);
+        }
         Map<UUID, TrainingPlanProgram> programs = new HashMap<>();
-        TrainingPlan previousPlanned = null;
+        // the day before the projection counts too: a hard day today followed by a hard plan tomorrow can SHIFT
+        TrainingPlan previousPlanned = activePlan(planByDate.getOrDefault(projectionStart.minusDays(1), List.of()))
+                .filter(p -> p.getPlannedTss() != null && p.getPlannedTss().signum() > 0).orElse(null);
         Map<LocalDate, ProjectionContext> result = new LinkedHashMap<>();
 
         for (LocalDate date = projectionStart; !date.isAfter(to); date = date.plusDays(1)) {
             List<TrainingPlan> dailyPlans = planByDate.getOrDefault(date, List.of());
-            TrainingPlan plan = dailyPlans.isEmpty() ? null : dailyPlans.getFirst();
+            // a SKIPPED plan gets no suggestion: it will not be ridden
+            TrainingPlan plan = activePlan(dailyPlans).orElse(null);
             if (dailyPlans.stream().anyMatch(p -> p.getStatus() != TrainingPlanStatus.SKIPPED && p.getPlannedTss() == null)) break;
             double plannedTss = dailyPlans.stream().filter(p -> p.getStatus() != TrainingPlanStatus.SKIPPED)
                     .map(TrainingPlan::getPlannedTss).filter(java.util.Objects::nonNull).mapToDouble(BigDecimal::doubleValue).sum();
             double projectedTsb = ctl - atl;
             double projectedCtl = CtlAtlTsbCalculator.nextCtl(ctl, plannedTss);
             double projectedAtl = CtlAtlTsbCalculator.nextAtl(atl, plannedTss);
-            int projectedReadiness = ReadinessScore.rounded(projectedCtl, projectedAtl, projectedTsb);
-            DayTypeClassifier.DayType projectedDayType = DayTypeClassifier.classify(projectedReadiness, projectedTsb, projectedCtl, projectedAtl);
+            // the morning of that day, like TSB
+            int projectedReadiness = ReadinessScore.rounded(ctl, atl, projectedTsb);
+            DayTypeClassifier.DayType projectedDayType = DayTypeClassifier.classify(projectedReadiness, projectedTsb, ctl, atl);
             boolean taperDay = isTaperDay(plan, date, programs);
 
             TrainingDayProjectionDto projection = TrainingDayProjectionDto.builder()
@@ -375,6 +429,10 @@ public class TrainingPlanService {
             atl = projectedAtl;
         }
         return result;
+    }
+
+    private static Optional<TrainingPlan> activePlan(List<TrainingPlan> plans) {
+        return plans.stream().filter(p -> p.getStatus() != TrainingPlanStatus.SKIPPED).findFirst();
     }
 
     private TrainingAdjustmentSuggestionDto buildAdjustmentSuggestion(
@@ -650,6 +708,7 @@ public class TrainingPlanService {
         int goalScoreSum = 0;
         int goalScoredDays = 0;
 
+        Set<UUID> linkedIds = linkedActivityIds(weekPlans);
         for (TrainingPlan plan : weekPlans) {
             TrainingSessionRole sessionRole = resolveTrainingRole(plan);
             if (plan.getPlannedType() != null && isHardCategory(plan.getPlannedType())) {
@@ -661,7 +720,7 @@ public class TrainingPlanService {
 
             boolean singlePlan = weekPlans.stream().filter(p -> p.getDate().equals(plan.getDate())).count() == 1;
             Activity activity = plan.getActualActivityId() != null || singlePlan
-                    ? resolveCalendarActivity(plan, activitiesByDate.getOrDefault(plan.getDate(), List.of())) : null;
+                    ? resolveCalendarActivity(plan, activitiesByDate, linkedIds) : null;
             if (activity == null) {
                 continue;
             }

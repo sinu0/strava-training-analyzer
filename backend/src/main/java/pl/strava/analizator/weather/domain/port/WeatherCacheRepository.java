@@ -13,4 +13,6 @@ public interface WeatherCacheRepository {
     void save(String locationName, double latitude, double longitude, CachedDay day);
 
     void deleteBefore(LocalDate cutoff);
+
+    void deleteLocation(String locationName);
 }

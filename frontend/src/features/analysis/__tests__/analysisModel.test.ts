@@ -96,6 +96,18 @@ describe('buildCompareModel', () => {
     expect(model.conclusions[2]!.text).toContain('6 z 6');
   });
 
+  it('computes the change from exact values and rounds only for display', () => {
+    const exact = buildCompareModel({
+      ...input,
+      comparison: {
+        ...comparison,
+        period2: { ...comparison.period2, totalTimeSec: 1.4 * 3600 },
+        period1: { ...comparison.period1, totalTimeSec: 2.4 * 3600 },
+      },
+    });
+    expect(plain(exact.differences.find((row) => row.key === 'time')?.change?.label)).toBe('+1 h (+71%)');
+  });
+
   it('keeps gaps calm: no baseline, no load, missing efforts', () => {
     const empty = buildCompareModel({
       ...input,

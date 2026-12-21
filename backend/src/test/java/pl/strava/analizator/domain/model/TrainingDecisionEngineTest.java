@@ -19,10 +19,25 @@ class TrainingDecisionEngineTest {
         assertThat(result.getConfidence()).isEqualTo("LOW");
     }
 
+    @Test void aHardSessionWithoutFtpIsCappedLikeAnyLimitedOne() {
+        var result = engine.decide(AthleteSnapshot.builder().date(LocalDate.of(2026,9,5)).availableMinutes(90)
+                .plannedType("THRESHOLD").plannedDurationMinutes(90).dataGaps(List.of()).build());
+        assertThat(result.getSessionType()).isEqualTo("ENDURANCE");
+        assertThat(result.getDurationMinutes()).isEqualTo(45);
+        assertThat(result.getReasons()).anyMatch(reason -> reason.startsWith("Ograniczono sesję"));
+    }
     @Test void unspecifiedAvailabilityRequiresInputInsteadOfInventingNinetyMinutes() {
         var result = engine.decide(AthleteSnapshot.builder().date(LocalDate.of(2026,9,5)).dataGaps(List.of()).build());
         assertThat(result.getDecision()).isEqualTo("NEEDS_INPUT");
         assertThat(result.getDurationMinutes()).isNull();
+    }
+
+    @Test void aRideThatUsedUpTheDaysTimeIsDoneNotABlockedDay() {
+        var result = engine.decide(AthleteSnapshot.builder().date(LocalDate.of(2026,9,5)).availableMinutes(0)
+                .alreadyCompletedToday(true).dataGaps(List.of()).build());
+        assertThat(result.getDecision()).isEqualTo("REST");
+        assertThat(result.getDescription()).startsWith("Trening wykonany");
+        assertThat(result.getReasons()).noneMatch(reason -> reason.contains("wyłączony"));
     }
 
     @Test void userConstraintWinsOverGoodNumbersAndPlannedIntervals() {

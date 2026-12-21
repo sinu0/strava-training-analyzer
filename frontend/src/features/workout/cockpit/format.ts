@@ -29,9 +29,12 @@ export function stepTargetText(step: WorkoutStep | undefined, ftpWatts: number |
   const factor = 1 + adjustmentPct / 100;
   const lowPct = Math.round(low * factor);
   const highPct = Math.round(high * factor);
-  const pct = lowPct === highPct ? `${lowPct}%` : `${lowPct}–${highPct}%`;
+  // written in riding order: a cooldown runs from its high end down (see ergController stepTarget)
+  const falling = step?.type === 'cooldown';
+  const span = (a: number, b: number) => (a === b ? `${a}` : falling ? `${b}–${a}` : `${a}–${b}`);
+  const pct = `${span(lowPct, highPct)}%`;
   if (ftpWatts == null) return { pct, watts: '—', lowWatts: null, highWatts: null };
   const lowWatts = Math.round((ftpWatts * low * factor) / 100);
   const highWatts = Math.round((ftpWatts * high * factor) / 100);
-  return { pct, watts: lowWatts === highWatts ? `${lowWatts}` : `${lowWatts}–${highWatts}`, lowWatts, highWatts };
+  return { pct, watts: span(lowWatts, highWatts), lowWatts, highWatts };
 }

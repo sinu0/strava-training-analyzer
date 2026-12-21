@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -26,22 +25,21 @@ import pl.strava.analizator.domain.model.MetricResult;
 import pl.strava.analizator.domain.port.ActivityRepository;
 import pl.strava.analizator.domain.port.ActivityTrainingEffectRepository;
 import pl.strava.analizator.domain.port.AthleteProfileRepository;
-import pl.strava.analizator.domain.port.DailySummaryRepository;
 
 class ActivityRecalculationServiceTest {
 
     private final AthleteProfileRepository profiles = mock(AthleteProfileRepository.class);
     private final ActivityRepository activities = mock(ActivityRepository.class);
-    private final DailySummaryRepository summaries = mock(DailySummaryRepository.class);
+    private final pl.strava.analizator.domain.port.ActivityReadRepository reads = mock(pl.strava.analizator.domain.port.ActivityReadRepository.class);
     private final ActivityTrainingEffectRepository effects = mock(ActivityTrainingEffectRepository.class);
     private final WorkoutEvaluationService evaluation = mock(WorkoutEvaluationService.class);
     private final MetricRegistry metricRegistry = mock(MetricRegistry.class);
     private final MetricPersistenceService metricPersistence = mock(MetricPersistenceService.class);
     private final ActivityImportPipeline pipeline = new ActivityImportPipeline(metricRegistry,
-            metricPersistence, evaluation, effects, summaries,
-            mock(pl.strava.analizator.application.heatmap.HeatmapService.class), null, null, null, null, null);
+            metricPersistence, evaluation, effects,
+            mock(pl.strava.analizator.heatmap.application.HeatmapService.class), null, null, null, null, null);
     private final ActivityRecalculationService service =
-            new ActivityRecalculationService(profiles, activities, pipeline);
+            new ActivityRecalculationService(profiles, activities, reads, pipeline, new pl.strava.analizator.domain.metrics.LapMetricsService());
 
     @Test
     void recalculatesMetricsAndTrainingEffectOfEveryActivity() {
@@ -51,10 +49,9 @@ class ActivityRecalculationServiceTest {
         Activity second = Activity.builder().id(UUID.randomUUID()).externalId("502").build();
         ActivityTrainingEffect effect = ActivityTrainingEffect.builder().build();
         when(profiles.findFirst()).thenReturn(Optional.of(profile));
-        when(activities.findAll()).thenReturn(List.of(first, second));
+        stored(first, second);
         when(metricRegistry.calculateAllActivityMetrics(any(), any())).thenReturn(Map.of());
-        when(summaries.findByDate(any())).thenReturn(Optional.empty());
-        when(evaluation.calculateTrainingEffect(eq(first), eq(profile), isNull())).thenReturn(effect);
+        when(evaluation.calculateTrainingEffect(eq(first), eq(profile))).thenReturn(effect);
 
         service.recalculateAllActivityMetrics();
 
@@ -69,7 +66,7 @@ class ActivityRecalculationServiceTest {
         Activity bad = Activity.builder().id(UUID.randomUUID()).externalId("1").build();
         Activity good = Activity.builder().id(UUID.randomUUID()).externalId("2").build();
         when(profiles.findFirst()).thenReturn(Optional.of(profile));
-        when(activities.findAll()).thenReturn(List.of(bad, good));
+        stored(bad, good);
         when(metricRegistry.calculateAllActivityMetrics(bad, profile)).thenThrow(new IllegalStateException("broken"));
         when(metricRegistry.calculateAllActivityMetrics(good, profile)).thenReturn(Map.of("np", mock(MetricResult.class)));
 
@@ -79,9 +76,40 @@ class ActivityRecalculationServiceTest {
     }
 
     @Test
+    void lapMetricsFollowTheCurrentFtpAndOnlyTheLapsAreWritten() {
+        AthleteProfile profile = AthleteProfile.builder().id(UUID.randomUUID()).ftpWatts((short) 250).build();
+        int[] power = new int[600];
+        java.util.Arrays.fill(power, 240);
+        Activity ride = Activity.builder().id(UUID.randomUUID()).externalId("9").powerStream(power)
+                .laps(List.of(pl.strava.analizator.domain.vo.Lap.builder().lapIndex(0).startIndex(0).endIndex(600)
+                        .intensityClass("ENDURANCE").build()))
+                .build();
+        Activity noLaps = Activity.builder().id(UUID.randomUUID()).externalId("10").build();
+        when(profiles.findFirst()).thenReturn(Optional.of(profile));
+        stored(ride, noLaps);
+        when(metricRegistry.calculateAllActivityMetrics(any(), any())).thenReturn(Map.of());
+
+        service.recalculateAllActivityMetrics();
+
+        @SuppressWarnings("unchecked")
+        var laps = org.mockito.ArgumentCaptor.forClass((Class<List<pl.strava.analizator.domain.vo.Lap>>) (Class<?>) List.class);
+        verify(activities).updateLaps(eq(ride.getId()), laps.capture());
+        assertThat(laps.getValue()).singleElement()
+                .satisfies(lap -> assertThat(lap.getIntensityClass()).isNotEqualTo("ENDURANCE")); // 96 % of the new FTP
+        verify(activities, org.mockito.Mockito.never()).updateLaps(eq(noLaps.getId()), any());
+        verify(activities, org.mockito.Mockito.never()).save(any());
+    }
+
+    @Test
     void metricRecalculationNeedsAProfile() {
         when(profiles.findFirst()).thenReturn(Optional.empty());
 
         assertThatThrownBy(service::recalculateAllActivityMetrics).isInstanceOf(ProfileNotFoundException.class);
+    }
+
+    private void stored(Activity... rides) {
+        when(reads.findAllCores()).thenReturn(java.util.Arrays.stream(rides)
+                .map(ride -> pl.strava.analizator.domain.model.ActivityCoreView.builder().id(ride.getId()).build()).toList());
+        for (Activity ride : rides) when(activities.findById(ride.getId())).thenReturn(Optional.of(ride));
     }
 }

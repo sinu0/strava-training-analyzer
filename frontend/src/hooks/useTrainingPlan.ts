@@ -35,6 +35,55 @@ export function useDeleteWorkoutTemplate() {
   });
 }
 
+export function useImportZwo() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (file: File) => {
+      const body = new FormData();
+      body.append('file', file);
+      const { data } = await apiClient.post<WorkoutTemplate>('/v2/workouts/templates/import', body, {
+        headers: { 'Content-Type': 'multipart/form-data' }, // the client default is JSON
+      });
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['workout-templates'] });
+    },
+  });
+}
+
+export interface RideCandidate {
+  id: string;
+  name: string | null;
+  startedAt: string;
+  elapsedTimeSec: number | null;
+  sportType: string | null;
+}
+
+/** Cycling rides near the plan's finished run, for linking by hand. */
+export function useRideCandidates(planId: string | undefined, enabled: boolean) {
+  return useQuery<RideCandidate[]>({
+    queryKey: ['ride-candidates', planId],
+    enabled: enabled && !!planId,
+    retry: false,
+    queryFn: async () => (await apiClient.get<RideCandidate[]>(`/v2/workouts/scheduled/${planId}/ride-candidates`)).data,
+  });
+}
+
+export function useLinkRide() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ planId, activityId }: { planId: string; activityId: string }) => {
+      await apiClient.post(`/v2/workouts/scheduled/${planId}/link`, { activityId });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['training-calendar'] });
+      queryClient.invalidateQueries({ queryKey: ['training-plans'] });
+      queryClient.invalidateQueries({ queryKey: ['ride-candidates'] });
+    },
+  });
+}
+
 // --- Calendar & Plans ---
 
 export function useCalendarView(from: string, to: string) {

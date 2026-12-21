@@ -42,7 +42,7 @@ describe('formatDistance', () => {
     expect(formatDistance(500)).toBe('500 m');
   });
   it('formats km for long distances', () => {
-    expect(formatDistance(10500)).toBe('10.5 km');
+    expect(formatDistance(10500)).toBe('10,5 km');
   });
 });
 

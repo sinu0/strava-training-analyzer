@@ -23,11 +23,11 @@ import pl.strava.analizator.domain.hrmodel.DurabilityBin;
 import pl.strava.analizator.domain.hrmodel.HrModelDay;
 import pl.strava.analizator.domain.hrmodel.RideCardiacCost;
 import pl.strava.analizator.domain.port.HrModelRepository;
-import pl.strava.analizator.domain.port.SensorQualityRepository;
-import pl.strava.analizator.domain.quality.PeriodStatus;
-import pl.strava.analizator.domain.quality.SensorPeriod;
-import pl.strava.analizator.domain.quality.SensorTrust;
-import pl.strava.analizator.domain.quality.SensorType;
+import pl.strava.analizator.quality.domain.port.SensorQualityRepository;
+import pl.strava.analizator.quality.domain.PeriodStatus;
+import pl.strava.analizator.quality.domain.SensorPeriod;
+import pl.strava.analizator.quality.domain.SensorTrust;
+import pl.strava.analizator.quality.domain.SensorType;
 
 @ExtendWith(MockitoExtension.class)
 class FitnessServiceTest {
@@ -36,7 +36,7 @@ class FitnessServiceTest {
 
     @Mock private HrModelRepository repository;
     @Mock private SensorQualityRepository sensorRepository;
-    @Mock private pl.strava.analizator.domain.port.FormScoreRepository formScoreRepository;
+    @Mock private pl.strava.analizator.form.domain.port.FormScoreRepository formScoreRepository;
 
     private FitnessService service;
 
@@ -98,8 +98,8 @@ class FitnessServiceTest {
 
     @Test
     void forecastIsReadFromTheLatestRun() {
-        when(formScoreRepository.findLatestCompletedRun(pl.strava.analizator.domain.form.FormModelRun.KIND_DAY_FORM))
-                .thenReturn(Optional.of(pl.strava.analizator.domain.form.FormModelRun.builder().metrics(java.util.Map.of("forecast",
+        when(formScoreRepository.findLatestCompletedRun(pl.strava.analizator.form.domain.FormModelRun.KIND_DAY_FORM))
+                .thenReturn(Optional.of(pl.strava.analizator.form.domain.FormModelRun.builder().metrics(java.util.Map.of("forecast",
                         java.util.Map.of("target", "cardiacCostBpm", "sessions", 180, "champion", "busso", "trusted", true,
                                 "algorithms", java.util.Map.of("persistence", java.util.Map.of("mae", 5.1, "n", 140),
                                         "busso", java.util.Map.of("mae", 4.6, "n", 140)),

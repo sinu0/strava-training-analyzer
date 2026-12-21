@@ -1,5 +1,6 @@
 package pl.strava.analizator.domain.model;
 
+import pl.strava.analizator.segments.domain.SegmentEffort;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.OffsetDateTime;
@@ -80,6 +81,22 @@ public class Activity {
 
     private Instant createdAt;
     private Instant updatedAt;
+
+    /** These streams, each one this fetch lacks taken from {@code stored}: an empty fetch (4xx on /streams) must not wipe kept streams. */
+    public Activity keepingStreamsOf(Activity stored) {
+        if (stored == null) return this;
+        return toBuilder()
+                .powerStream(powerStream != null ? powerStream : stored.powerStream)
+                .heartrateStream(heartrateStream != null ? heartrateStream : stored.heartrateStream)
+                .cadenceStream(cadenceStream != null ? cadenceStream : stored.cadenceStream)
+                .altitudeStream(altitudeStream != null ? altitudeStream : stored.altitudeStream)
+                .timeStream(timeStream != null ? timeStream : stored.timeStream)
+                .latStream(latStream != null ? latStream : stored.latStream)
+                .lngStream(lngStream != null ? lngStream : stored.lngStream)
+                .distanceStream(distanceStream != null ? distanceStream : stored.distanceStream)
+                .velocityStream(velocityStream != null ? velocityStream : stored.velocityStream)
+                .build();
+    }
 
     public boolean hasPowerData() {
         return powerStream != null && powerStream.length > 0;

@@ -16,6 +16,7 @@ export type ActivityMetricValue = ApiShape<Schemas['MetricValueDto'], {
 }>;
 
 export type ActivityV2Detail = ApiShape<Schemas['ActivityV2DetailDto'], {
+  indoor?: boolean;
   description?: string | null;
   elapsedTimeSec?: number | null;
   movingTimeSec?: number | null;

@@ -22,4 +22,8 @@ public interface WeatherCacheJpaRepository extends JpaRepository<WeatherCacheEnt
     @Modifying
     @Query("DELETE FROM WeatherCacheEntity e WHERE e.forecastDate < :cutoff")
     void deleteByForecastDateBefore(LocalDate cutoff);
+
+    @Modifying
+    @Query("DELETE FROM WeatherCacheEntity e WHERE e.locationName = :locationName")
+    void deleteByLocationName(String locationName);
 }

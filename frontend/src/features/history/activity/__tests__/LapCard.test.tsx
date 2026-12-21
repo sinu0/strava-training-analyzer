@@ -51,6 +51,20 @@ describe('LapCard', () => {
     expect(screen.getAllByText('NP').length).toBe(2); // pill + the metric of the collapsed section
   });
 
+  it('cuts a lap from thinned streams by the stream step', () => {
+    // full-rate lap samples 800–1600 in streams that keep one sample in 8: points 100–200 of 300
+    const power = Array.from({ length: 300 }, () => 250);
+    const time = Array.from({ length: 300 }, (_, i) => i * 8);
+    const legendCount = (props: Partial<React.ComponentProps<typeof LapCard>>) => {
+      const { unmount } = renderCard({ lap: { ...lap, startIndex: 800, endIndex: 1600 }, isExpanded: true, powerStream: power, timeStream: time, ...props });
+      const count = screen.queryAllByText('Moc').length;
+      unmount();
+      return count;
+    };
+    // with the step the chart legend appears; without it the full-rate indexes fall past the stream: no chart
+    expect(legendCount({ streamStep: 8 })).toBeGreaterThan(legendCount({}));
+  });
+
   it('shows dashes and a fallback name when fields are missing, with no NaN', () => {
     const { container } = renderCard({ lap: empty, index: 2, isExpanded: true });
     expect(screen.getByText('Okr. 3')).toBeDefined();
@@ -62,7 +76,7 @@ describe('LapCard', () => {
     const onToggleExpand = vi.fn();
     renderCard({ isExpanded: true, onToggleExpand });
     expect(screen.getByText('VI')).toBeDefined();
-    expect(screen.getByText('-3.2%')).toBeDefined();
+    expect(screen.getByText('-3,2%')).toBeDefined();
     await userEvent.click(screen.getByRole('button', { name: 'Ukryj szczegóły okrążenia' }));
     expect(onToggleExpand).toHaveBeenCalledOnce();
   });

@@ -15,7 +15,6 @@ import pl.strava.analizator.domain.metrics.calculator.TimeInZonesCalculator;
 import pl.strava.analizator.domain.model.Activity;
 import pl.strava.analizator.domain.model.ActivityTrainingEffect;
 import pl.strava.analizator.domain.model.AthleteProfile;
-import pl.strava.analizator.domain.model.DailySummary;
 
 @Service
 @RequiredArgsConstructor
@@ -27,8 +26,7 @@ public class WorkoutEvaluationService {
     //  Training Effect calculation (post-workout auto-scoring)
     // ──────────────────────────────────────────────
 
-    public ActivityTrainingEffect calculateTrainingEffect(Activity activity, AthleteProfile profile,
-                                                          DailySummary daySummary) {
+    public ActivityTrainingEffect calculateTrainingEffect(Activity activity, AthleteProfile profile) {
         // no FTP / HR anchor → those values stay null; a guessed 200 W or 185 bpm would look like real data
         Short ftpWatts = (profile != null && profile.hasFtp()) ? profile.getFtpWatts() : null;
         Integer hrMax = (profile != null && profile.getMaxHrBpm() != null && profile.getMaxHrBpm() > 0)

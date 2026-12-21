@@ -44,6 +44,12 @@ until the app gets access to the Garmin Connect Developer Program and implements
 OAuth 2.0. Downloading FIT/ZWO and copying FIT over USB to Garmin/NewFiles is the supported
 fallback.
 
+How the files map the steps (`infrastructure/export/ZwoEncoder`, `FitWorkoutEncoder`): a power range is
+written at its middle (as the player rides it); ZWO has no heart-rate target, so heart-rate or target-less
+steps become `FreeRide` with the target as a nested cue; an open step is a 1 h `FreeRide` to skip out of;
+a cooldown is written start → end (high → low, as Zwift reads it); an interval without rest is one block
+in ZWO and has no rest step in FIT. FIT ramps are a range target (the Garmin rides its middle).
+
 ## Trainer mode (Bluetooth)
 
 The player at `/workout/:id` is a trainer cockpit: live power (3 s), cadence and heart rate,
@@ -65,7 +71,10 @@ The clock follows the pedals (`pedalClock.ts`): a new execution starts paused, �
 starts it, and 5 s without power (stopped or link lost) pauses it. A pause the rider pressed
 stays until the rider resumes; without a paired trainer the clock is manual. "Auto-pauza" in
 the devices panel switches it off. "Zakończ" completes the workout when the step is open-ended
-or ≥ 90 % of the planned time is ridden, otherwise it asks and aborts. Free ride: Plan →
+or ≥ 90 % of the planned time is ridden, otherwise it asks and aborts. The plan then becomes
+COMPLETED, PARTIAL (an abort after 5 min of riding) or SKIPPED (a shorter abort); a plan already
+done keeps its status and ride. Compliance is the time spent inside the power target (a
+single-value target counts ±3 % FTP); heart-rate mode rides get no power score. Free ride: Plan →
 Library → "Jazda swobodna" (one open step, no target). Cues: 3-2-1 beeps before a timed step
 ends, a higher tone on the next step and a blinking step block; volume slider in the devices
 panel. Trainer notifications drive the 1 Hz tick and the clock (timers are only a fallback),
@@ -132,6 +141,8 @@ The film button in the cockpit header opens media mode: the content fills the pa
 - Cues: with a film or a fan running, the 3-2-1 beeps are audible at the chosen volume and the step block blinks; the slider plays a test beep.
 - Readability from the saddle: power, countdown and step name readable at riding distance on this screen, in portrait and landscape; note what is too small.
 - "Zakończ" on a free ride or after ≥ 90 % of the workout shows "Trening ukończony"; earlier it asks before aborting.
+- Reader mode (media mode → paste an article link): does it open as large text, is it readable from the saddle at the default size, and do A−/A+ help?
+- Heart-rate mode (Sterowanie → Tętno, strap connected): ride 20+ min at the default target. Does the pulse settle within ±3 bpm without swinging by more than ~5 bpm, and does power change gently (a step at most every 20 s)? If it hunts, note the swing and how long each cycle takes.
 - Ramp test (Plan → Library → "Test rampowy (FTP)"): ERG climbs 6 % FTP a minute; ride to failure, press Zakończ — the summary shows the suggested FTP (best minute × 0.75) and saves it only with the button.
 - Floating window (PiP button in the cockpit header): does it open on this Android, keep updating power/HR/target while you browse the YouTube app for 5+ min, and does ERG still follow the steps meanwhile?
 - Calibration (devices panel, ride paused): does the Suito advertise spin-down (button shown, not the "not supported" note)? If yes, run it after a 10 min warm-up — note the speed window it asks for and whether it ends in "Kalibracja zakończona".

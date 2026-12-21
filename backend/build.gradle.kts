@@ -51,6 +51,9 @@ dependencies {
     annotationProcessor("org.projectlombok:lombok")
     annotationProcessor("org.projectlombok:lombok-mapstruct-binding:0.2.0")
 
+    // HTML parsing for the reader mode (article text from a web page)
+    implementation("org.jsoup:jsoup:1.24.1")
+
     // Jackson
     implementation("com.fasterxml.jackson.datatype:jackson-datatype-jsr310")
 

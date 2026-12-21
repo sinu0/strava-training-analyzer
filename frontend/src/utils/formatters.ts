@@ -27,7 +27,7 @@ export function formatDuration(seconds: number | null | undefined, style: Durati
 }
 
 export function formatDistance(meters: number): string {
-  if (meters >= 1000) return `${(meters / 1000).toFixed(1)} km`;
+  if (meters >= 1000) return `${(meters / 1000).toLocaleString(getLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km`;
   return `${Math.round(meters)} m`;
 }
 

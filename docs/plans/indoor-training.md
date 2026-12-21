@@ -19,12 +19,24 @@ Approved by the user 2026-12-20 (plan by Fable; full assessment below). Branch `
 - [ ] Measure on hardware: cockpit hidden 7 min, then count FIT samples and time a step change (checklist in `docs/WORKOUT_EXECUTION_PWA.md`)
 - [x] F0.6 Audible 3-2-1 cues with volume setting and a visual flash
 - [x] F0.7 Extend the hardware checklist (Android over LAN HTTPS, Chromium flags, readability from the saddle)
-- [ ] Set up LAN HTTPS for the Android device (user + docs/LAN_ACCESS.md)
+- [x] HTTPS for the Android device: the home-server deploy (https://strava.mariuszpacek.pl, Traefik + Let's Encrypt) gives Web Bluetooth a secure origin
 - [x] F1 Media mode: YouTube / local file / page next to a compact band; pause with the ride; Android portrait + split screen
 - [x] Replace the cockpit line in DECISIONS.md (media next to the cockpit, never over it)
 - [ ] User's first rides: smoke test, then the hardware checklist
 - [x] F4 ramp test → FTP suggestion (no migration: frontend steps, plan entry without a template)
-- [ ] Later: F3 HR target mode, F5 ZWO import, F6 floating HUD (desktop), F7 own route in slope mode, reader mode for pages
+- [x] F3 heart-rate target mode (`devices/hrController.ts`, control mode `hr`; tuned on a simulated heart only)
+- [ ] Tune the heart-rate controller after a 20-minute ride on the Suito
+- [x] Reader mode for pages (backend `reader` feature package, media mode opens pages as text first)
+- [x] F5 ZWO import: Plan → Library button, `POST /api/v2/workouts/templates/import`, `ZwoDecoder`; IF/TSS/category computed from steps
+- [ ] Try a real Zwift/TrainerRoad `.zwo` file through the import
+- [x] Add a manual link (endpoint + UI) for a run left AMBIGUOUS or unlinked (`WorkoutActivityMatchingService.candidates` exists, unused)
+- [x] Recompute compliance of a linked run left UNKNOWN when its ride is imported again with streams (an algorithm version bump still needs a backfill)
+- [x] Skip trainer rides (not only VirtualRide) in heatmap and route matching
+- [x] Heart-rate mode rides are scored against power targets: send the control mode with `/complete` and store compliance UNKNOWN (or an HR score) for HR runs
+- [x] A second device on the same execution can complete it early from its own timer: re-GET before an automatic complete (`useWorkoutExecution.ts` ~110)
+- [x] Send player actions one at a time (a slow PAUSE then RESUME → 409 → dropped; `useWorkoutExecution.ts` ~164)
+- [x] Manual ride link for a plan done without the player (FIT export on the head unit): `finishedFor` needs a run today
+- [ ] Later: F6 floating HUD (desktop), F7 own route in slope mode
 
 ---
 

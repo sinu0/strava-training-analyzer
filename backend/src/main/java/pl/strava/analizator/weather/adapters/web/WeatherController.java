@@ -22,6 +22,7 @@ import pl.strava.analizator.weather.application.dto.WeatherLocationDto;
 @RestController
 @RequestMapping("/api/weather")
 @RequiredArgsConstructor
+@lombok.extern.slf4j.Slf4j
 public class WeatherController {
 
     private final WeatherService weatherService;
@@ -75,8 +76,12 @@ public class WeatherController {
             @RequestParam double lat,
             @RequestParam double lon) {
         WeatherLocationDto created = weatherService.addLocation(name, lat, lon);
-        // Immediately compute cache for the new location
-        cacheService.refreshLocation(name);
+        // the location is saved: a forecast outage leaves it for the scheduled refresh instead of a 500
+        try {
+            cacheService.refreshLocation(name);
+        } catch (RuntimeException e) {
+            log.warn("Forecast for new location {} not cached yet: {}", name, e.getMessage());
+        }
         return ResponseEntity.ok(created);
     }
 

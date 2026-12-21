@@ -32,6 +32,8 @@ export const weightMessages = defineMessages({
       targetWeightLabel: 'Docelowa waga (kg)',
       targetDateLabel: 'Data docelowa',
       confirmDelete: 'Usunąć cel wagowy? Tego nie da się cofnąć.',
+      confirmDeleteTitle: 'Usunąć cel?',
+      confirmDeleteAction: 'Usuń',
     },
     chart: {
       title: 'Historia wagi (kg)',
@@ -106,6 +108,8 @@ export const weightMessages = defineMessages({
       targetWeightLabel: 'Target weight (kg)',
       targetDateLabel: 'Target date',
       confirmDelete: 'Delete the weight goal? This cannot be undone.',
+      confirmDeleteTitle: 'Delete the goal?',
+      confirmDeleteAction: 'Delete',
     },
     chart: {
       title: 'Weight history (kg)',

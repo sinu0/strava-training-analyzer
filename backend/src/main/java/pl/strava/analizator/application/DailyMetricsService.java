@@ -24,6 +24,7 @@ import pl.strava.analizator.domain.metrics.DailyTrainingLoad;
 import pl.strava.analizator.domain.metrics.MetricNames;
 import pl.strava.analizator.domain.metrics.calculator.CtlAtlTsbCalculator;
 import pl.strava.analizator.domain.metrics.calculator.TrainingMonotonyCalculator;
+import pl.strava.analizator.domain.model.SportTypes;
 import pl.strava.analizator.domain.model.ActivityCoreView;
 import pl.strava.analizator.domain.model.AthleteProfile;
 import pl.strava.analizator.domain.model.MetricResult;
@@ -168,13 +169,18 @@ public class DailyMetricsService {
                 continue;
             }
             LocalDate date = activity.getStartedAt().atZoneSameInstant(clock.getZone()).toLocalDate();
-            activityCountByDate.merge(date, 1, Integer::sum);
             BigDecimal tss = Boolean.TRUE.equals(activity.getDeviceWatts()) ? powerTss.get(activity.getId()) : null;
             String source = tss != null ? "POWER_TSS" : null;
             if (tss == null) {
                 tss = heartRateTss.get(activity.getId());
                 if (tss != null) source = "HR_TSS";
             }
+            // only a ride without TSS makes the day's load unknown; a phone walk or gym session without heart rate
+            // would otherwise restart the CTL chain and hide the load history for 84 days (unknown type = a ride)
+            if (tss == null && activity.getSportType() != null && !SportTypes.isCycling(activity.getSportType())) {
+                continue;
+            }
+            activityCountByDate.merge(date, 1, Integer::sum);
 
             // An undated current FTP must never be applied retrospectively.
             if (tss == null && profileFtp > 0 && date.equals(LocalDate.now(clock))
@@ -276,7 +282,7 @@ public class DailyMetricsService {
         FtpEvidence best = new FtpEvidence();
         OffsetDateTime since = OffsetDateTime.now(clock).minusDays(FTP_ESTIMATE_WINDOW_DAYS);
         List<ActivityCoreView> measured = activities.stream()
-                .filter(a -> Boolean.TRUE.equals(a.getDeviceWatts()))
+                .filter(a -> Boolean.TRUE.equals(a.getDeviceWatts()) && a.isCycling()) // running power is not cycling FTP
                 .filter(a -> a.getStartedAt() != null && !a.getStartedAt().isBefore(since)).toList();
         activityMetricRepository.findPowerCurves(measured.stream().map(ActivityCoreView::getId).toList())
                 .values().forEach(best::add);
@@ -373,7 +379,13 @@ public class DailyMetricsService {
 
     private void savePmc(List<DailyTrainingLoad> loads, LocalDate publishFrom) {
         List<CtlAtlTsbCalculator.PmcDataPoint> points = ctlAtlTsbCalculator.calculate(loads, null);
+        // readiness is the morning's: yesterday's CTL/ATL like TSB, so syncing today's ride does not change today's score
+        double morningCtl = 0;
+        double morningAtl = 0;
         for (CtlAtlTsbCalculator.PmcDataPoint point : points) {
+            double readiness = ReadinessScore.raw(morningCtl, morningAtl, point.getTsb());
+            morningCtl = point.getCtl();
+            morningAtl = point.getAtl();
             if (point.getDate().isBefore(publishFrom)) {
                 continue;
             }
@@ -381,7 +393,7 @@ public class DailyMetricsService {
                     MetricResult.numeric(MetricNames.CTL, point.getCtl()),
                     MetricResult.numeric(MetricNames.ATL, point.getAtl()),
                     MetricResult.numeric(MetricNames.TSB, point.getTsb()),
-                    MetricResult.numeric("readiness", ReadinessScore.raw(point.getCtl(), point.getAtl(), point.getTsb()))
+                    MetricResult.numeric("readiness", readiness)
             ));
         }
     }
@@ -391,10 +403,11 @@ public class DailyMetricsService {
             int start = Math.max(0, index - 6);
             List<DailyTrainingLoad> window = loads.subList(start, index + 1);
             TrainingMonotonyCalculator.MonotonyStrain result = trainingMonotonyCalculator.calculate(window, profile);
+            // a short window at a chain start, or a week of equal days (all rest), has no monotony: unknown, not 0 + a warning
+            if (window.size() < 7 || !Double.isFinite(result.getMonotony())) continue;
             LocalDate date = loads.get(index).getDate();
-            double monotony = Double.isFinite(result.getMonotony()) ? result.getMonotony() : 0.0;
             dailyMetricRepository.saveAll(date, List.of(
-                    MetricResult.numeric("training_monotony", monotony),
+                    MetricResult.numeric("training_monotony", result.getMonotony()),
                     MetricResult.numeric("training_strain", result.getStrain()),
                     MetricResult.numeric("training_monotony_warning", result.isWarning() ? 1 : 0)
             ));

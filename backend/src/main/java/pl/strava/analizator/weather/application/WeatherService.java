@@ -1,5 +1,6 @@
 package pl.strava.analizator.weather.application;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -33,6 +34,7 @@ import pl.strava.analizator.weather.domain.WeatherObservation;
 public class WeatherService {
 
     private final WeatherForecastPort forecast;
+    private final Clock clock;
     private final WeatherCacheRepository cache;
     private final WeatherLocationRepository locations;
 
@@ -46,12 +48,20 @@ public class WeatherService {
         WeatherLocation location = locations.findByName(locationName)
                 .orElseThrow(() -> new NotFoundException("Unknown location: " + locationName));
         WeatherDto current = getCurrentWeather(location.latitude(), location.longitude());
-        List<CachedDay> cached = cache.findFrom(locationName, LocalDate.now());
+        List<CachedDay> cached = cache.findFrom(locationName, LocalDate.now(clock));
         Map<LocalDate, SunTimes> sun = forecast.fetchSunTimes(location.latitude(), location.longitude());
+        LocalDate today = LocalDate.now(clock);
         List<WeatherGradientDto.GradientDay> days = cached.stream()
-                .map(day -> toDto(day.date(), day.dailyScore(), day.bestWindowStart(), day.bestWindowEnd(),
-                        day.bestWindowScore(), day.tempMin(), day.tempMax(),
-                        day.precipitationSum(), day.windSpeedMax(), day.weatherCode(), withSun(day.hours(), sun.get(day.date()))))
+                .map(day -> {
+                    // the cached window was picked at refresh time: today's must not lie in hours already gone
+                    DayScore window = day.date().equals(today) ? DayScore.of(day.hours(), java.time.LocalTime.now(clock).getHour()) : null;
+                    return toDto(day.date(), day.dailyScore(),
+                            window != null ? window.bestWindowStart() : day.bestWindowStart(),
+                            window != null ? window.bestWindowEnd() : day.bestWindowEnd(),
+                            window != null ? (window.bestWindowScore() > 0 ? window.bestWindowScore() : null) : day.bestWindowScore(),
+                            day.tempMin(), day.tempMax(),
+                            day.precipitationSum(), day.windSpeedMax(), day.weatherCode(), withSun(day.hours(), sun.get(day.date())));
+                })
                 .toList();
         return WeatherGradientDto.builder().locationName(locationName).current(current).days(days).build();
     }
@@ -69,7 +79,7 @@ public class WeatherService {
         for (int i = 0; i < live.days().size(); i++) {
             DailySummary day = live.days().get(i);
             List<HourScore> hours = live.scoredHours(i);
-            DayScore score = DayScore.of(hours);
+            DayScore score = DayScore.of(hours, day.date().equals(LocalDate.now(clock)) ? java.time.LocalTime.now(clock).getHour() : 0);
             days.add(toDto(day.date(), score.daily(), score.bestWindowStart(), score.bestWindowEnd(),
                     score.bestWindowScore() > 0 ? score.bestWindowScore() : null, day.tempMin(), day.tempMax(), day.precipitationSum(), day.windSpeedMax(),
                     day.weatherCode(), withSun(hours, sun.get(day.date()))));
@@ -98,6 +108,7 @@ public class WeatherService {
     public void deleteLocation(String name) {
         locations.findByName(name).ifPresent(location -> {
             locations.delete(name);
+            cache.deleteLocation(name); // a location re-added under this name elsewhere must not get this forecast
             if (location.active()) { // hand over to the first remaining one
                 locations.findAllByName().stream().findFirst()
                         .ifPresent(next -> locations.activateOnly(next.name()));

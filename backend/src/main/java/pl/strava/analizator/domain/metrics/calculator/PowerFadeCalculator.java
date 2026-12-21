@@ -1,6 +1,8 @@
 package pl.strava.analizator.domain.metrics.calculator;
 
 import pl.strava.analizator.domain.metrics.ActivityMetricCalculator;
+import pl.strava.analizator.domain.metrics.MetricCalculationException;
+import pl.strava.analizator.domain.metrics.RideSeconds;
 import pl.strava.analizator.domain.model.Activity;
 import pl.strava.analizator.domain.model.AthleteProfile;
 
@@ -25,26 +27,25 @@ public class PowerFadeCalculator implements ActivityMetricCalculator<Double> {
     }
 
     @Override
+    public String calculatorVersion() {
+        return "3"; // 2: no value instead of 0 for missing data; 3: quarters of riding time, stops left out
+    }
+
+    @Override
     public Double calculate(Activity activity, AthleteProfile profile) {
         int[] powerStream = activity.getPowerStream();
         if (powerStream == null || powerStream.length < 4) {
-            return 0.0;
+            throw new MetricCalculationException("power stream too short for power fade");
         }
 
-        int quarter = powerStream.length / 4;
-        double firstQuarter = average(powerStream, 0, quarter);
-        double lastQuarter = average(powerStream, powerStream.length - quarter, powerStream.length);
-        if (firstQuarter <= 0) {
-            return 0.0;
+        // quarters of the riding time: a stop must not pass for fading
+        double[] seconds = RideSeconds.of(activity, powerStream.length, false);
+        double firstQuarter = RideSeconds.average(powerStream, seconds, 0, 0.25, Integer.MIN_VALUE);
+        double lastQuarter = RideSeconds.average(powerStream, seconds, 0.75, 1, Integer.MIN_VALUE);
+        if (!(firstQuarter > 0) || Double.isNaN(lastQuarter)) {
+            throw new MetricCalculationException("no power in the first quarter of the ride"); // missing data, not 0 % fade
         }
         return ((firstQuarter - lastQuarter) / firstQuarter) * 100.0;
     }
 
-    private double average(int[] data, int from, int to) {
-        double sum = 0;
-        for (int i = from; i < to; i++) {
-            sum += data[i];
-        }
-        return sum / Math.max(1, to - from);
-    }
 }

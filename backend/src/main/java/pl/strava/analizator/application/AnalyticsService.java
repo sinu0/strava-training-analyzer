@@ -156,15 +156,19 @@ public class AnalyticsService {
         LocalDate now = LocalDate.now(clock);
         LocalDate start = now.minusWeeks(weeks).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
 
+        // ride count, km and hours are cycling figures (DECISIONS); the week's load below is every activity's
         List<ActivityCoreView> activities = activityReadRepository.findCoresBetween(
                 startOfDay(start),
-                startOfNextDay(now));
+                startOfNextDay(now)).stream().filter(ActivityCoreView::isCycling).toList();
 
-        // Group by ISO week start (Monday)
+        // the same load as the PMC (power TSS if measured, else HR TSS; walks without a load skipped)
+        Map<LocalDate, BigDecimal> dailyTss = dailyMetricRepository.findNumericSeries("daily_tss", DateRange.of(start, now));
+
+        // Group by ISO week start (Monday) of the rider's local date, not the UTC one
         Map<LocalDate, List<ActivityCoreView>> weekGroups = new LinkedHashMap<>();
         for (ActivityCoreView a : activities) {
             if (a.getStartedAt() != null) {
-                LocalDate weekStart = a.getStartedAt().toLocalDate()
+                LocalDate weekStart = a.getStartedAt().atZoneSameInstant(clock.getZone()).toLocalDate()
                         .with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
                 weekGroups.computeIfAbsent(weekStart, k -> new ArrayList<>()).add(a);
             }
@@ -183,22 +187,15 @@ public class AnalyticsService {
                 if (a.getDistanceM() != null) totalDist = totalDist.add(a.getDistanceM());
                 if (a.getMovingTimeSec() != null) totalTime += a.getMovingTimeSec();
                 if (a.getElevationGainM() != null) totalElev = totalElev.add(a.getElevationGainM());
-
-                var tssOpt = activityMetricRepository.findNumericValue(a.getId(), TSS_METRIC);
-                if (tssOpt.isPresent()) {
-                    totalTss = totalTss.add(tssOpt.get());
-                }
             }
-
-            // Fall back to daily_tss from daily metrics when no activity-level TSS found
-            if (totalTss.compareTo(BigDecimal.ZERO) == 0 && !weekActivities.isEmpty()) {
-                LocalDate weekEnd = weekStart.plusDays(6);
-                DateRange weekRange = DateRange.of(weekStart, weekEnd.isAfter(now) ? now : weekEnd);
-                Map<LocalDate, BigDecimal> dailyTss = dailyMetricRepository.findNumericSeries("daily_tss", weekRange);
-                for (BigDecimal val : dailyTss.values()) {
-                    totalTss = totalTss.add(val);
-                }
+            for (int day = 0; day < 7; day++) {
+                BigDecimal tss = dailyTss.get(weekStart.plusDays(day));
+                if (tss != null) totalTss = totalTss.add(tss);
             }
+            // a ride day without a daily TSS (no power, HR or FTP) makes the week's load unknown, never a low number
+            boolean tssUnknown = weekActivities.stream().anyMatch(a -> a.getStartedAt() != null
+                    && !dailyTss.containsKey(a.getStartedAt().atZoneSameInstant(clock.getZone()).toLocalDate()));
+            if (tssUnknown) totalTss = null;
 
             result.add(WeeklySummaryDto.builder()
                     .weekStart(weekStart)
@@ -305,14 +302,17 @@ public class AnalyticsService {
      */
     public ReadinessDto getReadiness() {
         LocalDate today = LocalDate.now(clock);
+        // yesterday stands in only until today is rolled up; a rolled-up day without CTL is an unknown day (DECISIONS)
+        LocalDate fallback = dailyMetricRepository.findNumericValue(today, "training_load_coverage").isPresent() ? today : today.minusDays(1);
         Optional<BigDecimal> tsbValue = dailyMetricRepository.findNumericValue(today, "tsb")
-                .or(() -> dailyMetricRepository.findNumericValue(today.minusDays(1), "tsb"));
+                .or(() -> dailyMetricRepository.findNumericValue(fallback, "tsb"));
         Optional<BigDecimal> ctlValue = dailyMetricRepository.findNumericValue(today, "ctl")
-                .or(() -> dailyMetricRepository.findNumericValue(today.minusDays(1), "ctl"));
+                .or(() -> dailyMetricRepository.findNumericValue(fallback, "ctl"));
         Optional<BigDecimal> atlValue = dailyMetricRepository.findNumericValue(today, "atl")
-                .or(() -> dailyMetricRepository.findNumericValue(today.minusDays(1), "atl"));
+                .or(() -> dailyMetricRepository.findNumericValue(fallback, "atl"));
         DailySummary todaySummary = dailySummaryRepository.findByDate(today).orElse(null);
-        DailySummary healthSummary = todaySummary != null
+        // a row holding only this morning's check-in has no device data: yesterday's sleep and body battery still count
+        DailySummary healthSummary = todaySummary != null && todaySummary.hasDeviceMeasure()
                 ? todaySummary
                 : dailySummaryRepository.findByDate(today.minusDays(1)).orElse(null);
         AthleteProfile profile = athleteProfileRepository.findFirst().orElse(null);
@@ -331,8 +331,9 @@ public class AnalyticsService {
         }
 
         double tsb = tsbValue.orElseThrow().doubleValue();
-        double ctl = ctlValue.orElseThrow().doubleValue();
-        double atl = atlValue.orElseThrow().doubleValue();
+        // the morning's load like TSB: yesterday's CTL/ATL, so syncing today's ride does not change today's readiness
+        double ctl = dailyMetricRepository.findNumericValue(today.minusDays(1), "ctl").orElse(ctlValue.orElseThrow()).doubleValue();
+        double atl = dailyMetricRepository.findNumericValue(today.minusDays(1), "atl").orElse(atlValue.orElseThrow()).doubleValue();
 
         int baseScore = ReadinessScore.rounded(ctl, atl, tsb);
         int score = clampReadinessScore(baseScore
@@ -414,6 +415,7 @@ public class AnalyticsService {
         OffsetDateTime to = OffsetDateTime.now(ZoneOffset.UTC);
         List<ActivityCoreView> activities = activityReadRepository.findCoresBetween(from, to).stream()
                 .filter(activity -> activity.getStartedAt() != null)
+                .filter(activity -> activity.isCycling() && Boolean.TRUE.equals(activity.getDeviceWatts()))
                 .filter(activity -> activity.getMovingTimeSec() != null && activity.getMovingTimeSec() >= 45 * 60)
                 .sorted(Comparator.comparing(ActivityCoreView::getStartedAt).reversed())
                 .limit(6)
@@ -429,7 +431,7 @@ public class AnalyticsService {
         }
 
         List<UUID> activityIds = activities.stream().map(ActivityCoreView::getId).toList();
-        Map<UUID, BigDecimal> tssByActivity = activityMetricRepository.findNumericValues(activityIds, "tss");
+        Map<UUID, BigDecimal> tssByActivity = activityMetricRepository.findNumericValues(activityIds, TSS_METRIC); // was "tss", a name no calculator writes
         Map<UUID, BigDecimal> decouplingByActivity = activityMetricRepository.findNumericValues(activityIds, "aerobic_decoupling");
         Map<UUID, BigDecimal> powerFadeByActivity = activityMetricRepository.findNumericValues(activityIds, "power_fade");
 
@@ -543,10 +545,10 @@ public class AnalyticsService {
 
     public List<ProgressionLevelDto> getProgressionLevels() {
         LocalDate today = LocalDate.now(clock);
-        OffsetDateTime from = today.minusDays(42).atStartOfDay().atOffset(ZoneOffset.UTC);
-        OffsetDateTime to = today.plusDays(1).atStartOfDay().atOffset(ZoneOffset.UTC);
+        OffsetDateTime from = today.minusDays(42).atStartOfDay(clock.getZone()).toOffsetDateTime();
+        OffsetDateTime to = today.plusDays(1).atStartOfDay(clock.getZone()).toOffsetDateTime();
         List<ActivityCoreView> activities = activityReadRepository.findCoresBetween(from, to).stream()
-                .filter(activity -> activity.getStartedAt() != null)
+                .filter(activity -> activity.getStartedAt() != null && activity.isCycling())
                 .filter(activity -> activity.getMovingTimeSec() != null && activity.getMovingTimeSec() >= 30 * 60)
                 .toList();
 
@@ -651,16 +653,9 @@ public class AnalyticsService {
                 .legFreshness(summary.getCheckInLegFreshness())
                 .motivation(summary.getCheckInMotivation())
                 .soreness(summary.getCheckInSoreness())
-                .scoreAdjustment(calculateCheckInAdjustment(summary))
+                .scoreAdjustment(summary.checkInAdjustment())
                 .updatedAt(summary.getCheckInUpdatedAt())
                 .build();
-    }
-
-    private int calculateCheckInAdjustment(DailySummary summary) {
-        return ((summary.getCheckInSleepQuality() - 3) * 2)
-                + ((summary.getCheckInLegFreshness() - 3) * 3)
-                + ((summary.getCheckInMotivation() - 3) * 2)
-                + ((3 - summary.getCheckInSoreness()) * 3);
     }
 
     private int clampReadinessScore(int score) {
@@ -676,7 +671,7 @@ public class AnalyticsService {
         BigDecimal powerFade = powerFadeByActivity.get(activity.getId());
         return DurabilityWorkoutDto.builder()
                 .activityId(activity.getId())
-                .date(activity.getStartedAt().toLocalDate())
+                .date(activity.getStartedAt().atZoneSameInstant(clock.getZone()).toLocalDate())
                 .name(activity.getName())
                 .durationMin(activity.getMovingTimeSec() / 60)
                 .tss(tssByActivity.get(activity.getId()))
@@ -747,7 +742,7 @@ public class AnalyticsService {
             String system) {
         return activities.stream()
                 .filter(activity -> {
-                    LocalDate date = activity.getStartedAt().toLocalDate();
+                    LocalDate date = activity.getStartedAt().atZoneSameInstant(clock.getZone()).toLocalDate();
                     return !date.isBefore(from) && !date.isAfter(to);
                 })
                 .map(activity -> progressionLoadFor(activity, intensityFactors.get(activity.getId()), decouplingValues.get(activity.getId()), system))
@@ -761,7 +756,9 @@ public class AnalyticsService {
         }
 
         int durationMin = activity.getMovingTimeSec() / 60;
-        double intensity = intensityFactor != null ? intensityFactor.doubleValue() : 0.0;
+        // IF from Strava-estimated power is a guess: it made easy rides threshold sessions (as TrainingStateService)
+        double intensity = intensityFactor != null && Boolean.TRUE.equals(activity.getDeviceWatts())
+                ? intensityFactor.doubleValue() : 0.0;
         return switch (system) {
             case "THRESHOLD" -> isThresholdSession(durationMin, intensity)
                     ? BigDecimal.valueOf(durationMin * Math.max(0.8, Math.min(1.2, intensity / 0.95)))
@@ -1010,7 +1007,7 @@ public class AnalyticsService {
         Map<LocalDate, List<ActivityCoreView>> weekGroups = new LinkedHashMap<>();
         for (ActivityCoreView a : activities) {
             if (a.getStartedAt() != null) {
-                LocalDate weekStart = a.getStartedAt().toLocalDate()
+                LocalDate weekStart = a.getStartedAt().atZoneSameInstant(clock.getZone()).toLocalDate()
                         .with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
                 weekGroups.computeIfAbsent(weekStart, k -> new ArrayList<>()).add(a);
             }
@@ -1031,14 +1028,15 @@ public class AnalyticsService {
 
         Map<LocalDate, Map<Integer, Double>> weekBests = new TreeMap<>();
 
+        // measured power only (DECISIONS: estimated power is never a measurement), as in the power curve
         Map<UUID, BestEfforts> curves = activityMetricRepository.findPowerCurves(
-                activities.stream().map(ActivityCoreView::getId).toList());
+                activities.stream().filter(a -> Boolean.TRUE.equals(a.getDeviceWatts())).map(ActivityCoreView::getId).toList());
         for (ActivityCoreView a : activities) {
             BestEfforts curve = curves.get(a.getId());
             if (a.getStartedAt() == null || curve == null) {
                 continue;
             }
-            LocalDate weekStart = a.getStartedAt().toLocalDate()
+            LocalDate weekStart = a.getStartedAt().atZoneSameInstant(clock.getZone()).toLocalDate()
                     .with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
             Map<Integer, Double> best = weekBests.computeIfAbsent(weekStart, k -> new TreeMap<>());
             curve.getEfforts().forEach((duration, watts) -> best.merge(duration, watts, Double::max));
@@ -1072,8 +1070,10 @@ public class AnalyticsService {
     // ── Race Readiness Projection ─────────────────────────────────────────
 
 
+    /** Rides in [from, to]: every caller is cycling analytics (power curve, zones, period summary, weekly MMP). */
     private List<ActivityCoreView> findActivitiesBetween(LocalDate from, LocalDate to) {
-        return activityReadRepository.findCoresBetween(startOfDay(from), startOfNextDay(to));
+        return activityReadRepository.findCoresBetween(startOfDay(from), startOfNextDay(to)).stream()
+                .filter(ActivityCoreView::isCycling).toList();
     }
 
     private OffsetDateTime startOfDay(LocalDate date) {

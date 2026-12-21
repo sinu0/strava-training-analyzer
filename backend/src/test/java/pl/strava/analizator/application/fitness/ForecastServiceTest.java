@@ -37,7 +37,9 @@ class ForecastServiceTest {
                 .thenReturn(Map.of(LocalDate.of(2026, 5, 1), BigDecimal.valueOf(55)));
         when(hrModels.findRideCosts()).thenReturn(Map.of());
         when(activities.findAllCores()).thenReturn(List.of(
-                core("2026-05-01T08:00:00Z"), core("2026-05-03T08:00:00Z")));
+                core("2026-05-01T08:00:00Z"), core("2026-05-03T08:00:00Z"),
+                // a gym session without TSS is not an unknown day (DECISIONS: only rides break the chain)
+                core("2026-05-04T18:00:00Z").toBuilder().sportType("strength").build()));
         Clock clock = Clock.fixed(Instant.parse("2026-06-01T00:00:00Z"), ZoneOffset.UTC);
 
         new ForecastService(metrics, hrModels, activities, port, clock).forecast();
@@ -47,7 +49,8 @@ class ForecastServiceTest {
         verify(port).forecast(tss.capture(), any(), any());
         assertThat(tss.getValue()).containsEntry(LocalDate.of(2026, 5, 1), 55.0)
                 .containsKey(LocalDate.of(2026, 5, 3))
-                .doesNotContainKey(LocalDate.of(2026, 5, 2));
+                .doesNotContainKey(LocalDate.of(2026, 5, 2))
+                .doesNotContainKey(LocalDate.of(2026, 5, 4));
         assertThat(tss.getValue().get(LocalDate.of(2026, 5, 3))).isNull();
     }
 

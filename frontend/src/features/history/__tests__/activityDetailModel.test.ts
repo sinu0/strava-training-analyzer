@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { MatchedRideSummary } from '@/types/matchedRides';
 import type { ActivitySegments, SegmentEffort } from '@/types/segments';
 
-import { buildActivityDetailModel, buckets } from '../activityDetailModel';
+import { buildActivityDetailModel, buckets, streamStep } from '../activityDetailModel';
 import { historyMessages } from '../messages';
 
 import type { ActivityStreams, ActivityV2Detail } from '../types';
@@ -54,7 +54,7 @@ const segments: ActivitySegments = {
   activityId: 'now', availability: 'AVAILABLE', backfillStatus: 'DONE', personalBestConfirmed: true,
   efforts: [
     effort('e1', 'Zielonki – zjazd', 3400, 302, { differenceToBestSec: 0 }),
-    effort('e2', 'Wola – Januszowice', 2600, 468, { recordAtTime: true, previousBestElapsedTimeSec: 480, averagePowerW: 260, personalRank: 1 }),
+    effort('e2', 'Wola – Januszowice', 2600, 468, { recordAtTime: true, previousBestElapsedTimeSec: 480, averagePowerW: 260, deviceWatts: true, personalRank: 1 }),
     effort('e3', 'Długi podjazd', 5200, 1265, { differenceToBestSec: 75, personalRank: 4 }),
     effort('e4', 'Dłubnia – podjazd', 1900, 381, { recordAtTime: true, previousBestElapsedTimeSec: 399, averagePowerW: 273, personalRank: 1 }),
   ],
@@ -63,6 +63,11 @@ const segments: ActivitySegments = {
 const base = { t: historyMessages.t, locale: 'pl-PL' };
 
 describe('buildActivityDetailModel', () => {
+  it('calls a trainer ride Strava filed as a plain ride a trainer ride', () => {
+    const model = buildActivityDetailModel({ ...base, activity: { ...activity, indoor: true } });
+    expect(model.virtual).toBe(true);
+  });
+
   it('formats the header, the key numbers and the summary', () => {
     const model = buildActivityDetailModel({ ...base, activity });
 
@@ -129,7 +134,7 @@ describe('buildActivityDetailModel', () => {
     expect(model.segments.total).toBe(4);
     expect(model.segments.rows.map((r) => [r.name, r.time, r.power, r.record, r.result?.label ?? null, r.result?.tone ?? null])).toEqual([
       ['Wola – Januszowice (2,6 km)', '7:48', '260 W', true, '-0:12', 'success'],
-      ['Dłubnia – podjazd (1,9 km)', '6:21', '273 W', true, '-0:18', 'success'],
+      ['Dłubnia – podjazd (1,9 km)', '6:21', null, true, '-0:18', 'success'],
       ['Zielonki – zjazd (3,4 km)', '5:02', null, false, '=', 'neutral'],
     ]);
   });
@@ -139,5 +144,26 @@ describe('buckets', () => {
   it('averages a stream into at most n points', () => {
     expect(buckets([1, 3, 5, 7, 9, 11], 3)).toEqual([2, 6, 10]);
     expect(buckets([1, null, 3], 10)).toEqual([1, 3]);
+  });
+});
+
+describe('streamStep', () => {
+  it('matches the backend: one sample in ceil(original / resolution), 1 at full resolution', () => {
+    expect(streamStep({ originalPoints: 7200, resolution: '1000' })).toBe(8);
+    expect(streamStep({ originalPoints: 900, resolution: '1000' })).toBe(1);
+    expect(streamStep({ originalPoints: 7200, resolution: 'full' })).toBe(1);
+    expect(streamStep(undefined)).toBe(1);
+  });
+
+  it('does not label unknown or estimated power as measured, nor show estimated segment power', () => {
+    const unknown = buildActivityDetailModel({ ...base, activity: { ...activity, deviceWatts: null } });
+    expect(unknown.keyNumbers.find((k) => k.key === 'power')?.label).toBe('Moc śr. (estymacja)');
+    const model = buildActivityDetailModel({ ...base, activity, segments });
+    expect(model.segments.rows.find((r) => r.name.startsWith('Dłubnia'))?.power).toBeNull();
+  });
+
+  it('formats the start in Europe/Warsaw', () => {
+    const model = buildActivityDetailModel({ ...base, activity: { ...activity, startedAt: '2026-06-30T22:30:00Z' } });
+    expect(model.subtitle).toContain('1.07.2026, 00:30');
   });
 });

@@ -42,6 +42,7 @@ class WorkoutExecutionControllerTest {
     @MockitoBean WorkoutActivityMatchingService matchingService;
     @MockitoBean WorkoutExportService exportService;
     @MockitoBean RideRecordingService recordingService;
+    @MockitoBean pl.strava.analizator.application.WorkoutTemplateService templateService;
     @MockitoBean Clock clock;
 
     @Test
@@ -61,6 +62,42 @@ class WorkoutExecutionControllerTest {
                 .andExpect(jsonPath("$.status").value("RUNNING"))
                 .andExpect(jsonPath("$.stepsSnapshot", hasSize(1)))
                 .andExpect(jsonPath("$.ftpWatts").value(280));
+    }
+
+    @Test
+    void rideCandidatesAndManualLinkContract() throws Exception {
+        UUID planId = UUID.randomUUID();
+        UUID rideId = UUID.randomUUID();
+        when(matchingService.rideCandidates(planId)).thenReturn(List.of(pl.strava.analizator.domain.model.Activity.builder()
+                .id(rideId).name("Ride").sportType("Ride").elapsedTimeSec(3600)
+                .startedAt(java.time.OffsetDateTime.parse("2026-09-03T18:00:00Z")).build()));
+
+        mockMvc.perform(get("/api/v2/workouts/scheduled/{id}/ride-candidates", planId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(rideId.toString()))
+                .andExpect(jsonPath("$[0].elapsedTimeSec").value(3600));
+        mockMvc.perform(post("/api/v2/workouts/scheduled/{id}/link", planId)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"activityId\":\"" + rideId + "\"}"))
+                .andExpect(status().isNoContent());
+        org.mockito.Mockito.verify(matchingService).linkManually(planId, rideId);
+    }
+
+    @Test
+    void manualLinkErrorsMapToHttpStatuses() throws Exception {
+        UUID planId = UUID.randomUUID();
+        UUID rideId = UUID.randomUUID();
+        String body = "{\"activityId\":\"" + rideId + "\"}";
+        org.mockito.Mockito.doThrow(new NotFoundException("x")).when(matchingService).linkManually(planId, rideId);
+        mockMvc.perform(post("/api/v2/workouts/scheduled/{id}/link", planId).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isNotFound());
+        org.mockito.Mockito.doThrow(new IllegalStateException("x")).when(matchingService).linkManually(planId, rideId);
+        mockMvc.perform(post("/api/v2/workouts/scheduled/{id}/link", planId).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isConflict());
+        org.mockito.Mockito.doThrow(new IllegalArgumentException("x")).when(matchingService).linkManually(planId, rideId);
+        mockMvc.perform(post("/api/v2/workouts/scheduled/{id}/link", planId).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(post("/api/v2/workouts/scheduled/{id}/link", planId).contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest());
     }
 
     @Test
@@ -137,5 +174,18 @@ class WorkoutExecutionControllerTest {
                 .activityMatchStatus("PENDING").complianceStatus("UNKNOWN")
                 .complianceAlgorithmVersion("workout-compliance-v1")
                 .deliveryMethod("ON_DEVICE").createdAt(at).updatedAt(at).build();
+    }
+
+    @Test
+    void importZwoReturnsCreatedTemplateAndBadFileIs400() throws Exception {
+        var file = new org.springframework.mock.web.MockMultipartFile("file", "w.zwo", "application/xml", "<x/>".getBytes());
+        when(templateService.importZwo(org.mockito.ArgumentMatchers.any())).thenReturn(
+                pl.strava.analizator.application.dto.WorkoutTemplateDto.builder().name("Imported").build())
+                .thenThrow(new IllegalArgumentException("The file has no workout steps."));
+
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart("/api/v2/workouts/templates/import").file(file))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.name").value("Imported"));
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart("/api/v2/workouts/templates/import").file(file))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("The file has no workout steps."));
     }
 }

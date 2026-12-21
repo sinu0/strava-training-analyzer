@@ -44,7 +44,7 @@ export default function TodayPage() {
     readinessScore: readiness.data?.score,
     nextProfile,
     trainingState: trainingState.data,
-    weeklyLoad: [...(weekly.data ?? [])].sort((a, b) => a.weekStart.localeCompare(b.weekStart)).map((week) => Math.round(week.totalTss)),
+    weeklyLoad: [...(weekly.data ?? [])].sort((a, b) => a.weekStart.localeCompare(b.weekStart)).flatMap((week) => (week.totalTss == null ? [] : [Math.round(week.totalTss)])), // an unknown week is no 0
     weather: weather.data,
     forecast: forecast.data,
   }) : null), [data, t, f, common, readiness.data?.score, nextProfile, trainingState.data, weekly.data, weather.data, forecast.data]);

@@ -21,6 +21,8 @@ public class ActivitySummaryDto {
     private UUID id;
     private String externalId;
     private String sportType;
+    /** Ridden on a trainer or in a virtual world: distance, speed and elevation are not road figures. */
+    private boolean indoor;
     private String name;
     private OffsetDateTime startedAt;
     private Integer movingTimeSec;

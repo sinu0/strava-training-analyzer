@@ -10,7 +10,7 @@ import org.springframework.stereotype.Service;
 
 import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.application.dto.SyncStatus;
-import pl.strava.analizator.application.form.FormModelJobService;
+import pl.strava.analizator.form.application.FormModelJobService;
 import pl.strava.analizator.domain.model.ProcessingJob;
 import pl.strava.analizator.domain.port.ProcessingJobRepository;
 
@@ -24,12 +24,17 @@ public class ImportJobRunner {
     private final StravaSyncService syncService;
     private final StravaRepairService repairService;
     private final FormModelJobService formModelJobService;
+    private final DailyMetricsService dailyMetricsService;
+    private final pl.strava.analizator.quality.application.SensorQualityService sensorQualityService;
 
     @Async
     public void start(UUID jobId) {
         ProcessingJob job = jobRepository.findById(jobId)
                 .orElseThrow(() -> new ProcessingJobNotFoundException("Processing job not found: " + jobId));
         Instant now = Instant.now();
+        // the daily rebuild deletes the derived rows first: a run that broke off there left the PMC empty, and the
+        // retry, finding every ride already stored, imported nothing and so never rebuilt it
+        boolean dailyRebuildBrokeOff = SyncStage.UPDATE_DAILY.name().equals(job.getStage());
         job = jobRepository.save(job.toBuilder()
                 .status("RUNNING")
                 .attempt(job.getAttempt() + 1)
@@ -42,12 +47,20 @@ public class ImportJobRunner {
 
         try {
             SyncProgressListener progress = stage -> updateStage(jobId, stage);
-            SyncStatus result = switch (job.getMode()) {
-                case "FULL" -> syncService.syncFull(progress);
-                case "POWER_PROVENANCE" -> repairService.resyncPowerProvenance(progress);
-                case "ACTIVITY_METADATA" -> repairService.resyncActivityMetadata(progress);
-                default -> syncService.syncRecent(progress);
-            };
+            // a waiting repair job absorbs auto-sync's RECENT request (unique unfinished job), so import new rides first
+            boolean repair = "POWER_PROVENANCE".equals(job.getMode()) || "ACTIVITY_METADATA".equals(job.getMode());
+            SyncStatus recent = repair ? syncService.syncRecent(progress) : null;
+            SyncStatus result = recent != null && "rate_limited".equals(recent.getStatus()) ? recent
+                    : switch (job.getMode()) {
+                        case "FULL" -> syncService.syncFull(progress);
+                        case "POWER_PROVENANCE" -> repairService.resyncPowerProvenance(progress);
+                        case "ACTIVITY_METADATA" -> repairService.resyncActivityMetadata(progress);
+                        default -> syncService.syncRecent(progress);
+                    };
+            if (dailyRebuildBrokeOff && result.getImported() == 0 && (recent == null || recent.getImported() == 0)) {
+                updateStage(jobId, SyncStage.UPDATE_DAILY);
+                dailyMetricsService.recalculateAll();
+            }
             boolean retryable = "rate_limited".equals(result.getStatus());
             Instant retryAt = retryable && result.getRateLimitResetsAt() != null
                     ? result.getRateLimitResetsAt()
@@ -57,13 +70,27 @@ public class ImportJobRunner {
                     retryable ? "RETRYABLE" : "COMPLETED",
                     result.getFailed() > 0 ? result.getFailed() + " activities failed (see the log)" : null,
                     retryAt);
-            if (result.getImported() > 0) {
+            if (result.getImported() > 0 || (recent != null && recent.getImported() > 0)) {
+                assessSensors();
                 refreshFormModel();
             }
         } catch (TransientSourceException exception) {
             updateTerminal(jobId, "RETRYABLE", abbreviate(exception.getMessage()), Instant.now().plusSeconds(900));
         } catch (Exception exception) {
             updateTerminal(jobId, "FAILED", abbreviate(exception.getMessage()), null);
+        }
+    }
+
+    /**
+     * Sensor checks of new rides, with or without the ML sidecar: they ran only inside the ML job, so on a server
+     * without ML a new ride was never checked and its sensors read as trusted.
+     */
+    private void assessSensors() {
+        try {
+            sensorQualityService.assessPending();
+            sensorQualityService.refreshProposals();
+        } catch (RuntimeException exception) {
+            log.warn("Sensor quality of new rides not assessed: {}", exception.getMessage());
         }
     }
 

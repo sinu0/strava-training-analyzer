@@ -24,7 +24,7 @@ public class TrainingPlanRepositoryAdapter implements TrainingPlanRepository {
 
     @Override
     public List<TrainingPlan> findByDateRange(LocalDate from, LocalDate to) {
-        return jpaRepository.findByDateBetweenOrderByDateAsc(from, to).stream()
+        return jpaRepository.findByDateBetweenOrderByDateAscCreatedAtAscIdAsc(from, to).stream()
                 .map(mapper::toDomain)
                 .toList();
     }

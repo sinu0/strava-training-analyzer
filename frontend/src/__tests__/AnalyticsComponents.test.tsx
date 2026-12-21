@@ -21,19 +21,6 @@ vi.mock('../hooks/usePowerAnalysis', () => ({
     ],
     isLoading: false,
   }),
-  useWPrimeBalance: () => ({
-    data: {
-      wPrime: 15000,
-      criticalPower: 200,
-      minBalance: 3750,
-      avgBalance: 10000,
-      secondsBelowFiftyPct: 120,
-      secondsBelowTwentyFivePct: 30,
-      depletionEvents: 2,
-      balanceOverTime: Array.from({ length: 100 }, (_, i) => 15000 - i * 50),
-    },
-    isLoading: false,
-  }),
 }));
 
 vi.mock('../hooks/useTrainingTrends', () => ({

@@ -223,7 +223,7 @@ describe.each<AppColorMode>(['light', 'dark'])('@/ui in %s mode', (mode) => {
   it('CalendarDay is a named toggle when clickable and a named image otherwise', () => {
     const onClick = vi.fn();
     const { rerender } = renderIn(mode, <CalendarDay day={12} state="planned" ariaLabel="12 listopada, zaplanowany" onClick={onClick} />);
-    fireEvent.click(screen.getByRole('button', { name: '12 listopada, zaplanowany' }));
+    fireEvent.click(screen.getByRole('button', { name: /12 listopada, zaplanowany/ }));
     expect(onClick).toHaveBeenCalled();
     rerender(<ThemeProvider theme={createAppTheme(mode)}><CalendarDay day={13} state="rest" ariaLabel="13 listopada, odpoczynek" /></ThemeProvider>);
     expect(screen.getByRole('img', { name: '13 listopada, odpoczynek' })).toBeInTheDocument();

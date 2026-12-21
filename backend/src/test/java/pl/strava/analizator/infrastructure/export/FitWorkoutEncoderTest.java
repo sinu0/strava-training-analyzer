@@ -147,6 +147,16 @@ class FitWorkoutEncoderTest {
         assertThat(signature).isEqualTo(".FIT");
     }
 
+    @Test
+    void anIntervalWithoutRestRepeatsOnlyItsWorkStep() {
+        List<FitWorkoutEncoder.FitStep> steps = FitWorkoutEncoder.expandSteps(List.of(
+                WorkoutStep.builder().type("interval").repeat(4).onDurationSec(30).onPowerPctFtpLow(150).onPowerPctFtpHigh(150).build()
+        ));
+
+        assertThat(steps).hasSize(2); // work + repeat, no open rest step to stall on
+        assertThat(steps.get(1).durationValue()).isEqualTo(0L);
+    }
+
     // --- FTP% encoding ---
 
     @Test

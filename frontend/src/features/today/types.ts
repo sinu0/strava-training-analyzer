@@ -10,6 +10,7 @@ export type DataAvailability = 'UNKNOWN' | 'PARTIAL' | 'AVAILABLE';
 export type ConfidenceLevel = 'LOW' | 'MEDIUM' | 'HIGH';
 
 export type TodayActivity = ApiShape<Schemas['ActivitySummaryDto'], {
+  indoor?: boolean;
   movingTimeSec?: number | null;
   distanceM?: number | null;
   elevationGainM?: number | null;
@@ -46,7 +47,8 @@ export type TodayTraining = Pick<ApiShape<Schemas['TrainingPlanDto'], {
   plannedTss?: number | null;
   plannedDurationMin?: number | null;
   plannedDescription?: string | null;
-}>, 'id' | 'date' | 'plannedType' | 'plannedTss' | 'plannedDurationMin' | 'plannedDescription'>;
+  workoutTemplateName?: string | null;
+}>, 'id' | 'date' | 'plannedType' | 'plannedTss' | 'plannedDurationMin' | 'plannedDescription' | 'workoutTemplateName'>;
 
 export type TodayResponse = ApiShape<Schemas['TodayDto'], {
   timezone?: string;

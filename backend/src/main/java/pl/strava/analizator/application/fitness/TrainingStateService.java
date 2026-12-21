@@ -12,23 +12,24 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.application.dto.TrainingStateDto;
-import pl.strava.analizator.domain.feedback.ActivityFeedback;
-import pl.strava.analizator.domain.feedback.ExpectedRpeModel;
-import pl.strava.analizator.domain.feedback.RpeSample;
-import pl.strava.analizator.domain.form.ActivityFormScore;
+import pl.strava.analizator.feedback.domain.ActivityFeedback;
+import pl.strava.analizator.feedback.domain.ExpectedRpeModel;
+import pl.strava.analizator.feedback.domain.RpeSample;
+import pl.strava.analizator.form.domain.ActivityFormScore;
 import pl.strava.analizator.domain.model.ActivityCorePage;
 import pl.strava.analizator.domain.model.ActivityCoreView;
 import pl.strava.analizator.domain.model.DailySummary;
-import pl.strava.analizator.domain.port.ActivityFeedbackRepository;
+import pl.strava.analizator.feedback.domain.port.ActivityFeedbackRepository;
 import pl.strava.analizator.domain.port.ActivityMetricRepository;
 import pl.strava.analizator.domain.port.ActivityReadRepository;
 import pl.strava.analizator.domain.port.AthleteProfileRepository;
 import pl.strava.analizator.domain.port.DailySummaryRepository;
-import pl.strava.analizator.domain.port.FormScoreRepository;
+import pl.strava.analizator.form.domain.port.FormScoreRepository;
 import pl.strava.analizator.domain.port.HrModelRepository;
 import pl.strava.analizator.domain.port.TrainingStateRepository;
 import pl.strava.analizator.domain.state.DailyTrainingState;
@@ -56,6 +57,20 @@ public class TrainingStateService {
     private final AthleteProfileRepository profileRepository;
     private final TrainingStateRepository repository;
     private final Clock clock;
+
+    /**
+     * Nightly, with or without the ML sidecar: the state was refreshed only inside the ML job, so on a server without
+     * ML new RPE ratings, check-ins and assessor versions never reached it.
+     */
+    @Scheduled(cron = "0 10 0 * * *", zone = "${app.timezone}")
+    public void nightlyRefresh() {
+        try {
+            refresh();
+        } catch (RuntimeException exception) {
+            org.slf4j.LoggerFactory.getLogger(TrainingStateService.class)
+                    .warn("Nightly training state refresh failed: {}", exception.getMessage());
+        }
+    }
 
     public List<DailyTrainingState> refresh() {
         Map<UUID, ActivityCoreView> activities = activities();

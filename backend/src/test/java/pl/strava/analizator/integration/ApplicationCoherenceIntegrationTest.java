@@ -41,26 +41,26 @@ import pl.strava.analizator.domain.ai.KnowledgeIndexPort;
 import pl.strava.analizator.domain.ai.KnowledgeSource;
 import pl.strava.analizator.domain.ai.KnowledgeType;
 import pl.strava.analizator.domain.model.Activity;
-import pl.strava.analizator.domain.form.ActivityFormScore;
-import pl.strava.analizator.domain.form.DailyFormScore;
-import pl.strava.analizator.domain.form.EffortForm;
-import pl.strava.analizator.domain.form.FormClass;
-import pl.strava.analizator.domain.form.FormModelRun;
+import pl.strava.analizator.form.domain.ActivityFormScore;
+import pl.strava.analizator.form.domain.DailyFormScore;
+import pl.strava.analizator.form.domain.EffortForm;
+import pl.strava.analizator.form.domain.FormClass;
+import pl.strava.analizator.form.domain.FormModelRun;
 import pl.strava.analizator.domain.form.HourlyWeather;
 import pl.strava.analizator.domain.form.WeatherHour;
-import pl.strava.analizator.domain.model.Segment;
-import pl.strava.analizator.domain.model.SegmentEffort;
+import pl.strava.analizator.segments.domain.Segment;
+import pl.strava.analizator.segments.domain.SegmentEffort;
 import pl.strava.analizator.domain.port.ActivityWeatherRepository;
-import pl.strava.analizator.domain.port.FormScoreRepository;
-import pl.strava.analizator.domain.port.SegmentRepository;
+import pl.strava.analizator.form.domain.port.FormScoreRepository;
+import pl.strava.analizator.segments.domain.port.SegmentRepository;
 import pl.strava.analizator.domain.model.CoachingFeedback;
 import pl.strava.analizator.domain.port.ActivityRepository;
 import pl.strava.analizator.domain.port.CoachingFeedbackRepository;
-import pl.strava.analizator.domain.port.UiPreferencesRepository;
+import pl.strava.analizator.preferences.domain.port.UiPreferencesRepository;
 import pl.strava.analizator.domain.port.RideRecordingRepository;
 import pl.strava.analizator.domain.model.RideSample;
 import pl.strava.analizator.domain.model.DashboardWidget;
-import pl.strava.analizator.domain.model.UiPreferences;
+import pl.strava.analizator.preferences.domain.UiPreferences;
 
 @Tag("integration")
 @Testcontainers
