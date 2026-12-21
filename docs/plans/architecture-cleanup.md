@@ -159,5 +159,5 @@ Fixed the same night: a run and a FIT export use today's thresholds (not the pla
 - [ ] Ramp test without an FTP: record absolute watts so it can suggest a first FTP (today `rampTestResult` returns null and no trace is kept)
 - [ ] Decide (user): fill `ftp_history` on every FTP change and compute TSS/IF with the FTP valid on the ride's date (today a recalculation applies today's FTP to all past rides; DECISIONS lists it as a known limit)
 - [ ] Decide (user): calorie need uses a fixed 178 cm, the male formula and age 30 without a birth date — add height/sex to the profile (migration) or show no number
-- [ ] Mark NP/IF from estimated power in the matched-rides list (RouteMatchingService) instead of showing them as measured
+- [x] Mark NP/IF from estimated power in the matched-rides list (RouteMatchingService): shown as no value
 - [ ] Heart rate above max HR + 5 is flagged a sensor anomaly: suggest raising max HR instead when it repeats
