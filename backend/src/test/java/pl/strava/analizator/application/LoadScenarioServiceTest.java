@@ -21,11 +21,13 @@ class LoadScenarioServiceTest {
 
     @Mock private AnalyticsService analyticsService;
     @Mock private TrainingPlanService trainingPlanService;
+    @Mock private pl.strava.analizator.domain.port.DailyMetricRepository dailyMetricRepository;
+    private final java.time.Clock clock = java.time.Clock.fixed(java.time.Instant.parse("2026-07-20T06:00:00Z"), java.time.ZoneId.of("Europe/Warsaw"));
     private LoadScenarioService service;
 
     @BeforeEach
     void setUp() {
-        service = new LoadScenarioService(analyticsService, trainingPlanService);
+        service = new LoadScenarioService(analyticsService, trainingPlanService, dailyMetricRepository, clock);
     }
 
     @Test
@@ -57,5 +59,24 @@ class LoadScenarioServiceTest {
         assertThat(result.getPoints()).hasSize(2);
         assertThat(result.getPoints().get(0).getPlannedTss()).isEqualByComparingTo("80");
         assertThat(result.getAssumptions()).anyMatch(value -> value.contains("nie prognoza"));
+        assertThat(result.getPoints().get(0).getForm()).isEqualByComparingTo("-10.0"); // start of the race day, not after it
+    }
+
+    @Test
+    void skippedPlansAddNoLoadAndTodaysRideReplacesItsPlan() {
+        LocalDate today = LocalDate.of(2026, 7, 20);
+        PmcDataDto baseline = PmcDataDto.builder().date(today.minusDays(1))
+                .ctl(BigDecimal.valueOf(40)).atl(BigDecimal.valueOf(50)).tsb(BigDecimal.valueOf(-10)).build();
+        when(analyticsService.getPmc(today.minusDays(1), today.minusDays(1))).thenReturn(List.of(baseline));
+        when(trainingPlanService.getPlans(today, today.plusDays(1))).thenReturn(List.of(
+                TrainingPlanDto.builder().date(today).status("COMPLETED").plannedTss(BigDecimal.valueOf(60)).build(),
+                TrainingPlanDto.builder().date(today.plusDays(1)).status("SKIPPED").plannedTss(BigDecimal.valueOf(90)).build()));
+        when(dailyMetricRepository.findNumericSeries(org.mockito.ArgumentMatchers.eq("daily_tss"), org.mockito.ArgumentMatchers.any()))
+                .thenReturn(java.util.Map.of(today, BigDecimal.valueOf(120)));
+
+        var result = service.calculate(today, today.plusDays(1));
+
+        assertThat(result.getPoints().get(0).getPlannedTss()).isEqualByComparingTo("120");
+        assertThat(result.getPoints().get(1).getPlannedTss()).isEqualByComparingTo("0");
     }
 }

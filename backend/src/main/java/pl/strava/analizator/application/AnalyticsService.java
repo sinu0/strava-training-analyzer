@@ -160,11 +160,14 @@ public class AnalyticsService {
                 startOfDay(start),
                 startOfNextDay(now));
 
-        // Group by ISO week start (Monday)
+        // the same load as the PMC (power TSS if measured, else HR TSS; walks without a load skipped)
+        Map<LocalDate, BigDecimal> dailyTss = dailyMetricRepository.findNumericSeries("daily_tss", DateRange.of(start, now));
+
+        // Group by ISO week start (Monday) of the rider's local date, not the UTC one
         Map<LocalDate, List<ActivityCoreView>> weekGroups = new LinkedHashMap<>();
         for (ActivityCoreView a : activities) {
             if (a.getStartedAt() != null) {
-                LocalDate weekStart = a.getStartedAt().toLocalDate()
+                LocalDate weekStart = a.getStartedAt().atZoneSameInstant(clock.getZone()).toLocalDate()
                         .with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
                 weekGroups.computeIfAbsent(weekStart, k -> new ArrayList<>()).add(a);
             }
@@ -183,21 +186,10 @@ public class AnalyticsService {
                 if (a.getDistanceM() != null) totalDist = totalDist.add(a.getDistanceM());
                 if (a.getMovingTimeSec() != null) totalTime += a.getMovingTimeSec();
                 if (a.getElevationGainM() != null) totalElev = totalElev.add(a.getElevationGainM());
-
-                var tssOpt = activityMetricRepository.findNumericValue(a.getId(), TSS_METRIC);
-                if (tssOpt.isPresent()) {
-                    totalTss = totalTss.add(tssOpt.get());
-                }
             }
-
-            // Fall back to daily_tss from daily metrics when no activity-level TSS found
-            if (totalTss.compareTo(BigDecimal.ZERO) == 0 && !weekActivities.isEmpty()) {
-                LocalDate weekEnd = weekStart.plusDays(6);
-                DateRange weekRange = DateRange.of(weekStart, weekEnd.isAfter(now) ? now : weekEnd);
-                Map<LocalDate, BigDecimal> dailyTss = dailyMetricRepository.findNumericSeries("daily_tss", weekRange);
-                for (BigDecimal val : dailyTss.values()) {
-                    totalTss = totalTss.add(val);
-                }
+            for (int day = 0; day < 7; day++) {
+                BigDecimal tss = dailyTss.get(weekStart.plusDays(day));
+                if (tss != null) totalTss = totalTss.add(tss);
             }
 
             result.add(WeeklySummaryDto.builder()
@@ -429,7 +421,7 @@ public class AnalyticsService {
         }
 
         List<UUID> activityIds = activities.stream().map(ActivityCoreView::getId).toList();
-        Map<UUID, BigDecimal> tssByActivity = activityMetricRepository.findNumericValues(activityIds, "tss");
+        Map<UUID, BigDecimal> tssByActivity = activityMetricRepository.findNumericValues(activityIds, TSS_METRIC); // was "tss", a name no calculator writes
         Map<UUID, BigDecimal> decouplingByActivity = activityMetricRepository.findNumericValues(activityIds, "aerobic_decoupling");
         Map<UUID, BigDecimal> powerFadeByActivity = activityMetricRepository.findNumericValues(activityIds, "power_fade");
 

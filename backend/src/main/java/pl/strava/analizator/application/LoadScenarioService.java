@@ -25,6 +25,8 @@ public class LoadScenarioService {
 
     private final AnalyticsService analyticsService;
     private final TrainingPlanService trainingPlanService;
+    private final pl.strava.analizator.domain.port.DailyMetricRepository dailyMetricRepository;
+    private final java.time.Clock clock;
 
     public LoadScenarioDto calculate(LocalDate from, LocalDate to) {
         if (from.isAfter(to)) throw new IllegalArgumentException("'from' must be before 'to'");
@@ -41,14 +43,24 @@ public class LoadScenarioService {
         }
 
         Map<LocalDate, BigDecimal> plannedTss = trainingPlanService.getPlans(from, to).stream()
+                .filter(plan -> !"SKIPPED".equals(plan.getStatus()))
                 .collect(Collectors.toMap(TrainingPlanDto::getDate,
                         plan -> plan.getPlannedTss() != null ? plan.getPlannedTss() : BigDecimal.ZERO,
                         BigDecimal::add));
+        // days already ridden count what was ridden: past days always, today once a ride has a load
+        LocalDate today = LocalDate.now(clock);
+        Map<LocalDate, BigDecimal> riddenTss = from.isAfter(today) ? Map.of()
+                : dailyMetricRepository.findNumericSeries("daily_tss",
+                        pl.strava.analizator.domain.vo.DateRange.of(from, to.isBefore(today) ? to : today));
         double ctl = baseline.getCtl().doubleValue();
         double atl = baseline.getAtl().doubleValue();
         List<LoadScenarioPointDto> points = new ArrayList<>();
         for (LocalDate date = from; !date.isAfter(to); date = date.plusDays(1)) {
-            BigDecimal tss = plannedTss.getOrDefault(date, BigDecimal.ZERO);
+            BigDecimal ridden = riddenTss.get(date);
+            BigDecimal tss = date.isBefore(today) ? (ridden != null ? ridden : BigDecimal.ZERO)
+                    : ridden != null && ridden.signum() > 0 ? ridden
+                    : plannedTss.getOrDefault(date, BigDecimal.ZERO);
+            double form = ctl - atl; // start of the day, like TSB in the PMC: the day's own load shows tomorrow
             ctl = CtlAtlTsbCalculator.nextCtl(ctl, tss.doubleValue());
             atl = CtlAtlTsbCalculator.nextAtl(atl, tss.doubleValue());
             points.add(LoadScenarioPointDto.builder()
@@ -56,7 +68,7 @@ public class LoadScenarioService {
                     .plannedTss(tss)
                     .ctl(decimal(ctl))
                     .atl(decimal(atl))
-                    .form(decimal(ctl - atl))
+                    .form(decimal(form))
                     .build());
         }
         return LoadScenarioDto.builder()
