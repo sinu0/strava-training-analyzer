@@ -9,7 +9,7 @@ import TrainerCockpit from './cockpit/TrainerCockpit';
 import { clampHrTarget, defaultHrTarget } from './devices/hrController';
 import { spinDownActive } from './devices/types';
 import { useTrainerSession } from './devices/useTrainerSession';
-import { hrModeSummary, type HrModeSample } from './hrModeSummary';
+import { hrModeSummary, SETTLE_SECONDS, type HrModeSample } from './hrModeSummary';
 import { workoutMessages } from './messages';
 import { clearActiveExecution } from './offlineStore';
 import { usePedalClock } from './pedalClock';
@@ -25,6 +25,7 @@ import WorkoutSummary from './WorkoutSummary';
 import type { RideSample } from './devices/trainerSession';
 
 const TRACE_SAVE_MS = 15_000;
+const HR_GAP_MS = 60_000;
 
 export default function WorkoutPlayerPage() {
   const t = workoutMessages.useT();
@@ -40,13 +41,22 @@ export default function WorkoutPlayerPage() {
   // seconds ridden in heart-rate mode, for the summary; the ref is read when the summary renders
   const hrTargetNow = useRef<number | null>(null);
   const hrSamples = useRef<HrModeSample[]>(restored.hr);
+  const hrRun = useRef<{ startedAt: number; lastAt: number } | null>(null);
 
   // counts every recorded second, so the trace is saved even without FTP (no power points then)
   const [samplesSeen, setSamplesSeen] = useState(0);
   const onSample = useCallback((sample: RideSample) => {
     recordSample(sample);
     setSamplesSeen((count) => count + 1);
-    if (hrTargetNow.current != null) hrSamples.current.push({ bpm: sample.heartRateBpm, watts: sample.powerWatts, targetBpm: hrTargetNow.current });
+    if (hrTargetNow.current != null) {
+      // a gap over a minute (pause, ride left in another mode) restarts the settling minutes
+      const run = hrRun.current;
+      hrRun.current = run && sample.atMs - run.lastAt <= HR_GAP_MS ? { ...run, lastAt: sample.atMs } : { startedAt: sample.atMs, lastAt: sample.atMs };
+      hrSamples.current.push({
+        bpm: sample.heartRateBpm, watts: sample.powerWatts, targetBpm: hrTargetNow.current,
+        settling: sample.atMs - hrRun.current.startedAt < SETTLE_SECONDS * 1000,
+      });
+    }
     if (sample.powerWatts != null && ftpWatts) {
       const point = { sec: sample.elapsedMs / 1000, pct: (sample.powerWatts / ftpWatts) * 100 };
       setActualPower((current) => [...current, point]);

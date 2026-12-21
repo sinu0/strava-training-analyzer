@@ -3,6 +3,8 @@ export interface HrModeSample {
   bpm: number | null;
   watts: number | null;
   targetBpm: number;
+  /** Within the first minutes after entering heart-rate mode or resuming after a break: the pulse is still coming back. */
+  settling?: boolean;
 }
 
 export interface HrModeSummary {
@@ -21,7 +23,7 @@ export interface HrModeSummary {
 
 const MIN_SECONDS = 10 * 60;
 /** The controller needs a few minutes to bring the pulse up; judge the ride after that. */
-const SETTLE_SECONDS = 5 * 60;
+export const SETTLE_SECONDS = 5 * 60;
 const TOLERANCE_BPM = 3;
 const MIN_DRIFT_SECONDS = 20 * 60;
 
@@ -30,7 +32,9 @@ const mean = (values: number[]) => (values.length ? values.reduce((a, b) => a + 
 /** Heart-rate mode ride in numbers: time on the pulse target and power drift between halves; null under 10 minutes. */
 export function hrModeSummary(samples: HrModeSample[]): HrModeSummary | null {
   if (samples.length < MIN_SECONDS) return null;
-  const settled = samples.slice(SETTLE_SECONDS);
+  // the per-sample flag also covers re-settling after a pause; traces saved before it existed skip the first minutes
+  const flagged = samples.some((s) => s.settling != null);
+  const settled = flagged ? samples.filter((s) => !s.settling) : samples.slice(SETTLE_SECONDS);
   const withPulse = settled.filter((s): s is HrModeSample & { bpm: number } => s.bpm != null);
   const half = Math.floor(settled.length / 2);
   const pedalled = (part: HrModeSample[]) => part.map((s) => s.watts).filter((w): w is number => w != null && w > 0);

@@ -34,3 +34,12 @@ describe('hrModeSummary', () => {
     expect(hrModeSummary(ride(15 * 60, () => ({ bpm: null })))).toMatchObject({ inTargetPct: null, avgBpm: null, driftPct: null });
   });
 });
+
+describe('hrModeSummary with settling flags', () => {
+  it('leaves re-settling after a break out of time on target', () => {
+    // 10 settled minutes on target, a break, then 4 flagged minutes coming back (off target) and 6 on target
+    const settled = ride(600, () => ({ settling: false }));
+    const back = ride(600, (sec) => (sec < 240 ? { bpm: 115, settling: true } : { settling: false }));
+    expect(hrModeSummary([...settled, ...back])!.inTargetPct).toBe(100);
+  });
+});
