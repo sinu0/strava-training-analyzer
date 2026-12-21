@@ -83,10 +83,15 @@ public class HealthService {
         }
 
         DailySummary latest = healthData.getLast();
-        int score = calculateRecoveryScore(healthData, latest);
+        List<String> alerts = detectAlerts(healthData, latest);
+        Integer score = calculateRecoveryScore(healthData, latest);
+        if (score == null) {
+            // a measure with nothing to score it against (one resting-HR day, HRV without a baseline) is no 50
+            return new RecoveryStatus(null, DataAvailability.PARTIAL, "za mało danych",
+                    "Za mało pomiarów do oceny regeneracji: potrzeba kilku dni tętna spoczynkowego lub HRV.", alerts);
+        }
         String level = recoveryLevel(score);
         String description = recoveryDescription(score, latest);
-        List<String> alerts = detectAlerts(healthData, latest);
 
         // days-old device data must not drive today's coach as if it were this morning's
         boolean fresh = !latest.getDate().isBefore(date.minusDays(1));
@@ -177,20 +182,28 @@ public class HealthService {
 
     // --- Recovery score ---
 
-    private int calculateRecoveryScore(List<DailySummary> healthData, DailySummary latest) {
+    /** Null when no measure of the latest day can be scored. Baselines are the days before it, at least three. */
+    private Integer calculateRecoveryScore(List<DailySummary> healthData, DailySummary latest) {
         int score = 50;
+        boolean scored = false;
 
-        if (latest.getHrvRmssd() != null) {
-            List<BigDecimal> hrvValues = healthData.stream()
-                    .filter(d -> d.getHrvRmssd() != null)
-                    .map(DailySummary::getHrvRmssd)
-                    .toList();
-            if (!hrvValues.isEmpty()) {
-                BigDecimal avg = average(hrvValues);
-                double ratio = latest.getHrvRmssd().doubleValue() / avg.doubleValue();
-                score += (int) Math.min(25, Math.max(-25, (ratio - 1.0) * 50));
-            }
+        List<BigDecimal> priorHrv = before(healthData, latest).stream().map(DailySummary::getHrvRmssd).filter(java.util.Objects::nonNull).toList();
+        if (latest.getHrvRmssd() != null && priorHrv.size() >= MIN_BASELINE_DAYS) {
+            double ratio = latest.getHrvRmssd().doubleValue() / average(priorHrv).doubleValue();
+            score += (int) Math.min(25, Math.max(-25, (ratio - 1.0) * 50));
+            scored = true;
         }
+
+        // an elevated morning resting HR is the strain sign (Buchheit 2014); the Fenix 5 has no HRV
+        List<Short> priorRhr = before(healthData, latest).stream().map(DailySummary::getRestingHrBpm)
+                .filter(v -> v != null && v > 0).toList();
+        if (latest.getRestingHrBpm() != null && latest.getRestingHrBpm() > 0 && priorRhr.size() >= MIN_BASELINE_DAYS) {
+            double delta = latest.getRestingHrBpm() - priorRhr.stream().mapToInt(Short::intValue).average().orElseThrow();
+            score += delta >= 5 ? -15 : delta >= 3 ? -7 : delta <= -3 ? 5 : 0;
+            scored = true;
+        }
+        scored |= latest.getSleepScore() != null || latest.getStressAvg() != null || latest.getBodyBattery() != null;
+        if (!scored) return null;
 
         if (latest.getSleepScore() != null) {
             int sleepPts = latest.getSleepScore() >= 80 ? 15
@@ -250,6 +263,12 @@ public class HealthService {
         return sb.toString().trim();
     }
 
+    private static final int MIN_BASELINE_DAYS = 3;
+
+    private static List<DailySummary> before(List<DailySummary> data, DailySummary latest) {
+        return data.stream().filter(d -> d.getDate().isBefore(latest.getDate())).toList();
+    }
+
     List<String> detectAlerts(List<DailySummary> data, DailySummary latest) {
         List<String> alerts = new ArrayList<>();
 
@@ -258,8 +277,9 @@ public class HealthService {
                 .sorted(Comparator.comparing(DailySummary::getDate))
                 .map(DailySummary::getHrvRmssd)
                 .toList();
-        if (hrvValues.size() >= 3 && latest.getHrvRmssd() != null) {
-            BigDecimal avg = average(hrvValues);
+        if (hrvValues.size() > MIN_BASELINE_DAYS && latest.getHrvRmssd() != null) {
+            // the week before this morning: averaging today in loosened the threshold
+            BigDecimal avg = average(hrvValues.subList(0, hrvValues.size() - 1));
             if (latest.getHrvRmssd().compareTo(avg.multiply(BigDecimal.valueOf(0.8))) < 0) {
                 alerts.add("HRV poniżej 80% średniej tygodniowej — możliwe przetrenowanie");
             }

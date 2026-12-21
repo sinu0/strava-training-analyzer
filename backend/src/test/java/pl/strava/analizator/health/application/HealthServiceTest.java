@@ -94,6 +94,31 @@ class HealthServiceTest {
     }
 
     @Test
+    void anElevatedMorningRestingHrLowersTheScore() {
+        when(dailySummaryRepository.findByDateRange(any(DateRange.class))).thenReturn(List.of(
+                rhr(3, 48), rhr(4, 49), rhr(5, 47), rhr(6, 58)));
+
+        var status = healthService.getRecoveryStatus(LocalDate.of(2024, 6, 6));
+
+        assertThat(status.availability()).isEqualTo(pl.strava.analizator.domain.model.DataAvailability.AVAILABLE);
+        assertThat(status.score()).isEqualTo(35); // +10 bpm over the three days before
+    }
+
+    @Test
+    void aMeasureWithoutABaselineIsNoFlatFifty() {
+        when(dailySummaryRepository.findByDateRange(any(DateRange.class))).thenReturn(List.of(rhr(6, 58)));
+
+        var status = healthService.getRecoveryStatus(LocalDate.of(2024, 6, 6));
+
+        assertThat(status.score()).isNull();
+        assertThat(status.availability()).isEqualTo(pl.strava.analizator.domain.model.DataAvailability.PARTIAL);
+    }
+
+    private static DailySummary rhr(int day, int bpm) {
+        return DailySummary.builder().date(LocalDate.of(2024, 6, day)).restingHrBpm((short) bpm).build();
+    }
+
+    @Test
     void daysOldDeviceDataIsOnlyPartialForToday() {
         // Mon–Wed from the watch, asked on Sunday: not this morning's recovery
         when(dailySummaryRepository.findByDateRange(any(DateRange.class))).thenReturn(List.of(
