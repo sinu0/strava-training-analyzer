@@ -148,8 +148,8 @@ public class WeightService {
 
         WeightRecord saved = weightRepository.save(record);
 
-        // Also update athlete_profile.weight_kg to latest
-        updateProfileWeight(saved.getWeightKg());
+        // the profile keeps the newest weight: a back-dated entry must not replace today's
+        weightRepository.findLatest().map(WeightRecord::getWeightKg).ifPresent(this::updateProfileWeight);
 
         return toDto(saved);
     }
@@ -183,26 +183,8 @@ public class WeightService {
     }
 
     private void updateProfileWeight(BigDecimal weightKg) {
-        profileRepository.findFirst().ifPresent(profile -> {
-            AthleteProfile updated = AthleteProfile.builder()
-                    .id(profile.getId())
-                    .name(profile.getName())
-                    .email(profile.getEmail())
-                    .ftpWatts(profile.getFtpWatts())
-                    .lthrBpm(profile.getLthrBpm())
-                    .maxHrBpm(profile.getMaxHrBpm())
-                    .restingHrBpm(profile.getRestingHrBpm())
-                    .weightKg(weightKg)
-                    .dateOfBirth(profile.getDateOfBirth())
-                    .stravaAthleteId(profile.getStravaAthleteId())
-                    .stravaAccessToken(profile.getStravaAccessToken())
-                    .stravaRefreshToken(profile.getStravaRefreshToken())
-                    .stravaTokenExpires(profile.getStravaTokenExpires())
-                    .createdAt(profile.getCreatedAt())
-                    .updatedAt(Instant.now())
-                    .build();
-            profileRepository.save(updated);
-        });
+        profileRepository.findFirst().ifPresent(profile ->
+                profileRepository.save(profile.toBuilder().weightKg(weightKg).updatedAt(Instant.now()).build()));
     }
 
     private WeightRecordDto toDto(WeightRecord record) {

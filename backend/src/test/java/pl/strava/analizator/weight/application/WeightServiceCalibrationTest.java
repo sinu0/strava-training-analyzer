@@ -13,6 +13,8 @@ import pl.strava.analizator.domain.port.AthleteProfileRepository;
 import pl.strava.analizator.weight.domain.port.WeightRepository;
 
 import java.math.BigDecimal;
+import pl.strava.analizator.domain.model.AthleteProfile;
+import pl.strava.analizator.weight.application.dto.AddWeightRequest;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -50,6 +52,24 @@ class WeightServiceCalibrationTest {
 
     private void stubNoActivities() {
         when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of());
+    }
+
+    @Test
+    void aBackDatedWeightLeavesTheProfileOnTheNewestOne() {
+        WeightRecord newest = makeRecord(LocalDate.now(), 78.0);
+        AthleteProfile profile = AthleteProfile.builder().id(UUID.randomUUID()).weightKg(BigDecimal.valueOf(78.0)).ftpWatts((short) 250).build();
+        when(weightRepository.findByDate(any())).thenReturn(Optional.empty());
+        when(weightRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+        when(weightRepository.findLatest()).thenReturn(Optional.of(newest));
+        when(profileRepository.findFirst()).thenReturn(Optional.of(profile));
+        AddWeightRequest request = new AddWeightRequest();
+        request.setRecordedDate(LocalDate.now().minusDays(30));
+        request.setWeightKg(BigDecimal.valueOf(82.0));
+
+        weightService.addWeight(request);
+
+        org.mockito.Mockito.verify(profileRepository).save(org.mockito.ArgumentMatchers.argThat(saved ->
+                saved.getWeightKg().compareTo(BigDecimal.valueOf(78.0)) == 0 && Short.valueOf((short) 250).equals(saved.getFtpWatts())));
     }
 
     @Test
