@@ -32,6 +32,10 @@ async function setup(page: Page, viewport: { width: number; height: number }) {
     if (!path.startsWith('/api/')) return route.continue();
     if (path.endsWith('/executions/active') || path.endsWith('/executions/exec-e2e')) return route.fulfill({ json: execution });
     if (/\/(events|complete|abort)$/.test(path)) return route.fulfill({ status: 204, body: '' });
+    if (path === '/api/v2/reader') {
+      return route.fulfill({ json: { title: 'Jazda w strefie 2', siteName: 'example.com', url: 'https://example.com/article',
+        blocks: [{ kind: 'PARAGRAPH', text: 'Spokojna jazda buduje bazę tlenową.' }] } });
+    }
     return route.fulfill({ json: {} });
   });
   await page.route('https://www.youtube.com/embed/**', (route) => route.fulfill({ contentType: 'text/html', body: YOUTUBE_STUB }));
@@ -49,7 +53,7 @@ async function setup(page: Page, viewport: { width: number; height: number }) {
 const noHorizontalScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
 
 test.describe('Tryb mediów w kokpicie', () => {
-  test('YouTube obok pasma liczb, pauza razem z treningiem, bez nakładek', async ({ page }) => {
+  test('YouTube pod półprzezroczystą nakładką z liczbami, pauza razem z treningiem', async ({ page }) => {
     await setup(page, { width: 360, height: 740 });
     await page.getByLabel('Link YouTube, wideo lub strony').fill('https://youtu.be/dQw4w9WgXcQ?t=30');
     await page.getByRole('button', { name: 'Odtwórz' }).click();
@@ -64,10 +68,11 @@ test.describe('Tryb mediów w kokpicie', () => {
     await expect(band.getByText(/^\d{2,3}$/).first()).toBeVisible({ timeout: 10_000 });
     await expect(band.getByText('Rozgrzewka')).toBeVisible();
 
-    // media and band do not overlap, nothing scrolls sideways
+    // media fills the screen and the band floats over it; nothing scrolls sideways
     const [media, bandBox] = [await iframe.boundingBox(), await band.boundingBox()];
-    expect(media!.y + media!.height).toBeLessThanOrEqual(bandBox!.y + 1);
-    expect(media!.height).toBeGreaterThanOrEqual(200);
+    expect(media!.height).toBeGreaterThanOrEqual(740 * 0.6);
+    expect(bandBox!.y).toBeGreaterThanOrEqual(media!.y - 1);
+    expect(bandBox!.y + bandBox!.height).toBeLessThanOrEqual(media!.y + media!.height + 1);
     expect(await noHorizontalScroll(page)).toBe(true);
     await page.screenshot({ path: '../artifacts/trainer-cockpit/media-half-width.png' });
 
@@ -81,27 +86,30 @@ test.describe('Tryb mediów w kokpicie', () => {
     expect(await page.evaluate(() => localStorage.getItem('strava-analizator.workout-media'))).toContain('youtu.be/dQw4w9WgXcQ');
   });
 
-  test('lokalny plik wideo gra w odtwarzaczu, a poziomy układ ma pasmo z boku', async ({ page }) => {
+  test('lokalny plik wideo gra na całym ekranie także w poziomie', async ({ page }) => {
     await setup(page, { width: 640, height: 360 });
     await page.locator('input[type="file"]').setInputFiles(WEBM);
     const video = page.locator('video');
     await expect(video).toBeVisible();
     await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.readyState)).toBeGreaterThanOrEqual(1);
 
-    const band = page.getByRole('region', { name: 'Dane treningu' });
-    const [media, bandBox] = [await video.boundingBox(), await band.boundingBox()];
-    expect(media!.x + media!.width).toBeLessThanOrEqual(bandBox!.x + 1);
+    const media = await video.boundingBox();
+    expect(media!.width).toBeGreaterThanOrEqual(640 * 0.9);
     expect(await noHorizontalScroll(page)).toBe(true);
     await page.screenshot({ path: '../artifacts/trainer-cockpit/media-landscape.png' });
   });
 
-  test('strona: ramka z podpowiedzią, nieprawidłowy adres daje błąd', async ({ page }) => {
+  test('strona: najpierw tryb czytania, potem oryginał w ramce; nieprawidłowy adres daje błąd', async ({ page }) => {
     await setup(page, { width: 1280, height: 800 });
     await page.getByLabel('Link YouTube, wideo lub strony').fill('to nie jest adres');
     await page.getByRole('button', { name: 'Odtwórz' }).click();
     await expect(page.getByText('To nie wygląda na adres http(s).')).toBeVisible();
     await page.getByLabel('Link YouTube, wideo lub strony').fill('https://example.com/article');
     await page.getByRole('button', { name: 'Odtwórz' }).click();
+    await expect(page.getByRole('heading', { name: 'Jazda w strefie 2' })).toBeVisible();
+    await expect(page.getByText('Spokojna jazda buduje bazę tlenową.')).toBeVisible();
+    await page.getByRole('button', { name: 'Pokaż oryginalną stronę' }).click();
+    await expect(page.locator('iframe[title="Odtwarzacz mediów"]')).toHaveAttribute('src', 'https://example.com/article');
     await expect(page.getByText(/odmawia|nie pozwala na osadzenie/)).toBeVisible();
     await expect(page.getByRole('button', { name: 'Otwórz w nowym oknie' })).toBeVisible();
   });

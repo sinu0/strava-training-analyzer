@@ -115,6 +115,30 @@ test.describe('Tryb trenażera', () => {
     expect(calls.some((call) => call.path.endsWith('/complete'))).toBe(true);
   });
 
+  test('tryb tętna: jazda swobodna z mocą dobieraną do tętna, cel ± i zapamiętany tryb', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await mockWorkoutApi(page, {
+      workoutNameSnapshot: 'Jazda swobodna', stepsSnapshot: [{ type: 'freeRide', name: 'Jazda swobodna', durationType: 'OPEN' }],
+    });
+    await page.goto('/workout/exec-e2e?devices=sim');
+    await connectSimulatedDevices(page);
+    await expect(page.getByText(/^ERG \d+ W$/)).toHaveCount(0);
+
+    const control = page.getByRole('region', { name: 'Sterowanie' });
+    await control.getByRole('button', { name: 'Tętno', exact: true }).click();
+    // the controller drives ERG even though the step has no power target
+    await expect(page.getByText(/^ERG \d+ W$/)).toBeVisible({ timeout: 10_000 });
+    await expect(control.getByText('Cel tętna: 130 bpm', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Podnieś cel tętna' }).click();
+    await expect(control.getByText('Cel tętna: 132 bpm', { exact: true })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Dane na żywo' }).getByText(/cel 132 bpm/)).toBeVisible();
+
+    await page.reload();
+    await connectSimulatedDevices(page);
+    await expect(control.getByText('Cel tętna: 132 bpm', { exact: true })).toBeVisible();
+    await expect(page.getByText(/^ERG \d+ W$/)).toBeVisible({ timeout: 10_000 });
+  });
+
   test('nagrywa przejazd w aplikacji i po treningu udostępnia plik FIT', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     const calls = await mockWorkoutApi(page);

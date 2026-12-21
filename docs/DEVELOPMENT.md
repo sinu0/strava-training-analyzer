@@ -24,7 +24,7 @@ cd backend && ./gradlew integrationTest    # PostgreSQL in Docker + OpenAPI cont
 cd frontend && npm run test                # vitest (unit project)
 cd frontend && npm run quality             # lint + typecheck + tests + build + bundle budget
 cd frontend && npm run test:stories        # Storybook story tests (render + axe)
-cd frontend && npm run test:e2e            # Playwright (mocked API); test:e2e:critical = critical flows only
+cd frontend && npm run test:e2e            # Playwright (mocked API); test:e2e:critical = critical flows only; E2E_PORT=5189 if 5173 is taken
 cd frontend && npm run test:e2e:real       # Playwright against the real API (docker-compose.test.yml)
 ```
 
