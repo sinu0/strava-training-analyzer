@@ -175,7 +175,7 @@ Fixed the same night: a run and a FIT export use today's thresholds (not the pla
 
 ## Decisions of 2026-12-21 to implement
 
-- [ ] Implement: NP with stops: skip stops (moving mask); the user runs the recalculation
+- [x] Implement: NP with stops: skip stops (moving mask); the user runs the recalculation
 - [ ] Implement: rides deleted on Strava: flag and hide from calculations, keep the rows
 - [ ] Implement: remove the block-health signals that never fire
 - [ ] Implement: a goal week with every goal session skipped shows MISSED
