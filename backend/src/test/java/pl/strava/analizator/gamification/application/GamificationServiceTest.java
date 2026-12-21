@@ -246,4 +246,39 @@ class GamificationServiceTest {
 
         assertThat(result).hasSize(10);
     }
+
+    @Test
+    void evaluateAll_oneBigClimbUnlocksGoralBesideAShortSpin() {
+        LocalDate monday = LocalDate.of(2026, 6, 1);
+        when(activityReadRepository.findAllCores()).thenReturn(List.of(
+                ride(monday, 60_000, 1500), ride(monday.plusDays(1), 20_000, 200)));
+        when(profileRepository.findFirst()).thenReturn(Optional.empty());
+        when(achievementRepository.findById(anyString())).thenReturn(Optional.empty());
+        when(achievementRepository.findAll()).thenReturn(List.of());
+
+        service.evaluateAll();
+
+        verify(achievementRepository).save(argThat(a -> "elevation-1000m".equals(a.getId()) && a.isUnlocked()));
+    }
+
+    @Test
+    void evaluateAll_aThousandKmNeedsFourWeeksInARow() {
+        LocalDate monday = LocalDate.of(2026, 1, 5);
+        // 250 km in four weeks spread over the year
+        when(activityReadRepository.findAllCores()).thenReturn(List.of(ride(monday, 250_000, 0),
+                ride(monday.plusWeeks(10), 250_000, 0), ride(monday.plusWeeks(20), 250_000, 0), ride(monday.plusWeeks(30), 250_000, 0)));
+        when(profileRepository.findFirst()).thenReturn(Optional.empty());
+        when(achievementRepository.findById(anyString())).thenReturn(Optional.empty());
+        when(achievementRepository.findAll()).thenReturn(List.of());
+
+        service.evaluateAll();
+
+        verify(achievementRepository, org.mockito.Mockito.never()).save(argThat(a -> "monthly-1000km".equals(a.getId())));
+    }
+
+    private static ActivityCoreView ride(LocalDate day, int distanceM, int elevationM) {
+        return ActivityCoreView.builder().sportType("cycling").startedAt(day.atTime(10, 0).atOffset(ZoneOffset.UTC))
+                .distanceM(BigDecimal.valueOf(distanceM)).elevationGainM(BigDecimal.valueOf(elevationM)).build();
+    }
 }
+

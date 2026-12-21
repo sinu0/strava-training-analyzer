@@ -87,7 +87,9 @@ public class GamificationService {
                 "ftp-200", ftp >= 200,
                 "ftp-250", ftp >= 250,
                 "ftp-300", ftp >= 300,
-                "elevation-1000m", hasWeeklyAverageElevation1000m(weeklyStats),
+                // "in one activity": a weekly average per ride missed a 1500 m day beside a short spin
+                "elevation-1000m", activities.stream().filter(ActivityCoreView::isCycling)
+                        .anyMatch(a -> toDouble(a.getElevationGainM()) >= 1000),
                 "elevation-10000m", totalElevation >= 10_000
         );
     }
@@ -105,16 +107,13 @@ public class GamificationService {
                 ));
     }
 
-    private boolean hasMonthlyMillionMeters(Map<LocalDate, WeekStats> weeklyStats) {
-        List<WeekStats> sorted = weeklyStats.entrySet().stream()
-                .sorted(Map.Entry.comparingByKey())
-                .map(Map.Entry::getValue)
-                .toList();
-
-        for (int i = 0; i <= sorted.size() - 4; i++) {
+    /** Four calendar weeks in a row: the ridden weeks alone joined weeks months apart. */
+    static boolean hasMonthlyMillionMeters(Map<LocalDate, WeekStats> weeklyStats) {
+        for (LocalDate monday : weeklyStats.keySet()) {
             double total = 0;
-            for (int j = i; j < i + 4; j++) {
-                total += sorted.get(j).totalDistanceM();
+            for (int week = 0; week < 4; week++) {
+                WeekStats stats = weeklyStats.get(monday.plusWeeks(week));
+                if (stats != null) total += stats.totalDistanceM();
             }
             if (total >= 1_000_000) return true;
         }
@@ -155,12 +154,6 @@ public class GamificationService {
             if (streak >= 4) return true;
         }
         return streak >= 4;
-    }
-
-    private boolean hasWeeklyAverageElevation1000m(Map<LocalDate, WeekStats> weeklyStats) {
-        return weeklyStats.values().stream()
-                .filter(w -> w.activityCount() > 0)
-                .anyMatch(w -> w.totalElevationM() / w.activityCount() >= 1000);
     }
 
     private int getFtp() {
@@ -225,7 +218,7 @@ public class GamificationService {
                         .description("Osiągnij FTP na poziomie 300 W").icon("⚡")
                         .type(AchievementType.FTP).build(),
                 Achievement.builder().id("elevation-1000m").name("Góral")
-                        .description("Aktywność ze średnim przewyższeniem 1000 m").icon("⛰️")
+                        .description("Przejedź 1000 m przewyższenia w jednej jeździe").icon("⛰️")
                         .type(AchievementType.ELEVATION).build(),
                 Achievement.builder().id("elevation-10000m").name("Zdobywca szczytów")
                         .description("Łączne przewyższenie 10 000 m").icon("🏔️")
