@@ -192,3 +192,8 @@ Fixed the same night: a run and a FIT export use today's thresholds (not the pla
 - [x] Implement: trainer rides count as activity for the day-form break
 - [x] Implement: fill ftp_history and compute TSS/IF with the FTP valid on the ride's date
 - [x] Implement: add height and sex to the profile (migration); no calorie need without them
+
+## Code review of 2026-12-20/21 leftovers
+
+- [ ] Make `DailyMetricsService.recalculateAll` replace rows atomically (bulk delete + JDBC batch insert in the adapter, rows built first), then drop the empty-PMC workarounds in `ImportJobRunner` and `ProcessingJobRecoveryService`
+- [ ] Decide (user): drop the unused `training_plan_programs` table and `training_plans.program_id` (destructive migration)
