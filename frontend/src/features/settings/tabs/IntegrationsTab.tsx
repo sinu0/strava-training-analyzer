@@ -13,12 +13,16 @@ export default function IntegrationsTab() {
   const [clientId, setClientId] = useState('');
   const [clientSecret, setClientSecret] = useState('');
   const [webhookToken, setWebhookToken] = useState('');
+  // null = untouched; '' = clear the app-stored value (fall back to env)
+  const [redirectUriEdit, setRedirectUriEdit] = useState<string | null>(null);
+  const storedRedirectUri = stravaConfig?.redirectUriSource === 'db' ? stravaConfig.redirectUri : '';
 
   const handleSaveConfig = useCallback(() => {
     const params: Record<string, string> = {};
     if (clientId.trim()) params.clientId = clientId.trim();
     if (clientSecret.trim()) params.clientSecret = clientSecret.trim();
     if (webhookToken.trim()) params.webhookToken = webhookToken.trim();
+    if (redirectUriEdit !== null && redirectUriEdit.trim() !== storedRedirectUri) params.redirectUri = redirectUriEdit.trim();
     if (Object.keys(params).length === 0) return;
 
     updateConfig.mutate(params, {
@@ -26,9 +30,10 @@ export default function IntegrationsTab() {
         setClientId('');
         setClientSecret('');
         setWebhookToken('');
+        setRedirectUriEdit(null);
       },
     });
-  }, [clientId, clientSecret, updateConfig, webhookToken]);
+  }, [clientId, clientSecret, redirectUriEdit, storedRedirectUri, updateConfig, webhookToken]);
 
   const handleConnectStrava = useCallback(() => {
     connectStrava.mutate(undefined, {
@@ -44,6 +49,7 @@ export default function IntegrationsTab() {
       clientId={clientId}
       clientSecret={clientSecret}
       webhookToken={webhookToken}
+      redirectUri={redirectUriEdit ?? storedRedirectUri}
       connectPending={connectStrava.isPending}
       updatePending={updateConfig.isPending}
       resetPending={resetConfig.isPending}
@@ -51,9 +57,10 @@ export default function IntegrationsTab() {
       onClientIdChange={setClientId}
       onClientSecretChange={setClientSecret}
       onWebhookTokenChange={setWebhookToken}
+      onRedirectUriChange={setRedirectUriEdit}
       onSaveConfig={handleSaveConfig}
       onConnectStrava={handleConnectStrava}
-      onResetConfig={() => resetConfig.mutate()}
+      onResetConfig={() => resetConfig.mutate(undefined, { onSuccess: () => setRedirectUriEdit(null) })}
     />
   );
 }

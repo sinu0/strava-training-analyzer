@@ -38,7 +38,7 @@ public class AdminController {
     @PutMapping("/strava-config")
     public ResponseEntity<StravaConfigDto> updateStravaConfig(
             @RequestBody pl.strava.analizator.application.dto.StravaConfigUpdateRequest body) {
-        stravaConfigProvider.saveConfig(body.getClientId(), body.getClientSecret(), body.getWebhookToken());
+        stravaConfigProvider.saveConfig(body.getClientId(), body.getClientSecret(), body.getWebhookToken(), body.getRedirectUri());
         return ResponseEntity.ok(stravaConfigProvider.getCurrentConfig());
     }
 

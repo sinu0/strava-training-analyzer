@@ -11,4 +11,5 @@ public class StravaConfigUpdateRequest {
     private String clientId;
     private String clientSecret;
     private String webhookToken;
+    private String redirectUri;
 }

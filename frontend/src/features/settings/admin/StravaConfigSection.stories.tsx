@@ -28,6 +28,7 @@ const meta = {
     clientId: '',
     clientSecret: '',
     webhookToken: '',
+    redirectUri: '',
     connectPending: false,
     updatePending: false,
     resetPending: false,
@@ -35,6 +36,7 @@ const meta = {
     onClientIdChange: fn(),
     onClientSecretChange: fn(),
     onWebhookTokenChange: fn(),
+    onRedirectUriChange: fn(),
     onSaveConfig: fn(),
     onConnectStrava: fn(),
     onResetConfig: fn(),
@@ -53,7 +55,7 @@ export const NotConfigured: Story = {
   args: {
     profileConnected: false,
     canStartStravaConnect: false,
-    stravaConfig: { clientId: '', clientIdSource: 'env', hasClientSecret: false, clientSecretSource: 'env', hasWebhookToken: false, webhookTokenSource: 'env' },
+    stravaConfig: { clientId: '', clientIdSource: 'env', hasClientSecret: false, clientSecretSource: 'env', hasWebhookToken: false, webhookTokenSource: 'env', redirectUri: 'http://localhost:8080/api/auth/strava/callback', redirectUriSource: 'env' },
   },
 };
 

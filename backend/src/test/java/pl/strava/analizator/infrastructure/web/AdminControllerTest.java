@@ -77,6 +77,8 @@ class AdminControllerTest {
                 true,
                 "db",
                 false,
+                "env",
+                "http://localhost:8080/api/auth/strava/callback",
                 "env"
         ));
 
@@ -92,14 +94,16 @@ class AdminControllerTest {
 
     @Test
     void updateStravaConfigSavesRequestBodyAndReturnsUpdatedValues() throws Exception {
-        doNothing().when(stravaConfigPort).saveConfig(anyString(), anyString(), anyString());
+        doNothing().when(stravaConfigPort).saveConfig(anyString(), anyString(), anyString(), isNull());
         when(stravaConfigPort.getCurrentConfig()).thenReturn(new StravaConfigDto(
                 "67890",
                 "db",
                 true,
                 "db",
                 true,
-                "db"
+                "db",
+                "http://localhost:8080/api/auth/strava/callback",
+                "env"
         ));
 
         mockMvc.perform(put("/api/admin/strava-config")
@@ -117,18 +121,20 @@ class AdminControllerTest {
                 .andExpect(jsonPath("$.hasClientSecret").value(true))
                 .andExpect(jsonPath("$.hasWebhookToken").value(true));
 
-        verify(stravaConfigPort).saveConfig("67890", "secret-xyz", "verify-123");
+        verify(stravaConfigPort).saveConfig("67890", "secret-xyz", "verify-123", null);
     }
 
     @Test
     void updateStravaConfigAllowsPartialUpdates() throws Exception {
-        doNothing().when(stravaConfigPort).saveConfig(anyString(), isNull(), isNull());
+        doNothing().when(stravaConfigPort).saveConfig(anyString(), isNull(), isNull(), isNull());
         when(stravaConfigPort.getCurrentConfig()).thenReturn(new StravaConfigDto(
                 "99999",
                 "db",
                 false,
                 "env",
                 false,
+                "env",
+                "http://localhost:8080/api/auth/strava/callback",
                 "env"
         ));
 
@@ -143,7 +149,7 @@ class AdminControllerTest {
                 .andExpect(jsonPath("$.clientId").value("99999"))
                 .andExpect(jsonPath("$.hasClientSecret").value(false));
 
-        verify(stravaConfigPort).saveConfig("99999", null, null);
+        verify(stravaConfigPort).saveConfig("99999", null, null, null);
     }
 
     @Test
@@ -155,6 +161,8 @@ class AdminControllerTest {
                 true,
                 "env",
                 true,
+                "env",
+                "http://localhost:8080/api/auth/strava/callback",
                 "env"
         ));
 

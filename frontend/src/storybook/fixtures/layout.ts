@@ -12,6 +12,8 @@ export const stravaConfigured: StravaConfig = {
   clientSecretSource: 'env',
   hasWebhookToken: true,
   webhookTokenSource: 'env',
+  redirectUri: 'http://localhost:8080/api/auth/strava/callback',
+  redirectUriSource: 'env',
 };
 
 export const stravaMissing: StravaConfig = { ...stravaConfigured, clientId: '', hasClientSecret: false };

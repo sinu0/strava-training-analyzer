@@ -1,9 +1,15 @@
 package pl.strava.analizator.infrastructure.strava;
 
+import java.net.URI;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 
 import org.springframework.stereotype.Component;
+import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
+
+import org.springframework.web.server.ResponseStatusException;
 
 import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.application.StravaConfigPort;
@@ -24,6 +30,8 @@ public class StravaConfigProvider implements StravaConfigPort {
     private static final String KEY_CLIENT_ID = "strava.client_id";
     private static final String KEY_CLIENT_SECRET = "strava.client_secret";
     private static final String KEY_WEBHOOK_TOKEN = "strava.webhook_verify_token";
+    private static final String KEY_REDIRECT_URI = "strava.redirect_uri";
+    private static final int MAX_REDIRECT_URI_LENGTH = 500;
 
     private final StravaProperties stravaProperties;
     private final AppConfigJpaRepository configRepository;
@@ -42,13 +50,13 @@ public class StravaConfigProvider implements StravaConfigPort {
     }
 
     public String redirectUri() {
-        return stravaProperties.redirectUri();
+        return dbValueOrDefault(KEY_REDIRECT_URI, false, stravaProperties.redirectUri());
     }
 
     public String authorizationUrl() {
         return "https://www.strava.com/oauth/authorize"
                 + "?client_id=" + clientId()
-                + "&redirect_uri=" + redirectUri()
+                + "&redirect_uri=" + URLEncoder.encode(redirectUri(), StandardCharsets.UTF_8)
                 + "&response_type=code"
                 + "&scope=read,activity:read_all,profile:read_all";
     }
@@ -73,6 +81,7 @@ public class StravaConfigProvider implements StravaConfigPort {
         boolean clientIdFromDb = clientIdVal != null;
         boolean clientSecretFromDb = clientSecretVal != null;
         boolean webhookTokenFromDb = webhookTokenVal != null;
+        String redirectUriVal = resolveValue(KEY_REDIRECT_URI, false);
 
         String effectiveClientId = clientIdFromDb ? clientIdVal : stravaProperties.clientId();
         boolean hasClientSecret = clientSecretFromDb
@@ -88,13 +97,17 @@ public class StravaConfigProvider implements StravaConfigPort {
                 hasClientSecret,
                 clientSecretFromDb ? "db" : "env",
                 hasWebhookToken,
-                webhookTokenFromDb ? "db" : "env"
+                webhookTokenFromDb ? "db" : "env",
+                redirectUriVal != null ? redirectUriVal : stravaProperties.redirectUri(),
+                redirectUriVal != null ? "db" : "env"
         );
     }
 
     @Transactional
     @Override
-    public void saveConfig(String clientId, String clientSecret, String webhookToken) {
+    public void saveConfig(String clientId, String clientSecret, String webhookToken, String redirectUri) {
+        String uri = redirectUri == null ? null : redirectUri.trim();
+        if (uri != null && !uri.isEmpty()) validateRedirectUri(uri);
         if (clientId != null) {
             upsert(KEY_CLIENT_ID, clientId, false);
         }
@@ -104,6 +117,29 @@ public class StravaConfigProvider implements StravaConfigPort {
         if (webhookToken != null && !webhookToken.isBlank()) {
             upsert(KEY_WEBHOOK_TOKEN, webhookToken, true);
         }
+        if (uri != null) {
+            if (uri.isEmpty()) {
+                configRepository.findByConfigKey(KEY_REDIRECT_URI).ifPresent(configRepository::delete);
+            } else {
+                upsert(KEY_REDIRECT_URI, uri, false);
+            }
+        }
+    }
+
+    private static void validateRedirectUri(String uri) {
+        boolean valid = uri.length() <= MAX_REDIRECT_URI_LENGTH;
+        if (valid) {
+            try {
+                URI parsed = URI.create(uri);
+                valid = parsed.isAbsolute() && parsed.getHost() != null
+                        && ("http".equals(parsed.getScheme()) || "https".equals(parsed.getScheme()));
+            } catch (IllegalArgumentException e) {
+                valid = false;
+            }
+        }
+        if (!valid) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid redirect URI");
+        }
     }
 
     @Transactional
@@ -112,6 +148,7 @@ public class StravaConfigProvider implements StravaConfigPort {
         configRepository.findByConfigKey(KEY_CLIENT_ID).ifPresent(configRepository::delete);
         configRepository.findByConfigKey(KEY_CLIENT_SECRET).ifPresent(configRepository::delete);
         configRepository.findByConfigKey(KEY_WEBHOOK_TOKEN).ifPresent(configRepository::delete);
+        configRepository.findByConfigKey(KEY_REDIRECT_URI).ifPresent(configRepository::delete);
     }
 
     private String dbValueOrDefault(String key, boolean encrypted, String defaultValue) {

@@ -3720,11 +3720,14 @@ export interface components {
             clientSecretSource?: string;
             hasClientSecret?: boolean;
             hasWebhookToken?: boolean;
+            redirectUri?: string;
+            redirectUriSource?: string;
             webhookTokenSource?: string;
         };
         StravaConfigUpdateRequest: {
             clientId?: string;
             clientSecret?: string;
+            redirectUri?: string;
             webhookToken?: string;
         };
         StressTrend: {

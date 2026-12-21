@@ -6,5 +6,7 @@ public record StravaConfigDto(
         boolean hasClientSecret,
         String clientSecretSource,
         boolean hasWebhookToken,
-        String webhookTokenSource
+        String webhookTokenSource,
+        String redirectUri,
+        String redirectUriSource
 ) {}

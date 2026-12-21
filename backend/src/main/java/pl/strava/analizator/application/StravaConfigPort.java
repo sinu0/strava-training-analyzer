@@ -6,7 +6,7 @@ public interface StravaConfigPort {
 
     StravaConfigDto getCurrentConfig();
 
-    void saveConfig(String clientId, String clientSecret, String webhookToken);
+    void saveConfig(String clientId, String clientSecret, String webhookToken, String redirectUri);
 
     void clearConfig();
 }

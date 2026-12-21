@@ -41,6 +41,8 @@ let mockStravaConfig = {
   clientSecretSource: 'env',
   hasWebhookToken: true,
   webhookTokenSource: 'env',
+  redirectUri: 'http://localhost:8080/api/auth/strava/callback',
+  redirectUriSource: 'env',
 };
 
 beforeAll(() => {
@@ -83,6 +85,8 @@ beforeEach(() => {
     clientSecretSource: 'env',
     hasWebhookToken: true,
     webhookTokenSource: 'env',
+    redirectUri: 'http://localhost:8080/api/auth/strava/callback',
+    redirectUriSource: 'env',
   };
   Object.defineProperty(window, 'location', {
     configurable: true,
@@ -261,6 +265,8 @@ describe('SettingsPage', () => {
       clientSecretSource: 'env',
       hasWebhookToken: true,
       webhookTokenSource: 'env',
+      redirectUri: 'http://localhost:8080/api/auth/strava/callback',
+      redirectUriSource: 'env',
     };
 
     renderSettings('integrations');

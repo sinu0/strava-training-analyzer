@@ -59,6 +59,8 @@ export const stravaConfig: StravaConfig = {
   clientSecretSource: 'db',
   hasWebhookToken: false,
   webhookTokenSource: 'env',
+  redirectUri: 'https://strava.example.com/api/auth/strava/callback',
+  redirectUriSource: 'db',
 };
 
 export const weatherJobStatus: WeatherJobStatus = {
