@@ -84,7 +84,7 @@ public class TrainingDataAdapter implements TrainingDataPort {
                 .weeklyVolume(buildWeeklyVolume())
                 .zoneDistribution(buildZoneDistribution(activities))
                 .readiness(buildReadiness())
-                .powerCurve(buildPowerCurve(activities))
+                .powerCurve(buildPowerCurve(daysBack))
                 .durability(buildDurability())
                 .progressionLevels(buildProgressionLevels())
                 .blockHealth(buildBlockHealth())
@@ -623,36 +623,21 @@ public class TrainingDataAdapter implements TrainingDataPort {
         return daysAgo + "d ago";
     }
 
-    private Map<String, Object> buildPowerCurve(List<Activity> activities) {
+    /** The best of every ride in the window, measured power only (as the Analysis page shows it). */
+    private Map<String, Object> buildPowerCurve(int daysBack) {
         Map<String, Object> curve = new HashMap<>();
-        for (Activity a : activities) {
-            List<MetricResult> metrics = activityMetricRepository.findAllByActivityId(a.getId());
-            for (MetricResult m : metrics) {
-                if (m.getMetricName().equals("power_curve") && !m.isNumeric()) {
-                    // Re-key efforts from seconds to human-readable labels so AI doesn't confuse
-                    // "5": 443W (5 seconds) with "5 minutes". Labels: "5s", "1min", "20min", etc.
-                    Object raw = m.getJsonValue().get("efforts");
-                    if (raw instanceof Map<?, ?> rawMap) {
-                        Map<String, Object> labeled = new java.util.LinkedHashMap<>();
-                        Map<Integer, String> durationLabels = new HashMap<>();
-                        durationLabels.put(1, "1s"); durationLabels.put(5, "5s");
-                        durationLabels.put(10, "10s"); durationLabels.put(30, "30s");
-                        durationLabels.put(60, "1min"); durationLabels.put(120, "2min");
-                        durationLabels.put(300, "5min"); durationLabels.put(600, "10min");
-                        durationLabels.put(1200, "20min"); durationLabels.put(1800, "30min");
-                        durationLabels.put(3600, "60min");
-                        rawMap.forEach((k, v) -> {
-                            int secs = Integer.parseInt(String.valueOf(k));
-                            String label = durationLabels.getOrDefault(secs, secs + "s");
-                            labeled.put(label, v);
-                        });
-                        curve.put("bestEffortsWatts_keyIsTimeLabel", labeled);
-                    }
-                    return curve;
-                }
-            }
-        }
+        LocalDate today = LocalDate.now(clock);
+        var efforts = analyticsService.getPowerCurve(today.minusDays(daysBack), today).getEfforts();
+        if (efforts == null || efforts.isEmpty()) return curve;
+        // labelled so the model does not read "5": 443 W (5 seconds) as five minutes
+        Map<String, Object> labeled = new java.util.LinkedHashMap<>();
+        efforts.forEach((secs, watts) -> labeled.put(durationLabel(secs), Math.round(watts)));
+        curve.put("bestEffortsWatts_keyIsTimeLabel", labeled);
         return curve;
+    }
+
+    static String durationLabel(int secs) {
+        return secs < 60 ? secs + "s" : secs % 60 == 0 ? secs / 60 + "min" : secs + "s";
     }
 
     private String displayMetricName(String name) {

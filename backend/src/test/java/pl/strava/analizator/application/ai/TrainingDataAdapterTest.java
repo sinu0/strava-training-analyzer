@@ -69,6 +69,8 @@ class TrainingDataAdapterTest {
                 activityRepository, activityMetricRepository,
                 athleteProfileRepository, dailyMetricRepository,
                 aiPredictionRepository, analyticsService, blockHealthService, trainingPlanService, java.time.Clock.systemDefaultZone());
+        lenient().when(analyticsService.getPowerCurve(any(), any()))
+                .thenReturn(pl.strava.analizator.application.dto.PowerCurveDto.builder().efforts(Map.of()).build());
         lenient().when(analyticsService.getDurabilityInsights()).thenReturn(DurabilityInsightDto.builder()
                 .trend("stable")
                 .label("Stabilna")
@@ -240,6 +242,20 @@ class TrainingDataAdapterTest {
         TrainingContext context = adapter.buildContext(PredictionType.FTP_PREDICTION);
 
         assertThat(context.getAthleteProfile()).contains("FTP: not set (power-curve estimate 270W)");
+    }
+
+    @Test
+    void powerCurveIsTheMeasuredBestOfTheWindowWithTimeLabels() {
+        when(athleteProfileRepository.findFirst()).thenReturn(Optional.empty());
+        when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(Collections.emptyList());
+        when(dailyMetricRepository.findNumericSeries(any(), any())).thenReturn(new TreeMap<>());
+        when(analyticsService.getPowerCurve(any(), any())).thenReturn(pl.strava.analizator.application.dto.PowerCurveDto.builder()
+                .efforts(new TreeMap<>(Map.of(5, 950.4, 300, 330.0, 1200, 281.0))).build());
+
+        TrainingContext context = adapter.buildContext(PredictionType.FTP_PREDICTION);
+
+        assertThat(context.getPowerCurve().get("bestEffortsWatts_keyIsTimeLabel"))
+                .isEqualTo(Map.of("5s", 950L, "5min", 330L, "20min", 281L));
     }
 
     @Test

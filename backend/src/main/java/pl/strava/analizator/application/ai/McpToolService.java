@@ -48,15 +48,18 @@ public class McpToolService {
     private final ActivityRepository activityRepository;
     private final DailyMetricRepository dailyMetricRepository;
     private final Clock clock;
+    private final pl.strava.analizator.application.AnalyticsService analyticsService;
 
     public McpToolService(AthleteProfileRepository athleteProfileRepository,
                           ActivityRepository activityRepository,
                           DailyMetricRepository dailyMetricRepository,
-                          Clock clock) {
+                          Clock clock,
+                          pl.strava.analizator.application.AnalyticsService analyticsService) {
         this.athleteProfileRepository = athleteProfileRepository;
         this.activityRepository = activityRepository;
         this.dailyMetricRepository = dailyMetricRepository;
         this.clock = clock;
+        this.analyticsService = analyticsService;
     }
 
     // ---- Tool definitions ----
@@ -268,30 +271,14 @@ public class McpToolService {
 
     private String getPowerCurve(Map<String, Object> args) {
         int days = intArg(args, "days", 30, 180);
-        OffsetDateTime from = OffsetDateTime.now(clock).minusDays(days);
-        List<Activity> activities = activityRepository.findByStartedAtBetween(from, OffsetDateTime.now(clock));
-
-        // Standard durations in seconds
+        LocalDate today = LocalDate.now(clock);
+        // rides with measured power only, from their 1 Hz curves (the Analysis page's figures)
+        var efforts = analyticsService.getPowerCurve(today.minusDays(days), today).getEfforts();
         int[] durations = {5, 30, 60, 300, 600, 1200, 3600};
         int[] bestPower = new int[durations.length];
-
-        for (Activity a : activities) {
-            if (a.getPowerStream() == null || a.getPowerStream().length < 10) continue;
-            int[] power = a.getPowerStream();
-            for (int di = 0; di < durations.length; di++) {
-                int dur = durations[di];
-                if (power.length < dur) continue;
-                // Sliding window average
-                long windowSum = 0;
-                for (int i = 0; i < dur; i++) windowSum += power[i];
-                long best = windowSum;
-                for (int i = dur; i < power.length; i++) {
-                    windowSum += power[i] - power[i - dur];
-                    if (windowSum > best) best = windowSum;
-                }
-                int avgBest = (int) (best / dur);
-                if (avgBest > bestPower[di]) bestPower[di] = avgBest;
-            }
+        for (int i = 0; i < durations.length; i++) {
+            Double watts = efforts == null ? null : efforts.get(durations[i]);
+            bestPower[i] = watts == null ? 0 : (int) Math.round(watts);
         }
 
         AthleteProfile profile = athleteProfileRepository.findFirst().orElse(null);
@@ -308,7 +295,7 @@ public class McpToolService {
                 sb.append("\n");
             }
         }
-        return bestPower[0] == 0 ? "No power data available in the last " + days + " days." : sb.toString();
+        return java.util.Arrays.stream(bestPower).allMatch(w -> w == 0) ? "No power data available in the last " + days + " days." : sb.toString();
     }
 
     private String getActivityStreamAnalysis(Map<String, Object> args, UUID contextActivityId) {

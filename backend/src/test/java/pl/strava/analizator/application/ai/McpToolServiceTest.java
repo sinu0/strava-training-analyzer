@@ -33,12 +33,13 @@ class McpToolServiceTest {
     @Mock private AthleteProfileRepository athleteProfileRepository;
     @Mock private ActivityRepository activityRepository;
     @Mock private DailyMetricRepository dailyMetricRepository;
+    @Mock private pl.strava.analizator.application.AnalyticsService analyticsService;
 
     private McpToolService service;
 
     @BeforeEach
     void setUp() {
-        service = new McpToolService(athleteProfileRepository, activityRepository, dailyMetricRepository, java.time.Clock.systemDefaultZone());
+        service = new McpToolService(athleteProfileRepository, activityRepository, dailyMetricRepository, java.time.Clock.systemDefaultZone(), analyticsService);
     }
 
     @Test
@@ -76,7 +77,7 @@ class McpToolServiceTest {
         // 00:30 in Warsaw on 5 May is 22:30 UTC on 4 May; at 08:00 Warsaw that ride is today's
         var warsaw = java.time.ZoneId.of("Europe/Warsaw");
         var local = new McpToolService(athleteProfileRepository, activityRepository, dailyMetricRepository,
-                java.time.Clock.fixed(java.time.Instant.parse("2026-05-05T06:00:00Z"), warsaw));
+                java.time.Clock.fixed(java.time.Instant.parse("2026-05-05T06:00:00Z"), warsaw), analyticsService);
         when(activityRepository.findByStartedAtBetween(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
                 .thenReturn(List.of(Activity.builder().id(UUID.randomUUID()).sportType("Ride").name("Night Ride")
                         .startedAt(OffsetDateTime.parse("2026-05-04T22:30:00Z")).movingTimeSec(1800).build()));
@@ -84,6 +85,16 @@ class McpToolServiceTest {
         var result = local.execute(new ToolCall("1", "get_recent_activities", Map.of("days", 14)), null);
 
         assertThat(result.content()).contains("[2026-05-05, today]");
+    }
+
+    @Test
+    void powerCurveIsTheMeasuredBestOfTheWindowFromAnalytics() {
+        when(analyticsService.getPowerCurve(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
+                .thenReturn(pl.strava.analizator.application.dto.PowerCurveDto.builder().efforts(Map.of(5, 950.4, 1200, 281.0)).build());
+
+        var result = service.execute(new ToolCall("1", "get_power_curve", Map.of("days", 30)), null);
+
+        assertThat(result.content()).contains("5s: 950 W").contains("20min: 281 W");
     }
 
     @Test
