@@ -108,15 +108,30 @@ public class WorkoutActivityMatchingService {
         matchPending();
     }
 
-    /** Cycling rides near the plan's latest finished run that no other run is linked to, newest first. */
+    /**
+     * Cycling rides near the plan's latest finished run that no other run is linked to, newest first. A plan done
+     * without the player (FIT export on the head unit) has no run: rides from its day, give or take one, that no
+     * other run or plan holds.
+     */
     @Transactional(readOnly = true)
     public List<Activity> rideCandidates(UUID planId) {
-        WorkoutExecution execution = finishedFor(planId);
-        OffsetDateTime from = OffsetDateTime.ofInstant(execution.getStartedAt().minus(MANUAL_WINDOW), ZoneOffset.UTC);
-        OffsetDateTime to = OffsetDateTime.ofInstant(execution.getFinishedAt().plus(MANUAL_WINDOW), ZoneOffset.UTC);
+        var execution = latestFinished(planId);
+        OffsetDateTime from, to;
+        java.util.Set<UUID> heldByPlans;
+        if (execution.isPresent()) {
+            from = OffsetDateTime.ofInstant(execution.get().getStartedAt().minus(MANUAL_WINDOW), ZoneOffset.UTC);
+            to = OffsetDateTime.ofInstant(execution.get().getFinishedAt().plus(MANUAL_WINDOW), ZoneOffset.UTC);
+            heldByPlans = java.util.Set.of();
+        } else {
+            var plan = planDoneWithoutPlayer(planId);
+            from = plan.getDate().minusDays(1).atStartOfDay(clock.getZone()).toOffsetDateTime();
+            to = plan.getDate().plusDays(2).atStartOfDay(clock.getZone()).toOffsetDateTime();
+            heldByPlans = ridesHeldByPlans(plan);
+        }
         return activityRepository.findByStartedAtBetween(from, to).stream()
                 .filter(Activity::isCycling)
                 .filter(activity -> !executionRepository.isActivityLinked(activity.getId()))
+                .filter(activity -> !heldByPlans.contains(activity.getId()))
                 .sorted(Comparator.comparing(Activity::getStartedAt).reversed())
                 .toList();
     }
@@ -124,12 +139,17 @@ public class WorkoutActivityMatchingService {
     /** The rider's choice for a run automatic matching left AMBIGUOUS or unlinked. */
     @Transactional
     public void linkManually(UUID planId, UUID activityId) {
-        WorkoutExecution execution = finishedFor(planId);
+        var finished = latestFinished(planId);
         Activity activity = activityRepository.findById(activityId)
                 .orElseThrow(() -> new NotFoundException("Activity not found: " + activityId));
         if (!activity.isCycling()) {
             throw new IllegalArgumentException("Only a cycling activity can be linked to a workout");
         }
+        if (finished.isEmpty()) {
+            linkPlanWithoutRun(planDoneWithoutPlayer(planId), activity);
+            return;
+        }
+        WorkoutExecution execution = finished.get();
         if (activityId.equals(execution.getActivityId())) {
             return;
         }
@@ -142,11 +162,39 @@ public class WorkoutActivityMatchingService {
         link(execution, activity, "MANUAL");
     }
 
-    private WorkoutExecution finishedFor(UUID planId) {
+    private java.util.Optional<WorkoutExecution> latestFinished(UUID planId) {
         return executionRepository.findLatestByScheduledWorkoutId(planId)
                 .filter(e -> (e.getStatus() == WorkoutExecutionStatus.COMPLETED || e.getStatus() == WorkoutExecutionStatus.ABORTED)
-                        && e.getStartedAt() != null && e.getFinishedAt() != null)
+                        && e.getStartedAt() != null && e.getFinishedAt() != null);
+    }
+
+    /** A plan marked done (or partly done) by the rider without a finished player run. */
+    private pl.strava.analizator.domain.model.TrainingPlan planDoneWithoutPlayer(UUID planId) {
+        return trainingPlanRepository.findById(planId)
+                .filter(plan -> plan.getStatus() == TrainingPlanStatus.COMPLETED || plan.getStatus() == TrainingPlanStatus.PARTIAL)
                 .orElseThrow(() -> new NotFoundException("No finished workout run for plan: " + planId));
+    }
+
+    private java.util.Set<UUID> ridesHeldByPlans(pl.strava.analizator.domain.model.TrainingPlan plan) {
+        return trainingPlanRepository.findByDateRange(plan.getDate().minusDays(2), plan.getDate().plusDays(2)).stream()
+                .filter(other -> !other.getId().equals(plan.getId()))
+                .map(pl.strava.analizator.domain.model.TrainingPlan::getActualActivityId)
+                .filter(java.util.Objects::nonNull)
+                .collect(java.util.stream.Collectors.toSet());
+    }
+
+    /** No run to align the ride with, so no compliance score: the plan only learns which ride was it. */
+    private void linkPlanWithoutRun(pl.strava.analizator.domain.model.TrainingPlan plan, Activity activity) {
+        if (activity.getId().equals(plan.getActualActivityId())) {
+            return;
+        }
+        if (plan.getActualActivityId() != null) {
+            throw new IllegalStateException("The workout is already linked to another ride");
+        }
+        if (executionRepository.isActivityLinked(activity.getId()) || ridesHeldByPlans(plan).contains(activity.getId())) {
+            throw new IllegalStateException("The ride is already linked to another workout");
+        }
+        trainingPlanRepository.save(plan.toBuilder().actualActivityId(activity.getId()).activityMatchStatus("MANUAL").build());
     }
 
     public List<Activity> candidates(UUID executionId) {

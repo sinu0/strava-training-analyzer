@@ -247,6 +247,33 @@ class WorkoutActivityMatchingServiceTest {
     }
 
     @Test
+    void aPlanDoneWithoutThePlayerOffersRidesOfItsDayAndTakesTheChosenOne() {
+        UUID planId = UUID.randomUUID();
+        java.time.LocalDate day = START.atZone(ZoneOffset.UTC).toLocalDate();
+        var plan = pl.strava.analizator.domain.model.TrainingPlan.builder().id(planId).date(day)
+                .status(pl.strava.analizator.domain.model.TrainingPlanStatus.COMPLETED).build();
+        Activity ride = activity("Ride", 0, 3600, null, null);
+        Activity heldByOtherPlan = activity("Ride", 7200, 3600, null, null);
+        when(executionRepository.findLatestByScheduledWorkoutId(planId)).thenReturn(Optional.empty());
+        when(planRepository.findById(planId)).thenReturn(Optional.of(plan));
+        when(planRepository.findByDateRange(any(), any())).thenReturn(List.of(plan,
+                pl.strava.analizator.domain.model.TrainingPlan.builder().id(UUID.randomUUID()).date(day).actualActivityId(heldByOtherPlan.getId()).build()));
+        when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(List.of(ride, heldByOtherPlan));
+        when(activityRepository.findById(ride.getId())).thenReturn(Optional.of(ride));
+        when(activityRepository.findById(heldByOtherPlan.getId())).thenReturn(Optional.of(heldByOtherPlan));
+
+        assertThat(service.rideCandidates(planId)).containsExactly(ride);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.linkManually(planId, heldByOtherPlan.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        service.linkManually(planId, ride.getId());
+
+        org.mockito.Mockito.verify(planRepository).save(org.mockito.ArgumentMatchers.argThat(saved ->
+                ride.getId().equals(saved.getActualActivityId()) && "MANUAL".equals(saved.getActivityMatchStatus())
+                        && saved.getStatus() == pl.strava.analizator.domain.model.TrainingPlanStatus.COMPLETED));
+        org.mockito.Mockito.verify(executionRepository, org.mockito.Mockito.never()).save(any());
+    }
+
+    @Test
     void rideCandidatesAreCyclingUnlinkedNewestFirst() {
         WorkoutExecution run = execution();
         Activity older = activity("Ride", -3600, 60, null, null);
