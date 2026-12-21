@@ -73,13 +73,13 @@ class AiPredictionServiceTest {
                 trainingDataPort, promptRegistry, providerRegistry,
                 objectMapper, predictionRepository, customPromptService, null, ragServiceV2,
                 noteQueueProcessor, toolCallingLoop, aiPromptDirectives,
-                "ollama", "llama3", true, true, "0 0 3 * * *", true);
+                "ollama", "llama3", true, true, "0 0 3 * * *", true, java.time.Clock.systemDefaultZone());
 
         disabledService = new AiPredictionService(
                 trainingDataPort, promptRegistry, providerRegistry,
                 objectMapper, predictionRepository, customPromptService, null, ragServiceV2,
                 noteQueueProcessor, toolCallingLoop, aiPromptDirectives,
-                "ollama", "llama3", false, true, "0 0 3 * * *", true);
+                "ollama", "llama3", false, true, "0 0 3 * * *", true, java.time.Clock.systemDefaultZone());
     }
 
     @Test

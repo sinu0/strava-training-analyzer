@@ -1,7 +1,6 @@
 package pl.strava.analizator.routes.application;
 
 import java.math.BigDecimal;
-import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
@@ -98,7 +97,7 @@ public class RouteGeneratorService {
         String style = normalizeStyle(request.style());
         int targetDistanceKm = clamp(request.targetDistanceKm(), 20, 220, DEFAULT_DISTANCE_KM);
         int variationLevel = clamp(request.variationLevel(), 5, 95, DEFAULT_VARIATION);
-        long seed = request.seed() != null ? request.seed() : OffsetDateTime.now().toInstant().toEpochMilli();
+        long seed = request.seed() != null ? request.seed() : System.currentTimeMillis();
         Integer targetElevationM = request.targetElevationM() == null ? null
                 : Math.max(0, Math.min(MAX_TARGET_ELEVATION_M, request.targetElevationM()));
 

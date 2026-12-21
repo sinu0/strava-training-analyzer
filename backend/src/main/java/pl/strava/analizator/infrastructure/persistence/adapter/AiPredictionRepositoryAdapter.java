@@ -22,6 +22,7 @@ import pl.strava.analizator.infrastructure.persistence.jpa.AiPredictionJpaReposi
 public class AiPredictionRepositoryAdapter implements AiPredictionRepository {
 
     private final AiPredictionJpaRepository jpaRepository;
+    private final java.time.Clock clock;
 
     @Override
     public AiPrediction save(AiPrediction prediction, String providerName) {
@@ -72,7 +73,7 @@ public class AiPredictionRepositoryAdapter implements AiPredictionRepository {
 
     @Override
     public boolean existsTodayForType(String type) {
-        Instant startOfDay = java.time.LocalDate.now().atStartOfDay(java.time.ZoneOffset.UTC).toInstant();
+        Instant startOfDay = java.time.LocalDate.now(clock).atStartOfDay(clock.getZone()).toInstant();
         Instant endOfDay = startOfDay.plus(1, java.time.temporal.ChronoUnit.DAYS);
         return jpaRepository.existsByPredictionTypeAndCreatedAtBetween(type, startOfDay, endOfDay);
     }
