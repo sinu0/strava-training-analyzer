@@ -116,7 +116,7 @@ Deliberately skipped: moving 20 controllers under `/api/v2`, splitting `Analytic
 
 - [ ] `git branch -d` for ~44 merged branches (`-d` refuses unmerged ones)
 - [ ] `git push origin --delete` for 6 remote branches: `chore/agent-docs`, `feat/application-coherence`, `feat/cycling-editorial-v4`, `feat/design-system-reference`, `feat/ui-redesign-v2`, `feature/centrum-danych-v2`
-- [ ] `git stash drop` + `git branch -D archive/all-changes-temp` (dump from 2026-05-01)
+- [x] `git stash drop` + `git branch -D archive/all-changes-temp` (dump from 2026-05-01) — done 2026-12-21
 - [ ] `rm -rf do_usuniecia/` (91 MB) and `artifacts/` (2 old PNGs outside git)
 - [x] `tools/` is gitignored but `tools/setup-lan-https.sh` is tracked and documented — narrow the rule to `tools/llm-svg-studio/`
 - [ ] `graphify update .`; delete `docs/plans/close-out.md`, final STATUS entry
