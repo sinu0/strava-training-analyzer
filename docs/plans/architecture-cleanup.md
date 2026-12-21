@@ -91,7 +91,7 @@ Do these only once both integration branches are in master — they move many fi
 - [ ] Sync: rerun failed post-store steps (workout/route match, segments) on the next sync — needs a per-ride record of what is done
 - [ ] Decide (user): rides deleted on Strava stay here (a deleted duplicate keeps counting in CTL) — flag or delete ids missing from a clean FULL listing
 - [x] Mapper: carry the previous value over null stream samples (decimal streams: altitude, distance, speed; HR/power 0 stays a known dropout) instead of 0 (altitude would add false climbing; none in the live data today) (`StravaActivityMapper` ~261)
-- [ ] Take `@axe-core/playwright` 4.14: its new `label-content-name-mismatch` rule fails 119 stories + the Today a11y e2e (aria-labels that do not contain the visible text, e.g. the NP button, `ChoiceCardGroup`) — fix the labels first
+- [x] Take `@axe-core/playwright` 4.14: its new `label-content-name-mismatch` rule fails 119 stories + the Today a11y e2e (aria-labels that do not contain the visible text, e.g. the NP button, `ChoiceCardGroup`) — fix the labels first
 - [ ] Take recharts 3.11 (charts chunk 108 → 126 kB gzip, budget 110) and React 19.3 (initial JS 204 → 215 kB, budget 210) — find what grew or raise the budgets on purpose
 - [ ] Remove merged worktrees and branches (user's consent), `graphify update .`
 - [ ] Move the next features to `<feature>/{domain,application,adapters}` (weather, reader, equipment, weight, heatmap, health, routes, gamification, records, feedback, segments, elevation, quality, form done; workout area skipped as risky)
