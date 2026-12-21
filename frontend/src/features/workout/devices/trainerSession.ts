@@ -83,7 +83,14 @@ export class TrainerSession {
   attach(device: FitnessDevice) {
     this.detach(device.kind);
     const offReading = device.onReading((reading, at) => this.ingest(device.kind, reading, at));
-    const offStatus = device.onStatus(() => this.emit());
+    let wasConnected = device.status().state === 'CONNECTED';
+    const offStatus = device.onStatus((status) => {
+      const connected = status.state === 'CONNECTED';
+      // back after a drop: the trainer lost what it held, so the next sync resends ERG / resistance
+      if (device.kind === 'trainer' && connected && !wasConnected) this.resetControl();
+      wasConnected = connected;
+      this.emit();
+    });
     this.devices.set(device.kind, { device, unsubscribe: () => { offReading(); offStatus(); } });
     if (device.kind === 'trainer') this.resetControl();
     this.emit();

@@ -67,20 +67,25 @@ export const floatingHudSupported = () =>
 /**
  * A system picture-in-picture window with the HUD, so the ride numbers float over any other app (the YouTube app,
  * Netflix, a browser). Browsers allow PiP only for video, so the HUD is drawn on a canvas streamed into a muted video.
- * shortcut: no live test on Android Chrome yet, keep the in-app media mode as the fallback until a ride confirms it.
+ * shortcut: no live test on Android Chrome yet (frames are pushed with requestFrame for a hidden page), keep the in-app media mode as the fallback until a ride confirms it.
  */
+type CanvasTrack = MediaStreamTrack & { requestFrame?: () => void };
+
 export function useFloatingHud(data: HudData): FloatingHudControl {
   const theme = useTheme();
   const [active, setActive] = useState(false);
-  const parts = useRef<{ canvas: HTMLCanvasElement; video: PipVideo } | null>(null);
+  const parts = useRef<{ canvas: HTMLCanvasElement; video: PipVideo; track: CanvasTrack | null } | null>(null);
   const key = JSON.stringify(data);
 
   const paint = useCallback((value: HudData) => {
     const ctx = parts.current?.canvas.getContext('2d');
-    if (ctx) drawHud(ctx, value, theme);
+    if (!ctx) return;
+    drawHud(ctx, value, theme);
+    // push the frame by hand: a hidden page (rider in the YouTube app) does not render, so automatic capture would freeze
+    parts.current?.track?.requestFrame?.();
   }, [theme]);
 
-  // repaint on every new value: a captured canvas emits a frame each time it is drawn
+  // repaint on every new value, each paint pushes one frame into the stream
   useEffect(() => { if (active) paint(JSON.parse(key) as HudData); }, [active, key, paint]);
 
   useEffect(() => () => {
@@ -105,9 +110,11 @@ export function useFloatingHud(data: HudData): FloatingHudControl {
       video.playsInline = true;
       video.addEventListener('leavepictureinpicture', () => setActive(false));
       video.addEventListener('enterpictureinpicture', () => setActive(true));
-      parts.current = { canvas, video };
+      // frame rate 0: frames only on requestFrame(), see paint()
+      const stream = canvas.captureStream(0);
+      parts.current = { canvas, video, track: (stream.getVideoTracks()[0] as CanvasTrack | undefined) ?? null };
+      video.srcObject = stream;
       paint(JSON.parse(key) as HudData);
-      video.srcObject = canvas.captureStream();
     }
     const { video } = parts.current;
     paint(JSON.parse(key) as HudData);

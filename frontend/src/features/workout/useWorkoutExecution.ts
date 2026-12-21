@@ -120,10 +120,12 @@ export function useWorkoutExecution(executionId: string) {
     }).then((server) => server && setExecution(server)).finally(() => setSaving(false));
   }, [execution]);
 
+  // paused counts too: rides start paused until the pedals turn, and pairing or a spin-down must not let the screen sleep
+  const holdWake = executionStatus === 'RUNNING' || executionStatus === 'PAUSED';
   useEffect(() => {
     let sentinel: WakeSentinel | null = null;
     const request = async () => {
-      if (executionStatus !== 'RUNNING') return;
+      if (!holdWake) return;
       try {
         const wakeLock = (navigator as WakeNavigator).wakeLock;
         if (!wakeLock) {
@@ -147,7 +149,7 @@ export function useWorkoutExecution(executionId: string) {
       void sentinel?.release();
       setWakeMode('OFF');
     };
-  }, [executionStatus]);
+  }, [holdWake]);
 
   const sendAction = useCallback((type: WorkoutAction, delta?: number) => {
     if (!execution) return;

@@ -57,9 +57,38 @@ export default function MediaDock({ paused, ducked = false }: MediaDockProps) {
     }
   }, [paused, prefs.followRide, active, loaded, command]);
 
+  // the rider's own YouTube volume, from the player's info messages (not recorded while a cue has it lowered)
+  const youtubeVolume = useRef(100);
+  const duckedRef = useRef(ducked);
+  duckedRef.current = ducked;
   useEffect(() => {
-    if (active?.kind === 'youtube') command('setVolume', [ducked ? DUCKED_VOLUME : 100]);
-    else if (video.current) video.current.volume = ducked ? DUCKED_VOLUME / 100 : 1;
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== YOUTUBE_ORIGIN || typeof event.data !== 'string') return;
+      try {
+        const volume: unknown = (JSON.parse(event.data) as { info?: { volume?: unknown } }).info?.volume;
+        if (typeof volume === 'number' && !duckedRef.current) youtubeVolume.current = volume;
+      } catch { /* not a player message */ }
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, []);
+
+  // a cue lowers the media to 30 % of the rider's level and restores that level after, never forcing 100 %
+  const restoreVolume = useRef<number | null>(null);
+  useEffect(() => {
+    if (!active) return;
+    const youtube = active.kind === 'youtube';
+    const apply = (level: number) => {
+      if (youtube) command('setVolume', [Math.round(level)]);
+      else if (video.current) video.current.volume = Math.max(0, Math.min(1, level / 100));
+    };
+    if (ducked && restoreVolume.current == null) {
+      restoreVolume.current = youtube ? youtubeVolume.current : (video.current?.volume ?? 1) * 100;
+      apply((restoreVolume.current * DUCKED_VOLUME) / 100);
+    } else if (!ducked && restoreVolume.current != null) {
+      apply(restoreVolume.current);
+      restoreVolume.current = null;
+    }
   }, [ducked, active, loaded, command]);
 
   const open = (value: string) => {

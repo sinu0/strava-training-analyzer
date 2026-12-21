@@ -92,11 +92,14 @@ export function useTrainerSession(
     if (!hasExecution) return;
     let active = true;
     (['trainer', 'heartRate'] as const).forEach((kind) => {
+      // shown as connecting, so "Połącz" cannot start a second instance on the same GATT meanwhile
+      setConnecting((current) => ({ ...current, [kind]: true }));
       void source.reconnectKnown(kind).then((device) => {
         if (!device) return;
-        if (active) session.attach(device);
-        else void device.disconnect(); // player closed while reconnecting: do not leave the trainer held
-      });
+        // player closed meanwhile, or the rider connected by hand first: do not leave a second instance holding the link
+        if (active && !session.device(kind)) session.attach(device);
+        else if (session.device(kind) !== device) void device.disconnect();
+      }).finally(() => { if (active) setConnecting((current) => ({ ...current, [kind]: false })); });
     });
     return () => { active = false; };
   }, [hasExecution, session, source]);
@@ -136,7 +139,10 @@ export function useTrainerSession(
     setConnecting((current) => ({ ...current, [kind]: true }));
     try {
       const device = kind === 'trainer' ? await source.connectTrainer() : await source.connectHeartRate();
+      const previous = session.device(kind);
       session.attach(device);
+      // a replaced instance would keep its listeners and reconnect logic on the same device
+      if (previous && previous !== device) void previous.disconnect();
     } catch (error) {
       setConnectError(describeError(error));
     } finally {

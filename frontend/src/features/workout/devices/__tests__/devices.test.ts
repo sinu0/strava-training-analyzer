@@ -71,6 +71,19 @@ describe('FTMS trainer (Elite Suito)', () => {
     expect(trainer.status().targetWatts).toBeNull();
   });
 
+  it('resumes the trainer after a pause before the next target (FTMS may ignore targets while paused)', async () => {
+    const transport = new FakeBleTransport();
+    const suito = transport.add(fakeFtmsTrainer());
+    transport.chooser = suito.id;
+    const trainer = await connectTrainer(transport);
+
+    await trainer.release();
+    await trainer.setTargetPower(200);
+    await trainer.setTargetPower(210);
+
+    expect(suito.writes.map((write) => write.bytes)).toEqual([[0x00], [0x07], [0x08, 0x02], [0x07], [0x05, 0xc8, 0x00], [0x05, 0xd2, 0x00]]);
+  });
+
   it('surfaces a refused command without breaking the session', async () => {
     const transport = new FakeBleTransport();
     const suito = transport.add(fakeFtmsTrainer({ result: FtmsResult.ControlNotPermitted }));
