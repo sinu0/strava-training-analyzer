@@ -2,6 +2,7 @@ package pl.strava.analizator.routes.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -40,16 +41,18 @@ class RouteMatchingServiceTest {
 
         assertThat(service.matchActivity(Activity.builder().id(java.util.UUID.randomUUID()).sportType("running")
                 .summaryPolyline("_p~iF~ps|U_ulLnnqC").build())).isEmpty();
-        org.mockito.Mockito.verifyNoInteractions(repository);
+        org.mockito.Mockito.verify(repository, org.mockito.Mockito.never()).findExactCandidates(any(), any(), anyInt(), any());
     }
 
     @Test
     void aTrainerRideIsNeverMatchedToARoute() {
         RouteMatchingService service = new RouteMatchingService(repository, activities, metrics, new RouteMatchingAlgorithm());
 
-        assertThat(service.matchActivity(Activity.builder().id(java.util.UUID.randomUUID()).trainer(true)
+        assertThat(service.matchActivity(Activity.builder().id(java.util.UUID.randomUUID()).sportType("cycling").trainer(true)
                 .summaryPolyline("_p~iF~ps|U_ulLnnqC").build())).isEmpty();
-        org.mockito.Mockito.verifyNoInteractions(repository);
+        // stored as UNAVAILABLE so the route backfill does not pick it again and again
+        org.mockito.Mockito.verify(repository).saveFingerprint(org.mockito.ArgumentMatchers.argThat(f -> "UNAVAILABLE".equals(f.getCapability())));
+        org.mockito.Mockito.verify(repository, org.mockito.Mockito.never()).findExactCandidates(any(), any(), anyInt(), any());
     }
 
     @Test

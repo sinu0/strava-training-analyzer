@@ -43,8 +43,15 @@ public class RouteMatchingService {
     @Transactional
     public Optional<MatchedRoute> matchActivity(Activity activity) {
         // a trainer ride's GPS (if any) is jitter around home, not a route; a run on the usual loop is no ride on it
-        if (activity == null || activity.getId() == null || activity.getSummaryPolyline() == null || activity.isIndoor()
-                || !activity.isCycling()) return Optional.empty();
+        if (activity == null || activity.getId() == null || activity.getSummaryPolyline() == null) return Optional.empty();
+        if (activity.isIndoor() || !activity.isCycling()) {
+            // marked UNAVAILABLE: the backfill picks rides by sport type alone and fetched a trainer ride forever
+            if (repository.findFingerprint(activity.getId(), RouteMatchingAlgorithm.VERSION).isEmpty()) {
+                repository.saveFingerprint(RouteFingerprint.builder().activityId(activity.getId())
+                        .algorithmVersion(RouteMatchingAlgorithm.VERSION).capability("UNAVAILABLE").computedAt(Instant.now()).build());
+            }
+            return Optional.empty();
+        }
         Optional<MatchedRoute> existing = repository.findMatchByActivity(activity.getId(), RouteMatchingAlgorithm.VERSION);
         if (existing.isPresent()) return existing;
 
