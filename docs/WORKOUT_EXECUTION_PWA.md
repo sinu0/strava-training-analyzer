@@ -44,6 +44,12 @@ until the app gets access to the Garmin Connect Developer Program and implements
 OAuth 2.0. Downloading FIT/ZWO and copying FIT over USB to Garmin/NewFiles is the supported
 fallback.
 
+How the files map the steps (`infrastructure/export/ZwoEncoder`, `FitWorkoutEncoder`): a power range is
+written at its middle (as the player rides it); ZWO has no heart-rate target, so heart-rate or target-less
+steps become `FreeRide` with the target as a nested cue; an open step is a 1 h `FreeRide` to skip out of;
+a cooldown is written start → end (high → low, as Zwift reads it); an interval without rest is one block
+in ZWO and has no rest step in FIT. FIT ramps are a range target (the Garmin rides its middle).
+
 ## Trainer mode (Bluetooth)
 
 The player at `/workout/:id` is a trainer cockpit: live power (3 s), cadence and heart rate,
