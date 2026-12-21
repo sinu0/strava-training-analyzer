@@ -1,5 +1,7 @@
 package pl.strava.analizator.application.ai;
 
+import java.time.Clock;
+
 import pl.strava.analizator.domain.metrics.MetricNames;
 import pl.strava.analizator.domain.model.DataAvailability;
 
@@ -9,7 +11,6 @@ import java.time.Instant;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.time.temporal.TemporalAdjusters;
 import java.util.HashMap;
@@ -63,14 +64,15 @@ public class TrainingDataAdapter implements TrainingDataPort {
     private final AnalyticsService analyticsService;
     private final BlockHealthService blockHealthService;
     private final TrainingPlanService trainingPlanService;
+    private final Clock clock;
 
     @Override
     public TrainingContext buildContext(PredictionType predictionType) {
         AthleteProfile profile = athleteProfileRepository.findFirst().orElse(null);
         int daysBack = getDaysBack(predictionType);
 
-        OffsetDateTime from = OffsetDateTime.now(ZoneOffset.UTC).minusDays(daysBack);
-        OffsetDateTime to = OffsetDateTime.now(ZoneOffset.UTC);
+        OffsetDateTime from = OffsetDateTime.now(clock).minusDays(daysBack);
+        OffsetDateTime to = OffsetDateTime.now(clock);
         List<Activity> activities = activityRepository.findByStartedAtBetween(from, to);
 
         return TrainingContext.builder()
@@ -120,7 +122,7 @@ public class TrainingDataAdapter implements TrainingDataPort {
         if (profile.getFtpWatts() != null) {
             ftpLabel = profile.getFtpWatts() + "W (manually set)";
         } else {
-            LocalDate today = LocalDate.now(ZoneOffset.UTC);
+            LocalDate today = LocalDate.now(clock);
             Map<LocalDate, BigDecimal> estimates = dailyMetricRepository.findNumericSeries(
                     MetricNames.ESTIMATED_FTP, DateRange.of(today.minusDays(7), today));
             if (!estimates.isEmpty()) {
@@ -145,7 +147,7 @@ public class TrainingDataAdapter implements TrainingDataPort {
                 .map(a -> {
                     StringBuilder sb = new StringBuilder();
                     sb.append(String.format("[%s, %s] %s — %s",
-                            a.getStartedAt() != null ? a.getStartedAt().toLocalDate() : "?",
+                            a.getStartedAt() != null ? a.getStartedAt().atZoneSameInstant(clock.getZone()).toLocalDate() : "?",
                             formatDaysAgo(a.getStartedAt()),
                             a.getSportType(),
                             a.getName() != null ? a.getName() : "Unnamed"));
@@ -180,7 +182,7 @@ public class TrainingDataAdapter implements TrainingDataPort {
     }
 
     private String buildTimeContext() {
-        LocalDate today = LocalDate.now(ZoneOffset.UTC);
+        LocalDate today = LocalDate.now(clock);
         LocalDate currentWeekStart = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
         return "Today (UTC): " + today
                 + ", current week starts: " + currentWeekStart
@@ -204,8 +206,8 @@ public class TrainingDataAdapter implements TrainingDataPort {
 
     private Map<String, Object> buildPmcData(int daysBack) {
         Map<String, Object> pmc = new HashMap<>();
-        LocalDate from = LocalDate.now().minusDays(daysBack);
-        LocalDate to = LocalDate.now();
+        LocalDate from = LocalDate.now(clock).minusDays(daysBack);
+        LocalDate to = LocalDate.now(clock);
         DateRange range = DateRange.of(from, to);
 
         Map<LocalDate, BigDecimal> ctlSeries = dailyMetricRepository.findNumericSeries("ctl", range);
@@ -235,8 +237,8 @@ public class TrainingDataAdapter implements TrainingDataPort {
     }
 
     private Map<String, Object> buildFtpHistory() {
-        LocalDate from = LocalDate.now().minusDays(365);
-        DateRange range = DateRange.of(from, LocalDate.now());
+        LocalDate from = LocalDate.now(clock).minusDays(365);
+        DateRange range = DateRange.of(from, LocalDate.now(clock));
         Map<LocalDate, BigDecimal> ftpSeries = dailyMetricRepository.findNumericSeries(MetricNames.FTP, range);
         if (!ftpSeries.isEmpty()) {
             return ftpSeries.entrySet().stream()
@@ -248,8 +250,8 @@ public class TrainingDataAdapter implements TrainingDataPort {
 
     private Map<String, Object> buildWeeklyVolume() {
         Map<String, Object> volume = new HashMap<>();
-        LocalDate from = LocalDate.now().minusWeeks(8);
-        DateRange range = DateRange.of(from, LocalDate.now());
+        LocalDate from = LocalDate.now(clock).minusWeeks(8);
+        DateRange range = DateRange.of(from, LocalDate.now(clock));
 
         Map<LocalDate, BigDecimal> tssSeries = dailyMetricRepository.findNumericSeries("daily_tss", range);
         volume.put("dailyTssLast8Weeks", tssSeries.entrySet().stream()
@@ -289,7 +291,7 @@ public class TrainingDataAdapter implements TrainingDataPort {
     }
 
     private Map<String, Object> buildProgramReview() {
-        LocalDate today = LocalDate.now(ZoneOffset.UTC);
+        LocalDate today = LocalDate.now(clock);
         List<TrainingPlanProgramDto> programs = trainingPlanService.getPrograms();
         TrainingPlanProgramDto currentProgram = programs.stream()
                 .filter(program -> !today.isBefore(program.getStartDate()) && !today.isAfter(program.getEndDate()))
@@ -399,7 +401,7 @@ public class TrainingDataAdapter implements TrainingDataPort {
         ReadinessDto readiness = analyticsService.getReadiness();
         DurabilityInsightDto durability = analyticsService.getDurabilityInsights();
         List<ProgressionLevelDto> progressionLevels = analyticsService.getProgressionLevels();
-        LocalDate today = LocalDate.now(ZoneOffset.UTC);
+        LocalDate today = LocalDate.now(clock);
         List<CalendarDayDto> nextDays = trainingPlanService.getCalendarView(today, today.plusDays(6));
 
         List<String> keyWins = progressionLevels.stream()
@@ -494,7 +496,7 @@ public class TrainingDataAdapter implements TrainingDataPort {
 
     private Map<String, Object> buildReadiness() {
         Map<String, Object> readiness = new HashMap<>();
-        LocalDate today = LocalDate.now(ZoneOffset.UTC);
+        LocalDate today = LocalDate.now(clock);
         DateRange range = DateRange.of(today, today);
 
         Map<LocalDate, BigDecimal> ctlSeries = dailyMetricRepository.findNumericSeries("ctl", range);
@@ -614,7 +616,7 @@ public class TrainingDataAdapter implements TrainingDataPort {
         if (startedAt == null) {
             return "unknown age";
         }
-        long daysAgo = ChronoUnit.DAYS.between(startedAt.toLocalDate(), LocalDate.now(ZoneOffset.UTC));
+        long daysAgo = ChronoUnit.DAYS.between(startedAt.atZoneSameInstant(clock.getZone()).toLocalDate(), LocalDate.now(clock));
         if (daysAgo <= 0) {
             return "today";
         }

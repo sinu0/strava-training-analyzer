@@ -48,7 +48,7 @@ class AiActivityNoteServiceQueueTest {
     void setUp() {
         service = new AiActivityNoteService(activityRepository, activityMetricRepository,
                 athleteProfileRepository, dailyMetricRepository, noteRepository, jobRepository,
-                providerRegistry, toolCallingLoop, aiPromptDirectives, "ollama", "model", true);
+                providerRegistry, toolCallingLoop, aiPromptDirectives, "ollama", "model", true, java.time.Clock.systemDefaultZone());
         org.mockito.Mockito.lenient().when(aiPromptDirectives.systemSuffix()).thenReturn("SUFFIX-PL");
     }
 

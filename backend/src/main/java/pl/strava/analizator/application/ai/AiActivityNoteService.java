@@ -1,10 +1,12 @@
 package pl.strava.analizator.application.ai;
 
+import java.time.Clock;
+import java.time.LocalDate;
+
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 
@@ -52,6 +54,7 @@ public class AiActivityNoteService {
     private final String defaultProvider;
     private final String defaultModel;
     private final boolean enabled;
+    private final Clock clock;
 
     public AiActivityNoteService(ActivityRepository activityRepository,
                                   ActivityMetricRepository activityMetricRepository,
@@ -64,7 +67,8 @@ public class AiActivityNoteService {
                                   AiPromptDirectives aiPromptDirectives,
                                   @Value("${ai.provider:ollama}") String defaultProvider,
                                   @Value("${ai.model:llama3}") String defaultModel,
-                                  @Value("${ai.enabled:false}") boolean enabled) {
+                                  @Value("${ai.enabled:false}") boolean enabled,
+                                  Clock clock) {
         this.activityRepository = activityRepository;
         this.activityMetricRepository = activityMetricRepository;
         this.athleteProfileRepository = athleteProfileRepository;
@@ -77,6 +81,7 @@ public class AiActivityNoteService {
         this.defaultProvider = defaultProvider;
         this.defaultModel = defaultModel;
         this.enabled = enabled;
+        this.clock = clock;
     }
 
     /**
@@ -626,8 +631,8 @@ public class AiActivityNoteService {
         }
 
         // Recent activities (last 14 days, same sport type, excluding current)
-        OffsetDateTime from = OffsetDateTime.now(ZoneOffset.UTC).minusDays(14);
-        OffsetDateTime to = OffsetDateTime.now(ZoneOffset.UTC);
+        OffsetDateTime from = OffsetDateTime.now(clock).minusDays(14);
+        OffsetDateTime to = OffsetDateTime.now(clock);
         List<Activity> recent = activityRepository.findByStartedAtBetween(from, to);
         recent = recent.stream()
                 .filter(a -> !a.getId().equals(activity.getId()))
@@ -638,7 +643,7 @@ public class AiActivityNoteService {
             sb.append(String.format("\nRecent %d activities (last 14 days, same type):\n", recent.size()));
             for (Activity a : recent) {
                 sb.append(String.format("  [%s] %s",
-                        a.getStartedAt() != null ? a.getStartedAt().toLocalDate() : "unknown date",
+                        a.getStartedAt() != null ? a.getStartedAt().atZoneSameInstant(clock.getZone()).toLocalDate() : "unknown date",
                         a.getName()));
                 if (a.getMovingTimeSec() != null) sb.append(String.format(", %d min", a.getMovingTimeSec() / 60));
                 if (a.getDistanceM() != null) sb.append(String.format(", %.1f km", a.getDistanceM().doubleValue() / 1000));
@@ -652,7 +657,7 @@ public class AiActivityNoteService {
 
         // PMC data — today's values + 7-day trend
         try {
-            java.time.LocalDate today = java.time.LocalDate.now();
+            java.time.LocalDate today = LocalDate.now(clock);
             DateRange range = DateRange.of(today.minusDays(7), today);
             var ctlSeries = dailyMetricRepository.findNumericSeries("ctl", range);
             var atlSeries = dailyMetricRepository.findNumericSeries("atl", range);

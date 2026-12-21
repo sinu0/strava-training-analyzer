@@ -68,7 +68,7 @@ class TrainingDataAdapterTest {
         adapter = new TrainingDataAdapter(
                 activityRepository, activityMetricRepository,
                 athleteProfileRepository, dailyMetricRepository,
-                aiPredictionRepository, analyticsService, blockHealthService, trainingPlanService);
+                aiPredictionRepository, analyticsService, blockHealthService, trainingPlanService, java.time.Clock.systemDefaultZone());
         lenient().when(analyticsService.getDurabilityInsights()).thenReturn(DurabilityInsightDto.builder()
                 .trend("stable")
                 .label("Stabilna")

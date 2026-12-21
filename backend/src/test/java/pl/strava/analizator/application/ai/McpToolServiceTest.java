@@ -38,7 +38,7 @@ class McpToolServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new McpToolService(athleteProfileRepository, activityRepository, dailyMetricRepository);
+        service = new McpToolService(athleteProfileRepository, activityRepository, dailyMetricRepository, java.time.Clock.systemDefaultZone());
     }
 
     @Test
@@ -69,6 +69,21 @@ class McpToolServiceTest {
 
         assertThat(result.content()).contains("4d ago");
         assertThat(result.content()).contains("Morning Ride");
+    }
+
+    @Test
+    void recentActivitiesAreDatedAndAgedOnTheRidersLocalDay() {
+        // 00:30 in Warsaw on 5 May is 22:30 UTC on 4 May; at 08:00 Warsaw that ride is today's
+        var warsaw = java.time.ZoneId.of("Europe/Warsaw");
+        var local = new McpToolService(athleteProfileRepository, activityRepository, dailyMetricRepository,
+                java.time.Clock.fixed(java.time.Instant.parse("2026-05-05T06:00:00Z"), warsaw));
+        when(activityRepository.findByStartedAtBetween(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
+                .thenReturn(List.of(Activity.builder().id(UUID.randomUUID()).sportType("Ride").name("Night Ride")
+                        .startedAt(OffsetDateTime.parse("2026-05-04T22:30:00Z")).movingTimeSec(1800).build()));
+
+        var result = local.execute(new ToolCall("1", "get_recent_activities", Map.of("days", 14)), null);
+
+        assertThat(result.content()).contains("[2026-05-05, today]");
     }
 
     @Test

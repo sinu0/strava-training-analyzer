@@ -1,10 +1,11 @@
 package pl.strava.analizator.application.ai;
 
+import java.time.Clock;
+
 import java.math.BigDecimal;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -46,13 +47,16 @@ public class McpToolService {
     private final AthleteProfileRepository athleteProfileRepository;
     private final ActivityRepository activityRepository;
     private final DailyMetricRepository dailyMetricRepository;
+    private final Clock clock;
 
     public McpToolService(AthleteProfileRepository athleteProfileRepository,
                           ActivityRepository activityRepository,
-                          DailyMetricRepository dailyMetricRepository) {
+                          DailyMetricRepository dailyMetricRepository,
+                          Clock clock) {
         this.athleteProfileRepository = athleteProfileRepository;
         this.activityRepository = activityRepository;
         this.dailyMetricRepository = dailyMetricRepository;
+        this.clock = clock;
     }
 
     // ---- Tool definitions ----
@@ -157,8 +161,8 @@ public class McpToolService {
         int days = intArg(args, "days", 14, 90);
         String sportFilter = stringArg(args, "sport_type", null);
 
-        OffsetDateTime from = OffsetDateTime.now(ZoneOffset.UTC).minusDays(days);
-        OffsetDateTime to = OffsetDateTime.now(ZoneOffset.UTC);
+        OffsetDateTime from = OffsetDateTime.now(clock).minusDays(days);
+        OffsetDateTime to = OffsetDateTime.now(clock);
         List<Activity> activities = activityRepository.findByStartedAtBetween(from, to);
 
         if (sportFilter != null) {
@@ -176,7 +180,7 @@ public class McpToolService {
         StringBuilder sb = new StringBuilder(String.format("Recent activities (last %d days):\n", days));
         for (Activity a : activities) {
             sb.append(String.format("  [%s, %s] %s — %s",
-                    a.getStartedAt() != null ? a.getStartedAt().toLocalDate() : "?",
+                    a.getStartedAt() != null ? a.getStartedAt().atZoneSameInstant(clock.getZone()).toLocalDate() : "?",
                     formatDaysAgo(a.getStartedAt()),
                     a.getSportType() != null ? a.getSportType() : "?",
                     a.getName() != null ? a.getName() : "Unnamed"));
@@ -192,7 +196,7 @@ public class McpToolService {
 
     private String getPmcData(Map<String, Object> args) {
         int days = intArg(args, "days", 14, 90);
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(clock);
         DateRange range = DateRange.of(today.minusDays(days), today);
 
         Map<LocalDate, BigDecimal> ctlSeries = dailyMetricRepository.findNumericSeries("ctl", range);
@@ -219,7 +223,7 @@ public class McpToolService {
 
     private String getWeeklyStats(Map<String, Object> args) {
         int weeks = intArg(args, "weeks", 4, 12);
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(clock);
         LocalDate start = today.minusWeeks(weeks - 1).with(DayOfWeek.MONDAY);
 
         // Collect activities per ISO week
@@ -230,13 +234,13 @@ public class McpToolService {
             weekMap.put(key, new WeekStats(weekStart));
         }
 
-        OffsetDateTime from = OffsetDateTime.now(ZoneOffset.UTC).minusWeeks(weeks);
-        List<Activity> activities = activityRepository.findByStartedAtBetween(from, OffsetDateTime.now(ZoneOffset.UTC));
+        OffsetDateTime from = OffsetDateTime.now(clock).minusWeeks(weeks);
+        List<Activity> activities = activityRepository.findByStartedAtBetween(from, OffsetDateTime.now(clock));
         Map<LocalDate, BigDecimal> dailyTss = dailyMetricRepository.findNumericSeries("daily_tss", DateRange.of(start, today));
 
         for (Activity a : activities) {
             if (a.getStartedAt() == null) continue;
-            LocalDate date = a.getStartedAt().toLocalDate();
+            LocalDate date = a.getStartedAt().atZoneSameInstant(clock.getZone()).toLocalDate();
             LocalDate weekStart = date.with(DayOfWeek.MONDAY);
             WeekStats ws = weekMap.get(weekStart.toString());
             if (ws == null) continue;
@@ -264,8 +268,8 @@ public class McpToolService {
 
     private String getPowerCurve(Map<String, Object> args) {
         int days = intArg(args, "days", 30, 180);
-        OffsetDateTime from = OffsetDateTime.now(ZoneOffset.UTC).minusDays(days);
-        List<Activity> activities = activityRepository.findByStartedAtBetween(from, OffsetDateTime.now(ZoneOffset.UTC));
+        OffsetDateTime from = OffsetDateTime.now(clock).minusDays(days);
+        List<Activity> activities = activityRepository.findByStartedAtBetween(from, OffsetDateTime.now(clock));
 
         // Standard durations in seconds
         int[] durations = {5, 30, 60, 300, 600, 1200, 3600};
@@ -507,7 +511,7 @@ public class McpToolService {
         if (startedAt == null) {
             return "unknown age";
         }
-        long daysAgo = ChronoUnit.DAYS.between(startedAt.toLocalDate(), LocalDate.now(ZoneOffset.UTC));
+        long daysAgo = ChronoUnit.DAYS.between(startedAt.atZoneSameInstant(clock.getZone()).toLocalDate(), LocalDate.now(clock));
         if (daysAgo <= 0) {
             return "today";
         }
