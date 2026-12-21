@@ -4,7 +4,7 @@ import { getLocale } from '@/i18n';
 import { Panel, StatusList, StatusPill, StatusRow } from '@/ui';
 
 import { sensorMessages } from './messages';
-import { trustTone, type TrustKey, type VerdictKey } from './sensorFormat';
+import { isUnchecked, trustTone, type TrustKey, type VerdictKey } from './sensorFormat';
 import { useActivitySensorQuality, useSetSensorOverride } from './useSensors';
 
 import type { SensorKind, SensorStatus } from './types';
@@ -22,7 +22,9 @@ function SensorRow({ sensor, status, activityId }: { sensor: SensorKind; status?
       label={t(`sensor.${sensor}`)}
       description={(
         <Box component="span" sx={{ display: 'inline-flex', flexWrap: 'wrap', alignItems: 'center', gap: 0.75, mt: 0.5 }}>
-          <StatusPill size="sm" variant="outline" tone={trustTone(status.trust)} label={t(`trust.${status.trust}` as TrustKey)} />
+          {isUnchecked(status)
+            ? <StatusPill size="sm" variant="outline" tone="neutral" label={t('verdict.NOT_CHECKED')} />
+            : <StatusPill size="sm" variant="outline" tone={trustTone(status.trust)} label={t(`trust.${status.trust}` as TrustKey)} />}
           {status.streamVerdict ? <StatusPill size="sm" variant="outline" label={t(`verdict.${status.streamVerdict}` as VerdictKey)} /> : null}
           {status.flaggedShare != null && status.flaggedShare > 0 ? (
             <span>{t('activity.flagged', { share: formatNumber(status.flaggedShare * 100, 1) })}</span>

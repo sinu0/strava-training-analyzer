@@ -5,7 +5,7 @@ export const sensorMessages = defineMessages({
     sensor: { POWER: 'Moc', HR: 'Tętno' },
     trust: { TRUSTED: 'Wiarygodny', SUSPECT: 'Podejrzany', UNTRUSTED: 'Niewiarygodny' },
     status: { ACTIVE: 'Aktywny', PROPOSED: 'Propozycja', REJECTED: 'Odrzucony' },
-    verdict: { OK: 'Bez anomalii', UNTRUSTED: 'Dużo anomalii', MISSING: 'Brak danych' },
+    verdict: { OK: 'Bez anomalii', UNTRUSTED: 'Dużo anomalii', MISSING: 'Brak danych', NOT_CHECKED: 'Nie sprawdzono' },
     periods: {
       title: 'Okresy wiarygodności czujników',
       description: 'Określ, kiedy pomiar mocy lub tętna był wiarygodny. Modele formy ważą dane według tych okresów; podejrzane liczą się w połowie, niewiarygodne wcale.',
@@ -51,7 +51,7 @@ export const sensorMessages = defineMessages({
     sensor: { POWER: 'Power', HR: 'Heart rate' },
     trust: { TRUSTED: 'Trusted', SUSPECT: 'Suspect', UNTRUSTED: 'Untrusted' },
     status: { ACTIVE: 'Active', PROPOSED: 'Proposal', REJECTED: 'Rejected' },
-    verdict: { OK: 'No anomalies', UNTRUSTED: 'Many anomalies', MISSING: 'No data' },
+    verdict: { OK: 'No anomalies', UNTRUSTED: 'Many anomalies', MISSING: 'No data', NOT_CHECKED: 'Not checked' },
     periods: {
       title: 'Sensor reliability periods',
       description: 'Set when power or heart-rate data was reliable. Form models weight data by these periods; suspect data counts half, untrusted data not at all.',
