@@ -42,6 +42,7 @@ class WorkoutExecutionControllerTest {
     @MockitoBean WorkoutActivityMatchingService matchingService;
     @MockitoBean WorkoutExportService exportService;
     @MockitoBean RideRecordingService recordingService;
+    @MockitoBean pl.strava.analizator.application.WorkoutTemplateService templateService;
     @MockitoBean Clock clock;
 
     @Test
@@ -137,5 +138,18 @@ class WorkoutExecutionControllerTest {
                 .activityMatchStatus("PENDING").complianceStatus("UNKNOWN")
                 .complianceAlgorithmVersion("workout-compliance-v1")
                 .deliveryMethod("ON_DEVICE").createdAt(at).updatedAt(at).build();
+    }
+
+    @Test
+    void importZwoReturnsCreatedTemplateAndBadFileIs400() throws Exception {
+        var file = new org.springframework.mock.web.MockMultipartFile("file", "w.zwo", "application/xml", "<x/>".getBytes());
+        when(templateService.importZwo(org.mockito.ArgumentMatchers.any())).thenReturn(
+                pl.strava.analizator.application.dto.WorkoutTemplateDto.builder().name("Imported").build())
+                .thenThrow(new IllegalArgumentException("The file has no workout steps."));
+
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart("/api/v2/workouts/templates/import").file(file))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.name").value("Imported"));
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart("/api/v2/workouts/templates/import").file(file))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("The file has no workout steps."));
     }
 }

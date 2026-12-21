@@ -1,0 +1,166 @@
+package pl.strava.analizator.infrastructure.export;
+
+import java.io.ByteArrayInputStream;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+import javax.xml.XMLConstants;
+import javax.xml.parsers.DocumentBuilderFactory;
+
+import org.springframework.stereotype.Component;
+import org.w3c.dom.Element;
+import org.w3c.dom.Node;
+import org.w3c.dom.NodeList;
+
+import pl.strava.analizator.domain.model.ImportedWorkout;
+import pl.strava.analizator.domain.model.WorkoutStep;
+import pl.strava.analizator.domain.port.WorkoutFileImporter;
+
+/** Reads Zwift .zwo XML (the inverse of {@link ZwoEncoder}). Power attributes are fractions of FTP. */
+@Component
+public class ZwoDecoder implements WorkoutFileImporter {
+
+    @Override
+    public ImportedWorkout decodeZwo(byte[] file) {
+        Element root = parse(file);
+        Element workout = child(root, "workout");
+        List<WorkoutStep> steps = new ArrayList<>();
+        if (workout != null) {
+            for (Node n = workout.getFirstChild(); n != null; n = n.getNextSibling()) {
+                if (n instanceof Element e) {
+                    readElement(e, steps);
+                }
+            }
+        }
+        if (steps.isEmpty()) {
+            throw new IllegalArgumentException("The file has no workout steps.");
+        }
+        return new ImportedWorkout(text(child(root, "name")), text(child(root, "description")), steps);
+    }
+
+    private void readElement(Element e, List<WorkoutStep> steps) {
+        String tag = e.getTagName().toLowerCase(Locale.ROOT);
+        if (tag.equals("textevent")) { // the encoder writes it after its step; Zwift nests it inside
+            appendInstructions(steps, e);
+            return;
+        }
+        WorkoutStep step = switch (tag) {
+            case "warmup", "cooldown", "ramp", "steadystate" -> ranged(e, tag);
+            case "intervalst" -> interval(e);
+            case "freeride", "maxeffort" -> WorkoutStep.builder().type("freeRide").durationType("TIME")
+                    .durationSec(intAttr(e, "Duration")).cadenceRpmLow(intAttr(e, "Cadence")).cadenceRpmHigh(intAttr(e, "Cadence")).build();
+            default -> null;
+        };
+        if (step == null) {
+            return;
+        }
+        steps.add(step);
+        for (Node n = e.getFirstChild(); n != null; n = n.getNextSibling()) {
+            if (n instanceof Element c && c.getTagName().equalsIgnoreCase("textevent")) {
+                appendInstructions(steps, c);
+            }
+        }
+    }
+
+    private WorkoutStep ranged(Element e, String tag) {
+        Integer power = pct(e, "Power");
+        Integer low = firstNonNull(pct(e, "PowerLow"), power);
+        Integer high = firstNonNull(pct(e, "PowerHigh"), power);
+        Integer cadence = intAttr(e, "Cadence");
+        return WorkoutStep.builder()
+                .type(tag.equals("steadystate") ? "steady" : tag)
+                .durationType("TIME").durationSec(intAttr(e, "Duration"))
+                .powerPctFtpLow(low != null ? low : high).powerPctFtpHigh(high != null ? high : low)
+                .cadenceRpmLow(firstNonNull(intAttr(e, "CadenceLow"), cadence))
+                .cadenceRpmHigh(firstNonNull(intAttr(e, "CadenceHigh"), cadence))
+                .build();
+    }
+
+    private WorkoutStep interval(Element e) {
+        Integer on = pct(e, "OnPower");
+        Integer off = pct(e, "OffPower");
+        Integer onCadence = intAttr(e, "Cadence");
+        Integer offCadence = intAttr(e, "CadenceResting");
+        return WorkoutStep.builder().type("interval").durationType("TIME")
+                .repeat(firstNonNull(intAttr(e, "Repeat"), 1))
+                .onDurationSec(intAttr(e, "OnDuration"))
+                .onPowerPctFtpLow(firstNonNull(pct(e, "PowerOnLow"), on)).onPowerPctFtpHigh(firstNonNull(pct(e, "PowerOnHigh"), on))
+                .onCadenceRpmLow(onCadence).onCadenceRpmHigh(onCadence)
+                .offDurationSec(intAttr(e, "OffDuration"))
+                .offPowerPctFtpLow(firstNonNull(pct(e, "PowerOffLow"), off)).offPowerPctFtpHigh(firstNonNull(pct(e, "PowerOffHigh"), off))
+                .offCadenceRpmLow(offCadence).offCadenceRpmHigh(offCadence)
+                .build();
+    }
+
+    private void appendInstructions(List<WorkoutStep> steps, Element textEvent) {
+        String message = textEvent.getAttribute("message");
+        if (steps.isEmpty() || message.isBlank()) {
+            return;
+        }
+        WorkoutStep last = steps.get(steps.size() - 1);
+        String joined = last.getInstructions() == null ? message : last.getInstructions() + " " + message;
+        steps.set(steps.size() - 1, last.toBuilder().instructions(joined).build());
+    }
+
+    private Element parse(byte[] file) {
+        try {
+            DocumentBuilderFactory f = DocumentBuilderFactory.newInstance();
+            // trust boundary: user-supplied XML, so no DTDs and no external entities
+            f.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+            f.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
+            f.setXIncludeAware(false);
+            f.setExpandEntityReferences(false);
+            Element root = f.newDocumentBuilder().parse(new ByteArrayInputStream(file)).getDocumentElement();
+            if (!root.getTagName().equalsIgnoreCase("workout_file")) {
+                throw new IllegalArgumentException("Not a ZWO workout file.");
+            }
+            return root;
+        } catch (IllegalArgumentException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new IllegalArgumentException("The file is not valid ZWO (XML) data.", e);
+        }
+    }
+
+    private static Element child(Element parent, String name) {
+        NodeList list = parent.getChildNodes();
+        for (int i = 0; i < list.getLength(); i++) {
+            if (list.item(i) instanceof Element e && e.getTagName().equalsIgnoreCase(name)) {
+                return e;
+            }
+        }
+        return null;
+    }
+
+    private static String text(Element e) {
+        return e == null || e.getTextContent().isBlank() ? null : e.getTextContent().trim();
+    }
+
+    private static Integer intAttr(Element e, String name) {
+        if (!e.hasAttribute(name)) {
+            return null;
+        }
+        try {
+            return (int) Math.round(Double.parseDouble(e.getAttribute(name).trim()));
+        } catch (NumberFormatException ex) {
+            throw new IllegalArgumentException("Invalid number in " + e.getTagName() + "/" + name + ".");
+        }
+    }
+
+    /** Fraction of FTP → percent. */
+    private static Integer pct(Element e, String name) {
+        if (!e.hasAttribute(name)) {
+            return null;
+        }
+        try {
+            return (int) Math.round(Double.parseDouble(e.getAttribute(name).trim()) * 100);
+        } catch (NumberFormatException ex) {
+            throw new IllegalArgumentException("Invalid number in " + e.getTagName() + "/" + name + ".");
+        }
+    }
+
+    private static Integer firstNonNull(Integer a, Integer b) {
+        return a != null ? a : b;
+    }
+}

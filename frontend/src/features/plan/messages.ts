@@ -98,6 +98,8 @@ export const planMessages = defineMessages({
     startWorkout: 'Uruchom na trenażerze',
     freeRide: 'Jazda swobodna',
     rampTest: 'Test rampowy (FTP)',
+    importZwo: 'Importuj ZWO',
+    importFailed: 'Nie udało się zaimportować pliku.',
     startFailed: 'Nie udało się uruchomić treningu. Spróbuj ponownie.',
     workoutDetails: 'Szczegóły sesji',
     // Scenario
@@ -241,6 +243,8 @@ export const planMessages = defineMessages({
     startWorkout: 'Start on the trainer',
     freeRide: 'Free ride',
     rampTest: 'Ramp test (FTP)',
+    importZwo: 'Import ZWO',
+    importFailed: 'Could not import the file.',
     startFailed: 'Could not start the workout. Try again.',
     workoutDetails: 'Session details',
     scenarioTitle: 'Load scenario',
