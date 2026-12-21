@@ -28,7 +28,15 @@ public interface ActivityRepository {
     /** Ids only, newest first: a caller loads rides one by one instead of every stream at once. */
     List<UUID> findIdsBySource(String source);
 
-    boolean existsByExternalIdAndSource(String externalId, String source);
+    /**
+     * What the sync needs to skip or update a stored ride, without loading its streams; also sees rides hidden as
+     * deleted on the source. {@code processed}: the ride has metrics and a training effect.
+     */
+    Optional<SyncedRide> findSyncedRide(String externalId, String source);
+
+    /** {@code ride} holds only id, name, sport types, trainer, commute, device name and start: never save it. */
+    record SyncedRide(Activity ride, boolean hidden, boolean processed) {
+    }
 
     /** External ids of visible rides of a source (rides flagged as deleted on the source are not listed). */
     List<String> findExternalIdsBySource(String source);

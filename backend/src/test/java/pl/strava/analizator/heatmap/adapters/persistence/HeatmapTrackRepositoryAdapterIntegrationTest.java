@@ -144,6 +144,18 @@ class HeatmapTrackRepositoryAdapterIntegrationTest {
         assertThat(jdbc.queryForObject("SELECT to_regclass('heatmap_segments') IS NULL", Boolean.class)).isTrue();
     }
 
+    @Test
+    void rideDeletedOnStravaLeavesTheHeatmap() {
+        UUID kept = activity("2024-01-01", GPS);
+        UUID hidden = activity("2024-01-02", GPS);
+        repository.save(track(kept, 1));
+        repository.save(track(hidden, 1));
+
+        jdbc.update("UPDATE activities SET deleted_on_source_at = now() WHERE id = ?", hidden);
+
+        assertThat(repository.findAll()).extracting(HeatmapTrack::activityId).containsExactly(kept);
+    }
+
     private UUID activity(String day, String streams) {
         return jdbc.queryForObject("""
                 INSERT INTO activities (source, started_at, strava_sport_type, device_name, streams)

@@ -156,7 +156,8 @@ public class SensorQualityRepositoryAdapter implements SensorQualityRepository {
 
     @Override
     public List<ActivityCalibration> findCalibrations() {
-        return jdbc.query("SELECT * FROM activity_power_calibration ORDER BY local_date", (rs, row) -> new ActivityCalibration(
+        return jdbc.query("SELECT c.* FROM activity_power_calibration c JOIN activities a ON a.id = c.activity_id "
+                + "WHERE a.deleted_on_source_at IS NULL ORDER BY c.local_date", (rs, row) -> new ActivityCalibration(
                 rs.getObject("activity_id", UUID.class), rs.getDate("local_date").toLocalDate(), nullableDouble(rs, "ratio"),
                 rs.getInt("windows"), CalibrationVerdict.valueOf(rs.getString("verdict")), nullableDouble(rs, "system_mass_kg")));
     }

@@ -81,9 +81,8 @@ class StravaSyncServiceTest {
     }
 
     private StravaSyncService newSyncService(ActivityImportPipeline pipeline) {
-        return new StravaSyncService(profileRepository, activityRepository, activityMetricRepository,
-                dailyMetricsService, syncDataSource, statusTracker, lapMetricsService,
-                trainingEffectRepository, autoSyncConfigPort, personalRecordService, pipeline,
+        return new StravaSyncService(profileRepository, activityRepository,
+                dailyMetricsService, syncDataSource, statusTracker, lapMetricsService, autoSyncConfigPort, personalRecordService, pipeline,
                 new FtpHistoryService(org.mockito.Mockito.mock(pl.strava.analizator.domain.port.FtpHistoryRepository.class), java.time.Clock.systemUTC()));
     }
 
@@ -120,7 +119,6 @@ class StravaSyncServiceTest {
 
         when(profileRepository.findFirst()).thenReturn(Optional.of(profile));
         when(syncDataSource.fetchActivitiesPage(any(), anyInt(), any())).thenReturn(List.of(activity));
-        when(activityRepository.existsByExternalIdAndSource("99", "strava")).thenReturn(false);
         when(syncDataSource.fetchActivityWithStreams(any(), anyString())).thenReturn(fullActivity);
         when(activityRepository.save(any())).thenReturn(savedActivity);
         when(metricRegistry.calculateAllActivityMetrics(any(), any())).thenReturn(Map.of());
@@ -168,7 +166,6 @@ class StravaSyncServiceTest {
         AthleteProfile profile = AthleteProfile.builder().id(UUID.randomUUID()).stravaAthleteId(123L).build();
         when(profileRepository.findFirst()).thenReturn(Optional.of(profile));
         when(syncDataSource.fetchActivitiesPage(any(), anyInt(), any())).thenReturn(List.of(summary("A"), summary("B"), summary("C")));
-        when(activityRepository.existsByExternalIdAndSource(anyString(), eq("strava"))).thenReturn(false);
         when(syncDataSource.fetchActivityWithStreams(any(), anyString()))
                 .thenThrow(new TransientSourceException("Strava 503", null));
 
@@ -183,7 +180,6 @@ class StravaSyncServiceTest {
         Activity full = Activity.builder().externalId("B").source("strava").sportType("cycling").build();
         when(profileRepository.findFirst()).thenReturn(Optional.of(profile));
         when(syncDataSource.fetchActivitiesPage(any(), anyInt(), any())).thenReturn(List.of(summary("A"), summary("B")));
-        when(activityRepository.existsByExternalIdAndSource(anyString(), eq("strava"))).thenReturn(false);
         when(syncDataSource.fetchActivityWithStreams(any(), eq("A"))).thenThrow(new TransientSourceException("read timeout", null));
         when(syncDataSource.fetchActivityWithStreams(any(), eq("B"))).thenReturn(full);
         when(activityRepository.save(any())).thenReturn(full.toBuilder().id(UUID.randomUUID()).build());
@@ -203,7 +199,6 @@ class StravaSyncServiceTest {
         when(profileRepository.findFirst()).thenReturn(Optional.of(profile));
         when(syncDataSource.fetchActivitiesPage(any(), anyInt(), any()))
                 .thenReturn(List.of(summary("A"), summary("B"), summary("C"), summary("D")));
-        when(activityRepository.existsByExternalIdAndSource(anyString(), eq("strava"))).thenReturn(false);
         when(syncDataSource.fetchActivityWithStreams(any(), eq("A"))).thenReturn(full);
         when(syncDataSource.fetchActivityWithStreams(any(), org.mockito.ArgumentMatchers.argThat(id -> !"A".equals(id))))
                 .thenThrow(new TransientSourceException("Strava 503", null));
@@ -222,7 +217,7 @@ class StravaSyncServiceTest {
                 .heartrateStream(new int[] {120, 121}).build(); // no time or GPS stream: incomplete, so fetched again
         when(profileRepository.findFirst()).thenReturn(Optional.of(profile));
         when(syncDataSource.fetchActivitiesPage(any(), anyInt(), any())).thenReturn(List.of(summary("A")));
-        when(activityRepository.existsByExternalIdAndSource("A", "strava")).thenReturn(true);
+        when(activityRepository.findSyncedRide("A", "strava")).thenReturn(Optional.of(new ActivityRepository.SyncedRide(stored, false, false)));
         when(activityRepository.findByExternalIdAndSource("A", "strava")).thenReturn(Optional.of(stored));
         when(syncDataSource.fetchActivityWithStreams(any(), eq("A"))).thenReturn(summary("A")); // /streams answered 4xx: none
         when(activityRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
@@ -279,16 +274,52 @@ class StravaSyncServiceTest {
 
         assertThat(status.getSkipped()).isEqualTo(1);
         verify(activityRepository, org.mockito.Mockito.never()).save(any());
+        verify(activityRepository, never()).findByExternalIdAndSource(anyString(), anyString()); // no streams loaded
+    }
+
+    @Test
+    void aHiddenRideBackOnStravaWithAnEditIsShownAgainBeforeItIsSaved() {
+        Activity stored = Activity.builder().id(UUID.randomUUID()).externalId("A").source("strava").sportType("cycling")
+                .name("Ride").stravaSportType("Ride").trainer(false).commute(false).build();
+        when(profileRepository.findFirst()).thenReturn(Optional.of(AthleteProfile.builder().id(UUID.randomUUID()).build()));
+        when(activityRepository.findSyncedRide("A", "strava")).thenReturn(Optional.of(new ActivityRepository.SyncedRide(stored, true, true)));
+        when(activityRepository.clearDeletedOnSource("strava", List.of("A"))).thenReturn(1);
+        when(activityRepository.findByExternalIdAndSource("A", "strava")).thenReturn(Optional.of(stored));
+        when(syncDataSource.fetchActivitiesPage(any(), anyInt(), any())).thenReturn(List.of(stored.toBuilder().id(null).name("Renamed").build()));
+        when(activityRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        SyncStatus status = syncService.syncRecent();
+
+        var order = org.mockito.Mockito.inOrder(activityRepository);
+        order.verify(activityRepository).clearDeletedOnSource("strava", List.of("A"));
+        order.verify(activityRepository).save(argThat(a -> "Renamed".equals(a.getName())));
+        assertThat(status.getImported()).isEqualTo(1);
+        verify(personalRecordService).rebuildRecords();
+    }
+
+    @Test
+    void aHiddenUnchangedRideBackOnStravaCountsAsAChange() {
+        Activity stored = Activity.builder().id(UUID.randomUUID()).externalId("A").source("strava").sportType("cycling").name("Ride").build();
+        when(profileRepository.findFirst()).thenReturn(Optional.of(AthleteProfile.builder().id(UUID.randomUUID()).build()));
+        when(activityRepository.findSyncedRide("A", "strava")).thenReturn(Optional.of(new ActivityRepository.SyncedRide(stored, true, true)));
+        when(activityRepository.clearDeletedOnSource("strava", List.of("A"))).thenReturn(1);
+        when(syncDataSource.fetchActivitiesPage(any(), anyInt(), any())).thenReturn(List.of(stored.toBuilder().id(null).build()));
+
+        SyncStatus status = syncService.syncRecent();
+
+        assertThat(status.getImported()).isEqualTo(1);
+        verify(activityRepository, never()).save(any());
+        verify(dailyMetricsService).recalculateAll();
+        verify(personalRecordService).rebuildRecords();
+        verify(heatmapService).reloadAsync();
     }
 
     private Activity processed(Activity.ActivityBuilder builder) {
         Activity stored = builder.id(UUID.randomUUID()).build();
         AthleteProfile profile = AthleteProfile.builder().id(UUID.randomUUID()).stravaAthleteId(123L).build();
         when(profileRepository.findFirst()).thenReturn(Optional.of(profile));
-        when(activityRepository.existsByExternalIdAndSource(stored.getExternalId(), "strava")).thenReturn(true);
-        when(activityRepository.findByExternalIdAndSource(stored.getExternalId(), "strava")).thenReturn(Optional.of(stored));
-        when(activityMetricRepository.findAllByActivityId(stored.getId())).thenReturn(List.of(org.mockito.Mockito.mock(pl.strava.analizator.domain.model.MetricResult.class)));
-        when(trainingEffectRepository.findByActivityId(stored.getId())).thenReturn(Optional.of(org.mockito.Mockito.mock(pl.strava.analizator.domain.model.ActivityTrainingEffect.class)));
+        when(activityRepository.findSyncedRide(stored.getExternalId(), "strava")).thenReturn(Optional.of(new ActivityRepository.SyncedRide(stored, false, true)));
+        lenient().when(activityRepository.findByExternalIdAndSource(stored.getExternalId(), "strava")).thenReturn(Optional.of(stored));
         return stored;
     }
 
@@ -313,7 +344,7 @@ class StravaSyncServiceTest {
 
         when(profileRepository.findFirst()).thenReturn(Optional.of(profile));
         when(syncDataSource.fetchActivitiesPage(any(), anyInt(), any())).thenReturn(List.of(activity));
-        when(activityRepository.existsByExternalIdAndSource("99", "strava")).thenReturn(true);
+        when(activityRepository.findSyncedRide("99", "strava")).thenReturn(Optional.of(new ActivityRepository.SyncedRide(activity, false, false)));
 
         SyncStatus status = syncService.syncRecent();
 
@@ -346,7 +377,7 @@ class StravaSyncServiceTest {
 
         when(profileRepository.findFirst()).thenReturn(Optional.of(profile));
         when(syncDataSource.fetchActivitiesPage(any(), anyInt(), any())).thenReturn(List.of(summary));
-        when(activityRepository.existsByExternalIdAndSource("100", "strava")).thenReturn(true);
+        when(activityRepository.findSyncedRide("100", "strava")).thenReturn(Optional.of(new ActivityRepository.SyncedRide(partial, false, false)));
         when(activityRepository.findByExternalIdAndSource("100", "strava")).thenReturn(Optional.of(partial));
         when(syncDataSource.fetchActivityWithStreams(profile, "100")).thenReturn(repaired);
         when(activityRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
@@ -367,10 +398,7 @@ class StravaSyncServiceTest {
         Activity manualEntry = Activity.builder().id(existingId).externalId("100").source("strava").build();
         when(profileRepository.findFirst()).thenReturn(Optional.of(profile));
         when(syncDataSource.fetchActivitiesPage(any(), anyInt(), any())).thenReturn(List.of(Activity.builder().externalId("100").source("strava").build()));
-        when(activityRepository.existsByExternalIdAndSource("100", "strava")).thenReturn(true);
-        when(activityRepository.findByExternalIdAndSource("100", "strava")).thenReturn(Optional.of(manualEntry));
-        when(activityMetricRepository.findAllByActivityId(existingId)).thenReturn(List.of(org.mockito.Mockito.mock(pl.strava.analizator.domain.model.MetricResult.class)));
-        when(trainingEffectRepository.findByActivityId(existingId)).thenReturn(Optional.of(org.mockito.Mockito.mock(pl.strava.analizator.domain.model.ActivityTrainingEffect.class)));
+        when(activityRepository.findSyncedRide("100", "strava")).thenReturn(Optional.of(new ActivityRepository.SyncedRide(manualEntry, false, true)));
 
         SyncStatus status = syncService.syncRecent();
 
@@ -507,7 +535,6 @@ class StravaSyncServiceTest {
         Activity full = saved.toBuilder().id(null).powerStream(new int[]{200}).timeStream(new int[]{0}).build();
         when(profileRepository.findFirst()).thenReturn(Optional.of(profile));
         when(syncDataSource.fetchActivitiesPage(any(), anyInt(), any())).thenReturn(List.of(summary));
-        when(activityRepository.existsByExternalIdAndSource(saved.getExternalId(), "strava")).thenReturn(false);
         when(syncDataSource.fetchActivityWithStreams(any(), anyString())).thenReturn(full);
         when(activityRepository.save(any())).thenReturn(saved);
         return profile;
@@ -594,9 +621,8 @@ class StravaSyncServiceTest {
         when(profileRepository.findFirst()).thenReturn(Optional.of(profile));
         when(syncDataSource.fetchActivitiesPage(any(), anyInt(), any()))
                 .thenReturn(List.of(Activity.builder().externalId("900").build()));
-        when(activityRepository.existsByExternalIdAndSource("900", "strava")).thenReturn(true);
+        when(activityRepository.findSyncedRide("900", "strava")).thenReturn(Optional.of(new ActivityRepository.SyncedRide(existing, false, false)));
         when(activityRepository.findByExternalIdAndSource("900", "strava")).thenReturn(Optional.of(existing));
-        when(activityMetricRepository.findAllByActivityId(existing.getId())).thenReturn(List.of());
         when(metricRegistry.calculateAllActivityMetrics(any(), any())).thenReturn(Map.of());
 
         SyncStatus status = syncService.syncRecent();
@@ -617,7 +643,6 @@ class StravaSyncServiceTest {
         Activity second = Activity.builder().externalId("901").source("strava").build();
         when(syncDataSource.fetchActivitiesPage(any(), anyInt(), any()))
                 .thenReturn(List.of(Activity.builder().externalId("900").build(), second));
-        when(activityRepository.existsByExternalIdAndSource("901", "strava")).thenReturn(false);
         when(syncDataSource.fetchActivityWithStreams(any(), org.mockito.ArgumentMatchers.eq("901")))
                 .thenThrow(new RateLimitException(Instant.now().plusSeconds(600), null));
         when(metricRegistry.calculateAllActivityMetrics(any(), any())).thenReturn(Map.of());
@@ -650,7 +675,6 @@ class StravaSyncServiceTest {
         stubNewActivityImport(saved);
         when(syncDataSource.fetchActivitiesPage(any(), anyInt(), any())).thenReturn(List.of(
                 Activity.builder().externalId("900").build(), Activity.builder().externalId("901").build()));
-        when(activityRepository.existsByExternalIdAndSource("901", "strava")).thenReturn(false);
         when(syncDataSource.fetchActivityWithStreams(any(), org.mockito.ArgumentMatchers.eq("901")))
                 .thenThrow(new RateLimitException(Instant.now().plusSeconds(600), null));
         when(metricRegistry.calculateAllActivityMetrics(any(), any())).thenReturn(Map.of());
@@ -681,6 +705,8 @@ class StravaSyncServiceTest {
 
         verify(activityRepository).markDeletedOnSource("strava", List.of("3"));
         verify(dailyMetricsService).recalculateAll();
+        verify(personalRecordService).rebuildRecords(); // a record held by the hidden ride must go
+        verify(heatmapService).reloadAsync();
     }
 
     @Test
@@ -693,6 +719,7 @@ class StravaSyncServiceTest {
 
         verify(activityRepository).clearDeletedOnSource("strava", java.util.Set.of("1"));
         verify(dailyMetricsService).recalculateAll();
+        verify(personalRecordService).rebuildRecords();
     }
 
     @Test

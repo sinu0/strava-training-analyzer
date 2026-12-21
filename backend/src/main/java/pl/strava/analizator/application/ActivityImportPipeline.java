@@ -112,6 +112,11 @@ public class ActivityImportPipeline {
         return allSucceeded;
     }
 
+    /** A ride was hidden as deleted on its source or shown again: the heatmap aggregate must follow. */
+    public void visibilityChanged() {
+        heatmapService.reloadAsync();
+    }
+
     private void execute(Step step, Activity activity, Activity fetched, AthleteProfile profile) {
         switch (step) {
             case HEATMAP -> {

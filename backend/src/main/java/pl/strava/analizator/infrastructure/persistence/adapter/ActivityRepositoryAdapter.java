@@ -73,8 +73,12 @@ public class ActivityRepositoryAdapter implements ActivityRepository {
     }
 
     @Override
-    public boolean existsByExternalIdAndSource(String externalId, String source) {
-        return jpaRepository.existsByExternalIdAndSource(externalId, source);
+    public Optional<SyncedRide> findSyncedRide(String externalId, String source) {
+        return jpaRepository.findSyncedRide(externalId, source).stream().findFirst().map(row -> new SyncedRide(
+                Activity.builder().id((UUID) row[0]).externalId(externalId).source(source).name((String) row[1])
+                        .sportType((String) row[2]).stravaSportType((String) row[3]).trainer((Boolean) row[4])
+                        .commute((Boolean) row[5]).deviceName((String) row[6]).build(),
+                (Boolean) row[7], (Boolean) row[8]));
     }
 
     @Override

@@ -87,6 +87,13 @@ public class HeatmapService {
         refresh();
     }
 
+    /** Reloads the aggregate from the stored tracks (a ride was hidden or shown again); nothing is rematched. */
+    @Async
+    public void reloadAsync() {
+        reload.set(true);
+        refresh();
+    }
+
     /** Drops the activity's track; the next refresh rebuilds it (or removes it when the activity is gone). */
     public void invalidate(UUID activityId) {
         repository.invalidate(activityId);

@@ -89,7 +89,10 @@ public class HeatmapTrackRepositoryAdapter implements HeatmapTrackRepository {
 
     @Override
     public List<HeatmapTrack> findAll() {
-        return jdbc.query("SELECT activity_id, parts::text AS parts, matcher_version FROM heatmap_tracks",
+        return jdbc.query("""
+                SELECT t.activity_id, t.parts::text AS parts, t.matcher_version FROM heatmap_tracks t
+                JOIN activities a ON a.id = t.activity_id WHERE a.deleted_on_source_at IS NULL
+                """,
                 (rs, row) -> new HeatmapTrack(rs.getObject("activity_id", UUID.class),
                         read(rs.getString("parts"), PARTS).stream()
                                 .map(part -> new TrackPart(PolylineCodec.decodeToLatLng(part.p(), PRECISION).stream()
