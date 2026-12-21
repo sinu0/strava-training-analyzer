@@ -19,5 +19,4 @@ public class TrainingDayProjectionDto {
     private int projectedReadiness;
     private String dayType;
     private String dayLabel;
-    private boolean taperDay;
 }

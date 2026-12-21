@@ -23,17 +23,12 @@ import org.springframework.stereotype.Component;
 
 import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.application.AnalyticsService;
-import pl.strava.analizator.application.BlockHealthService;
 import pl.strava.analizator.application.TrainingPlanService;
-import pl.strava.analizator.application.dto.BlockHealthDto;
 import pl.strava.analizator.application.dto.CalendarDayDto;
 import pl.strava.analizator.application.dto.DurabilityInsightDto;
 import pl.strava.analizator.application.dto.ProgressionLevelDto;
 import pl.strava.analizator.application.dto.ReadinessDto;
 import pl.strava.analizator.application.dto.ReadinessSessionVariantDto;
-import pl.strava.analizator.application.dto.TrainingGoalScorecardDto;
-import pl.strava.analizator.application.dto.TrainingPlanProgramDto;
-import pl.strava.analizator.application.dto.TrainingWeekObjectiveDto;
 import pl.strava.analizator.domain.ai.PredictionType;
 import pl.strava.analizator.domain.ai.TrainingContext;
 import pl.strava.analizator.domain.ai.TrainingDataPort;
@@ -62,7 +57,6 @@ public class TrainingDataAdapter implements TrainingDataPort {
     private final DailyMetricRepository dailyMetricRepository;
     private final AiPredictionRepository aiPredictionRepository;
     private final AnalyticsService analyticsService;
-    private final BlockHealthService blockHealthService;
     private final TrainingPlanService trainingPlanService;
     private final Clock clock;
 
@@ -87,8 +81,6 @@ public class TrainingDataAdapter implements TrainingDataPort {
                 .powerCurve(buildPowerCurve(daysBack))
                 .durability(buildDurability())
                 .progressionLevels(buildProgressionLevels())
-                .blockHealth(buildBlockHealth())
-                .programReview(buildProgramReview())
                 .coachSummary(buildCoachSummary())
                 .coachMemory(buildCoachMemory())
                 .recentPredictionHistory(buildPredictionHistory(predictionType))
@@ -290,70 +282,6 @@ public class TrainingDataAdapter implements TrainingDataPort {
         return result;
     }
 
-    private Map<String, Object> buildProgramReview() {
-        LocalDate today = LocalDate.now(clock);
-        List<TrainingPlanProgramDto> programs = trainingPlanService.getPrograms();
-        TrainingPlanProgramDto currentProgram = programs.stream()
-                .filter(program -> !today.isBefore(program.getStartDate()) && !today.isAfter(program.getEndDate()))
-                .findFirst()
-                .orElse(null);
-
-        if (currentProgram == null) {
-            return Map.of();
-        }
-
-        TrainingWeekObjectiveDto currentObjective = currentProgram.getWeeklyObjectives().stream()
-                .filter(objective -> !today.isBefore(objective.getWeekStart()) && !today.isAfter(objective.getWeekEnd()))
-                .findFirst()
-                .orElse(null);
-        TrainingGoalScorecardDto currentScorecard = currentProgram.getGoalScorecards().stream()
-                .filter(scorecard -> !today.isBefore(scorecard.getWeekStart()) && !today.isAfter(scorecard.getWeekEnd()))
-                .findFirst()
-                .orElse(null);
-        List<CalendarDayDto> reviewWindow = trainingPlanService.getCalendarView(today.minusDays(3), today.plusDays(7));
-
-        Map<String, Object> result = new LinkedHashMap<>();
-        result.put("programGoal", currentProgram.getGoal());
-        result.put("programPriority", currentProgram.getGoalPriority());
-        result.put("objectiveLabel", currentObjective != null ? currentObjective.getLabel() : null);
-        result.put("objectiveFocus", currentObjective != null ? currentObjective.getFocus() : null);
-        result.put("fuelingLabel", currentObjective != null ? currentObjective.getFuelingLabel() : null);
-        result.put("scorecardOnTrack", currentScorecard != null && currentScorecard.isOnTrack());
-        result.put("goalFocusLabel", currentScorecard != null ? currentScorecard.getGoalFocusLabel() : null);
-        result.put("goalFocusRole", currentScorecard != null ? currentScorecard.getGoalFocusRole() : null);
-        result.put("goalExecutionStatus", currentScorecard != null ? currentScorecard.getGoalExecutionStatus() : null);
-        result.put("goalExecutionScore", currentScorecard != null ? currentScorecard.getGoalExecutionScore() : null);
-        result.put("goalSessions", currentScorecard == null
-                ? null
-                : "%d/%d".formatted(currentScorecard.getCompletedGoalSessions(), currentScorecard.getPlannedGoalSessions()));
-        result.put("avgExecutionScore", currentScorecard != null ? currentScorecard.getAvgExecutionScore() : null);
-        result.put("recentExecutions", reviewWindow.stream()
-                .filter(day -> day.getExecution() != null)
-                .map(day -> {
-                    Map<String, Object> row = new LinkedHashMap<>();
-                    row.put("date", day.getDate());
-                    row.put("label", day.getExecution().getLabel());
-                    row.put("score", day.getExecution().getScore());
-                    row.put("outcome", day.getExecution().getOutcome());
-                    return row;
-                })
-                .toList());
-        result.put("upcomingPlan", reviewWindow.stream()
-                .filter(day -> !day.getDate().isBefore(today))
-                .filter(day -> day.getPlanned() != null)
-                .map(day -> {
-                    Map<String, Object> row = new LinkedHashMap<>();
-                    row.put("date", day.getDate());
-                    row.put("plannedType", day.getPlanned().getPlannedType());
-                    row.put("plannedTss", day.getPlanned().getPlannedTss());
-                    row.put("projectionDayType", day.getProjection() != null ? day.getProjection().getDayType() : null);
-                    row.put("adjustment", day.getAdjustment() != null ? day.getAdjustment().getTitle() : null);
-                    return row;
-                })
-                .toList());
-        return result;
-    }
-
     private Map<String, Object> buildProgressionLevels() {
         List<ProgressionLevelDto> progressionLevels = analyticsService.getProgressionLevels();
         Map<String, Object> result = new LinkedHashMap<>();
@@ -377,23 +305,6 @@ public class TrainingDataAdapter implements TrainingDataPort {
                         .abs()))
                 .map(ProgressionLevelDto::getSystem)
                 .orElse(null));
-        return result;
-    }
-
-    private Map<String, Object> buildBlockHealth() {
-        BlockHealthDto blockHealth = blockHealthService.getCurrentBlockHealth();
-        Map<String, Object> result = new LinkedHashMap<>();
-        result.put("status", blockHealth.getStatus());
-        result.put("label", blockHealth.getLabel());
-        result.put("description", blockHealth.getDescription());
-        result.put("objectiveLabel", blockHealth.getObjectiveLabel());
-        result.put("goalExecutionStatus", blockHealth.getGoalExecutionStatus());
-        result.put("goalExecutionScore", blockHealth.getGoalExecutionScore());
-        result.put("adjustmentDays", blockHealth.getAdjustmentDays());
-        result.put("missedStimulusDays", blockHealth.getMissedStimulusDays());
-        result.put("overloadDays", blockHealth.getOverloadDays());
-        result.put("keySignals", blockHealth.getKeySignals());
-        result.put("nextFocus", blockHealth.getNextFocus());
         return result;
     }
 

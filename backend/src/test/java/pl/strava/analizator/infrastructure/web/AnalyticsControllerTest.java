@@ -16,8 +16,6 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import pl.strava.analizator.application.AnalyticsService;
-import pl.strava.analizator.application.BlockHealthService;
-import pl.strava.analizator.application.dto.BlockHealthDto;
 import pl.strava.analizator.application.dto.PmcDataDto;
 import pl.strava.analizator.application.dto.DurabilityInsightDto;
 import pl.strava.analizator.application.dto.DurabilityWorkoutDto;
@@ -52,8 +50,6 @@ class AnalyticsControllerTest {
 
     @MockitoBean
     private AnalyticsService analyticsService;
-    @MockitoBean
-    private BlockHealthService blockHealthService;
 
     @Test
     void weeklyMmp_returnsSeries() throws Exception {

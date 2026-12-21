@@ -26,12 +26,4 @@ class TrainingSessionRoleResolverTest {
 
         assertThat(TrainingSessionRoleResolver.fromPlan(plan)).isEqualTo(TrainingSessionRole.LONG_ENDURANCE);
     }
-
-    @Test
-    void matchesGoalFocus_treatsEnduranceAsSupportingLongEndurance() {
-        assertThat(TrainingSessionRoleResolver.matchesGoalFocus(TrainingSessionRole.LONG_ENDURANCE, TrainingSessionRole.ENDURANCE))
-                .isTrue();
-        assertThat(TrainingSessionRoleResolver.matchesGoalFocus(TrainingSessionRole.THRESHOLD_QUALITY, TrainingSessionRole.ENDURANCE))
-                .isFalse();
-    }
 }

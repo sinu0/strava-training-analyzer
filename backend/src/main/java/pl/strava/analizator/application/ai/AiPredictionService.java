@@ -249,8 +249,6 @@ public class AiPredictionService {
         vars.put("powerCurve", toJson(context.getPowerCurve()));
         vars.put("durability", toJson(context.getDurability()));
         vars.put("progressionLevels", toJson(context.getProgressionLevels()));
-        vars.put("blockHealth", toJson(context.getBlockHealth()));
-        vars.put("programReview", toJson(context.getProgramReview()));
         vars.put("coachSummary", toJson(context.getCoachSummary()));
         vars.put("coachMemory", toJson(context.getCoachMemory()));
         vars.put("recentPredictionHistory", context.getRecentPredictionHistory() != null && !context.getRecentPredictionHistory().isEmpty()
