@@ -101,6 +101,22 @@ class ArchitectureTest {
     }
 
     @Test
+    void equipment_adapters_should_only_be_used_inside_equipment() {
+        noClasses().that().resideOutsideOfPackage("..equipment..")
+                .should().dependOnClassesThat().resideInAPackage("..equipment.adapters..")
+                .allowEmptyShould(true)
+                .check(classes);
+    }
+
+    @Test
+    void weight_adapters_should_only_be_used_inside_weight() {
+        noClasses().that().resideOutsideOfPackage("..weight..")
+                .should().dependOnClassesThat().resideInAPackage("..weight.adapters..")
+                .allowEmptyShould(true)
+                .check(classes);
+    }
+
+    @Test
     void controllers_should_go_through_services_not_ports() {
         // repositories and other ports belong to application services; a controller holding one grows logic
         noClasses().that().resideInAnyPackage(WEB)
