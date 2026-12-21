@@ -297,12 +297,14 @@ public class AnalyticsService {
      */
     public ReadinessDto getReadiness() {
         LocalDate today = LocalDate.now(clock);
+        // yesterday stands in only until today is rolled up; a rolled-up day without CTL is an unknown day (DECISIONS)
+        LocalDate fallback = dailyMetricRepository.findNumericValue(today, "training_load_coverage").isPresent() ? today : today.minusDays(1);
         Optional<BigDecimal> tsbValue = dailyMetricRepository.findNumericValue(today, "tsb")
-                .or(() -> dailyMetricRepository.findNumericValue(today.minusDays(1), "tsb"));
+                .or(() -> dailyMetricRepository.findNumericValue(fallback, "tsb"));
         Optional<BigDecimal> ctlValue = dailyMetricRepository.findNumericValue(today, "ctl")
-                .or(() -> dailyMetricRepository.findNumericValue(today.minusDays(1), "ctl"));
+                .or(() -> dailyMetricRepository.findNumericValue(fallback, "ctl"));
         Optional<BigDecimal> atlValue = dailyMetricRepository.findNumericValue(today, "atl")
-                .or(() -> dailyMetricRepository.findNumericValue(today.minusDays(1), "atl"));
+                .or(() -> dailyMetricRepository.findNumericValue(fallback, "atl"));
         DailySummary todaySummary = dailySummaryRepository.findByDate(today).orElse(null);
         DailySummary healthSummary = todaySummary != null
                 ? todaySummary

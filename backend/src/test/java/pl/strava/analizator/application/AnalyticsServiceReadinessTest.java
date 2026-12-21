@@ -88,6 +88,18 @@ class AnalyticsServiceReadinessTest {
     }
 
     @Test
+    void getReadiness_anUnknownDayTodayIsUnknownNotYesterdaysState() {
+        LocalDate today = LocalDate.now();
+        when(dailyMetricRepository.findNumericValue(eq(today), eq("training_load_coverage"))).thenReturn(Optional.of(BigDecimal.ZERO));
+        when(dailyMetricRepository.findNumericValue(eq(today.minusDays(1)), org.mockito.ArgumentMatchers.anyString()))
+                .thenReturn(Optional.of(BigDecimal.valueOf(50)));
+
+        ReadinessDto readiness = analyticsService.getReadiness();
+
+        assertThat(readiness.getAvailability()).isEqualTo(pl.strava.analizator.domain.model.DataAvailability.UNKNOWN);
+    }
+
+    @Test
     void getReadiness_freshState_returnsHighIntensityDayType() {
         stubReadiness(BigDecimal.valueOf(14), BigDecimal.valueOf(68), BigDecimal.valueOf(58));
 

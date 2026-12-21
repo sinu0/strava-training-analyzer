@@ -347,11 +347,13 @@ public class TrainingPlanService {
 
         Map<LocalDate, List<TrainingPlan>> planByDate = projectionPlans.stream().collect(Collectors.groupingBy(TrainingPlan::getDate));
 
+        // yesterday stands in only until today is rolled up; a rolled-up day without CTL is an unknown day (DECISIONS)
+        LocalDate fallback = dailyMetricRepository.findNumericValue(today, "training_load_coverage").isPresent() ? today : today.minusDays(1);
         BigDecimal ctlValue = dailyMetricRepository.findNumericValue(today, "ctl")
-                .or(() -> dailyMetricRepository.findNumericValue(today.minusDays(1), "ctl"))
+                .or(() -> dailyMetricRepository.findNumericValue(fallback, "ctl"))
                 .orElse(null);
         BigDecimal atlValue = dailyMetricRepository.findNumericValue(today, "atl")
-                .or(() -> dailyMetricRepository.findNumericValue(today.minusDays(1), "atl"))
+                .or(() -> dailyMetricRepository.findNumericValue(fallback, "atl"))
                 .orElse(null);
         if (ctlValue == null || atlValue == null) return Map.of();
 

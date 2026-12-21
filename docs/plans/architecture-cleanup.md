@@ -79,7 +79,7 @@ Do these only once both integration branches are in master — they move many fi
 - [x] Split decoupling and power fade by time on a 1 Hz moving-only series (now by sample count, stops included: a 15 min stop in the second half gives 15 % decoupling)
 - [x] Run HR and speed peaks through the 1 Hz hold in `PeakEffortCalculator` (now sample-counted; 2 s recording doubles the window)
 - [x] Treat heart rate 0 as missing in HR metrics (zones, decoupling) (Strava null → 0 in `StravaActivityMapper.extractIntStream`; 6 old rides, e.g. 2020-10-29 with 25 % zeros, skew decoupling, HR peaks and time in zones)
-- [ ] Readiness/plan fall back to yesterday's CTL/ATL/TSB when today has no row (`AnalyticsService` ~300, `TrainingPlanService` ~350): on an unknown day today shows AVAILABLE readiness, against DECISIONS; needs a way to tell "unknown day" from "not rolled up yet" (00:00–00:05)
+- [x] Readiness/plan fall back to yesterday's CTL/ATL/TSB when today has no row (`AnalyticsService` ~300, `TrainingPlanService` ~350): on an unknown day today shows AVAILABLE readiness, against DECISIONS; needs a way to tell "unknown day" from "not rolled up yet" (00:00–00:05)
 - [x] Plan projections start tomorrow from today's stored CTL/ATL, which already count today as 0 TSS before today's workout: start from yesterday and apply today's planned TSS when today has no ride (`TrainingPlanService` ~343)
 - [x] Feed `ReadinessScore`/`DayTypeClassifier` with yesterday's CTL/ATL (start of day) like TSB: after syncing today's ride the same day's readiness drops (`DailyMetricsService` ~390, `AnalyticsService` ~337)
 - [x] Monotony with stdev 0 (equal days, or a 1-day window at a chain start) stores 0 with a warning; store unknown (`TrainingMonotonyCalculator` ~52; nothing reads it yet)

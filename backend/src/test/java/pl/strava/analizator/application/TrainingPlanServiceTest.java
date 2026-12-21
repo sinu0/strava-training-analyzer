@@ -88,6 +88,11 @@ class TrainingPlanServiceTest {
     @InjectMocks
     private TrainingPlanService service;
 
+    @org.junit.jupiter.api.BeforeEach
+    void todayNotRolledUpYet() {
+        org.mockito.Mockito.lenient().when(dailyMetricRepository.findNumericValue(any(), eq("training_load_coverage"))).thenReturn(Optional.empty());
+    }
+
     @Test
     void getPlans_returnsPlansInRange() {
         LocalDate from = LocalDate.of(2025, 1, 6);
