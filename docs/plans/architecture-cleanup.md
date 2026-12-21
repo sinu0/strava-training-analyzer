@@ -106,7 +106,7 @@ Do these only once both integration branches are in master — they move many fi
 
 - [ ] Retry rides whose later pipeline steps failed (segments, route match): needs a per-ride marker (Flyway migration, user's call)
 - [ ] Decide how late uploads older than latest−7 days are found (periodic FULL list walk or the Strava webhook)
-- [ ] Load repair jobs ride by ride instead of every ride with streams at once
+- [x] Load repair jobs ride by ride instead of every ride with streams at once
 
 ## Records leftovers (review 2026-12-21)
 
