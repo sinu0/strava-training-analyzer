@@ -8,7 +8,7 @@ Auto-loaded every Claude session — keep ≤ 25 lines. History is in `git log`.
 - **Home server** (since 2026-12-20): https://strava.mariuszpacek.pl (VM103 `192.168.0.139`, homes@docker only), stack `strava` in the homelab-compose repo; images `git.mariuszpacek.pl/mariusz.pacek/strava-{backend,frontend,db}` built and pushed by hand, pinned by digest; Arcane GitOps auto-sync applies a new pin within 5 min. To do (user): Gitea repo `strava-training-analyzer` + secrets `REGISTRY_TOKEN`/`DEPLOY_KEY` for `.gitea/workflows/release.yml`; Strava callback domain → strava.mariuszpacek.pl; only one instance syncing Strava.
 - Indoor training plan + checklist: `docs/plans/indoor-training.md` (F0, F1, F3, F4, F5, calibration, media overlay, floating window, reader done; F6/F7 later).
 - `db/Dockerfile` fixed (PostGIS 3.7 needs PostgreSQL 16.16); the local live DB container still runs the previous image (`stravaanalizator-db:latest`); the next `--build` of `db` switches (tested on a copy).
-- Open: merged local branches and worktrees to remove (`git worktree list`) (user), next feature packages. First e2e run after a fresh `npm ci` times out (cold Vite) — rerun.
+- Open: 9 unmerged local branches left after the worktree cleanup (refactor/health-package, worktree-agent-*, archive/all-changes-temp, integration/dry-run) — check and delete (user), next feature packages. First e2e run after a fresh `npm ci` times out (cold Vite) — rerun.
 - DB is at Flyway v73. Valhalla: compose profile `maps`; `MAP_MATCHING_ENABLED=true` in `.env`. Gradle needs JDK 21 (`JAVA_HOME=/usr/lib/jvm/java-21-openjdk`). Start services by name (no `ollama` without NVIDIA CDI).
 
 ## Recently finished (newest first)
