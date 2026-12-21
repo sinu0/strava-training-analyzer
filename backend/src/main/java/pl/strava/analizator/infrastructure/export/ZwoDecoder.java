@@ -24,6 +24,11 @@ public class ZwoDecoder implements WorkoutFileImporter {
     @Override
     public ImportedWorkout decodeZwo(byte[] file) {
         Element root = parse(file);
+        String sport = text(child(root, "sportType"));
+        // run workouts use the same tags, but their numbers are fractions of threshold pace, not of FTP
+        if (sport != null && !sport.equalsIgnoreCase("bike")) {
+            throw new IllegalArgumentException("Only bike workouts can be imported (this file is for: " + sport + ").");
+        }
         Element workout = child(root, "workout");
         List<WorkoutStep> steps = new ArrayList<>();
         if (workout != null) {

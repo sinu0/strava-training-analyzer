@@ -86,6 +86,14 @@ class ZwoDecoderTest {
     }
 
     @Test
+    void acceptsBikeAndRejectsRunWorkouts() {
+        String body = "<workout><SteadyState Duration=\"60\" Power=\"0.8\"/></workout></workout_file>";
+        assertThat(decode("<workout_file><sportType>bike</sportType>" + body).getSteps()).hasSize(1);
+        assertThatThrownBy(() -> decode("<workout_file><sportType>run</sportType>" + body))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("run");
+    }
+
+    @Test
     void rejectsExternalEntities() {
         String xxe = "<?xml version=\"1.0\"?><!DOCTYPE x [<!ENTITY e SYSTEM \"file:///etc/passwd\">]>"
                 + "<workout_file><name>&e;</name><workout><SteadyState Duration=\"60\" Power=\"0.5\"/></workout></workout_file>";
