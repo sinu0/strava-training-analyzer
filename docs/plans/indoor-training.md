@@ -24,7 +24,9 @@ Approved by the user 2026-12-20 (plan by Fable; full assessment below). Branch `
 - [x] Replace the cockpit line in DECISIONS.md (media next to the cockpit, never over it)
 - [ ] User's first rides: smoke test, then the hardware checklist
 - [x] F4 ramp test → FTP suggestion (no migration: frontend steps, plan entry without a template)
-- [ ] Later: F3 HR target mode, F5 ZWO import, F6 floating HUD (desktop), F7 own route in slope mode, reader mode for pages
+- [x] F3 heart-rate target mode (`devices/hrController.ts`, control mode `hr`; tuned on a simulated heart only)
+- [ ] Tune the heart-rate controller after a 20-minute ride on the Suito
+- [ ] Later: F5 ZWO import, F6 floating HUD (desktop), F7 own route in slope mode, reader mode for pages
 
 ---
 

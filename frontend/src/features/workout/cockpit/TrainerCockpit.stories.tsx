@@ -1,7 +1,7 @@
 import { fn } from 'storybook/test';
 
 import {
-  actualPower, belowTargetSnapshot, fakeSessionApi, noDevicesSnapshot, pausedExecution, workoutExecution,
+  actualPower, belowTargetSnapshot, connectedDevices, fakeSessionApi, noDevicesSnapshot, pausedExecution, sessionSnapshot, workoutExecution,
 } from '@/storybook/fixtures/workout';
 
 import TrainerCockpit from './TrainerCockpit';
@@ -26,7 +26,7 @@ const meta = {
   args: {
     execution: workoutExecution, api: fakeSessionApi(), online: true, saving: false, wakeMode: 'ACTIVE',
     actualPower, recording: true, recordingLocked: false,
-    onRecordingChange: fn(), autoPause: true, onAutoPauseChange: fn(), cueVolume: 0.6, onCueVolumeChange: fn(), onAction: fn(), onAbort: fn(), onBack: fn(),
+    onRecordingChange: fn(), autoPause: true, onAutoPauseChange: fn(), cueVolume: 0.6, onCueVolumeChange: fn(), onHrTarget: fn(), onAction: fn(), onAbort: fn(), onBack: fn(),
   },
 } satisfies Meta<typeof TrainerCockpit>;
 
@@ -51,3 +51,18 @@ export const ControlError: Story = {
 
 /** The last 3 s of a step: the step block blinks with the 3-2-1 beeps (steady ring when motion is reduced). */
 export const StepCountdown: Story = { args: { execution: { ...workoutExecution, stepElapsedMs: 598_000 } } };
+
+/** Heart-rate mode: the target pill under power shows the pulse target, ± moves it, the ERG badge shows the controller's power. */
+export const HeartRateMode: Story = {
+  args: {
+    api: fakeSessionApi({
+      ...sessionSnapshot,
+      live: { ...sessionSnapshot.live, powerWatts: 152, heartRateBpm: 133 },
+      target: null,
+      compliance: 'unknown',
+      mode: 'hr',
+      hr: { targetBpm: 132, watts: 150 },
+      devices: { ...connectedDevices, trainer: { ...connectedDevices.trainer, targetWatts: 150 } },
+    }),
+  },
+};

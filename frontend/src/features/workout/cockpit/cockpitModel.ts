@@ -6,6 +6,7 @@ import { getZoneForPower } from '@/utils/workoutCategory';
 
 import { deviceStateText, deviceTone } from './deviceLabels';
 import { formatClock, formatDurationShort, stepLabel, stepTargetText } from './format';
+import { hrPowerBounds } from '../devices/hrController';
 import { countdownBeat } from '../stepCues';
 import { totalWorkoutDurationMs } from '../workoutRunner';
 
@@ -78,14 +79,27 @@ export interface CockpitViewModel {
     mode: ControlMode;
     canErg: boolean;
     canResistance: boolean;
+    /** Heart-rate mode drives the trainer through ERG. */
+    canHr: boolean;
     hint: string;
+    /** "Cel tętna: 130 bpm". */
+    hrTargetLabel: string;
     /** "ERG 273 W" while the trainer holds a target. */
     ergBadge: string | null;
     resistancePct: number;
     resistanceLabel: string;
   };
   profile: { segments: PowerProfileSegment[]; progress: number; trace: Array<{ sec: number; level: number }> };
+  /** `intensity` shows the heart-rate target in heart-rate mode, where ± moves it instead of the power. */
   dock: { paused: boolean; lapStep: boolean; intensity: string };
+}
+
+/** Pulse within ±3 bpm of the target counts as on target. */
+const HR_TOLERANCE_BPM = 3;
+function hrCompliance(bpm: number | null, targetBpm: number): Compliance {
+  if (bpm == null) return 'unknown';
+  if (bpm < targetBpm - HR_TOLERANCE_BPM) return 'below';
+  return bpm > targetBpm + HR_TOLERANCE_BPM ? 'above' : 'in';
 }
 
 const COMPLIANCE_TONE: Record<Compliance, Tone> = { in: 'success', below: 'warning', above: 'error', unknown: 'neutral' };
@@ -147,6 +161,10 @@ export function buildCockpitModel(input: CockpitModelInput): CockpitViewModel {
   const trainer = devices.trainer;
   const strap = devices.heartRate;
   const connected = trainer?.state === 'CONNECTED';
+  const hrMode = snapshot.mode === 'hr';
+  const hrTarget = snapshot.hr.targetBpm;
+  const pulseCompliance = hrCompliance(live.heartRateBpm, hrTarget);
+  const bounds = hrPowerBounds(execution.ftpWatts);
 
   const stepTarget = stepTargetText(step, execution.ftpWatts, adjustment);
   const nextTarget = stepTargetText(next, execution.ftpWatts, adjustment);
@@ -178,9 +196,16 @@ export function buildCockpitModel(input: CockpitModelInput): CockpitViewModel {
       power: {
         value: dash(live.powerWatts),
         tone: live.powerWatts == null ? undefined : compliance === 'in' || compliance === 'unknown' ? 'primary' : COMPLIANCE_TONE[compliance],
-        target: target ? { label: t('liveMetrics.targetCompliance', { watts: target.watts, compliance: t(`liveMetrics.complianceLabel.${compliance}`) }), tone: COMPLIANCE_TONE[compliance] } : null,
+        // in heart-rate mode the target of the moment is the pulse: every view showing the target shows it
+        target: hrMode
+          ? { label: t('liveMetrics.hrTargetCompliance', { bpm: hrTarget, compliance: t(`liveMetrics.complianceLabel.${pulseCompliance}`) }), tone: COMPLIANCE_TONE[pulseCompliance] }
+          : target ? { label: t('liveMetrics.targetCompliance', { watts: target.watts, compliance: t(`liveMetrics.complianceLabel.${compliance}`) }), tone: COMPLIANCE_TONE[compliance] } : null,
       },
-      heartRate: { value: dash(live.heartRateBpm), hint: avgMax(metrics.step.avgHeartRate, session.maxHeartRate), tone: live.heartRateBpm == null ? undefined : 'error' },
+      heartRate: {
+        value: dash(live.heartRateBpm),
+        hint: hrMode ? t('controlMode.hrTarget', { bpm: hrTarget }) : avgMax(metrics.step.avgHeartRate, session.maxHeartRate),
+        tone: live.heartRateBpm == null ? undefined : hrMode ? COMPLIANCE_TONE[pulseCompliance] : 'error',
+      },
     },
     cue: input.cue,
     stats: [
@@ -222,10 +247,13 @@ export function buildCockpitModel(input: CockpitModelInput): CockpitViewModel {
       mode: snapshot.mode,
       canErg: Boolean(connected && trainer.capabilities.erg),
       canResistance: Boolean(connected && trainer.capabilities.resistance),
+      canHr: Boolean(connected && trainer.capabilities.erg),
       hint: !connected ? t('controlMode.needsConnection')
+        : hrMode ? (live.heartRateBpm == null ? t('controlMode.hrNoPulse') : t('controlMode.hrHint', { bpm: hrTarget, floor: bounds.floor, ceiling: bounds.ceiling }))
         : snapshot.mode === 'erg' ? (target ? t('controlMode.ergHoldsTarget', { watts: target.watts }) : t('controlMode.ergNoTarget'))
           : snapshot.mode === 'resistance' ? t('controlMode.resistanceHint') : t('controlMode.freeHint'),
-      ergBadge: snapshot.mode === 'erg' && trainer?.targetWatts != null ? t('controlMode.ergBadge', { watts: trainer.targetWatts }) : null,
+      hrTargetLabel: t('controlMode.hrTarget', { bpm: hrTarget }),
+      ergBadge: (snapshot.mode === 'erg' || hrMode) && trainer?.targetWatts != null ? t('controlMode.ergBadge', { watts: trainer.targetWatts }) : null,
       resistancePct: snapshot.resistancePct,
       resistanceLabel: t('controlMode.resistancePct', { pct: snapshot.resistancePct }),
     },
@@ -234,6 +262,6 @@ export function buildCockpitModel(input: CockpitModelInput): CockpitViewModel {
       progress: profileSec ? Math.min(1, execution.workoutElapsedMs / 1000 / profileSec) : 0,
       trace: input.actualPower.filter((p) => p.sec <= profileSec).map((p) => ({ sec: p.sec, level: p.pct })),
     },
-    dock: { paused: execution.status === 'PAUSED', lapStep: lapStep(step), intensity: `${adjustment >= 0 ? '+' : ''}${adjustment}%` },
+    dock: { paused: execution.status === 'PAUSED', lapStep: lapStep(step), intensity: hrMode ? `${hrTarget} bpm` : `${adjustment >= 0 ? '+' : ''}${adjustment}%` },
   };
 }

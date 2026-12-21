@@ -1,13 +1,15 @@
 import type { WorkoutStep } from '@/types/training';
 
 import { ergTarget, shouldSendErg, type ErgCommand, type ErgTarget } from './ergController';
+import { DEFAULT_HR_TARGET_BPM, clampHrTarget, hrPowerBounds, startHrControl, stepHrControl, type HrControlState } from './hrController';
 import { complianceOf, createLiveMetrics, smoothPower, type Compliance, type LiveMetrics, type PowerSample } from './liveMetrics';
 import { devicesMessages } from './messages';
 import { isTrainer } from './types';
 
 import type { DeviceKind, DeviceReading, DeviceStatus, FitnessDevice, Trainer } from './types';
 
-export type ControlMode = 'erg' | 'resistance' | 'free';
+/** `hr`: ERG power moved by the heart-rate controller to hold `hr.targetBpm`; the workout's power targets are ignored. */
+export type ControlMode = 'erg' | 'resistance' | 'free' | 'hr';
 
 export interface LiveValues {
   powerWatts: number | null;
@@ -40,6 +42,8 @@ export interface SessionSnapshot {
   compliance: Compliance;
   mode: ControlMode;
   resistancePct: number;
+  /** Heart-rate mode: the pulse to hold and the power the controller asks for now (null before the first command). */
+  hr: { targetBpm: number; watts: number | null };
   devices: Partial<Record<DeviceKind, DeviceStatus>>;
   controlError: string | null;
 }
@@ -68,6 +72,8 @@ export class TrainerSession {
   private lastResistance: number | null = null;
   private released = false;
   private target: ErgTarget | null = null;
+  private hrTargetBpm = DEFAULT_HR_TARGET_BPM;
+  private hrControl: HrControlState | null = null;
   private controlError: string | null = null;
 
   constructor(private readonly options: { ftpWatts: number | null; onSample?: (sample: RideSample) => void }) {
@@ -99,6 +105,7 @@ export class TrainerSession {
   }
 
   setMode(mode: ControlMode) {
+    if (mode === 'hr' && this.mode !== 'hr') this.hrControl = null; // restart from the power ridden now
     this.mode = mode;
     this.resetControl();
     this.emit();
@@ -106,6 +113,11 @@ export class TrainerSession {
 
   setResistance(percent: number) {
     this.resistancePct = Math.max(0, Math.min(100, Math.round(percent)));
+    this.emit();
+  }
+
+  setHrTarget(bpm: number) {
+    this.hrTargetBpm = clampHrTarget(bpm);
     this.emit();
   }
 
@@ -138,6 +150,7 @@ export class TrainerSession {
       compliance: complianceOf(live.powerWatts, this.target),
       mode: this.mode,
       resistancePct: this.resistancePct,
+      hr: { targetBpm: this.hrTargetBpm, watts: this.mode === 'hr' ? this.hrControl?.watts ?? null : null },
       devices,
       controlError: this.controlError,
     };
@@ -146,7 +159,7 @@ export class TrainerSession {
   /** Applies the current workout position to the trainer (idempotent, throttled). */
   async syncControl(input: ControlInput): Promise<void> {
     const step = input.steps[input.stepIndex];
-    this.target = ergTarget(step, input.stepElapsedMs, this.options.ftpWatts, input.adjustmentPct);
+    this.target = this.mode === 'hr' ? null : ergTarget(step, input.stepElapsedMs, this.options.ftpWatts, input.adjustmentPct);
     const trainer = this.trainer();
     if (!trainer) return;
 
@@ -174,6 +187,20 @@ export class TrainerSession {
         this.lastResistance = this.resistancePct;
         this.lastErg = null;
         await trainer.setResistance(this.resistancePct);
+      } else if (this.mode === 'hr') {
+        if (!trainer.status().capabilities.erg) return;
+        const { ftpWatts } = this.options;
+        const live = this.live(input.nowMs);
+        this.hrControl = stepHrControl(this.hrControl ?? startHrControl(ftpWatts, input.nowMs, live.powerWatts), {
+          nowMs: input.nowMs, bpm: live.heartRateBpm, targetBpm: this.hrTargetBpm, bounds: hrPowerBounds(ftpWatts),
+        });
+        // stepIndex is fixed: only the controller moves the power, never a step change
+        const next = { watts: this.hrControl.watts, stepIndex: -1 };
+        if (!this.released && !shouldSendErg(this.lastErg, next, input.nowMs)) return;
+        this.released = false;
+        this.lastErg = { ...next, at: input.nowMs };
+        this.lastResistance = null;
+        await trainer.setTargetPower(next.watts);
       }
       this.setControlError(null);
     } catch (error) {

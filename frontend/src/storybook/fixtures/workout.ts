@@ -68,6 +68,7 @@ export const sessionSnapshot: SessionSnapshot = {
   compliance: 'in',
   mode: 'erg',
   resistancePct: 30,
+  hr: { targetBpm: 130, watts: null },
   devices: connectedDevices,
   controlError: null,
 };

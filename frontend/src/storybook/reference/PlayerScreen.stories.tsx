@@ -23,7 +23,7 @@ const meta = {
       execution: workoutExecution, snapshot: sessionSnapshot, cue: null, online: true, saving: false, wakeMode: 'ACTIVE',
       recording: true, recordingDegraded: false, actualPower, locale: 'pl-PL', t: cockpitMessages.t,
     }),
-    onBack: fn(), onOpenDevices: fn(), onTogglePause: fn(), onPrevious: fn(), onSkip: fn(), onIntensity: fn(), onAbort: fn(), onMode: fn(), onResistance: fn(),
+    onBack: fn(), onOpenDevices: fn(), onTogglePause: fn(), onPrevious: fn(), onSkip: fn(), onIntensity: fn(), onAbort: fn(), onMode: fn(), onHrTarget: fn(), onResistance: fn(),
   },
 } satisfies Meta<typeof CockpitView>;
 

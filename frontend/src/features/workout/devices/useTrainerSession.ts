@@ -37,8 +37,10 @@ function describeError(error: unknown): string | null {
  */
 export function useTrainerSession(
   execution: WorkoutExecution | null,
-  { search = typeof window === 'undefined' ? '' : window.location.search, onSample, onHeartbeat }: {
+  { search = typeof window === 'undefined' ? '' : window.location.search, onSample, onHeartbeat, hrTargetBpm }: {
     search?: string;
+    /** Pulse the heart-rate mode holds. */
+    hrTargetBpm?: number;
     onSample?: (sample: RideSample) => void;
     /** Called right before each 1 Hz tick, e.g. to reconcile the workout clock when timers are throttled. */
     onHeartbeat?: () => void;
@@ -62,6 +64,7 @@ export function useTrainerSession(
   executionRef.current = execution;
 
   useEffect(() => session.subscribe(rerender), [session]);
+  useEffect(() => { if (hrTargetBpm != null) session.setHrTarget(hrTargetBpm); }, [session, hrTargetBpm]);
 
   useEffect(() => {
     let active = true;

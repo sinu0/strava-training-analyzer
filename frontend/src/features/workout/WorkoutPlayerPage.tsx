@@ -6,6 +6,7 @@ import type { ActualPowerPoint } from '@/features/workout/chart/WorkoutPowerChar
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 
 import TrainerCockpit from './cockpit/TrainerCockpit';
+import { clampHrTarget, defaultHrTarget } from './devices/hrController';
 import { spinDownActive } from './devices/types';
 import { useTrainerSession } from './devices/useTrainerSession';
 import { workoutMessages } from './messages';
@@ -40,7 +41,9 @@ export default function WorkoutPlayerPage() {
     }
   }, [ftpWatts, recordSample]);
 
-  const trainer = useTrainerSession(execution, { onSample, onHeartbeat: player.reconcile });
+  const [storedHrTarget, setHrTarget] = useLocalStorage<number | null>('workout-hr-target', null);
+  const hrTargetBpm = storedHrTarget ?? defaultHrTarget(execution?.lthrBpm);
+  const trainer = useTrainerSession(execution, { onSample, onHeartbeat: player.reconcile, hrTargetBpm });
   const [autoPause, setAutoPause] = useLocalStorage('workout-auto-pause', true);
   const [cueVolume, setCueVolume] = useLocalStorage('workout-cue-volume', 0.6);
   useStepCues(execution, cueVolume);
@@ -103,6 +106,7 @@ export default function WorkoutPlayerPage() {
       onAutoPauseChange={setAutoPause}
       cueVolume={cueVolume}
       onCueVolumeChange={setCueVolume}
+      onHrTarget={(bpm) => setHrTarget(clampHrTarget(bpm))}
       onAction={onAction}
       onAbort={() => {
         // a ramp test always ends early: stopping is how it finishes
