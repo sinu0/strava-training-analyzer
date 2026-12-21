@@ -11,7 +11,7 @@ export const PLAN_TO = '2026-12-22';
 export const sweetSpotSteps: WorkoutStep[] = [
   { type: 'warmup', name: 'Warm-up', durationSec: 600, powerPctFtpLow: 50, powerPctFtpHigh: 70 },
   { type: 'interval', name: 'Sweet spot', repeat: 3, onDurationSec: 720, onPowerPctFtpLow: 88, onPowerPctFtpHigh: 92, offDurationSec: 300, offPowerPctFtpLow: 50, offPowerPctFtpHigh: 55 },
-  { type: 'cooldown', name: 'Cool-down', durationSec: 600, powerPctFtpLow: 60, powerPctFtpHigh: 40 },
+  { type: 'cooldown', name: 'Cool-down', durationSec: 600, powerPctFtpLow: 40, powerPctFtpHigh: 60 },
 ];
 
 const TEMPLATES: Array<[string, WorkoutTemplate['category'], number, number, number]> = [

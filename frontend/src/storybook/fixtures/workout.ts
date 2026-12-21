@@ -12,7 +12,7 @@ export const workoutSteps: WorkoutStep[] = [
   { type: 'steady', name: 'Próg 1', durationType: 'TIME', durationSec: 600, powerPctFtpLow: 95, powerPctFtpHigh: 100, cadenceRpmLow: 88, cadenceRpmHigh: 95, instructions: 'Równo, bez szarpania. Oddech pod kontrolą.' },
   { type: 'recovery', name: 'Przerwa', durationType: 'TIME', durationSec: 300, powerPctFtpLow: 50, powerPctFtpHigh: 55 },
   { type: 'steady', name: 'Próg 2', durationType: 'TIME', durationSec: 600, powerPctFtpLow: 95, powerPctFtpHigh: 100, cadenceRpmLow: 88, cadenceRpmHigh: 95 },
-  { type: 'cooldown', name: 'Schłodzenie', durationType: 'TIME', durationSec: 600, powerPctFtpLow: 60, powerPctFtpHigh: 45 },
+  { type: 'cooldown', name: 'Schłodzenie', durationType: 'TIME', durationSec: 600, powerPctFtpLow: 45, powerPctFtpHigh: 60 },
   { type: 'freeRide', name: 'Swobodnie', durationType: 'LAP_BUTTON' },
 ];
 
