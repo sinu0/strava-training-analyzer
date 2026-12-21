@@ -1,6 +1,8 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 
+import ConfirmDialog from '@/components/common/ConfirmDialog';
 import PwaCapabilityBanner from '@/pwa/PwaCapabilityBanner';
 import { ErrorState, LoadingState, Page } from '@/ui';
 
@@ -16,6 +18,7 @@ export default function ScheduledWorkoutPage() {
   const navigate = useNavigate();
   const workout = useQuery({ queryKey: ['scheduled-workout', id], queryFn: () => getScheduledWorkout(id), enabled: !!id });
   const active = useQuery({ queryKey: ['active-workout-execution'], queryFn: getActiveExecution });
+  const [confirmRestart, setConfirmRestart] = useState(false);
   const capabilities = useQuery({ queryKey: ['workout-delivery-capabilities'], queryFn: deliveryCapabilities });
   const start = useMutation({
     mutationFn: async () => {
@@ -34,17 +37,34 @@ export default function ScheduledWorkoutPage() {
   }
   const plan = workout.data;
   const model = buildScheduledWorkoutModel({ plan, active: active.data, capabilities: capabilities.data, t });
+  // a mistaken tap on a done workout used to start a throwaway run
+  const alreadyDone = plan.status === 'COMPLETED' || plan.status === 'PARTIAL' || plan.actualActivityId != null;
 
   return (
     <Page maxWidth={1200}>
       <ScheduledWorkoutView
         model={model}
-        onStart={() => (model.resumeExecutionId ? navigate(`/workout/${model.resumeExecutionId}`) : start.mutate())}
+        onStart={() => {
+          if (model.resumeExecutionId) navigate(`/workout/${model.resumeExecutionId}`);
+          else if (alreadyDone) setConfirmRestart(true);
+          else start.mutate();
+        }}
         starting={start.isPending}
         startFailed={start.isError}
         fitUrl={scheduledExportUrl(plan.id, 'fit')}
         zwoUrl={scheduledExportUrl(plan.id, 'zwo')}
         banner={<PwaCapabilityBanner />}
+      />
+      <ConfirmDialog
+        open={confirmRestart}
+        title={t('scheduled.restartTitle')}
+        message={t('scheduled.restartMessage')}
+        confirmLabel={t('scheduled.restartAction')}
+        onConfirm={() => {
+          setConfirmRestart(false);
+          start.mutate();
+        }}
+        onClose={() => setConfirmRestart(false)}
       />
     </Page>
   );
