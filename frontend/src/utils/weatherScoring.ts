@@ -1,4 +1,5 @@
 import { defineMessages } from '@/i18n';
+import { localDate } from '@/utils/localDate';
 import type {
   GradientDay,
   HourScore,
@@ -143,7 +144,8 @@ function scoreCurrent(current: WeatherData, profile: WeatherScoringProfile) {
   );
 }
 
-function adaptDay(day: GradientDay, profile: WeatherScoringProfile): GradientDay {
+/** `fromHour`: today's best window cannot start in an hour that is already over. */
+function adaptDay(day: GradientDay, profile: WeatherScoringProfile, fromHour = 0): GradientDay {
   const hourlyScores = day.hourlyScores.map((hour) => ({
     ...hour,
     score: scoreHour(hour, profile),
@@ -161,13 +163,14 @@ function adaptDay(day: GradientDay, profile: WeatherScoringProfile): GradientDay
       ? Math.round(relevantHours.reduce((sum, hour) => sum + hour.score, 0) / relevantHours.length)
       : 0;
 
-  let bestWindowStart = relevantHours[0]?.hour ?? day.bestWindowStart;
-  let bestWindowEnd = relevantHours[1]?.hour ?? day.bestWindowEnd;
+  const windowHours = relevantHours.filter((hour) => parseHourLabel(hour.hour) >= fromHour);
+  let bestWindowStart = windowHours[0]?.hour ?? day.bestWindowStart;
+  let bestWindowEnd = windowHours[1]?.hour ?? day.bestWindowEnd;
   let bestWindowScore = 0;
 
-  for (let index = 0; index < relevantHours.length - 1; index += 1) {
-    const current = relevantHours[index];
-    const next = relevantHours[index + 1];
+  for (let index = 0; index < windowHours.length - 1; index += 1) {
+    const current = windowHours[index];
+    const next = windowHours[index + 1];
     if (!current || !next) {
       continue;
     }
@@ -193,8 +196,10 @@ function adaptDay(day: GradientDay, profile: WeatherScoringProfile): GradientDay
 export function adaptWeatherGradientForProfile(
   gradient: WeatherGradient,
   profile: WeatherScoringProfile,
+  now: Date = new Date(),
 ): WeatherGradient {
-  const days = gradient.days.map((day) => adaptDay(day, profile));
+  const today = localDate(now);
+  const days = gradient.days.map((day) => adaptDay(day, profile, day.date === today ? now.getHours() : 0));
 
   return {
     ...gradient,
