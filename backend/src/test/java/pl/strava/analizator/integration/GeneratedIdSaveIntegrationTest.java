@@ -27,13 +27,13 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
 
 import pl.strava.analizator.health.application.HealthService;
-import pl.strava.analizator.application.RoutePlannerService;
-import pl.strava.analizator.domain.model.PlannedRoute;
+import pl.strava.analizator.routes.application.RoutePlannerService;
+import pl.strava.analizator.routes.domain.PlannedRoute;
 import pl.strava.analizator.domain.port.AthleteProfileRepository;
 import pl.strava.analizator.domain.port.DailySummaryRepository;
-import pl.strava.analizator.domain.port.RouteRoutingPort;
+import pl.strava.analizator.routes.domain.port.RouteRoutingPort;
 import pl.strava.analizator.infrastructure.persistence.adapter.DailySummaryRepositoryAdapter;
-import pl.strava.analizator.infrastructure.persistence.adapter.PlannedRouteRepositoryAdapter;
+import pl.strava.analizator.routes.adapters.persistence.PlannedRouteRepositoryAdapter;
 import pl.strava.analizator.infrastructure.persistence.mapper.DailySummaryEntityMapperImpl;
 
 /**

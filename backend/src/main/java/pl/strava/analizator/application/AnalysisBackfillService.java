@@ -1,5 +1,7 @@
 package pl.strava.analizator.application;
 
+import pl.strava.analizator.routes.application.RouteMatchingAlgorithm;
+import pl.strava.analizator.routes.application.RouteMatchingService;
 import java.io.InterruptedIOException;
 import java.net.SocketException;
 import java.net.UnknownHostException;
@@ -24,7 +26,7 @@ import pl.strava.analizator.domain.model.SyncState;
 import pl.strava.analizator.domain.port.ActivityRepository;
 import pl.strava.analizator.domain.port.AnalysisBackfillRepository;
 import pl.strava.analizator.domain.port.AthleteProfileRepository;
-import pl.strava.analizator.domain.port.RouteMatchRepository;
+import pl.strava.analizator.routes.domain.port.RouteMatchRepository;
 import pl.strava.analizator.domain.port.SegmentRepository;
 import pl.strava.analizator.domain.port.SyncStateRepository;
 
