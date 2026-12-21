@@ -26,6 +26,19 @@ describe('useTrainerSession', () => {
     source.reconnectKnown.mockResolvedValue(null);
   });
 
+  it('remembers the control mode for the next ride and ignores a garbled stored value', () => {
+    localStorage.setItem('workout-control-mode', JSON.stringify('hr'));
+    const { result, unmount } = renderHook(() => useTrainerSession(null, { search: '' }));
+    expect(result.current.snapshot.mode).toBe('hr');
+    act(() => result.current.setMode('free'));
+    expect(JSON.parse(localStorage.getItem('workout-control-mode') ?? 'null')).toBe('free');
+    unmount();
+
+    localStorage.setItem('workout-control-mode', JSON.stringify('turbo'));
+    expect(renderHook(() => useTrainerSession(null, { search: '' })).result.current.snapshot.mode).toBe('erg');
+    localStorage.removeItem('workout-control-mode');
+  });
+
   it('does not reconnect known devices before the execution is loaded', async () => {
     renderHook(() => useTrainerSession(null, { search: '' }));
     await Promise.resolve();

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 
+import { useLocalStorage } from '@/hooks/useLocalStorage';
 import type { WorkoutExecution } from '@/types/training';
 
 import { resolveDeviceSource, type DeviceSource } from './deviceSource';
@@ -8,6 +9,7 @@ import { TrainerSession, type ControlMode, type RideSample, type SessionSnapshot
 import { isTrainer, type DeviceKind } from './types';
 
 const TICK_MS = 1_000;
+const CONTROL_MODES: ControlMode[] = ['erg', 'resistance', 'free', 'hr'];
 /** Fallback timer; trainer notifications usually tick first (they are not throttled in a hidden tab, timers are). */
 const FALLBACK_MS = 250;
 
@@ -64,6 +66,9 @@ export function useTrainerSession(
   executionRef.current = execution;
 
   useEffect(() => session.subscribe(rerender), [session]);
+  // the rider's last control mode carries over to the next ride (e.g. heart-rate mode for easy weeks)
+  const [storedMode, setStoredMode] = useLocalStorage<ControlMode>('workout-control-mode', 'erg');
+  useEffect(() => { session.setMode(CONTROL_MODES.includes(storedMode) ? storedMode : 'erg'); }, [session, storedMode]);
   useEffect(() => { if (hrTargetBpm != null) session.setHrTarget(hrTargetBpm); }, [session, hrTargetBpm]);
 
   useEffect(() => {
@@ -163,7 +168,7 @@ export function useTrainerSession(
     connectError,
     connect,
     disconnect,
-    setMode: useCallback((mode: ControlMode) => session.setMode(mode), [session]),
+    setMode: setStoredMode,
     setResistance: useCallback((percent: number) => session.setResistance(percent), [session]),
     startSpinDown,
   };
