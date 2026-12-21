@@ -1,4 +1,4 @@
-package pl.strava.analizator.application.dto;
+package pl.strava.analizator.routes.application.dto;
 
 import java.util.List;
 import java.util.UUID;

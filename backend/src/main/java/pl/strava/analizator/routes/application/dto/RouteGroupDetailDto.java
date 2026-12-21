@@ -3,7 +3,6 @@ package pl.strava.analizator.routes.application.dto;
 import java.util.List;
 import java.util.UUID;
 
-import pl.strava.analizator.application.dto.MatchedRidePointDto;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;

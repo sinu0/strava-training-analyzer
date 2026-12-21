@@ -19,7 +19,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import pl.strava.analizator.application.dto.MatchedRidePointDto;
+import pl.strava.analizator.routes.application.dto.MatchedRidePointDto;
 import pl.strava.analizator.domain.model.Activity;
 import pl.strava.analizator.routes.domain.MatchedRoute;
 import pl.strava.analizator.routes.domain.RouteFingerprint;

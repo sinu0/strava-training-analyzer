@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.routes.application.RouteMatchingService;
-import pl.strava.analizator.application.dto.MatchedRideSummaryDto;
+import pl.strava.analizator.routes.application.dto.MatchedRideSummaryDto;
 import pl.strava.analizator.routes.application.dto.RouteGroupDetailDto;
 
 @RestController

@@ -1,4 +1,4 @@
-package pl.strava.analizator.application.dto;
+package pl.strava.analizator.routes.application.dto;
 
 import java.time.OffsetDateTime;
 import java.util.UUID;
