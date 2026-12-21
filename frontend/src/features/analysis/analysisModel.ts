@@ -114,6 +114,7 @@ export interface CompareModelInput {
   locale: string;
 }
 
+const VOLUME_KEYS: DifferenceKey[] = ['time', 'distance', 'elevation', 'activities'];
 const usable = <T extends { availability: string }>(data: T | null | undefined) => (data && data.availability !== 'UNKNOWN' ? data : undefined);
 const mean = (values: Array<number | null | undefined>) => {
   const known = values.filter((v): v is number => v != null);
@@ -145,17 +146,21 @@ export function buildCompareModel({ comparison, loadA, loadB, powerA, powerB, pe
   } : null;
 
   const { period1: selected, period2: base } = comparison;
+  // different lengths: totals are not comparable, so volume figures become per-week
+  const sameLength = days(periods.a) === days(periods.b);
+  const weekly = (total: number, range: Range) => (sameLength ? total : (total / days(range)) * 7);
+  const [wa, wb] = [(v: number) => weekly(v, periods.a), (v: number) => weekly(v, periods.b)];
   // raw values: the change and its percent come from them, rounding is for display only (1.4 h → 2.4 h is +71 %, not +100 %)
   const figures: Array<{ key: DifferenceKey; label: string; a: number | null; b: number | null; unit: string }> = [
     { key: 'ctl', label: t('metricCtl'), a: mean(pointsA.map((p) => p.ctl)), b: mean(pointsB.map((p) => p.ctl)), unit: '' },
     { key: 'atl', label: t('metricAtl'), a: mean(pointsA.map((p) => p.atl)), b: mean(pointsB.map((p) => p.atl)), unit: '' },
-    { key: 'time', label: t('metricTime'), a: base.totalTimeSec / 3600, b: selected.totalTimeSec / 3600, unit: ' h' },
-    { key: 'distance', label: t('metricDistance'), a: base.totalDistanceM / 1000, b: selected.totalDistanceM / 1000, unit: ' km' },
-    { key: 'elevation', label: t('metricElevation'), a: base.totalElevationM, b: selected.totalElevationM, unit: ' m' },
-    { key: 'activities', label: t('metricActivities'), a: base.activityCount, b: selected.activityCount, unit: '' },
+    { key: 'time', label: t('metricTime'), a: wa(base.totalTimeSec / 3600), b: wb(selected.totalTimeSec / 3600), unit: ' h' },
+    { key: 'distance', label: t('metricDistance'), a: wa(base.totalDistanceM / 1000), b: wb(selected.totalDistanceM / 1000), unit: ' km' },
+    { key: 'elevation', label: t('metricElevation'), a: wa(base.totalElevationM), b: wb(selected.totalElevationM), unit: ' m' },
+    { key: 'activities', label: t('metricActivities'), a: wa(base.activityCount), b: wb(selected.activityCount), unit: '' },
   ];
   const differences = figures.map(({ key, label, a, b, unit }) => ({
-    key, label,
+    key, label: !sameLength && VOLUME_KEYS.includes(key) ? t('perWeek', { label }) : label,
     a: a == null ? null : `${integer.format(a)}${unit}`,
     b: b == null ? null : `${integer.format(b)}${unit}`,
     change: change(a, b, unit),
@@ -182,7 +187,7 @@ export function buildCompareModel({ comparison, loadA, loadB, powerA, powerB, pe
       : null,
   } : null;
 
-  return { load, differences, power, durations, conclusions: conclusions(pointsB.map((p) => p.ctl), base.totalTimeSec, selected.totalTimeSec, rows, t, percent) };
+  return { load, differences, power, durations, conclusions: conclusions(pointsB.map((p) => p.ctl), wa(base.totalTimeSec), wb(selected.totalTimeSec), rows, t, percent) };
 }
 
 /** Plain-language takeaways; each one only when its data exists. */
