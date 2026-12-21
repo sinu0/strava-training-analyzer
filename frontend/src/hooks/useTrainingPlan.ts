@@ -80,6 +80,8 @@ export function useLinkRide() {
       queryClient.invalidateQueries({ queryKey: ['training-calendar'] });
       queryClient.invalidateQueries({ queryKey: ['training-plans'] });
       queryClient.invalidateQueries({ queryKey: ['ride-candidates'] });
+      queryClient.invalidateQueries({ queryKey: ['scheduled-workout'] });
+      queryClient.invalidateQueries({ queryKey: ['v2', 'today'] });
     },
   });
 }
