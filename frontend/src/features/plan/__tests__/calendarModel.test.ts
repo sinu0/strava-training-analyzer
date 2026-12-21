@@ -73,6 +73,13 @@ describe('buildCalendarModel', () => {
     expect(model.season).toEqual({ title: 'Rozwój FTP', detail: '6 tyg. do 20.12.2026' });
   });
 
+  it('marks a week holding a ride without TSS as a lower bound and drops the trend', () => {
+    const gappy = buildCalendarModel({ ...base, days: [...days, day('2026-11-08', null, ride('2026-11-08', null as unknown as number))], season: null });
+    expect(gappy.load.value).toBe('203');
+    expect(gappy.load.delta).toBeNull();
+    expect(gappy.load.ariaLabel).toContain('2 lis ≥140');
+  });
+
   it('lists the selected week day by day', () => {
     expect(model.week.title).toBe('Ten tydzień');
     expect(model.week.range).toMatch(/^9.15 listopada$/);
