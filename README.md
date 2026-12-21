@@ -5,14 +5,28 @@ A private, self-hosted app for cycling training analysis. It imports activities 
 ![Dashboard, analysis and workout screens in light and dark mode, desktop and mobile](docs/images/showcase-collage.webp)
 <sub>Composed from the design-system components with demo data — Storybook `Showcase/*` ([design system](docs/DESIGN_SYSTEM.md)).</sub>
 
-- **Today** — one recommendation for the day with its evidence, current load and the next workout
-- **History & Analysis** — list, calendar, map, period comparison, power and recovery
-- **Plan** — calendar, workout library, load scenario
-- **Trainer mode** — Bluetooth (FTMS + HR strap), ERG, ride recording and FIT export
-- **Routes** — route planner with heatmap
-- **More** — weather, segments, health, weight, optional AI
+Your data stays on your machine: no subscription, no cloud account, just your Strava history in your own PostgreSQL.
 
-Runs locally (bound to `127.0.0.1`), dark theme, mobile-first. The UI is in Polish (default) and English.
+### What it does
+
+- **Today** — one recommendation for the day with the evidence behind it (load, form, recovery, weather), plus the next workout
+- **Training load done carefully** — NP, TSS, IF, CTL/ATL/TSB, power curve and zones; unknown values stay unknown instead of turning into zeros
+- **Form monitoring** — a heart-rate fitness model (cardiac cost at a given power), training state and blocks, session RPE, morning check-in, sensor-quality checks ([the science behind it](docs/FORM_MONITORING_SCIENCE.md))
+- **History & analysis** — list, calendar, map, records, segments, period comparison
+- **Plan** — calendar, workout library, load scenarios; import `.zwo` workouts from Zwift-format libraries
+- **Routes** — a planner on a local Valhalla that prefers roads you already ride (heatmap) and cycle routes
+- **More** — weather windows for riding, health, weight, optional AI notes (Ollama, OpenAI, Anthropic, Gemini)
+
+### Indoor training on a smart trainer
+
+The browser is the head unit: Web Bluetooth to an FTMS trainer and a heart-rate strap (tested target: Elite Suito + Garmin HRM), installable as a PWA on Android.
+
+- **ERG, resistance, free ride and heart-rate mode** — in heart-rate mode a slow controller moves the ERG power so your pulse settles at the bpm you choose: ideal for easy zone 2 rides
+- **Clock that follows the pedals** — starts and pauses with your power, 3-2-1 step cues, trainer spin-down calibration
+- **Watch or read while you ride** — YouTube, local video or a web page fills the screen under a translucent, auto-hiding overlay with power, heart rate and target; pages that refuse to be embedded open in a large-text reader mode; a floating picture-in-picture window keeps the numbers on top of other apps
+- **Ramp test** with an FTP suggestion, ride recording with FIT export, workouts matched to the Strava activity afterwards
+
+Runs locally (bound to `127.0.0.1`) or on a home server behind a reverse proxy; dark and light theme, mobile-first. The UI is in Polish (default) and English.
 
 ## Quick start
 
