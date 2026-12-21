@@ -106,6 +106,8 @@ class RoutingChainAdapterTest {
         assertThat(preview.getPolyline()).hasSize(2);
         assertThat(preview.getNotices())
                 .containsExactly(RoutePreview.NOTICE_ENGINE_FALLBACK, RoutePreview.NOTICE_STRAIGHT_LINE);
+        // 0.1° north and east near Kraków ≈ 13.2 km as the crow flies
+        assertThat(preview.getDistanceM().doubleValue()).isBetween(13_000.0, 13_400.0);
     }
 
     @Test

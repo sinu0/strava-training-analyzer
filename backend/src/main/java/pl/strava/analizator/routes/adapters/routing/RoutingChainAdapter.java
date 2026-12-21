@@ -11,6 +11,7 @@ import java.util.stream.IntStream;
 import org.springframework.stereotype.Component;
 
 import lombok.extern.slf4j.Slf4j;
+import pl.strava.analizator.domain.geo.Geo;
 import pl.strava.analizator.routes.domain.RoutePlanningPreferences;
 import pl.strava.analizator.routes.domain.RoutePlanningPreferences.RoutePreferenceStrength;
 import pl.strava.analizator.routes.domain.RoutePreview;
@@ -123,9 +124,14 @@ public class RoutingChainAdapter implements RouteRoutingPort {
     }
 
     private RoutePreview buildStraightLinePreview(List<double[]> waypoints, List<String> notices) {
+        // as the crow flies: a lower bound of the ride, better than 0 km in the planner
+        double distance = 0;
+        for (int i = 1; i < waypoints.size(); i++) {
+            distance += Geo.distanceMeters(waypoints.get(i - 1)[0], waypoints.get(i - 1)[1], waypoints.get(i)[0], waypoints.get(i)[1]);
+        }
         return RoutePreview.builder()
                 .polyline(new ArrayList<>(waypoints))
-                .distanceM(BigDecimal.ZERO)
+                .distanceM(BigDecimal.valueOf(Math.round(distance)))
                 .elevationGainM(BigDecimal.ZERO)
                 .estimatedTimeSec(0)
                 .estimatedTss(0)
