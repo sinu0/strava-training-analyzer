@@ -51,6 +51,14 @@ public class AthleteProfileService {
                 .createdAt(existing.getCreatedAt())
                 .updatedAt(Instant.now())
                 .build();
+        // checked on the merged profile: a partial update can break the order with a value stored earlier
+        if (updated.getLthrBpm() != null && updated.getMaxHrBpm() != null && updated.getLthrBpm() >= updated.getMaxHrBpm()) {
+            throw new IllegalArgumentException("Threshold heart rate must be below max heart rate");
+        }
+        if (updated.getRestingHrBpm() != null && updated.getLthrBpm() != null
+                && updated.getRestingHrBpm() >= updated.getLthrBpm()) {
+            throw new IllegalArgumentException("Resting heart rate must be below threshold heart rate");
+        }
 
         return toDto(profileRepository.save(updated));
     }

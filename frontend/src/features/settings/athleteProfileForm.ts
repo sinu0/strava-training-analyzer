@@ -3,7 +3,7 @@ import type { AthleteProfile } from '@/types/profile';
 
 /** Limits enforced by the backend `UpdateProfileRequest`. */
 export const PROFILE_LIMITS = {
-  ftpWatts: { min: 100, max: 500 },
+  ftpWatts: { min: 50, max: 500 },
   lthrBpm: { min: 100, max: 220 },
   maxHrBpm: { min: 120, max: 250 },
   restingHrBpm: { min: 30, max: 100 },
