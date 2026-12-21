@@ -38,8 +38,11 @@ class ActivityRecalculationServiceTest {
     private final ActivityImportPipeline pipeline = new ActivityImportPipeline(metricRegistry,
             metricPersistence, evaluation, effects,
             mock(pl.strava.analizator.heatmap.application.HeatmapService.class), null, null, null, null, null);
+    private final pl.strava.analizator.domain.port.FtpHistoryRepository ftpHistory =
+            mock(pl.strava.analizator.domain.port.FtpHistoryRepository.class);
     private final ActivityRecalculationService service =
-            new ActivityRecalculationService(profiles, activities, reads, pipeline, new pl.strava.analizator.domain.metrics.LapMetricsService());
+            new ActivityRecalculationService(profiles, activities, reads, pipeline, new pl.strava.analizator.domain.metrics.LapMetricsService(),
+                    new FtpHistoryService(ftpHistory, java.time.Clock.systemUTC()));
 
     @Test
     void recalculatesMetricsAndTrainingEffectOfEveryActivity() {
@@ -98,6 +101,26 @@ class ActivityRecalculationServiceTest {
                 .satisfies(lap -> assertThat(lap.getIntensityClass()).isNotEqualTo("ENDURANCE")); // 96 % of the new FTP
         verify(activities, org.mockito.Mockito.never()).updateLaps(eq(noLaps.getId()), any());
         verify(activities, org.mockito.Mockito.never()).save(any());
+    }
+
+    @Test
+    void eachRideIsRecalculatedWithTheFtpValidOnItsDate() {
+        AthleteProfile profile = AthleteProfile.builder().id(UUID.randomUUID()).ftpWatts((short) 280).build();
+        Activity old = Activity.builder().id(UUID.randomUUID()).externalId("old")
+                .startedAt(OffsetDateTime.of(2026, 3, 1, 8, 0, 0, 0, ZoneOffset.UTC)).build();
+        Activity recent = Activity.builder().id(UUID.randomUUID()).externalId("recent")
+                .startedAt(OffsetDateTime.of(2026, 12, 20, 8, 0, 0, 0, ZoneOffset.UTC)).build();
+        when(profiles.findFirst()).thenReturn(Optional.of(profile));
+        stored(old, recent);
+        when(ftpHistory.findFtpOn(java.time.LocalDate.of(2026, 3, 1))).thenReturn(Optional.of((short) 230));
+        when(ftpHistory.findFtpOn(java.time.LocalDate.of(2026, 12, 20))).thenReturn(Optional.of((short) 280));
+        when(metricRegistry.calculateAllActivityMetrics(any(), any())).thenReturn(Map.of());
+
+        service.recalculateAllActivityMetrics();
+
+        verify(metricRegistry).calculateAllActivityMetrics(eq(old),
+                org.mockito.ArgumentMatchers.argThat(p -> p.getFtpWatts() == 230));
+        verify(metricRegistry).calculateAllActivityMetrics(recent, profile);
     }
 
     @Test

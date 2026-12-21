@@ -32,6 +32,7 @@ class ImportJobRunnerTest {
     @Mock private FormModelJobService formModelJobService;
     @Mock private DailyMetricsService dailyMetricsService;
     @Mock private pl.strava.analizator.quality.application.SensorQualityService sensorQualityService;
+    @Mock private pl.strava.analizator.gamification.application.GamificationService gamificationService;
 
     private ImportJobRunner runner;
     private ProcessingJob current;
@@ -39,7 +40,7 @@ class ImportJobRunnerTest {
 
     @BeforeEach
     void setUp() {
-        runner = new ImportJobRunner(jobRepository, syncService, repairService, formModelJobService, dailyMetricsService, sensorQualityService);
+        runner = new ImportJobRunner(jobRepository, syncService, repairService, formModelJobService, dailyMetricsService, sensorQualityService, gamificationService);
         current = ProcessingJob.builder()
                 .id(UUID.randomUUID())
                 .jobType("IMPORT")
@@ -203,5 +204,23 @@ class ImportJobRunnerTest {
         org.mockito.Mockito.verify(sensorQualityService).assessPending();
         org.mockito.Mockito.verify(sensorQualityService).refreshProposals();
     }
-}
 
+    @Test
+    void badgesAreEvaluatedAfterAnImportWithNewRides() {
+        when(syncService.syncRecent(any())).thenReturn(new SyncStatus("completed", Instant.now(), 2, 0, null));
+
+        runner.start(current.getId());
+
+        org.mockito.Mockito.verify(gamificationService).evaluateAll();
+    }
+
+    @Test
+    void aFailingBadgeEvaluationDoesNotFailTheImport() {
+        when(syncService.syncRecent(any())).thenReturn(new SyncStatus("completed", Instant.now(), 2, 0, null));
+        when(gamificationService.evaluateAll()).thenThrow(new IllegalStateException("boom"));
+
+        runner.start(current.getId());
+
+        assertThat(current.getStatus()).isEqualTo("COMPLETED");
+    }
+}

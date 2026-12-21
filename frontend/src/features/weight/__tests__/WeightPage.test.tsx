@@ -23,7 +23,7 @@ const mockOverview: WeightOverview = {
     createdAt: '2026-03-27T20:00:00Z',
     updatedAt: '2026-03-27T20:00:00Z',
   },
-  dailyCaloricNeed: 2600,
+  energyNeedPartial: false, dailyCaloricNeed: 2600,
   dailyDeficitOrSurplus: 450,
   weeksRemaining: 10,
   history: [

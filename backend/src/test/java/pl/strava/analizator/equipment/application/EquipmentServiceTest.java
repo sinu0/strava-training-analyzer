@@ -32,6 +32,9 @@ class EquipmentServiceTest {
     @Mock
     private EquipmentRepository equipmentRepository;
 
+    @Mock
+    private pl.strava.analizator.domain.port.ActivityReadRepository activityReadRepository;
+
     @InjectMocks
     private EquipmentService service;
 
@@ -75,5 +78,22 @@ class EquipmentServiceTest {
         verify(equipmentRepository, never()).save(any());
     }
 
+    private static pl.strava.analizator.domain.model.ActivityCoreView ride(Instant at, double km, boolean trainer) {
+        return pl.strava.analizator.domain.model.ActivityCoreView.builder().sportType("Ride").trainer(trainer)
+                .startedAt(at.atOffset(java.time.ZoneOffset.UTC)).distanceM(java.math.BigDecimal.valueOf(km * 1000)).build();
+    }
 
+    @Test
+    void kmIsTypedKmPlusRidesSinceTheDateAdded() {
+        Instant added = Instant.parse("2026-12-01T00:00:00Z");
+        Equipment chain = Equipment.builder().type(EquipmentType.CHAIN).totalKm(100).createdAt(added).build();
+        Equipment tire = Equipment.builder().type(EquipmentType.TIRE).totalKm(100).createdAt(added).build();
+        List<pl.strava.analizator.domain.model.ActivityCoreView> rides = List.of(
+                ride(added.minusSeconds(3600), 50, false),   // before the part existed
+                ride(added.plusSeconds(3600), 40, false),
+                ride(added.plusSeconds(7200), 20, true));    // trainer: wears the chain, not the tyre
+
+        assertThat(EquipmentService.currentKm(chain, rides)).isEqualTo(160.0);
+        assertThat(EquipmentService.currentKm(tire, rides)).isEqualTo(140.0);
+    }
 }

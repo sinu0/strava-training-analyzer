@@ -54,6 +54,12 @@ public class AthleteProfileEntity {
     @Column(name = "date_of_birth")
     private LocalDate dateOfBirth;
 
+    @Column(name = "height_cm")
+    private Short heightCm;
+
+    @Column(name = "sex")
+    private String sex;
+
     @Column(name = "strava_athlete_id", unique = true)
     private Long stravaAthleteId;
 

@@ -79,7 +79,7 @@ public class FormModelTrainingService {
             List<EffortForm> efforts = samples.stream().map(sample -> effortForm(sample, result)).toList();
             List<EffortResidual> residuals = IntStream.range(0, samples.size())
                     .mapToObj(index -> residual(samples.get(index), efforts.get(index))).toList();
-            FormScores scores = aggregator.aggregate(residuals);
+            FormScores scores = aggregator.aggregate(residuals, datasetService.cyclingDates());
             repository.replaceScores(run.getId(), efforts, scores.activities(), scores.days());
             Map<String, Object> metrics = new LinkedHashMap<>(result.metrics());
             metrics.put("pipeline", Map.of("samples", FormSampleBuilder.VERSION, "aggregator", FormAggregator.VERSION));

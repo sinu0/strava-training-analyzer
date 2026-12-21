@@ -19,9 +19,24 @@ import pl.strava.analizator.infrastructure.persistence.entity.ActivityEntity;
 @Repository
 public interface ActivityJpaRepository extends JpaRepository<ActivityEntity, UUID>, JpaSpecificationExecutor<ActivityEntity> {
 
-    Optional<ActivityEntity> findByExternalIdAndSource(String externalId, String source);
+    // native: the sync must also see rides hidden as deleted on Strava, or it would re-import them into the unique key
+    @Query(value = "SELECT * FROM activities WHERE external_id = :externalId AND source = :source", nativeQuery = true)
+    Optional<ActivityEntity> findByExternalIdAndSource(@Param("externalId") String externalId, @Param("source") String source);
 
-    boolean existsByExternalIdAndSource(String externalId, String source);
+    @Query(value = "SELECT EXISTS (SELECT 1 FROM activities WHERE external_id = :externalId AND source = :source)", nativeQuery = true)
+    boolean existsByExternalIdAndSource(@Param("externalId") String externalId, @Param("source") String source);
+
+    /** Visible rides only (entity restriction). */
+    @Query("SELECT a.externalId FROM ActivityEntity a WHERE a.source = :source AND a.externalId IS NOT NULL")
+    List<String> findExternalIdsBySource(@Param("source") String source);
+
+    @Modifying
+    @Query("UPDATE ActivityEntity a SET a.deletedOnSourceAt = :now WHERE a.source = :source AND a.externalId IN :ids")
+    int markDeletedOnSource(@Param("source") String source, @Param("ids") java.util.Collection<String> ids, @Param("now") java.time.Instant now);
+
+    @Modifying
+    @Query(value = "UPDATE activities SET deleted_on_source_at = NULL WHERE source = :source AND deleted_on_source_at IS NOT NULL AND external_id IN (:ids)", nativeQuery = true)
+    int clearDeletedOnSource(@Param("source") String source, @Param("ids") java.util.Collection<String> ids);
 
     @Query("SELECT a FROM ActivityEntity a WHERE a.startedAt >= :from AND a.startedAt < :to ORDER BY a.startedAt DESC")
     List<ActivityEntity> findByStartedAtBetweenOrderByStartedAtDesc(@Param("from") OffsetDateTime from, @Param("to") OffsetDateTime to);
@@ -111,7 +126,7 @@ public interface ActivityJpaRepository extends JpaRepository<ActivityEntity, UUI
 
     @Query(value = """
             SELECT a.id FROM activities a
-            WHERE a.source = 'strava'
+            WHERE a.source = 'strava' AND a.deleted_on_source_at IS NULL
               AND NOT EXISTS (SELECT 1 FROM segment_activity_imports sai WHERE sai.activity_id = a.id)
             ORDER BY a.started_at DESC
             """, nativeQuery = true)
@@ -119,7 +134,7 @@ public interface ActivityJpaRepository extends JpaRepository<ActivityEntity, UUI
 
     @Query(value = """
             SELECT COUNT(*) FROM activities a
-            WHERE a.source = 'strava'
+            WHERE a.source = 'strava' AND a.deleted_on_source_at IS NULL
               AND NOT EXISTS (SELECT 1 FROM segment_activity_imports sai WHERE sai.activity_id = a.id)
             """, nativeQuery = true)
     long countActivitiesNeedingSegmentScan();

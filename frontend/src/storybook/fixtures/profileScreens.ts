@@ -17,6 +17,7 @@ function daysAgo(days: number): Date {
 export const athleteProfile: AthleteProfile = {
   id: 'athlete-1', name: 'Kamil Nowak', email: null,
   ftpWatts: 265, lthrBpm: 168, maxHrBpm: 188, restingHrBpm: 47, weightKg: 77.4, dateOfBirth: '1988-04-12',
+  heightCm: 178, sex: 'MALE',
   stravaConnected: true, stravaAthleteId: 12345678, currentZones: [],
   createdAt: '2023-03-02T10:00:00Z', updatedAt: '2026-10-30T10:00:00Z',
 };

@@ -45,7 +45,7 @@ describe('buildCalendarModel', () => {
     day('2026-11-09', plan('2026-11-09', { plannedTss: 70 }), ride('2026-11-09', 90)),
     day('2026-11-10', plan('2026-11-10', { plannedTss: 40, workoutTemplateName: 'Sweet Spot', plannedType: 'SWEET_SPOT' })),
     day(TODAY, plan(TODAY, { plannedTss: 18, plannedDurationMin: 45, workoutTemplateName: 'Regeneracja', plannedType: 'RECOVERY',
-      plannedDescription: 'Bardzo spokojna jazda.' }), null, { projection: { plannedTss: 18, projectedCtl: 60, projectedAtl: 62, projectedTsb: -2, projectedReadiness: 70, dayType: 'EASY', dayLabel: '', taperDay: false } }),
+      plannedDescription: 'Bardzo spokojna jazda.' }), null, { projection: { plannedTss: 18, projectedCtl: 60, projectedAtl: 62, projectedTsb: -2, projectedReadiness: 70, dayType: 'EASY', dayLabel: '', } }),
     day('2026-11-13', plan('2026-11-13', { plannedTss: 95, workoutTemplateName: 'VO2max 5×3', plannedType: 'VO2MAX' })),
     day('2026-11-18', plan('2026-11-18', { plannedTss: 85, workoutTemplateName: 'Próg 3×12', plannedType: 'THRESHOLD' })),
   ];

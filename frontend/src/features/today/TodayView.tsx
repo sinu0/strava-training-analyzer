@@ -85,6 +85,7 @@ export default function TodayView({ model, checkIn, route }: TodayViewProps) {
               visual={rec.profile?.length ? <PowerProfileThumb segments={rec.profile} ariaLabel={rec.profileLabel ?? rec.title} height={48} /> : undefined}
               actions={rec.primary || rec.secondary ? (
                 <>
+                  {rec.warning ? <StatusPill tone="warning" label={rec.warning} /> : null}
                   {rec.primary ? action(rec.primary, { variant: 'contained', endIcon: <EastRoundedIcon /> }) : null}
                   {rec.secondary ? action(rec.secondary, { variant: 'outlined' }) : null}
                 </>

@@ -78,8 +78,8 @@ export function buildWeightModel(overview: WeightOverview | undefined, t: Transl
 
   const rows: WeightRow[] = [
     { key: 'weeklyChange', label: t('overview.weeklyWeightChange'), description: t('overview.kgPerWeek'), value: weeklyChange != null ? signed.format(weeklyChange) : null },
-    { key: 'tdee', label: t('overview.tdee'), description: t('overview.caloricNeed'), value: need != null ? kcal(need) : null,
-      hint: current == null ? t('overview.addWeightHint') : t('overview.setGoalHint') },
+    { key: 'tdee', label: t('overview.tdee'), description: overview?.energyNeedPartial && need != null ? t('overview.caloricNeedPartial') : t('overview.caloricNeed'), value: need != null ? kcal(need) : null,
+      hint: current == null ? t('overview.addWeightHint') : need == null ? t('overview.profileHint') : t('overview.setGoalHint') },
     { key: 'balance', label: deficit == null || deficit === 0 ? t('overview.maintenance') : deficit > 0 ? t('overview.dailyDeficit') : t('overview.dailySurplus'),
       value: deficit != null && goal ? kcal(Math.abs(deficit)) : null },
     { key: 'targetIntake', label: t('overview.targetIntake'), description: t('overview.targetIntakeHint'), value: intakeTarget != null && goal ? kcal(intakeTarget) : null },

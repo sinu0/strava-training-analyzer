@@ -175,20 +175,20 @@ Fixed the same night: a run and a FIT export use today's thresholds (not the pla
 
 ## Decisions of 2026-12-21 to implement
 
-- [ ] Implement: NP with stops: skip stops (moving mask); the user runs the recalculation
-- [ ] Implement: rides deleted on Strava: flag and hide from calculations, keep the rows
-- [ ] Implement: remove the block-health signals that never fire
-- [ ] Implement: a goal week with every goal session skipped shows MISSED
-- [ ] Implement: equipment km: sum cycling ride distance since the part was added
-- [ ] Implement: period comparison of different lengths: show per-week figures
-- [ ] Implement: late uploads: periodic (weekly) FULL list walk, no webhook
-- [ ] Implement: records: fastest average speed from 20 km; e-bike rides excluded from speed and distance records
-- [ ] Implement: remove the program read path
-- [ ] Implement: equipment km: sum ride distance since the purchase date
-- [ ] Implement: rides without calories: estimate from kJ or mark the energy need partial
-- [ ] Implement: nightly route suggestions off when there is no routing engine
-- [ ] Implement: badges: unlockedAt = the ride's date; evaluate after each sync
-- [ ] Implement: Today REST hero keeps the start button with a short rest warning
-- [ ] Implement: trainer rides count as activity for the day-form break
-- [ ] Implement: fill ftp_history and compute TSS/IF with the FTP valid on the ride's date
-- [ ] Implement: add height and sex to the profile (migration); no calorie need without them
+- [x] Implement: NP with stops: skip stops (moving mask); the user runs the recalculation
+- [x] Implement: rides deleted on Strava: flag and hide from calculations, keep the rows
+- [x] Implement: remove the block-health signals that never fire
+- [x] Implement: a goal week with every goal session skipped shows MISSED
+- [x] Implement: equipment km: sum cycling ride distance since the part was added
+- [x] Implement: period comparison of different lengths: show per-week figures
+- [x] Implement: late uploads: periodic (weekly) FULL list walk, no webhook
+- [x] Implement: records: fastest average speed from 20 km; e-bike rides excluded from speed and distance records
+- [x] Implement: remove the program read path
+- [x] Implement: equipment km: sum ride distance since the purchase date (done as: since the part was added, `createdAt`)
+- [x] Implement: rides without calories: estimate from kJ or mark the energy need partial
+- [x] Implement: nightly route suggestions off when there is no routing engine
+- [x] Implement: badges: unlockedAt = the ride's date; evaluate after each sync
+- [x] Implement: Today REST hero keeps the start button with a short rest warning
+- [x] Implement: trainer rides count as activity for the day-form break
+- [x] Implement: fill ftp_history and compute TSS/IF with the FTP valid on the ride's date
+- [x] Implement: add height and sex to the profile (migration); no calorie need without them

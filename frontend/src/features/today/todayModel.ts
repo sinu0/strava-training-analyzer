@@ -81,6 +81,7 @@ export function buildTodayModel(input: TodayModelInput): TodayViewModel {
       ? { label: t('hero.startOnTrainer'), to: `/training/workouts/${workoutToday.id}` }
       : { label: needsInput ? t('decision.setGoalAndAvailability') : t('decision.openPlan'), to: needsInput ? '/training?tab=context' : '/training' },
     secondary: workoutToday ? { label: t('decision.openPlan'), to: '/training' } : undefined,
+    warning: workoutToday && rec?.decision === 'REST' ? t('hero.restWarning') : undefined,
   };
 
   const stateKey = STATES.find((item) => item === trainingState?.state) ?? 'UNKNOWN';

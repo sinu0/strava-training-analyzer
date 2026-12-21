@@ -55,7 +55,10 @@ public class LapMetricsService {
                 int[] timeStream = activity.getTimeStream();
                 int[] lapTime = timeStream != null && timeStream.length == powerStream.length
                         ? slice(timeStream, lap.getStartIndex(), lap.getEndIndex()) : null;
-                Short np = (short) Math.round(NormalizedPowerCalculator.of(PowerTimeline.oneHz(lapTime, lapPower)));
+                double[] velocity = activity.getVelocityStream();
+                double[] lapVelocity = velocity != null && velocity.length == powerStream.length
+                        ? java.util.Arrays.copyOfRange(velocity, lap.getStartIndex(), lap.getEndIndex()) : null;
+                Short np = (short) Math.round(NormalizedPowerCalculator.of(PowerTimeline.movingOneHz(lapTime, lapPower, lapVelocity)));
                 builder.normalizedPowerW(np);
 
                 if (np != null && lap.getAvgPowerW() != null && lap.getAvgPowerW() > 0) {

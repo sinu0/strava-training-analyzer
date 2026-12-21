@@ -57,7 +57,7 @@ export const calendarRide: CalendarActivity = {
 
 const projection = (offset: number, tsb: number) => ({
   plannedTss: 70, projectedCtl: 62 + offset * 0.4, projectedAtl: 68 + offset * 0.8, projectedTsb: tsb,
-  projectedReadiness: 72, dayType: 'BUILD', dayLabel: 'Budowanie', taperDay: false,
+  projectedReadiness: 72, dayType: 'BUILD', dayLabel: 'Budowanie',
 });
 
 /** A completed day with execution assessment. */

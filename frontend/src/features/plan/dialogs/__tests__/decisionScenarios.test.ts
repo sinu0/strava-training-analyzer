@@ -6,7 +6,7 @@ import { buildDecisionScenarios } from '../CalendarDayDialog';
 
 const day = (projectedReadiness?: number) => ({
   date: '2026-11-12', planned: null, actual: null, compliance: null,
-  projection: { plannedTss: 50, projectedCtl: 60, projectedAtl: 60, projectedTsb: 0, projectedReadiness, dayType: 'EASY', dayLabel: '', taperDay: false },
+  projection: { plannedTss: 50, projectedCtl: 60, projectedAtl: 60, projectedTsb: 0, projectedReadiness, dayType: 'EASY', dayLabel: '', },
 }) as CalendarDay;
 
 describe('buildDecisionScenarios', () => {

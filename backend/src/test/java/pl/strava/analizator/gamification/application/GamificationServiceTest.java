@@ -280,5 +280,24 @@ class GamificationServiceTest {
         return ActivityCoreView.builder().sportType("cycling").startedAt(day.atTime(10, 0).atOffset(ZoneOffset.UTC))
                 .distanceM(BigDecimal.valueOf(distanceM)).elevationGainM(BigDecimal.valueOf(elevationM)).build();
     }
-}
 
+    @Test
+    void evaluateAll_datesTheBadgeByTheRideThatMetTheCondition() {
+        ActivityCoreView first = ActivityCoreView.builder().sportType("cycling")
+                .startedAt(java.time.OffsetDateTime.of(2024, 3, 4, 8, 0, 0, 0, ZoneOffset.UTC))
+                .distanceM(BigDecimal.valueOf(60_000)).build();
+        ActivityCoreView second = first.toBuilder()
+                .startedAt(java.time.OffsetDateTime.of(2024, 3, 6, 8, 0, 0, 0, ZoneOffset.UTC)).build();
+        ActivityCoreView later = first.toBuilder()
+                .startedAt(java.time.OffsetDateTime.of(2024, 3, 8, 8, 0, 0, 0, ZoneOffset.UTC)).build();
+        when(activityReadRepository.findAllCores()).thenReturn(List.of(later, first, second));
+        when(profileRepository.findFirst()).thenReturn(Optional.empty());
+        when(achievementRepository.findById(anyString())).thenReturn(Optional.empty());
+        when(achievementRepository.findAll()).thenReturn(List.of());
+
+        service.evaluateAll();
+
+        verify(achievementRepository).save(argThat(a -> "weekly-100km".equals(a.getId())
+                && LocalDate.of(2024, 3, 6).equals(a.getUnlockedAt())));
+    }
+}

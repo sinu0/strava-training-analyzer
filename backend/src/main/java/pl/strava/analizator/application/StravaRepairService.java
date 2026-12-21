@@ -38,6 +38,7 @@ public class StravaRepairService {
     private final SyncStatusTracker statusTracker;
     private final ActivityImportPipeline pipeline;
     private final pl.strava.analizator.quality.application.SensorQualityService sensorQualityService;
+    private final FtpHistoryService ftpHistory;
 
     public SyncStatus syncActivityPhotos() {
         synchronized (statusTracker.runLock()) {
@@ -131,7 +132,7 @@ public class StravaRepairService {
                 try {
                     Activity fresh = syncDataSource.fetchActivityWithStreams(profile, externalId);
                     List<Lap> enrichedLaps =
-                            lapMetricsService.enrichLaps(fresh, profile.getFtpWatts());
+                            lapMetricsService.enrichLaps(fresh, ftpHistory.profileOn(profile, activity).getFtpWatts());
                     // an empty fetch (manual entry, 4xx on /streams) must not wipe streams already stored
                     Activity updated = activity.toBuilder()
                             .latStream(keep(fresh.getLatStream(), activity.getLatStream()))
@@ -156,7 +157,7 @@ public class StravaRepairService {
                         log.warn("Sensor quality of resynced activity {} not reassessed: {}", activity.getId(), e.getMessage());
                     }
                     // the stored metrics came from the summary alone; with streams they must be recomputed
-                    pipeline.run(updated, fresh, profile, Set.of(ActivityImportPipeline.Step.HEATMAP, ActivityImportPipeline.Step.METRICS,
+                    pipeline.run(updated, fresh, ftpHistory.profileOn(profile, updated), Set.of(ActivityImportPipeline.Step.HEATMAP, ActivityImportPipeline.Step.METRICS,
                             ActivityImportPipeline.Step.TRAINING_EFFECT, ActivityImportPipeline.Step.DATA_QUALITY), stage -> { });
                     totalUpdated++;
                     log.debug("Updated streams and elevation for activity {}", externalId);
@@ -223,7 +224,7 @@ public class StravaRepairService {
                             .updatedAt(Instant.now())
                             .build();
                     Activity saved = activityRepository.save(updated);
-                    pipeline.run(saved, null, profile, ActivityImportPipeline.METRICS_AND_EFFECT, stage -> { });
+                    pipeline.run(saved, null, ftpHistory.profileOn(profile, saved), ActivityImportPipeline.METRICS_AND_EFFECT, stage -> { });
                     totalUpdated++;
                 } catch (RateLimitException e) {
                     throw e;

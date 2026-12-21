@@ -180,6 +180,22 @@ class PersonalRecordServiceTest {
         org.mockito.Mockito.verify(recordRepository, org.mockito.Mockito.never()).findAll();
     }
 
+    @Test
+    void averageSpeedNeedsTwentyKmAndEBikesAreNoSpeedOrDistanceRecord() {
+        ActivityCoreView sprint = withSport("cycling", 1, 19_900, 10).toBuilder().avgSpeedMs(java.math.BigDecimal.valueOf(12)).build();
+        ActivityCoreView ebike = withSport("cycling", 2, 90_000, 10).toBuilder().stravaSportType("EBikeRide")
+                .avgSpeedMs(java.math.BigDecimal.valueOf(9)).build();
+        ActivityCoreView ride = withSport("cycling", 3, 30_000, 10).toBuilder().avgSpeedMs(java.math.BigDecimal.valueOf(7)).build();
+        when(activityReadRepository.findAllCores()).thenReturn(List.of(sprint, ebike, ride));
+
+        List<PersonalRecord> records = service.rebuildRecords();
+
+        assertThat(records).filteredOn(r -> r.getRecordType() == PersonalRecordType.FASTEST_AVG_SPEED)
+                .extracting(PersonalRecord::getActivityId).containsExactly(ride.getId());
+        assertThat(records).filteredOn(r -> r.getRecordType() == PersonalRecordType.LONGEST_RIDE)
+                .extracting(PersonalRecord::getActivityId).doesNotContain(ebike.getId());
+    }
+
     private ActivityCoreView withSport(String sport, int day, int distanceM, int elevationM) {
         return activity(UUID.randomUUID(), 2024, 6, day).toBuilder().sportType(sport)
                 .distanceM(java.math.BigDecimal.valueOf(distanceM))

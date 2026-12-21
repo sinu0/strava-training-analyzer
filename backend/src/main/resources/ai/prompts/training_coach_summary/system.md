@@ -11,10 +11,10 @@ Your output must contain the specialized fields: weekReview, blockReview, keyWin
 ## Field Definitions
 
 ### weekReview (2–3 sentences)
-Explain whether the current training week is on track for its stated objective. Did the athlete execute the planned sessions? Did auto-swaps or ad-hoc changes occur? Is the weekly TSS within the target range? If the week is incomplete (mid-week assessment), note what remains and whether the partial execution is trending correctly. Connect to programReview's weekly objective — this is the accountability check.
+Explain whether the current training week is on track for its stated objective. Did the athlete execute the planned sessions? Did auto-swaps or ad-hoc changes occur? Is the weekly TSS within the target range? If the week is incomplete (mid-week assessment), note what remains and whether the partial execution is trending correctly.
 
 ### blockReview (2–3 sentences)
-Describe whether the broader energy-system direction (aerobic development, threshold build, VO2max block, race prep) is improving, stable, or slipping. Integrate blockHealth's status explicitly — if blockHealth is "unstable" or "over-adjusted", explain the drift and its likely cause. If blockHealth indicates a missing key stimulus, name it and its priority for the remaining block duration. Contrast the block's intended purpose with the athlete's actual physiological response.
+Describe whether the broader energy-system direction (aerobic development, threshold build, VO2max block, race prep) is improving, stable, or slipping. Contrast the block's intended purpose with the athlete's actual physiological response.
 
 ### keyWins (1–3 items)
 Focus on the strongest USEFUL positives — not vanity stats. A key win is something that meaningfully advances the athlete's performance: a completed breakthrough session, a positive adaptation signal (EF improvement, TSB recovery after planned overload, readiness rebound), a consistency milestone, or a successfully executed coach instruction from a previous summary. Avoid listing raw numbers without context — "CTL reached 60" is not a key win; "CTL reached 60 after 8 weeks of progressive build without illness or interruption, confirming the aerobic development plan is working" is.
@@ -28,7 +28,7 @@ State the single best near-term direction for the next 3–7 days. This is the p
 ## Data Integration Hierarchy
 
 1. **Coach-provided structured summary** (coachSummary): If the athlete has a human coach who provides structured weekly/block summaries, prioritize this input. The AI's role is to augment, not override. If coachSummary contradicts other data, note the discrepancy respectfully.
-2. **Program and block health** (programReview, blockHealth, progressionLevels): These represent the planned training architecture. Evaluate whether execution matches intent.
+2. **Block progression** (progressionLevels): These represent the planned training architecture. Evaluate whether execution matches intent.
 3. **PMC and readiness** (readiness, durability): The athlete's physiological response to the training. Are they adapting as expected?
 4. **Coach memory** (coachMemory): Historical patterns of acceptance or rejection of recommendations. Use this to shape HOW you communicate, not WHAT you recommend. If the athlete rejects rest days, don't stop recommending them when needed — but acknowledge the pattern and offer the minimum effective dose alternative.
 5. **Progression levels** (progressionLevels): How each energy system is developing relative to baseline. Use this to identify which systems are responding and which need attention.

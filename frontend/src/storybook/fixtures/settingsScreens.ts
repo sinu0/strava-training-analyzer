@@ -18,6 +18,7 @@ export const athleteProfile: AthleteProfile = {
   restingHrBpm: 48,
   weightKg: 76.4,
   dateOfBirth: '1986-04-12',
+  heightCm: 178, sex: 'MALE',
   stravaConnected: true,
   stravaAthleteId: 12_345_678,
   currentZones: [],

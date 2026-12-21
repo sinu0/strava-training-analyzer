@@ -83,7 +83,8 @@ class StravaSyncServiceTest {
     private StravaSyncService newSyncService(ActivityImportPipeline pipeline) {
         return new StravaSyncService(profileRepository, activityRepository, activityMetricRepository,
                 dailyMetricsService, syncDataSource, statusTracker, lapMetricsService,
-                trainingEffectRepository, autoSyncConfigPort, personalRecordService, pipeline);
+                trainingEffectRepository, autoSyncConfigPort, personalRecordService, pipeline,
+                new FtpHistoryService(org.mockito.Mockito.mock(pl.strava.analizator.domain.port.FtpHistoryRepository.class), java.time.Clock.systemUTC()));
     }
 
     @Test
@@ -658,5 +659,63 @@ class StravaSyncServiceTest {
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> syncService.syncFull())
                 .isInstanceOf(DailyMetricsRebuildException.class);
         assertThat(syncService.getLastSyncStatus().getStatus()).isEqualTo("failed");
+    }
+
+    private Activity listed(String id) {
+        return Activity.builder().externalId(id).source("strava").sportType("cycling").name("r" + id).build();
+    }
+
+    private void listing(List<Activity> page) {
+        when(profileRepository.findFirst()).thenReturn(Optional.of(AthleteProfile.builder()
+                .id(UUID.randomUUID()).stravaAthleteId(1L).build()));
+        when(syncDataSource.fetchActivitiesPage(any(), anyInt(), any())).thenReturn(page);
+    }
+
+    @Test
+    void fullSyncFlagsStoredRidesMissingFromACompleteListingAndRebuildsOnce() {
+        listing(List.of(listed("1"), listed("2")));
+        when(activityRepository.findExternalIdsBySource("strava")).thenReturn(List.of("1", "2", "3"));
+        when(activityRepository.markDeletedOnSource("strava", List.of("3"))).thenReturn(1);
+
+        syncService.syncFull();
+
+        verify(activityRepository).markDeletedOnSource("strava", List.of("3"));
+        verify(dailyMetricsService).recalculateAll();
+    }
+
+    @Test
+    void fullSyncClearsTheFlagOfRidesBackOnStrava() {
+        listing(List.of(listed("1")));
+        when(activityRepository.findExternalIdsBySource("strava")).thenReturn(List.of("1"));
+        when(activityRepository.clearDeletedOnSource(eq("strava"), any())).thenReturn(1);
+
+        syncService.syncFull();
+
+        verify(activityRepository).clearDeletedOnSource("strava", java.util.Set.of("1"));
+        verify(dailyMetricsService).recalculateAll();
+    }
+
+    @Test
+    void fullSyncFlagsNothingWhenTheListingIsPartial() {
+        listing(List.of(listed("1")));
+        when(syncDataSource.fetchActivitiesPage(any(), eq(2), any())).thenThrow(new IllegalStateException("boom"));
+        List<Activity> full = new java.util.ArrayList<>();
+        for (int i = 0; i < 200; i++) full.add(listed("x" + i));
+        when(syncDataSource.fetchActivitiesPage(any(), eq(1), any())).thenReturn(full);
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> syncService.syncFull())
+                .isInstanceOf(IllegalStateException.class);
+
+        verify(activityRepository, never()).markDeletedOnSource(anyString(), any());
+    }
+
+    @Test
+    void fullSyncFlagsNothingWhenTheListingHoldsUnderHalfOfTheStoredRides() {
+        listing(List.of(listed("1")));
+        when(activityRepository.findExternalIdsBySource("strava")).thenReturn(List.of("1", "2", "3"));
+
+        syncService.syncFull();
+
+        verify(activityRepository, never()).markDeletedOnSource(anyString(), any());
     }
 }

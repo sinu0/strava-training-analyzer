@@ -121,11 +121,6 @@ export default function CalendarDayDialog({ day: originalDay, open, onClose }: C
               <Chip label={t('calendarDayDialog.readinessChip', { value: day.projection.projectedReadiness })} size="small" variant="outlined" />
               <Chip label={day.projection.dayLabel} size="small" color="primary" />
             </Stack>
-            {day.projection.taperDay ? (
-              <Alert severity="info" sx={{ mb: 1 }}>
-                {t('calendarDayDialog.taperAlert')}
-              </Alert>
-            ) : null}
           </Box>
         )}
 

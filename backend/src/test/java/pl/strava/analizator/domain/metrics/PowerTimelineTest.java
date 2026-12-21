@@ -28,4 +28,14 @@ class PowerTimelineTest {
         assertThat(PowerTimeline.oneHz(null, power)).containsExactly(150, 160);
         assertThat(PowerTimeline.oneHz(new int[]{0}, power)).containsExactly(150, 160); // mismatched length
     }
+
+    @Test
+    void movingKeepsCoastingAsZeroButDropsStopsAndGaps() {
+        int[] time = {0, 1, 2, 3, 4, 30};
+        int[] power = {200, 0, 0, 0, 150, 300};
+        double[] speed = {8, 9, 0.5, 0, 0.3, 8}; // coast at speed, stand, push off from standstill, gap
+        assertThat(PowerTimeline.movingOneHz(time, power, speed)).containsExactly(200, 0, 150, 300);
+        assertThat(PowerTimeline.movingOneHz(time, power, null)).containsExactly(200, 0, 0, 0, 150, 300); // gap only
+        assertThat(PowerTimeline.movingOneHz(null, power, speed)).containsExactly(200, 0, 150, 300);
+    }
 }

@@ -17,7 +17,7 @@ const history: WeightRecord[] = Array.from({ length: 20 }, (_, index) => {
 export const weightOverview: WeightOverview = {
   currentWeightKg: history[history.length - 1]?.weightKg ?? null,
   goal: { id: 'goal-1', targetWeightKg: 74, targetDate: '2027-03-01', createdAt: '2026-07-01T08:00:00Z', updatedAt: '2026-07-01T08:00:00Z' },
-  dailyCaloricNeed: 2650,
+  energyNeedPartial: false, dailyCaloricNeed: 2650,
   dailyDeficitOrSurplus: -350,
   weeksRemaining: 16,
   history,
@@ -29,7 +29,7 @@ export const weightOverview: WeightOverview = {
 };
 
 export const emptyWeightOverview: WeightOverview = {
-  currentWeightKg: null, goal: null, dailyCaloricNeed: null, dailyDeficitOrSurplus: null, weeksRemaining: null,
+  currentWeightKg: null, goal: null, energyNeedPartial: false, dailyCaloricNeed: null, dailyDeficitOrSurplus: null, weeksRemaining: null,
   history: [], weeklyTrainingCalories: null, adjustedDailyTdee: null, recommendedDailyCalories: null,
   weeklyWeightChange: null, dataConfidence: null,
 };

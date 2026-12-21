@@ -39,7 +39,6 @@ export const trainingMessages = defineMessages({
       ftpUnknown: 'nieznane',
       projectionTitle: 'Projekcja PMC',
       readinessChip: 'Gotowość {value}/100',
-      taperAlert: 'Ten dzień wpada już w taper — pilnuj świeżości i nie dokładaj zbędnej objętości.',
       acceptSuggestion: 'Trafna sugestia',
       rejectSuggestion: 'Nie ta korekta',
       decisionSimulatorTitle: 'Symulator decyzji',
@@ -153,7 +152,6 @@ export const trainingMessages = defineMessages({
       widgetTitle: 'Projekcja PMC planu',
       widgetSubtitle: 'Jak obecny plan przesuwa CTL, ATL i świeżość w widocznym zakresie kalendarza.',
       lowestTsb: 'Najniższy TSB: {value}',
-      taperDaysCount: 'Dni z taperem: {count}',
       planTssLegend: 'Plan TSS',
     },
     weeklyReviewPanel: {
@@ -224,7 +222,6 @@ export const trainingMessages = defineMessages({
       ftpUnknown: 'unknown',
       projectionTitle: 'PMC projection',
       readinessChip: 'Readiness {value}/100',
-      taperAlert: 'This day already falls in the taper — protect freshness and do not add extra volume.',
       acceptSuggestion: 'Good suggestion',
       rejectSuggestion: 'Not this adjustment',
       decisionSimulatorTitle: 'Decision simulator',
@@ -338,7 +335,6 @@ export const trainingMessages = defineMessages({
       widgetTitle: 'Plan PMC projection',
       widgetSubtitle: 'How the current plan shifts CTL, ATL and freshness across the visible calendar range.',
       lowestTsb: 'Lowest TSB: {value}',
-      taperDaysCount: 'Taper days: {count}',
       planTssLegend: 'Planned TSS',
     },
     weeklyReviewPanel: {
