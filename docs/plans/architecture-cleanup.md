@@ -95,7 +95,6 @@ Do these only once both integration branches are in master — they move many fi
 - [ ] Decide (user): raise the budgets for recharts 3.11 (charts chunk 108 → 126 kB gzip, budget 110) and React 19.3 (initial JS 203 → 212 kB, budget 210), or stay on 3.10 / 19.2. Measured 2026-12-21: the libraries themselves grew (recharts adds zoom slices, a theme layer, more es-toolkit compat; `react-dom-client.production.js` 536 → 625 kB raw); nothing to split or dedupe. Room in the initial chunk, if wanted: axios ≈ 14 kB gzip (a `fetch` wrapper behind `apiClient` would free it; touches every error check on `error.response`), Popper ≈ 7 kB (MUI Tooltip/Menu in the top bar and rail)
 - [ ] Decide (user): block-health signals that never fire — "adjustments in 14 days" counts projections that never exist for past days, and MISSED_STIMULUS/TOO_EASY are never produced by `TrainingExecutionAssessmentService` (AI-only `BlockHealthService`, due for removal in AI phase 8.3 — fix or delete then)
 - [ ] Decide (user): a goal week where every goal session was skipped shows UNKNOWN, not MISSED (`TrainingPlanService` ~790)
-- [ ] `FormDatasetService` ~136 uses a UTC `toLocalDate()` on an instant: use the clock zone
 - [ ] Remove merged worktrees and branches (user's consent), `graphify update .`
 - [ ] Move the next features to `<feature>/{domain,application,adapters}` (weather, reader, equipment, weight, heatmap, health, routes, gamification, records, feedback, segments, elevation, quality, form, preferences done; workout area skipped as risky)
 
