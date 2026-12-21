@@ -2941,6 +2941,7 @@ export interface components {
         HrvTrend: {
             current?: number;
             direction?: string;
+            directionCode?: string;
             periodAvg?: number;
             sevenDayAvg?: number;
         };
@@ -3388,6 +3389,7 @@ export interface components {
             /** Format: int32 */
             current?: number;
             direction?: string;
+            directionCode?: string;
         };
         RideCandidateDto: {
             /** Format: int32 */
@@ -4048,6 +4050,7 @@ export interface components {
             dailyCaloricNeed?: number;
             dailyDeficitOrSurplus?: number;
             dataConfidence?: string;
+            dataConfidenceCode?: string;
             energyNeedPartial?: boolean;
             goal?: components["schemas"]["WeightGoalDto"];
             history?: components["schemas"]["WeightRecordDto"][];

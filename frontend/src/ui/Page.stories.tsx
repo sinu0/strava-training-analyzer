@@ -14,7 +14,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  * - Do: give every route one `Page` so the h1, spacing and entry animation are the same everywhere.
  * - Do: use `maxWidth` (`sm`/`md`/`lg`/`xl` or px) for forms and reading pages; leave it unset for dashboards.
  * - Do: add `breadcrumbs` for detail pages (activity, segment) so the way back is visible.
- * - Don't: add a second h1 inside — use `SectionHeader` for groups of panels.
+ * - Don't: add a second h1 inside — use `SettingsSection` for groups of panels.
  */
 const meta = {
   title: 'UI/Page',

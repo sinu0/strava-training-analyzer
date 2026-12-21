@@ -68,10 +68,10 @@ describe('HealthPage', () => {
         remSleepSeconds: 5400,
         awakeSleepSeconds: 1800,
       },
-      hrvTrend: { current: 45.5, periodAvg: 42.0, sevenDayAvg: 44.0, direction: 'rosnący' },
+      hrvTrend: { current: 45.5, periodAvg: 42.0, sevenDayAvg: 44.0, direction: 'rosnący', directionCode: 'RISING' },
       sleepTrend: { latestScore: 82, avgScore: 78.5, avgDurationSeconds: 27000 },
       stressTrend: { current: 35, avg: 38.0 },
-      restingHrTrend: { current: 52, avg: 53.5, direction: 'malejący' },
+      restingHrTrend: { current: 52, avg: 53.5, direction: 'malejący', directionCode: 'FALLING' },
     };
 
     const recovery = { score: 75, level: 'dobra regeneracja', description: 'Dobry poziom.', alerts: [] };
@@ -102,7 +102,7 @@ describe('HealthPage', () => {
       hrvTrend: { current: null, periodAvg: null, sevenDayAvg: null, direction: 'brak danych' },
       sleepTrend: { latestScore: null, avgScore: null, avgDurationSeconds: null },
       stressTrend: { current: null, avg: null },
-      restingHrTrend: { current: null, avg: null, direction: 'stabilny' },
+      restingHrTrend: { current: null, avg: null, direction: 'stabilny', directionCode: 'FLAT' },
     };
 
     const recovery = {

@@ -10,11 +10,12 @@ import type { CalendarDay, TrainingPlan } from '@/types/training';
 
 const link = vi.fn();
 let rides: unknown[] = [];
+let candidatesError: unknown = null;
 vi.mock('@/hooks/useTrainingPlan', () => ({
   useUpdatePlanStatus: () => ({ mutate: vi.fn() }),
   useDeleteTrainingPlan: () => ({ mutate: vi.fn() }),
   useRecordAdjustmentFeedback: () => ({ mutate: vi.fn() }),
-  useRideCandidates: (_id: string, enabled: boolean) => ({ data: enabled ? rides : undefined, isLoading: false }),
+  useRideCandidates: (_id: string, enabled: boolean) => ({ data: enabled ? rides : undefined, isLoading: false, isError: !!candidatesError, error: candidatesError }),
   useLinkRide: () => ({ mutate: link, isPending: false, isError: false }),
 }));
 
@@ -33,7 +34,7 @@ function show(p: TrainingPlan) {
 }
 
 describe('manual ride link', () => {
-  beforeEach(() => { link.mockClear(); rides = []; });
+  beforeEach(() => { link.mockClear(); rides = []; candidatesError = null; });
 
   it('decides when to offer the link', () => {
     expect(needsRideLink(plan)).toBe(true);
@@ -48,6 +49,20 @@ describe('manual ride link', () => {
     show(plan);
     fireEvent.click(screen.getByRole('button', { name: 'Połącz z jazdą' }));
     expect(screen.getByText('Nie znaleziono jazd w pobliżu treningu.')).toBeTruthy();
+  });
+
+  it('says "not ridden in the app" only for a 404, other errors are generic', () => {
+    candidatesError = { isAxiosError: true, response: { status: 404 } };
+    show(plan);
+    fireEvent.click(screen.getByRole('button', { name: 'Połącz z jazdą' }));
+    expect(screen.getByText(/nie był jechany w aplikacji/)).toBeTruthy();
+  });
+
+  it('shows a generic message for a non-404 error', () => {
+    candidatesError = { isAxiosError: true, response: { status: 500 } };
+    show(plan);
+    fireEvent.click(screen.getByRole('button', { name: 'Połącz z jazdą' }));
+    expect(screen.getByText('Nie udało się pobrać jazd.')).toBeTruthy();
   });
 
   it('links the picked ride', () => {

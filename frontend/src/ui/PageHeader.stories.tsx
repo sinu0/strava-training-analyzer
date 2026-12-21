@@ -18,7 +18,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  * - Do: keep one primary action; put secondary ones in a menu.
  * - Do: use `meta` for data state (freshness, source), as `StatusPill`s.
  * - Don't: render it twice on a page — it is the page's only h1.
- * - Don't: use it for a group inside a page — that is `SectionHeader`.
+ * - Don't: use it for a group inside a page — that is `SettingsSection`.
  */
 const meta = {
   title: 'UI/PageHeader',

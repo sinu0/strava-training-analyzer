@@ -46,7 +46,7 @@ const mockOverview: WeightOverview = {
   adjustedDailyTdee: 2800,
   recommendedDailyCalories: 2350,
   weeklyWeightChange: -0.9,
-  dataConfidence: 'wysoki',
+  dataConfidence: 'wysoki', dataConfidenceCode: 'HIGH',
 };
 
 let overviewState: {

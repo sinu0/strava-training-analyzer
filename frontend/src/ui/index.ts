@@ -89,8 +89,6 @@ export { default as RouteTrace } from './RouteTrace';
 export type { RouteTraceProps } from './RouteTrace';
 export { default as SearchField } from './SearchField';
 export type { SearchFieldProps } from './SearchField';
-export { default as SectionHeader } from './SectionHeader';
-export type { SectionHeaderProps } from './SectionHeader';
 export { default as SettingsSection, ActionRow, SettingsStack } from './SettingsSection';
 export type { ActionRowProps, SettingsSectionProps } from './SettingsSection';
 export { default as SectionNav, sectionPanelId, sectionPanelProps, sectionTabId } from './SectionNav';
