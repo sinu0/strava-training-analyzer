@@ -540,10 +540,10 @@ public class AnalyticsService {
 
     public List<ProgressionLevelDto> getProgressionLevels() {
         LocalDate today = LocalDate.now(clock);
-        OffsetDateTime from = today.minusDays(42).atStartOfDay().atOffset(ZoneOffset.UTC);
-        OffsetDateTime to = today.plusDays(1).atStartOfDay().atOffset(ZoneOffset.UTC);
+        OffsetDateTime from = today.minusDays(42).atStartOfDay(clock.getZone()).toOffsetDateTime();
+        OffsetDateTime to = today.plusDays(1).atStartOfDay(clock.getZone()).toOffsetDateTime();
         List<ActivityCoreView> activities = activityReadRepository.findCoresBetween(from, to).stream()
-                .filter(activity -> activity.getStartedAt() != null)
+                .filter(activity -> activity.getStartedAt() != null && activity.isCycling())
                 .filter(activity -> activity.getMovingTimeSec() != null && activity.getMovingTimeSec() >= 30 * 60)
                 .toList();
 
