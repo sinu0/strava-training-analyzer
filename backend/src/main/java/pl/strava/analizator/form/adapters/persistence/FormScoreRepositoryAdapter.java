@@ -140,8 +140,9 @@ public class FormScoreRepositoryAdapter implements FormScoreRepository {
 
     @Override
     public List<ActivityFormScore> findActivityScores(LocalDate from, LocalDate to) {
-        return jdbc.query("SELECT * FROM activity_form_scores WHERE local_date >= ? AND local_date < ? "
-                + "ORDER BY local_date", this::mapActivity, Date.valueOf(from), Date.valueOf(to));
+        return jdbc.query("SELECT s.* FROM activity_form_scores s JOIN activities a ON a.id = s.activity_id "
+                + "WHERE a.deleted_on_source_at IS NULL AND s.local_date >= ? AND s.local_date < ? ORDER BY s.local_date",
+                this::mapActivity, Date.valueOf(from), Date.valueOf(to));
     }
 
     @Override

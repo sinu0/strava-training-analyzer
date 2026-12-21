@@ -23,15 +23,23 @@ public interface ActivityJpaRepository extends JpaRepository<ActivityEntity, UUI
     @Query(value = "SELECT * FROM activities WHERE external_id = :externalId AND source = :source", nativeQuery = true)
     Optional<ActivityEntity> findByExternalIdAndSource(@Param("externalId") String externalId, @Param("source") String source);
 
-    @Query(value = "SELECT EXISTS (SELECT 1 FROM activities WHERE external_id = :externalId AND source = :source)", nativeQuery = true)
-    boolean existsByExternalIdAndSource(@Param("externalId") String externalId, @Param("source") String source);
+    // native for the same reason; no streams: the sync decides skip/update from these columns alone
+    @Query(value = """
+            SELECT a.id, a.name, a.sport_type, a.strava_sport_type, a.trainer, a.commute, a.device_name,
+                   a.deleted_on_source_at IS NOT NULL AS hidden,
+                   EXISTS (SELECT 1 FROM activity_metrics m WHERE m.activity_id = a.id)
+                       AND EXISTS (SELECT 1 FROM activity_training_effects e WHERE e.activity_id = a.id) AS processed
+            FROM activities a WHERE a.external_id = :externalId AND a.source = :source
+            """, nativeQuery = true)
+    List<Object[]> findSyncedRide(@Param("externalId") String externalId, @Param("source") String source);
 
     /** Visible rides only (entity restriction). */
     @Query("SELECT a.externalId FROM ActivityEntity a WHERE a.source = :source AND a.externalId IS NOT NULL")
     List<String> findExternalIdsBySource(@Param("source") String source);
 
+    // native and only unflagged rows: a ride already hidden keeps its date and does not count as a change
     @Modifying
-    @Query("UPDATE ActivityEntity a SET a.deletedOnSourceAt = :now WHERE a.source = :source AND a.externalId IN :ids")
+    @Query(value = "UPDATE activities SET deleted_on_source_at = :now WHERE source = :source AND deleted_on_source_at IS NULL AND external_id IN (:ids)", nativeQuery = true)
     int markDeletedOnSource(@Param("source") String source, @Param("ids") java.util.Collection<String> ids, @Param("now") java.time.Instant now);
 
     @Modifying
