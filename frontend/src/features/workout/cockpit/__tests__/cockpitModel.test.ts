@@ -50,7 +50,7 @@ describe('buildCockpitModel', () => {
       ['Próg 1', '10 min', '266–280 W', 'Z4', 'current'],
       ['Przerwa', '5 min', '140–154 W', 'Z1', 'upcoming'],
       ['Próg 2', '10 min', '266–280 W', 'Z4', 'upcoming'],
-      ['Schłodzenie', '10 min', '126–168 W', 'Z1', 'upcoming'],
+      ['Schłodzenie', '10 min', '168–126 W', 'Z1', 'upcoming'],
       ['Swobodnie', 'LAP', 'Dowolna', null, 'upcoming'],
     ]);
 
