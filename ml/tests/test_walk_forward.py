@@ -62,6 +62,20 @@ def test_model_beats_baseline_and_recovers_hidden_daily_form():
     assert np.corrcoef(daily.loc[truth.index], truth)[0, 1] > 0.6
 
 
+def test_each_month_is_scored_by_the_model_chosen_on_earlier_months_only():
+    rows, _ = generate()
+    frame = walk_forward.to_frame(rows)
+
+    result = walk_forward.run(rows, min_train_rows=400, factories=fast_factories())
+
+    first_scored = next(walk_forward.month_folds(frame, 400))[0]
+    predicted = {p["id"] for p in result["predictions"] if p["logSpeed"] is not None}
+    # the first scored month has no earlier months to choose a model on
+    assert predicted.isdisjoint(set(frame.loc[frame["month"] == first_scored, "id"]))
+    later = set(frame.loc[frame["month"] > first_scored, "id"])
+    assert len(predicted & later) > 0.5 * len(later)
+
+
 def test_no_signal_means_not_trusted_and_no_predictions():
     rng = np.random.default_rng(3)
     rows, _ = generate(wind_effect=0.0, hr_effect=0.0, form_sd=0.0)

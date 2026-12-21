@@ -16,7 +16,7 @@ import pandas as pd
 
 from .models import BaselineModel, LightGbmModel, MlpModel
 
-MODEL_VERSION = "day-form-1"
+MODEL_VERSION = "day-form-2"
 FEATURES = [
     "priorLogSpeed",
     "priorLogPower",
@@ -100,8 +100,10 @@ def evaluate_target(frame: pd.DataFrame, target: Target, min_train_rows: int,
     data = frame[frame[target.column].notna()].reset_index(drop=True)
     oof = {name: pd.Series(np.nan, index=data.index) for name in factories}
     folds = 0
+    fold_tests = []
     for _, train, test in month_folds(data, min_train_rows):
         folds += 1
+        fold_tests.append(test)
         train_frame, test_frame = data.loc[train], data.loc[test]
         fallback = float(train_frame[target.column].mean())
         train_offset = train_frame[target.prior].fillna(fallback).to_numpy()
@@ -127,9 +129,38 @@ def evaluate_target(frame: pd.DataFrame, target: Target, min_train_rows: int,
     baseline_mae = algorithms["baseline"]["mae"]
     trusted = champion != "baseline" and algorithms[champion]["mae"] < baseline_mae * (1 - MIN_RELATIVE_IMPROVEMENT)
     metrics.update(champion=champion, trusted=trusted)
-    if not trusted:
+    published = pd.Series(publish_per_fold(data[target.column], oof, fold_tests).to_numpy(), index=data["id"]).dropna()
+    if published.empty:
         return metrics, None
-    return metrics, pd.Series(oof[champion].to_numpy(), index=data["id"]).dropna()
+    return metrics, published
+
+
+def choose(actual: pd.Series, oof: dict[str, pd.Series], rows) -> str | None:
+    """The algorithm with the lowest error on these rows, if it beats the baseline clearly; else None."""
+    if len(rows) == 0:
+        return None
+    errors = {name: float(np.abs(actual.loc[rows] - predictions.loc[rows]).mean()) for name, predictions in oof.items()}
+    champion = min(errors, key=errors.get)
+    if champion == "baseline" or errors[champion] >= errors["baseline"] * (1 - MIN_RELATIVE_IMPROVEMENT):
+        return None
+    return champion
+
+
+def publish_per_fold(actual: pd.Series, oof: dict[str, pd.Series], fold_tests: list) -> pd.Series:
+    """
+    Each month's prediction comes from the algorithm that was best on the months before it: choosing once over all
+    months let later months decide which model scored the early ones. The first scored month has no history and
+    publishes nothing.
+    """
+    published = pd.Series(np.nan, index=actual.index)
+    scored = pd.concat(list(oof.values()), axis=1).notna().all(axis=1)
+    seen = np.zeros(len(actual), dtype=bool)
+    for test in fold_tests:
+        champion = choose(actual, oof, actual.index[seen & scored.to_numpy()])
+        if champion is not None:
+            published.loc[test] = oof[champion].loc[test]
+        seen[actual.index.get_indexer(test)] = True
+    return published
 
 
 def run(rows: list[dict], min_train_rows: int, factories: dict[str, ModelFactory] | None = None) -> dict:
