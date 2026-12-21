@@ -12,6 +12,14 @@ const base = { title: 'Dzisiaj', locale: 'pl-PL', t: todayMessages.t, f: fitness
 const profile = [{ durationSec: 600, level: 1, zone: 'Z3' as const }];
 
 describe('buildTodayModel', () => {
+  it('keeps the trainer button but warns when rest is recommended today', () => {
+    const data = { ...today, recommendation: { decision: 'REST' as const }, nextTraining: { ...today.nextTraining!, date: today.asOf } };
+    const rest = buildTodayModel({ ...base, data });
+    expect(rest.recommendation.primary?.label).toBe('Uruchom na trenażerze');
+    expect(rest.recommendation.warning).toBe('Na dziś zalecany jest odpoczynek.');
+    expect(buildTodayModel({ ...base, data: today }).recommendation.warning).toBeUndefined();
+  });
+
   it('has no trend label for an empty weekly load', () => {
     const model = buildTodayModel({ ...base, data: today, readinessScore: 78, trainingState, weather: weatherGradient });
     expect(model.state?.trendLabel).toBeNull();
