@@ -1,5 +1,4 @@
 import { defineMessages } from '@/i18n';
-import { localDate } from '@/utils/localDate';
 import type {
   GradientDay,
   HourScore,
@@ -7,6 +6,7 @@ import type {
   WeatherGradient,
   WeatherScoringProfile,
 } from '@/types/analytics';
+import { localDate } from '@/utils/localDate';
 
 const { t } = defineMessages({
   pl: {
