@@ -139,3 +139,17 @@ def test_indoor_offset_does_not_leak_into_cardiac_cost():
 
     costs = [ride["residualBpm"] for ride in result["rides"][6:] if ride["residualBpm"] is not None]
     assert costs and max(abs(cost) for cost in costs) < 1.5
+
+
+def test_a_first_trainer_ride_after_outdoor_rides_has_no_cardiac_cost():
+    rng = np.random.default_rng(13)
+    start = date(2025, 9, 1)
+    rides = [synthetic_ride(f"o{i}", start + timedelta(days=i * 2), rng) for i in range(10)]
+    trainer = synthetic_ride("t", start + timedelta(days=21), rng)
+    rides.append(Ride(trainer.id, trainer.day, trainer.step_sec, trainer.power, trainer.hr - 5.0, trainer.usable,
+                      trainer.kj, trainer.temp_c, trainer.weight, None, True))
+
+    result = hr_model.run(rides, hr_max=170)
+
+    assert next(ride for ride in result["rides"] if ride["id"] == "t")["residualBpm"] is None
+
