@@ -4,9 +4,9 @@ import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YA
 
 import { segmentComponentsMessages } from '@/features/segments/components/messages';
 import SegmentRouteMap from '@/features/segments/components/SegmentRouteMap';
-import { getLocale } from '@/i18n';
 import type { SegmentComparison } from '@/types/segments';
 import { LegendStat, SegmentedTabs, useChartVisuals, useTokens } from '@/ui';
+import { formatDay } from '@/utils/formatters';
 
 
 interface SegmentComparisonVisualProps { comparison: SegmentComparison }
@@ -49,7 +49,7 @@ export default function SegmentComparisonVisual({ comparison }: SegmentCompariso
     });
     return row;
   }), [comparison, metric, pointCount]);
-  const seriesLabel = (startedAt: string) => new Date(startedAt).toLocaleDateString(getLocale());
+  const seriesLabel = (startedAt: string) => formatDay(startedAt);
   const routes = comparison.series.map((series, index) => ({
     id: series.effortId,
     label: `${seriesLabel(series.startedAt)} · ${series.elapsedTimeSec ?? '—'} s`,

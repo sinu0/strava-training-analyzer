@@ -2,6 +2,7 @@ import { Dialog, DialogContent, DialogTitle, Stack, Typography } from '@mui/mate
 
 import { getLocale } from '@/i18n';
 import { StatusPill } from '@/ui';
+import { formatDateTime } from '@/utils/formatters';
 
 import FeedbackForm from './FeedbackForm';
 import { feedbackMessages } from './messages';
@@ -37,7 +38,7 @@ export default function RpeRequiredDialog() {
         <Typography color="text.secondary" variant="body2" sx={{ mb: 2 }}>{t('dialog.intro')}</Typography>
         <Typography variant="h6">{current.name}</Typography>
         <Typography color="text.secondary" variant="body2" sx={{ mb: 2 }}>
-          {current.startedAt ? new Date(current.startedAt).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' }) : ''}
+          {current.startedAt ? formatDateTime(current.startedAt, { dateStyle: 'medium', timeStyle: 'short' }) : ''}
           {minutes != null ? ` · ${t('dialog.minutes', { minutes })}` : ''}
           {km != null ? ` · ${t('dialog.km', { km })}` : ''}
         </Typography>

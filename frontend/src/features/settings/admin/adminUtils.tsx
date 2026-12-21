@@ -1,11 +1,10 @@
 import { adminMessages } from '@/features/settings/admin/messages';
-import { getLocale } from '@/i18n';
 import { StatusPill, type Tone } from '@/ui';
+import { formatDateTime } from '@/utils/formatters';
 
 export function formatTimestamp(ts: string | null): string {
   if (!ts) return adminMessages.t('utils.never');
-  const d = new Date(ts);
-  return d.toLocaleString(getLocale(), {
+  return formatDateTime(ts, {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',

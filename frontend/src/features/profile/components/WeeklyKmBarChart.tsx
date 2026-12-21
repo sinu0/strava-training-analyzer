@@ -14,8 +14,8 @@ import {
 
 import { profileMessages } from '@/features/profile/messages';
 import { useWeeklySummaries } from '@/hooks/useSummaries';
-import { getLocale } from '@/i18n';
 import { SegmentedTabs, useChartVisuals, useTokens } from '@/ui';
+import { formatDay } from '@/utils/formatters';
 
 
 type MetricKey = 'distance' | 'time' | 'elevation';
@@ -65,7 +65,7 @@ const WeeklyKmBarChart = memo(function WeeklyKmBarChart() {
     return [...summaries]
       .reverse()
       .map((s) => ({
-        week: new Date(s.weekStart).toLocaleDateString(getLocale(), { day: 'numeric', month: 'short' }),
+        week: formatDay(s.weekStart, { day: 'numeric', month: 'short' }),
         value: activeMetric.getValue(s),
         isCurrent:
           new Date(s.weekStart).toISOString().slice(0, 10) ===

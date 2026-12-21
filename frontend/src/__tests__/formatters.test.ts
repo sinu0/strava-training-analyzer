@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'vitest';
 
 import {
+  dayOf,
+  formatDateTime,
+  formatDay,
   formatDuration,
   formatDistance,
   formatPower,
@@ -58,6 +61,18 @@ describe('formatDate', () => {
     expect(result).toContain('15');
     expect(result).toContain('03');
     expect(result).toContain('2024');
+  });
+});
+
+describe('timestamps', () => {
+  it("read in the athlete's time zone wherever the browser is", () => {
+    expect(formatDateTime('2026-06-15T22:30:00Z', { hour: '2-digit', minute: '2-digit' })).toBe('00:30');
+    expect(formatDay('2026-06-15T22:30:00Z')).toBe('16.06.2026');
+    expect(dayOf('2026-06-15T22:30:00Z')).toBe('2026-06-16');
+  });
+
+  it('keep the day of a plain date', () => {
+    expect(dayOf('2026-06-15')).toBe('2026-06-15');
   });
 });
 

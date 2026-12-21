@@ -35,12 +35,26 @@ export function formatPower(watts: number): string {
   return `${Math.round(watts)} W`;
 }
 
+/** The athlete's day (DECISIONS "Dates"): timestamps read the same wherever the browser is. */
+const TIME_ZONE = 'Europe/Warsaw';
+
+/** Date and time of a timestamp. */
+export function formatDateTime(value: string | number, options?: Intl.DateTimeFormatOptions, locale = getLocale()): string {
+  return new Date(value).toLocaleString(locale, { timeZone: TIME_ZONE, ...options });
+}
+
+/** Date of a timestamp; a plain `YYYY-MM-DD` keeps its day. */
+export function formatDay(value: string | number, options?: Intl.DateTimeFormatOptions, locale = getLocale()): string {
+  return new Date(value).toLocaleDateString(locale, { timeZone: TIME_ZONE, ...options });
+}
+
 export function formatDate(dateString: string): string {
-  return new Date(dateString).toLocaleDateString(getLocale(), {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  });
+  return formatDay(dateString, { day: '2-digit', month: '2-digit', year: 'numeric' });
+}
+
+/** The `YYYY-MM-DD` a timestamp falls on (Swedish dates are written that way). */
+export function dayOf(timestamp: string): string {
+  return formatDay(timestamp, undefined, 'sv-SE');
 }
 
 export function formatNumber(value: number, decimals = 1): string {

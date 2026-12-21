@@ -5,13 +5,14 @@ import { pmChartMessages } from '@/features/analysis/charts/PMChart.messages';
 import { getLocale } from '@/i18n';
 import type { PmcData } from '@/types/analytics';
 import { EmptyValue, PmcChart } from '@/ui';
+import { formatDay } from '@/utils/formatters';
 
 interface PMChartProps {
   data: PmcData[];
 }
 
 const number = (value: number) => new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 1 }).format(value);
-const shortDate = (iso: string) => new Date(iso).toLocaleDateString(getLocale(), { month: 'short', day: 'numeric' });
+const shortDate = (iso: string) => formatDay(iso, { month: 'short', day: 'numeric' });
 
 /** Analysis load chart: the shared `@/ui` PmcChart (areas) fed with the range, latest CTL / ATL / TSB beside the legend. */
 const PMChart = memo(function PMChart({ data }: PMChartProps) {

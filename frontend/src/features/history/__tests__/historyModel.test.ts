@@ -55,6 +55,11 @@ describe('calendar grouping and date boundaries', () => {
     expect(groups[0]?.label).toMatch(/10 listopada/);
   });
 
+  it('puts a ride started just after midnight under its local day', () => {
+    const items = [{ ...ride, startedAt: '2026-06-15T22:30:00Z' }];
+    expect(groupRowsByDay(items, toHistoryRows(items, 'pl-PL', 'Trenażer'), 'pl-PL')[0]?.date).toBe('2026-06-16');
+  });
+
   it('turns a URL date into an API boundary', () => {
     expect(dateBoundary('2026-11-10')).toBe('2026-11-10T00:00:00Z');
     expect(dateBoundary('2026-11-10', true)).toBe('2026-11-10T23:59:59Z');

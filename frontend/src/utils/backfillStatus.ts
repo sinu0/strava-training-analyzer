@@ -1,5 +1,8 @@
-import { defineMessages, getLocale } from '@/i18n';
+import { defineMessages } from '@/i18n';
 import type { BackfillStatus } from '@/types/matchedRides';
+
+import { formatDateTime } from './formatters';
+
 
 export const BACKFILL_MAX_ATTEMPTS = 8;
 
@@ -26,17 +29,17 @@ const { t } = defineMessages({
   },
 });
 
-function clock(iso: string | null | undefined, timeZone?: string): string {
+function clock(iso: string | null | undefined): string {
   if (!iso) return '—';
-  return new Intl.DateTimeFormat(getLocale(), { hour: '2-digit', minute: '2-digit', timeZone }).format(new Date(iso));
+  return formatDateTime(iso, { hour: '2-digit', minute: '2-digit' });
 }
 
-export function describeBackfillStatus(status: BackfillStatus, timeZone?: string): string {
+export function describeBackfillStatus(status: BackfillStatus): string {
   switch (status.status) {
     case 'RUNNING': return t('running');
     case 'RETRYING':
-      return t('retrying', { time: clock(status.retryAt, timeZone), attempt: status.attemptCount ?? 1, max: BACKFILL_MAX_ATTEMPTS });
-    case 'RATE_LIMITED': return t('rateLimited', { time: clock(status.rateLimitResetsAt, timeZone) });
+      return t('retrying', { time: clock(status.retryAt), attempt: status.attemptCount ?? 1, max: BACKFILL_MAX_ATTEMPTS });
+    case 'RATE_LIMITED': return t('rateLimited', { time: clock(status.rateLimitResetsAt) });
     case 'FAILED': return t('failed', { message: status.errorMessage ?? t('unknown') });
     case 'UNAVAILABLE': return t('unavailable');
     case 'IDLE': return t('idle');

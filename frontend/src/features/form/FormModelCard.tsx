@@ -1,8 +1,8 @@
 import ModelTrainingOutlinedIcon from '@mui/icons-material/ModelTrainingOutlined';
 import { Alert, Box, Button, LinearProgress, Typography } from '@mui/material';
 
-import { getLocale } from '@/i18n';
 import { EmptyValue, Panel, StatusList, StatusPill, StatusRow, type Tone } from '@/ui';
+import { formatDay } from '@/utils/formatters';
 
 import { formatMae } from './formFormat';
 import { formMessages } from './messages';
@@ -77,7 +77,7 @@ export function FormModelCard({ model, training, onTrain, trainPending = false, 
         <StatusList ariaLabel={t('model.title')}>
           {trained ? (
             <StatusRow label={t('model.version')}
-              description={model.trainedAt ? `${t('model.trainedAt')} ${new Date(model.trainedAt).toLocaleDateString(getLocale())}` : undefined}>
+              description={model.trainedAt ? `${t('model.trainedAt')} ${formatDay(model.trainedAt)}` : undefined}>
               <Typography variant="body2" component="span">{model.modelVersion ?? <EmptyValue label={t('model.noVersion')} />}</Typography>
             </StatusRow>
           ) : null}

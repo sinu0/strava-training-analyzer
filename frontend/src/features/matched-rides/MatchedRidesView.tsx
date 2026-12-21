@@ -5,6 +5,7 @@ import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YA
 
 import { getLocale } from '@/i18n';
 import { DataTable, EmptyValue, LegendStat, Metric, PageHeader, Panel, StatusPill, useChartVisuals, useTokens } from '@/ui';
+import { formatDateTime, formatDay } from '@/utils/formatters';
 
 import { matchedRidesPageMessages } from './messages';
 
@@ -77,9 +78,9 @@ export default function MatchedRidesView({ model, onBack }: MatchedRidesViewProp
             <ResponsiveContainer>
               <LineChart data={model.chart.points} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
                 <CartesianGrid {...visuals.grid} />
-                <XAxis {...visuals.axis} dataKey="startedAt" minTickGap={24} tickFormatter={(value) => new Date(String(value)).toLocaleDateString(locale)} />
+                <XAxis {...visuals.axis} dataKey="startedAt" minTickGap={24} tickFormatter={(value) => formatDay(String(value))} />
                 <YAxis {...visuals.axis} width={44} domain={model.chart.domain} allowDataOverflow tickFormatter={(value) => speed(Number(value))} />
-                <Tooltip {...visuals.tooltip} labelFormatter={(value) => new Date(String(value)).toLocaleString(locale)} />
+                <Tooltip {...visuals.tooltip} labelFormatter={(value) => formatDateTime(String(value))} />
                 <Line dataKey="averageSpeedKmh" name={t('seriesRide')} stroke={tokens.chart.tick} strokeWidth={1.5} dot={{ r: 2.5, fill: tokens.chart.tick }} isAnimationActive={false} />
                 <Line dataKey="smoothedSpeedKmh" name={t('seriesSmoothedTrend')} stroke={tokens.chart.primary} strokeWidth={3} dot={false} isAnimationActive={false} />
               </LineChart>

@@ -1,5 +1,5 @@
 import type { MatchedRidePoint, RouteGroupDetail } from '@/types/matchedRides';
-import { formatDuration } from '@/utils/formatters';
+import { formatDay, formatDuration } from '@/utils/formatters';
 
 import { speedChartDomain, type SpeedChartDomain } from './chartScale';
 
@@ -83,7 +83,7 @@ export function buildMatchedRidesModel(data: RouteGroupDetail, locale: string): 
       id: ride.activityId,
       to: `/activities/${ride.activityId}`,
       name: ride.activityName,
-      date: new Date(ride.startedAt).toLocaleDateString(locale),
+      date: formatDay(ride.startedAt, undefined, locale),
       time: clock(ride.movingTimeSec),
       power: ride.averagePowerW != null ? `${ride.averagePowerW} W` : null,
       hr: ride.averageHeartrate != null ? `${ride.averageHeartrate} bpm` : null,

@@ -5,9 +5,9 @@ import { adminMessages } from '@/features/settings/admin/messages';
 import SyncStatusSection from '@/features/settings/admin/SyncStatusSection';
 import { useAutoSyncConfig, useSyncStatus, useUpdateAutoSyncConfig } from '@/features/settings/useSync';
 import { useCountdown } from '@/hooks/useCountdown';
-import { getLocale } from '@/i18n';
 import { SettingsStack } from '@/ui';
 import { getApiErrorMessage } from '@/utils/errorHandling';
+import { formatDateTime } from '@/utils/formatters';
 
 export default function SyncTab() {
   const t = adminMessages.useT();
@@ -35,7 +35,7 @@ export default function SyncTab() {
         busy={busy} importDisabled={busy || (isRateLimited && rateLimitCountdown.isActive)}
         errorMessage={failedStart ? getApiErrorMessage(failedStart.error, t('page.syncErrorGeneric')) : null}
         job={job} jobModel={jobModel}
-        retryTime={jobModel.retryAt ? new Date(jobModel.retryAt).toLocaleString(getLocale()) : null}
+        retryTime={jobModel.retryAt ? formatDateTime(jobModel.retryAt) : null}
         autoSyncIntervalMinutes={autoSyncConfig?.intervalMinutes}
         updateAutoSyncPending={updateAutoSyncConfig.isPending}
         onImport={(mode) => importJob.mutate(mode, { onSuccess: follow })}

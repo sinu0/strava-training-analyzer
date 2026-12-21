@@ -8,11 +8,10 @@ import { useNavigate } from 'react-router-dom';
 
 import { profileMessages } from '@/features/profile/messages';
 import { useRecentActivities } from '@/hooks/useSummaries';
-import { getLocale } from '@/i18n';
 import { getAppThemeTokens } from '@/theme/theme';
 import type { ActivitySummary } from '@/types/activity';
 import { MediaCaption, PageDots, PhotoTile, RoundAction, StatusList, StatusRow } from '@/ui';
-import { formatDistance, formatDuration } from '@/utils/formatters';
+import { formatDateTime, formatDistance, formatDuration } from '@/utils/formatters';
 
 import type { TransitionProps } from '@mui/material/transitions';
 
@@ -52,7 +51,7 @@ function formatStartedAt(value?: string) {
     return null;
   }
 
-  return new Date(value).toLocaleString(getLocale());
+  return formatDateTime(value);
 }
 
 export default function ProfileGallery() {

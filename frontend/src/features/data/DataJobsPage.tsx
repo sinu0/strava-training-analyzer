@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import FormModelSection from '@/features/form/FormModelCard';
 import { getLocale } from '@/i18n';
 import { Page } from '@/ui';
+import { formatDateTime } from '@/utils/formatters';
 
 import { buildJobModel } from './dataJobsModel';
 import DataJobsView from './DataJobsView';
@@ -41,7 +42,7 @@ export default function DataJobsPage() {
         format={(value) => value.toLocaleString(locale)}
         job={job}
         model={model}
-        retryTime={model.retryAt ? new Date(model.retryAt).toLocaleString(locale) : null}
+        retryTime={model.retryAt ? formatDateTime(model.retryAt) : null}
         onImport={(mode) => importJob.mutate(mode, { onSuccess: follow })}
         onRecalculate={() => recalculation.mutate(undefined, { onSuccess: follow })}
         onRetry={() => { if (job) retry.mutate(job.id, { onSuccess: follow }); }}
