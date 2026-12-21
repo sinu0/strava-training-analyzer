@@ -97,6 +97,8 @@ public class StravaApiClient {
             throw rateLimitException(e);
         } catch (HttpServerErrorException | ResourceAccessException e) {
             throw transientFailure("activity " + externalId, e);
+        } catch (HttpClientErrorException.NotFound e) {
+            throw new pl.strava.analizator.application.SourceActivityNotFoundException("Strava has no activity " + externalId, e);
         } catch (HttpClientErrorException e) {
             throw new StravaApiException(
                     "Failed to fetch activity " + externalId + ": "

@@ -213,5 +213,17 @@ class AnalysisBackfillServiceTest {
                 && "UNAVAILABLE".equals(f.getCapability())));
         verify(states).save(org.mockito.ArgumentMatchers.argThat(state -> "RUNNING".equals(state.getStatus())));
     }
+
+    @Test
+    void aRideDeletedOnStravaIsSkippedAndTheSegmentBackfillGoesOn() {
+        givenNextActivity(running());
+        when(source.fetchActivityForSegmentBackfill(any(), any()))
+                .thenThrow(new SourceActivityNotFoundException("Strava has no activity 987", null));
+
+        AnalysisBackfillState last = processAndCaptureLast();
+
+        assertThat(last.getStatus()).isEqualTo("RUNNING");
+        verify(segments).markActivityScanned(any(), org.mockito.ArgumentMatchers.eq("UNAVAILABLE"), org.mockito.ArgumentMatchers.eq(0));
+    }
 }
 

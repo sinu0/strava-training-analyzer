@@ -121,6 +121,11 @@ public class AnalysisBackfillService {
         } catch (RateLimitException exception) {
             save(current.toBuilder().status("RATE_LIMITED").rateLimitResetsAt(exception.getResetsAt())
                     .errorMessage("Strava rate limit reached; backfill will resume automatically").build());
+        } catch (SourceActivityNotFoundException gone) {
+            // deleted on Strava: rides are picked in a fixed order, so failing here stopped the backfill for good
+            log.warn("Segment backfill skips activity {}: {}", local.getId(), gone.getMessage());
+            segments.markActivityScanned(local.getId(), "UNAVAILABLE", 0);
+            save(current.toBuilder().status("RUNNING").processed(current.getProcessed() + 1).build());
         } catch (Exception exception) {
             log.warn("Segment backfill failed for activity {}: {}", local.getId(), exception.getMessage());
             save(failure(current, exception, current.getProcessed()));

@@ -95,7 +95,18 @@ class StravaApiClientWireMockTest {
         wireMock.stubFor(get(urlEqualTo("/activities/42?include_all_efforts=true"))
                 .willReturn(aResponse().withStatus(404)));
 
+        // permanent and about this one ride: a backfill may skip it
         assertThatThrownBy(() -> client().getActivityDetail(profile(), "42"))
+                .isInstanceOf(pl.strava.analizator.application.SourceActivityNotFoundException.class);
+    }
+
+    @Test
+    void forbiddenActivityDetailStaysAPermanentApiError() {
+        wireMock.stubFor(get(urlEqualTo("/activities/43?include_all_efforts=true"))
+                .willReturn(aResponse().withStatus(403)));
+
+        // not "this ride is gone": a revoked permission must still stop a backfill
+        assertThatThrownBy(() -> client().getActivityDetail(profile(), "43"))
                 .isInstanceOf(StravaApiException.class);
     }
 
