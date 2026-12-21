@@ -84,7 +84,9 @@ Do these only once both integration branches are in master — they move many fi
 - [x] Feed `ReadinessScore`/`DayTypeClassifier` with yesterday's CTL/ATL (start of day) like TSB: after syncing today's ride the same day's readiness drops (`DailyMetricsService` ~390, `AnalyticsService` ~337)
 - [x] Monotony with stdev 0 (equal days, or a 1-day window at a chain start) stores 0 with a warning; store unknown (`TrainingMonotonyCalculator` ~52; nothing reads it yet)
 - [x] Other UTC `startedAt.toLocalDate()` dates: `AnalyticsService` ~743/~1034, `MetricRegistry` ~48 (`as_of`) — use the clock zone
-- [ ] Update frontend deps within ranges as a separate task: tried 2026-12-21 (MUI 9.6, React 19.3, vitest 5.1.2 …) → initial JS 216 kB > 210 kB budget, charts chunk 121 kB > 110 kB, 119 story tests and 5 axe checks failed; prod audit 0, dev audit 7 moderate (vitest 5.0 browser, storybook glob)
+- [x] Update frontend deps within ranges (2026-12-21: fonts/types, axios, TanStack Query, plugin-react, Playwright, MUI 9.6, vitest 5.1.2; initial JS 207.8/210 kB)
+- [ ] Take `@axe-core/playwright` 4.14: its new `label-content-name-mismatch` rule fails 119 stories + the Today a11y e2e (aria-labels that do not contain the visible text, e.g. the NP button, `ChoiceCardGroup`) — fix the labels first
+- [ ] Take recharts 3.11 (charts chunk 108 → 126 kB gzip, budget 110) and React 19.3 (initial JS 204 → 215 kB, budget 210) — find what grew or raise the budgets on purpose
 - [ ] Remove merged worktrees and branches (user's consent), `graphify update .`
 - [ ] Move the next features to `<feature>/{domain,application,adapters}` (weather, reader, equipment, weight, heatmap, health, routes, gamification, records, feedback, segments, elevation, quality, form done; workout area skipped as risky)
 
