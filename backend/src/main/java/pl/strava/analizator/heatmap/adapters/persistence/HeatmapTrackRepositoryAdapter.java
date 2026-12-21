@@ -48,11 +48,11 @@ public class HeatmapTrackRepositoryAdapter implements HeatmapTrackRepository {
                        COALESCE(a.strava_sport_type, CASE a.sport_type WHEN 'cycling' THEN 'Ride'
                            WHEN 'running' THEN 'Run' WHEN 'walking' THEN 'Walk'
                            WHEN 'virtual_ride' THEN 'VirtualRide' END) AS strava_sport_type,
-                       a.device_name,
+                       a.device_name, a.trainer,
                        (a.streams -> 'lat')::text AS lat, (a.streams -> 'lng')::text AS lng
                 """ + PENDING + " ORDER BY a.started_at, a.id LIMIT ?",
                 (rs, row) -> new HeatmapTrackSource(rs.getObject("id", UUID.class), rs.getString("strava_sport_type"),
-                        rs.getString("device_name"), zip(read(rs.getString("lat"), COORDS),
+                        rs.getString("device_name"), (Boolean) rs.getObject("trainer"), zip(read(rs.getString("lat"), COORDS),
                         read(rs.getString("lng"), COORDS))),
                 matcherEnabled, matcherVersion, limit);
     }

@@ -35,6 +35,15 @@ class RouteMatchingServiceTest {
     @Mock ActivityMetricRepository metrics;
 
     @Test
+    void aTrainerRideIsNeverMatchedToARoute() {
+        RouteMatchingService service = new RouteMatchingService(repository, activities, metrics, new RouteMatchingAlgorithm());
+
+        assertThat(service.matchActivity(Activity.builder().id(java.util.UUID.randomUUID()).trainer(true)
+                .summaryPolyline("_p~iF~ps|U_ulLnnqC").build())).isEmpty();
+        org.mockito.Mockito.verifyNoInteractions(repository);
+    }
+
+    @Test
     void persistsUnavailableFingerprintOnlyOnceForAnEmptyGpsRoute() {
         UUID activityId = UUID.randomUUID();
         AtomicReference<RouteFingerprint> persisted = new AtomicReference<>();

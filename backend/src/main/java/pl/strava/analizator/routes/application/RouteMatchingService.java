@@ -42,7 +42,8 @@ public class RouteMatchingService {
 
     @Transactional
     public Optional<MatchedRoute> matchActivity(Activity activity) {
-        if (activity == null || activity.getId() == null || activity.getSummaryPolyline() == null) return Optional.empty();
+        // a trainer ride's GPS (if any) is jitter around home, not a route
+        if (activity == null || activity.getId() == null || activity.getSummaryPolyline() == null || activity.isIndoor()) return Optional.empty();
         Optional<MatchedRoute> existing = repository.findMatchByActivity(activity.getId(), RouteMatchingAlgorithm.VERSION);
         if (existing.isPresent()) return existing;
 

@@ -199,7 +199,8 @@ public class HeatmapService {
     /** The one place a track is built. {@code matching}: snap to roads and stamp the assembler version. */
     HeatmapTrack buildTrack(HeatmapTrackSource source, boolean matching) {
         Integer version = matching ? HeatmapTrackAssembler.VERSION : null;
-        if (Activity.isVirtualRide(source.stravaSportType(), source.deviceName())) {
+        // indoor rides have no route: a trainer ride's GPS is jitter around home
+        if (Activity.isIndoor(source.trainer(), source.stravaSportType(), source.deviceName())) {
             return new HeatmapTrack(source.activityId(), List.of(), version);
         }
         List<List<GeoPoint>> pieces = TrackCleaner.clean(source.trace());

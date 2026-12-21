@@ -57,13 +57,17 @@ class HeatmapServiceTest {
     void virtualRideIsStoredAsEmptyTrackAndNotDrawn() {
         UUID zwift = UUID.randomUUID();
         UUID virtual = UUID.randomUUID();
+        UUID trainer = UUID.randomUUID();
         repository.addActivity(source(zwift, "Ride", "Zwift", 50.0));
         repository.addActivity(source(virtual, "VirtualRide", null, 50.2));
+        // a plain trainer ride (Edge on the trainer) with GPS jitter around home
+        repository.addActivity(new HeatmapTrackSource(trainer, "Ride", "Garmin Edge 530", true, line(50.3, 19.9)));
 
         service.refresh();
 
         assertThat(repository.rows.get(zwift).parts()).isEmpty();
         assertThat(repository.rows.get(virtual).parts()).isEmpty();
+        assertThat(repository.rows.get(trainer).parts()).isEmpty();
         assertThat(service.summary(false).routeCount()).isZero();
         assertThat(service.maxCount()).isZero();
     }
@@ -73,7 +77,7 @@ class HeatmapServiceTest {
         UUID id = UUID.randomUUID();
         List<GeoPoint> trace = new ArrayList<>(line(50.0, 19.9));
         trace.addAll(line(50.5, 19.9)); // ~55 km jump
-        repository.addActivity(new HeatmapTrackSource(id, "Ride", null, trace));
+        repository.addActivity(new HeatmapTrackSource(id, "Ride", null, null, trace));
 
         service.refresh();
 
@@ -209,7 +213,7 @@ class HeatmapServiceTest {
     }
 
     private static HeatmapTrackSource source(UUID id, String sportType, String device, double lat) {
-        return new HeatmapTrackSource(id, sportType, device, line(lat, 19.9));
+        return new HeatmapTrackSource(id, sportType, device, null, line(lat, 19.9));
     }
 
     /** ~1.4 km west → east, points every ~14 m. */
