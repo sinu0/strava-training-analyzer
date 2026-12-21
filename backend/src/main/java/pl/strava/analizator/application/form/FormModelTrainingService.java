@@ -19,7 +19,7 @@ import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.application.fitness.ForecastService;
 import pl.strava.analizator.application.fitness.HrModelService;
 import pl.strava.analizator.application.fitness.TrainingStateService;
-import pl.strava.analizator.application.quality.SensorQualityService;
+import pl.strava.analizator.quality.application.SensorQualityService;
 import pl.strava.analizator.domain.form.EffortForm;
 import pl.strava.analizator.domain.form.EffortResidual;
 import pl.strava.analizator.domain.form.ExpectedEffort;

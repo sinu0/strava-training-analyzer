@@ -17,8 +17,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import lombok.RequiredArgsConstructor;
-import pl.strava.analizator.application.quality.SensorQualityService;
-import pl.strava.analizator.application.quality.SensorTrustSnapshot;
+import pl.strava.analizator.quality.application.SensorQualityService;
+import pl.strava.analizator.quality.application.SensorTrustSnapshot;
 import pl.strava.analizator.domain.form.FormEffortSample;
 import pl.strava.analizator.domain.form.FormRide;
 import pl.strava.analizator.domain.form.FormSampleBuilder;
@@ -34,7 +34,7 @@ import pl.strava.analizator.domain.port.ActivityRepository;
 import pl.strava.analizator.domain.port.ActivityWeatherRepository;
 import pl.strava.analizator.domain.port.HistoricalWeatherPort;
 import pl.strava.analizator.segments.domain.port.SegmentRepository;
-import pl.strava.analizator.domain.quality.SensorType;
+import pl.strava.analizator.quality.domain.SensorType;
 
 /**
  * Collects form-model rows from all cycling rides with segment efforts, oldest first, and backfills

@@ -15,8 +15,8 @@ import pl.strava.analizator.domain.model.Activity;
 import pl.strava.analizator.domain.model.ActivityDataQualityPolicy;
 import pl.strava.analizator.segments.domain.Segment;
 import pl.strava.analizator.segments.domain.SegmentEffort;
-import pl.strava.analizator.domain.quality.MovingMask;
-import pl.strava.analizator.domain.quality.SensorTrust;
+import pl.strava.analizator.quality.domain.MovingMask;
+import pl.strava.analizator.quality.domain.SensorTrust;
 
 /**
  * Builds form-model rows ride by ride. Rides must be added in chronological order: segment priors

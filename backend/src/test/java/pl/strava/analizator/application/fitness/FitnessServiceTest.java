@@ -23,11 +23,11 @@ import pl.strava.analizator.domain.hrmodel.DurabilityBin;
 import pl.strava.analizator.domain.hrmodel.HrModelDay;
 import pl.strava.analizator.domain.hrmodel.RideCardiacCost;
 import pl.strava.analizator.domain.port.HrModelRepository;
-import pl.strava.analizator.domain.port.SensorQualityRepository;
-import pl.strava.analizator.domain.quality.PeriodStatus;
-import pl.strava.analizator.domain.quality.SensorPeriod;
-import pl.strava.analizator.domain.quality.SensorTrust;
-import pl.strava.analizator.domain.quality.SensorType;
+import pl.strava.analizator.quality.domain.port.SensorQualityRepository;
+import pl.strava.analizator.quality.domain.PeriodStatus;
+import pl.strava.analizator.quality.domain.SensorPeriod;
+import pl.strava.analizator.quality.domain.SensorTrust;
+import pl.strava.analizator.quality.domain.SensorType;
 
 @ExtendWith(MockitoExtension.class)
 class FitnessServiceTest {

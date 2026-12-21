@@ -41,7 +41,7 @@ import pl.strava.analizator.domain.port.FormScoreRepository;
 @ExtendWith(MockitoExtension.class)
 class FormModelTrainingServiceTest {
 
-    @Mock private pl.strava.analizator.application.quality.SensorQualityService sensorQualityService;
+    @Mock private pl.strava.analizator.quality.application.SensorQualityService sensorQualityService;
     @Mock private FormDatasetService datasetService;
     @Mock private FormModelPort modelPort;
     @Mock private FormScoreRepository repository;

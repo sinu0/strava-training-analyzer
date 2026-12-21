@@ -106,8 +106,8 @@ class FormSampleBuilderTest {
         FormSampleBuilder builder = new FormSampleBuilder(ZONE);
         FormRide bad = ride(DAY_ONE, effort(200, (short) 250, true));
         builder.add(new FormRide(bad.activity(), bad.efforts(), bad.segments(), null,
-                pl.strava.analizator.domain.quality.SensorTrust.UNTRUSTED,
-                pl.strava.analizator.domain.quality.SensorTrust.TRUSTED));
+                pl.strava.analizator.quality.domain.SensorTrust.UNTRUSTED,
+                pl.strava.analizator.quality.domain.SensorTrust.TRUSTED));
 
         FormEffortSample next = builder.add(ride(DAY_ONE.plusDays(1), effort(200, (short) 250, true))).get(0);
 
@@ -121,8 +121,8 @@ class FormSampleBuilderTest {
         FormRide base = ride(DAY_ONE, effort(200, (short) 250, true));
 
         FormEffortSample sample = builder.add(new FormRide(base.activity(), base.efforts(), base.segments(), null,
-                pl.strava.analizator.domain.quality.SensorTrust.SUSPECT,
-                pl.strava.analizator.domain.quality.SensorTrust.UNTRUSTED)).get(0);
+                pl.strava.analizator.quality.domain.SensorTrust.SUSPECT,
+                pl.strava.analizator.quality.domain.SensorTrust.UNTRUSTED)).get(0);
 
         assertThat(sample.logPower()).isNotNull();
         assertThat(sample.powerTrustWeight()).isEqualTo(0.5);

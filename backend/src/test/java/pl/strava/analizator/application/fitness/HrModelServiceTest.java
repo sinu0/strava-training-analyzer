@@ -26,8 +26,8 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import pl.strava.analizator.application.quality.SensorQualityService;
-import pl.strava.analizator.application.quality.SensorTrustSnapshot;
+import pl.strava.analizator.quality.application.SensorQualityService;
+import pl.strava.analizator.quality.application.SensorTrustSnapshot;
 import pl.strava.analizator.domain.hrmodel.HrModelResult;
 import pl.strava.analizator.domain.hrmodel.HrSeries;
 import pl.strava.analizator.domain.model.Activity;
@@ -39,12 +39,12 @@ import pl.strava.analizator.domain.port.ActivityWeatherRepository;
 import pl.strava.analizator.domain.port.AthleteProfileRepository;
 import pl.strava.analizator.domain.port.HrModelPort;
 import pl.strava.analizator.domain.port.HrModelRepository;
-import pl.strava.analizator.domain.quality.ActivityStreamQuality;
-import pl.strava.analizator.domain.quality.SensorTrust;
-import pl.strava.analizator.domain.quality.SensorTrustResolver;
-import pl.strava.analizator.domain.quality.SensorType;
-import pl.strava.analizator.domain.quality.StreamAnomalyDetector;
-import pl.strava.analizator.domain.quality.StreamVerdict;
+import pl.strava.analizator.quality.domain.ActivityStreamQuality;
+import pl.strava.analizator.quality.domain.SensorTrust;
+import pl.strava.analizator.quality.domain.SensorTrustResolver;
+import pl.strava.analizator.quality.domain.SensorType;
+import pl.strava.analizator.quality.domain.StreamAnomalyDetector;
+import pl.strava.analizator.quality.domain.StreamVerdict;
 
 @ExtendWith(MockitoExtension.class)
 class HrModelServiceTest {
@@ -87,8 +87,8 @@ class HrModelServiceTest {
         StreamAnomalyDetector detector = new StreamAnomalyDetector();
         when(qualityService.check(any(), any(), any(), any())).thenAnswer(invocation -> {
             Activity activity = invocation.getArgument(0);
-            var mask = invocation.getArgument(1, pl.strava.analizator.domain.quality.MovingMask.class);
-            return new pl.strava.analizator.domain.quality.StreamQuality[] {
+            var mask = invocation.getArgument(1, pl.strava.analizator.quality.domain.MovingMask.class);
+            return new pl.strava.analizator.quality.domain.StreamQuality[] {
                     detector.power(activity.getTimeStream(), activity.getPowerStream(), activity.getCadenceStream(), mask),
                     detector.heartRate(activity.getTimeStream(), activity.getHeartrateStream(), activity.getCadenceStream(), mask, null)};
         });

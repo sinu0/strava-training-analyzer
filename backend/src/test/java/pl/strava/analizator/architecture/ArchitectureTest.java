@@ -133,6 +133,14 @@ class ArchitectureTest {
     }
 
     @Test
+    void quality_adapters_should_only_be_used_inside_quality() {
+        noClasses().that().resideOutsideOfPackage("..quality..")
+                .should().dependOnClassesThat().resideInAPackage("..quality.adapters..")
+                .allowEmptyShould(true)
+                .check(classes);
+    }
+
+    @Test
     void segments_adapters_should_only_be_used_inside_segments() {
         noClasses().that().resideOutsideOfPackage("..segments..")
                 .should().dependOnClassesThat().resideInAPackage("..segments.adapters..")

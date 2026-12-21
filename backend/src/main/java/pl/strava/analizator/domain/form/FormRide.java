@@ -6,7 +6,7 @@ import java.util.Map;
 import pl.strava.analizator.domain.model.Activity;
 import pl.strava.analizator.segments.domain.Segment;
 import pl.strava.analizator.segments.domain.SegmentEffort;
-import pl.strava.analizator.domain.quality.SensorTrust;
+import pl.strava.analizator.quality.domain.SensorTrust;
 
 /**
  * One ride with everything needed to describe its segment efforts; {@code weather} may be {@code null}.

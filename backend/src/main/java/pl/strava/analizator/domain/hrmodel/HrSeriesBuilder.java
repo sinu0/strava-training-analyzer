@@ -3,8 +3,8 @@ package pl.strava.analizator.domain.hrmodel;
 import java.time.LocalDate;
 import java.util.UUID;
 
-import pl.strava.analizator.domain.quality.MovingMask;
-import pl.strava.analizator.domain.quality.StreamQuality;
+import pl.strava.analizator.quality.domain.MovingMask;
+import pl.strava.analizator.quality.domain.StreamQuality;
 
 /** Resamples a ride's 1 Hz streams into {@link HrSeries} bins for the heart-rate model. */
 public class HrSeriesBuilder {
