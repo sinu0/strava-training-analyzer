@@ -108,3 +108,8 @@ Do these only once both integration branches are in master — they move many fi
 - [ ] Decide how late uploads older than latest−7 days are found (periodic FULL list walk or the Strava webhook)
 - [ ] Load repair jobs ride by ride instead of every ride with streams at once
 
+## Records leftovers (review 2026-12-21)
+
+- [ ] Decide (user): minimum distance for FASTEST_AVG_SPEED and whether e-bike rides count for speed/distance records
+- [ ] Delete a ride's stored segment efforts missing from a re-import (Strava new effort IDs); none seen live
+
