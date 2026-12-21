@@ -410,6 +410,7 @@ public class AnalyticsService {
         OffsetDateTime to = OffsetDateTime.now(ZoneOffset.UTC);
         List<ActivityCoreView> activities = activityReadRepository.findCoresBetween(from, to).stream()
                 .filter(activity -> activity.getStartedAt() != null)
+                .filter(activity -> activity.isCycling() && Boolean.TRUE.equals(activity.getDeviceWatts()))
                 .filter(activity -> activity.getMovingTimeSec() != null && activity.getMovingTimeSec() >= 45 * 60)
                 .sorted(Comparator.comparing(ActivityCoreView::getStartedAt).reversed())
                 .limit(6)
@@ -1020,8 +1021,9 @@ public class AnalyticsService {
 
         Map<LocalDate, Map<Integer, Double>> weekBests = new TreeMap<>();
 
+        // measured power only (DECISIONS: estimated power is never a measurement), as in the power curve
         Map<UUID, BestEfforts> curves = activityMetricRepository.findPowerCurves(
-                activities.stream().map(ActivityCoreView::getId).toList());
+                activities.stream().filter(a -> Boolean.TRUE.equals(a.getDeviceWatts())).map(ActivityCoreView::getId).toList());
         for (ActivityCoreView a : activities) {
             BestEfforts curve = curves.get(a.getId());
             if (a.getStartedAt() == null || curve == null) {
@@ -1061,8 +1063,10 @@ public class AnalyticsService {
     // ── Race Readiness Projection ─────────────────────────────────────────
 
 
+    /** Rides in [from, to]: every caller is cycling analytics (power curve, zones, period summary, weekly MMP). */
     private List<ActivityCoreView> findActivitiesBetween(LocalDate from, LocalDate to) {
-        return activityReadRepository.findCoresBetween(startOfDay(from), startOfNextDay(to));
+        return activityReadRepository.findCoresBetween(startOfDay(from), startOfNextDay(to)).stream()
+                .filter(ActivityCoreView::isCycling).toList();
     }
 
     private OffsetDateTime startOfDay(LocalDate date) {

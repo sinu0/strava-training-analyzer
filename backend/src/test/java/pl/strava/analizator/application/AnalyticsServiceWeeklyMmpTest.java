@@ -78,8 +78,8 @@ class AnalyticsServiceWeeklyMmpTest {
         OffsetDateTime wed = LocalDate.of(2024, 7, 10)
                 .atStartOfDay(ZoneId.systemDefault()).toOffsetDateTime().plusHours(10);
 
-        ActivityCoreView a1 = ActivityCoreView.builder().id(id1).startedAt(mon).build();
-        ActivityCoreView a2 = ActivityCoreView.builder().id(id2).startedAt(wed).build();
+        ActivityCoreView a1 = ActivityCoreView.builder().id(id1).sportType("cycling").deviceWatts(true).startedAt(mon).build();
+        ActivityCoreView a2 = ActivityCoreView.builder().id(id2).sportType("cycling").deviceWatts(true).startedAt(wed).build();
 
         when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of(a1, a2));
 
@@ -110,8 +110,8 @@ class AnalyticsServiceWeeklyMmpTest {
         OffsetDateTime week2 = LocalDate.of(2024, 7, 15)
                 .atStartOfDay(ZoneId.systemDefault()).toOffsetDateTime().plusHours(10);
 
-        ActivityCoreView a1 = ActivityCoreView.builder().id(id1).startedAt(week1).build();
-        ActivityCoreView a2 = ActivityCoreView.builder().id(id2).startedAt(week2).build();
+        ActivityCoreView a1 = ActivityCoreView.builder().id(id1).sportType("cycling").deviceWatts(true).startedAt(week1).build();
+        ActivityCoreView a2 = ActivityCoreView.builder().id(id2).sportType("cycling").deviceWatts(true).startedAt(week2).build();
 
         when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of(a1, a2));
 
@@ -134,7 +134,7 @@ class AnalyticsServiceWeeklyMmpTest {
         OffsetDateTime time = LocalDate.of(2024, 7, 8)
                 .atStartOfDay(ZoneId.systemDefault()).toOffsetDateTime().plusHours(10);
 
-        ActivityCoreView a1 = ActivityCoreView.builder().id(id1).startedAt(time).build();
+        ActivityCoreView a1 = ActivityCoreView.builder().id(id1).sportType("cycling").deviceWatts(true).startedAt(time).build();
         when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of(a1));
         when(activityMetricRepository.findPowerCurves(any())).thenReturn(Map.of());
 

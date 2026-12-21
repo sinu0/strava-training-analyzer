@@ -282,7 +282,7 @@ public class DailyMetricsService {
         FtpEvidence best = new FtpEvidence();
         OffsetDateTime since = OffsetDateTime.now(clock).minusDays(FTP_ESTIMATE_WINDOW_DAYS);
         List<ActivityCoreView> measured = activities.stream()
-                .filter(a -> Boolean.TRUE.equals(a.getDeviceWatts()))
+                .filter(a -> Boolean.TRUE.equals(a.getDeviceWatts()) && a.isCycling()) // running power is not cycling FTP
                 .filter(a -> a.getStartedAt() != null && !a.getStartedAt().isBefore(since)).toList();
         activityMetricRepository.findPowerCurves(measured.stream().map(ActivityCoreView::getId).toList())
                 .values().forEach(best::add);

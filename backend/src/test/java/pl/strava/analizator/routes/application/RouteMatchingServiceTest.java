@@ -35,6 +35,15 @@ class RouteMatchingServiceTest {
     @Mock ActivityMetricRepository metrics;
 
     @Test
+    void aRunOnTheUsualLoopIsNeverMatchedToARoute() {
+        RouteMatchingService service = new RouteMatchingService(repository, activities, metrics, new RouteMatchingAlgorithm());
+
+        assertThat(service.matchActivity(Activity.builder().id(java.util.UUID.randomUUID()).sportType("running")
+                .summaryPolyline("_p~iF~ps|U_ulLnnqC").build())).isEmpty();
+        org.mockito.Mockito.verifyNoInteractions(repository);
+    }
+
+    @Test
     void aTrainerRideIsNeverMatchedToARoute() {
         RouteMatchingService service = new RouteMatchingService(repository, activities, metrics, new RouteMatchingAlgorithm());
 
@@ -57,8 +66,8 @@ class RouteMatchingServiceTest {
         });
         RouteMatchingService service = new RouteMatchingService(repository, activities, metrics, new RouteMatchingAlgorithm());
 
-        assertThat(service.matchActivity(Activity.builder().id(activityId).summaryPolyline("").build())).isEmpty();
-        assertThat(service.matchActivity(Activity.builder().id(activityId).summaryPolyline("").build())).isEmpty();
+        assertThat(service.matchActivity(Activity.builder().id(activityId).sportType("cycling").summaryPolyline("").build())).isEmpty();
+        assertThat(service.matchActivity(Activity.builder().id(activityId).sportType("cycling").summaryPolyline("").build())).isEmpty();
 
         ArgumentCaptor<RouteFingerprint> saved = ArgumentCaptor.forClass(RouteFingerprint.class);
         verify(repository, org.mockito.Mockito.times(1)).saveFingerprint(saved.capture());
@@ -76,8 +85,8 @@ class RouteMatchingServiceTest {
         when(repository.findGroup(groupId)).thenReturn(Optional.of(RouteGroup.builder().id(groupId).familyId(UUID.randomUUID()).build()));
         when(repository.findMatchesByGroup(groupId)).thenReturn(List.of(match(groupId, older), currentMatch));
         when(activities.findByIds(any())).thenReturn(List.of(
-                Activity.builder().id(older).startedAt(OffsetDateTime.parse("2026-08-24T08:30:00Z")).build(),
-                Activity.builder().id(current).startedAt(OffsetDateTime.parse("2026-09-06T08:49:00Z")).build()));
+                Activity.builder().id(older).sportType("cycling").startedAt(OffsetDateTime.parse("2026-08-24T08:30:00Z")).build(),
+                Activity.builder().id(current).sportType("cycling").startedAt(OffsetDateTime.parse("2026-09-06T08:49:00Z")).build()));
         when(metrics.findNumericValues(any(), org.mockito.ArgumentMatchers.eq("normalized_power")))
                 .thenReturn(Map.of(current, new BigDecimal("167.4"), older, new BigDecimal("162")));
         when(metrics.findNumericValues(any(), org.mockito.ArgumentMatchers.eq("intensity_factor")))

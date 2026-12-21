@@ -69,7 +69,7 @@ public interface ActivityJpaRepository extends JpaRepository<ActivityEntity, UUI
                    OR LOWER(COALESCE(a.description, '')) LIKE CONCAT('%', :searchQuery, '%')
                    OR LOWER(COALESCE(a.sportType, '')) LIKE CONCAT('%', :searchQuery, '%'))
               AND a.startedAt >= :fromDate
-              AND a.startedAt <= :toDate
+              AND a.startedAt < :toDate
             ORDER BY a.startedAt DESC
             """,
             countQuery = """
@@ -80,7 +80,7 @@ public interface ActivityJpaRepository extends JpaRepository<ActivityEntity, UUI
                    OR LOWER(COALESCE(a.description, '')) LIKE CONCAT('%', :searchQuery, '%')
                    OR LOWER(COALESCE(a.sportType, '')) LIKE CONCAT('%', :searchQuery, '%'))
               AND a.startedAt >= :fromDate
-              AND a.startedAt <= :toDate
+              AND a.startedAt < :toDate
             """)
     Page<ActivityCoreProjection> findV2Summaries(
             @Param("sportType") String sportType,

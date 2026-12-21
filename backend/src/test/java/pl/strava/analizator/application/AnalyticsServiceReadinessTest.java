@@ -209,7 +209,7 @@ class AnalyticsServiceReadinessTest {
     @Test
     void getDurabilityInsights_buildsStableSummaryFromRecentLongRides() {
         UUID activityId = UUID.randomUUID();
-        ActivityCoreView activity = ActivityCoreView.builder()
+        ActivityCoreView activity = ActivityCoreView.builder().sportType("cycling").deviceWatts(true)
                 .id(activityId)
                 .name("Long endurance")
                 .sportType("Ride")
@@ -240,7 +240,7 @@ class AnalyticsServiceReadinessTest {
     @Test
     void getDurabilityInsights_withoutDecouplingAndFadeLeavesScoreUnknown() {
         UUID activityId = UUID.randomUUID();
-        ActivityCoreView activity = ActivityCoreView.builder()
+        ActivityCoreView activity = ActivityCoreView.builder().sportType("cycling").deviceWatts(true)
                 .id(activityId)
                 .name("No power ride")
                 .sportType("Ride")

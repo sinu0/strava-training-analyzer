@@ -42,8 +42,9 @@ public class RouteMatchingService {
 
     @Transactional
     public Optional<MatchedRoute> matchActivity(Activity activity) {
-        // a trainer ride's GPS (if any) is jitter around home, not a route
-        if (activity == null || activity.getId() == null || activity.getSummaryPolyline() == null || activity.isIndoor()) return Optional.empty();
+        // a trainer ride's GPS (if any) is jitter around home, not a route; a run on the usual loop is no ride on it
+        if (activity == null || activity.getId() == null || activity.getSummaryPolyline() == null || activity.isIndoor()
+                || !activity.isCycling()) return Optional.empty();
         Optional<MatchedRoute> existing = repository.findMatchByActivity(activity.getId(), RouteMatchingAlgorithm.VERSION);
         if (existing.isPresent()) return existing;
 
@@ -114,6 +115,7 @@ public class RouteMatchingService {
         if (group == null) return Optional.empty();
         List<MatchedRoute> matches = repository.findMatchesByGroup(group.getId());
         List<MatchedRidePointDto> rides = ridePoints(matches);
+        if (rides.stream().noneMatch(ride -> activityId.equals(ride.getActivityId()))) return Optional.empty();
         return Optional.of(summary(group, current, rides));
     }
 
@@ -145,7 +147,9 @@ public class RouteMatchingService {
     private List<MatchedRidePointDto> ridePoints(List<MatchedRoute> matches) {
         Map<UUID, MatchedRoute> matchByActivity = new LinkedHashMap<>();
         matches.forEach(match -> matchByActivity.put(match.getActivityId(), match));
+        // older matches hold runs, walks and trainer rides too (matched before the guard in matchActivity): outdoor rides only
         List<Activity> activities = activityRepository.findByIds(new ArrayList<>(matchByActivity.keySet())).stream()
+                .filter(activity -> activity.isCycling() && !activity.isIndoor())
                 .sorted(Comparator.comparing(Activity::getStartedAt)).toList();
         List<Double> speeds = activities.stream().map(this::speedKmh).toList();
         List<UUID> ids = activities.stream().map(Activity::getId).toList();
