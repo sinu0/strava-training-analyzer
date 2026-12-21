@@ -191,7 +191,7 @@ export default function LapsTab({
                     {formatDuration(lap.movingTimeSec, 'clock')}
                   </Typography>
                   <Typography color="text.secondary" variant="caption" sx={{ display: 'block' }}>
-                    {lap.avgPowerW != null ? formatPower(lap.avgPowerW) : '—'}
+                    {lap.avgPowerW != null ? `${deviceWatts === true ? '' : `${t('lapCard.powerEstimated')} `}${formatPower(lap.avgPowerW)}` : '—'}
                     {lap.normalizedPowerW != null && ` · NP ${lap.normalizedPowerW} W`}
                   </Typography>
                   <Typography color="text.secondary" variant="caption" sx={{ display: 'block' }}>
