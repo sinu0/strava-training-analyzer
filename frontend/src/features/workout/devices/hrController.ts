@@ -10,6 +10,8 @@ export interface HrControlState {
   lastStepAt: number;
   /** Recent pulse readings (oldest first), for the trend. */
   history: Array<{ at: number; bpm: number }>;
+  /** Since when the power sits at a bound while the pulse stays on the wrong side of the target. */
+  pinned?: { side: 'ceiling' | 'floor'; since: number } | null;
 }
 
 export interface HrPowerBounds {
@@ -18,6 +20,8 @@ export interface HrPowerBounds {
 }
 
 export const HR_STEP_MS = 20_000;
+/** Pinned at a bound this long → the target is out of reach for the allowed power. */
+export const HR_OUT_OF_REACH_MS = 120_000;
 /** No fresh pulse for this long → hold the power instead of guessing. */
 export const HR_LOST_MS = 10_000;
 const HISTORY_MS = 30_000;
@@ -69,6 +73,32 @@ function trend(history: HrControlState['history']): number {
 
 /** One controller tick (call about once a second with the live pulse, null when there is none). */
 export function stepHrControl(
+  state: HrControlState,
+  input: { nowMs: number; bpm: number | null; targetBpm: number; bounds: HrPowerBounds },
+): HrControlState {
+  const next = control(state, input);
+  return { ...next, pinned: pinnedAt(state.pinned ?? null, next.watts, input) };
+}
+
+/** The target the allowed power cannot reach: the cockpit says so instead of the usual hint. */
+export function hrOutOfReach(state: HrControlState | null, nowMs: number): 'ceiling' | 'floor' | null {
+  const pinned = state?.pinned;
+  return pinned && nowMs - pinned.since >= HR_OUT_OF_REACH_MS ? pinned.side : null;
+}
+
+function pinnedAt(
+  previous: HrControlState['pinned'] | null,
+  watts: number,
+  { nowMs, bpm, targetBpm, bounds }: { nowMs: number; bpm: number | null; targetBpm: number; bounds: HrPowerBounds },
+): HrControlState['pinned'] {
+  const side = bpm == null ? null
+    : watts >= bounds.ceiling && bpm < targetBpm - DEADBAND_BPM ? 'ceiling'
+      : watts <= bounds.floor && bpm > targetBpm + DEADBAND_BPM ? 'floor' : null;
+  if (!side) return null;
+  return previous?.side === side ? previous : { side, since: nowMs };
+}
+
+function control(
   state: HrControlState,
   input: { nowMs: number; bpm: number | null; targetBpm: number; bounds: HrPowerBounds },
 ): HrControlState {

@@ -1,7 +1,7 @@
 import type { WorkoutStep } from '@/types/training';
 
 import { ergTarget, shouldSendErg, type ErgCommand, type ErgTarget } from './ergController';
-import { DEFAULT_HR_TARGET_BPM, clampHrTarget, hrPowerBounds, startHrControl, stepHrControl, type HrControlState } from './hrController';
+import { DEFAULT_HR_TARGET_BPM, clampHrTarget, hrOutOfReach, hrPowerBounds, startHrControl, stepHrControl, type HrControlState } from './hrController';
 import { PEDALLING_MIN_WATTS } from '../pedalClock';
 import { complianceOf, createLiveMetrics, smoothPower, type Compliance, type LiveMetrics, type LiveMetricsState, type PowerSample } from './liveMetrics';
 import { devicesMessages } from './messages';
@@ -44,7 +44,8 @@ export interface SessionSnapshot {
   mode: ControlMode;
   resistancePct: number;
   /** Heart-rate mode: the pulse to hold and the power the controller asks for now (null before the first command). */
-  hr: { targetBpm: number; watts: number | null };
+  /** `outOfReach`: the power has sat at a bound for minutes with the pulse still on the wrong side of the target. */
+  hr: { targetBpm: number; watts: number | null; outOfReach: 'ceiling' | 'floor' | null };
   devices: Partial<Record<DeviceKind, DeviceStatus>>;
   controlError: string | null;
 }
@@ -163,7 +164,11 @@ export class TrainerSession {
       compliance: complianceOf(live.powerWatts, this.target),
       mode: this.mode,
       resistancePct: this.resistancePct,
-      hr: { targetBpm: this.hrTargetBpm, watts: this.mode === 'hr' ? this.hrControl?.watts ?? null : null },
+      hr: {
+        targetBpm: this.hrTargetBpm,
+        watts: this.mode === 'hr' ? this.hrControl?.watts ?? null : null,
+        outOfReach: this.mode === 'hr' ? hrOutOfReach(this.hrControl, nowMs) : null,
+      },
       devices,
       controlError: this.controlError,
     };

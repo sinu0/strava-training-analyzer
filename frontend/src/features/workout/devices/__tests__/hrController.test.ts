@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { defaultHrTarget, hrPowerBounds, startHrControl, stepHrControl, type HrControlState } from '../hrController';
+import { defaultHrTarget, hrOutOfReach, hrPowerBounds, startHrControl, stepHrControl, type HrControlState } from '../hrController';
 
 /** First-order heart: the pulse drifts towards rest + gain × power with time constant tau. */
 function ride({ tau, minutes, targetBpm = 130, dropout }: { tau: number; minutes: number; targetBpm?: number; dropout?: [number, number] }) {
@@ -50,5 +50,18 @@ describe('hrController', () => {
   it('defaults to mid zone 2 from LTHR', () => {
     expect(defaultHrTarget(171)).toBe(132);
     expect(defaultHrTarget(null)).toBe(130);
+  });
+});
+
+describe('target out of reach', () => {
+  it('reports the ceiling after two minutes pinned there with the pulse still low, and clears when it rises', () => {
+    const bounds = hrPowerBounds(250);
+    let state = startHrControl(250, 0, bounds.ceiling);
+    for (let sec = 0; sec <= 130; sec += 1) state = stepHrControl(state, { nowMs: sec * 1000, bpm: 110, targetBpm: 140, bounds });
+    expect(state.watts).toBe(bounds.ceiling);
+    expect(hrOutOfReach(state, 130_000)).toBe('ceiling');
+
+    state = stepHrControl(state, { nowMs: 131_000, bpm: 139, targetBpm: 140, bounds });
+    expect(hrOutOfReach(state, 131_000)).toBeNull();
   });
 });

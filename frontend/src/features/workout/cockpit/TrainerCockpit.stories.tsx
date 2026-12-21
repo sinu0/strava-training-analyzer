@@ -61,7 +61,7 @@ export const HeartRateMode: Story = {
       target: null,
       compliance: 'unknown',
       mode: 'hr',
-      hr: { targetBpm: 132, watts: 150 },
+      hr: { targetBpm: 132, watts: 150, outOfReach: null },
       devices: { ...connectedDevices, trainer: { ...connectedDevices.trainer, targetWatts: 150 } },
     }),
   },

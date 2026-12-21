@@ -113,7 +113,7 @@ describe('TrainerSession', () => {
     await session.syncControl(controlInput({ nowMs: 0 }));
     expect(trainer.setTargetPower).toHaveBeenLastCalledWith(125);
     expect(session.snapshot(0).target).toBeNull();
-    expect(session.snapshot(0).hr).toEqual({ targetBpm: 130, watts: 125 });
+    expect(session.snapshot(0).hr).toEqual({ targetBpm: 130, watts: 125, outOfReach: null });
 
     // the step change does not move the power in this mode
     await session.syncControl(controlInput({ stepIndex: 1, nowMs: 1_000 }));

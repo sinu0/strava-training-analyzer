@@ -249,7 +249,10 @@ export function buildCockpitModel(input: CockpitModelInput): CockpitViewModel {
       canResistance: Boolean(connected && trainer.capabilities.resistance),
       canHr: Boolean(connected && trainer.capabilities.erg),
       hint: !connected ? t('controlMode.needsConnection')
-        : hrMode ? (live.heartRateBpm == null ? t('controlMode.hrNoPulse') : t('controlMode.hrHint', { bpm: hrTarget, floor: bounds.floor, ceiling: bounds.ceiling }))
+        : hrMode ? (live.heartRateBpm == null ? t('controlMode.hrNoPulse')
+          : snapshot.hr.outOfReach === 'ceiling' ? t('controlMode.hrAtCeiling', { watts: bounds.ceiling })
+            : snapshot.hr.outOfReach === 'floor' ? t('controlMode.hrAtFloor', { watts: bounds.floor })
+              : t('controlMode.hrHint', { bpm: hrTarget, floor: bounds.floor, ceiling: bounds.ceiling }))
         : snapshot.mode === 'erg' ? (target ? t('controlMode.ergHoldsTarget', { watts: target.watts }) : t('controlMode.ergNoTarget'))
           : snapshot.mode === 'resistance' ? t('controlMode.resistanceHint') : t('controlMode.freeHint'),
       hrTargetLabel: t('controlMode.hrTarget', { bpm: hrTarget }),
