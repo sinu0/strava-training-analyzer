@@ -429,6 +429,24 @@ class RouteGeneratorServiceTest {
         return points;
     }
 
+    @Test
+    void aFallbackPreviewEndsTheSearchInsteadOfWaitingForTheEngineAgain() {
+        PlannedRoute template = PlannedRoute.builder().id(UUID.randomUUID()).name("Loop")
+                .polyline(List.of(new double[]{50.0647, 19.9450}, new double[]{50.0900, 19.9900},
+                        new double[]{50.0180, 19.9970}, new double[]{50.0647, 19.9450}))
+                .totalDistanceM(BigDecimal.valueOf(32_000)).createdAt(Instant.now()).updatedAt(Instant.now()).build();
+        when(plannedRouteRepository.findAll()).thenReturn(List.of(template));
+        when(activityRepository.findRecentActivities(anyInt())).thenReturn(List.of());
+        when(routePlannerService.previewRoute(any(), any())).thenReturn(preview("MANUAL", "straight")
+                .toBuilder().notices(List.of(RoutePreview.NOTICE_STRAIGHT_LINE)).build());
+
+        service.generateHistoricalRoute(new RouteGenerationRequestDto(startPoint(KRAKOW), 40, "balanced", 35, 7L,
+                RoutePlanningPreferences.defaults(), null));
+
+        // one preview per style (three styles), not eight
+        verify(routePlannerService, org.mockito.Mockito.atMost(3)).previewRoute(any(), any());
+    }
+
     private RoutePreview preview(String provider, String profile) {
         return RoutePreview.builder()
                 .polyline(List.of(

@@ -204,6 +204,12 @@ public class RouteGeneratorService {
                         .build();
                 bestScore = score;
             }
+            // the main engine did not answer (timeout or down): each further attempt waits for it again, up to
+            // 24 previews per request, so the first fallback ends this style's search
+            if (preview.getNotices() != null && (preview.getNotices().contains(RoutePreview.NOTICE_STRAIGHT_LINE)
+                    || preview.getNotices().contains(RoutePreview.NOTICE_ENGINE_FALLBACK))) {
+                break;
+            }
         }
 
         if (bestSuggestion == null) {
