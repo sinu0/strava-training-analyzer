@@ -651,16 +651,9 @@ public class AnalyticsService {
                 .legFreshness(summary.getCheckInLegFreshness())
                 .motivation(summary.getCheckInMotivation())
                 .soreness(summary.getCheckInSoreness())
-                .scoreAdjustment(calculateCheckInAdjustment(summary))
+                .scoreAdjustment(summary.checkInAdjustment())
                 .updatedAt(summary.getCheckInUpdatedAt())
                 .build();
-    }
-
-    private int calculateCheckInAdjustment(DailySummary summary) {
-        return ((summary.getCheckInSleepQuality() - 3) * 2)
-                + ((summary.getCheckInLegFreshness() - 3) * 3)
-                + ((summary.getCheckInMotivation() - 3) * 2)
-                + ((3 - summary.getCheckInSoreness()) * 3);
     }
 
     private int clampReadinessScore(int score) {

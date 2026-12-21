@@ -27,6 +27,9 @@ import pl.strava.analizator.domain.model.TrainingPreferences;
 import pl.strava.analizator.domain.port.ActivityRepository;
 import pl.strava.analizator.domain.port.AthleteProfileRepository;
 import pl.strava.analizator.domain.port.CoachingFeedbackRepository;
+import pl.strava.analizator.domain.port.DailySummaryRepository;
+import pl.strava.analizator.domain.model.DailySummary;
+import pl.strava.analizator.domain.model.TrainingDecisionEngine;
 import pl.strava.analizator.domain.port.TrainingPlanRepository;
 import pl.strava.analizator.health.application.HealthService;
 
@@ -41,8 +44,9 @@ class AthleteSnapshotServiceTest {
     private final TrainingLoadService load = mock(TrainingLoadService.class);
     private final TrainingPlanRepository plans = mock(TrainingPlanRepository.class);
     private final ActivityRepository activities = mock(ActivityRepository.class);
+    private final DailySummaryRepository summaries = mock(DailySummaryRepository.class);
     private final AthleteSnapshotService service = new AthleteSnapshotService(CLOCK, preferences, load, mock(HealthService.class),
-            mock(AthleteProfileRepository.class), plans, mock(CoachingFeedbackRepository.class), activities);
+            mock(AthleteProfileRepository.class), plans, mock(CoachingFeedbackRepository.class), activities, summaries);
 
     @BeforeEach
     void setUp() {
@@ -81,6 +85,19 @@ class AthleteSnapshotServiceTest {
         assertThat(snapshot.getPlannedWorkoutId()).isNull();
         assertThat(snapshot.isAlreadyCompletedToday()).isTrue();
         assertThat(snapshot.getAvailableMinutes()).isEqualTo(60);
+    }
+
+    @Test
+    void aBadMorningCheckInAloneSendsTheCoachToRest() {
+        when(plans.findByDateRange(TODAY, TODAY)).thenReturn(List.of());
+        when(activities.findByStartedAtBetween(any(), any())).thenReturn(List.of());
+        when(summaries.findByDate(TODAY)).thenReturn(java.util.Optional.of(DailySummary.builder().date(TODAY)
+                .checkInSleepQuality((short) 1).checkInLegFreshness((short) 1).checkInMotivation((short) 1).checkInSoreness((short) 5).build()));
+
+        var snapshot = service.today();
+
+        assertThat(snapshot.getRecoveryScore()).isEqualTo(30);
+        assertThat(new TrainingDecisionEngine().decide(snapshot).getDecision()).isEqualTo("REST");
     }
 
     @Test
