@@ -112,7 +112,7 @@ test('Dzisiaj pokazuje jedną decyzję i status synchronizacji', async ({ page }
   await openApp(page, '/');
   const main = page.locator('main:visible');
   await expect(main.getByRole('heading', { name: 'Dzisiaj' }).first()).toBeVisible();
-  await expect(main.getByText(/ENDURANCE/i).first()).toBeVisible();
+  await expect(main.getByText('Wytrzymałość').first()).toBeVisible();
   await expect(main.getByLabel('Ślad trasy: Jazda kontrolna V2')).toBeVisible();
 });
 

@@ -94,6 +94,19 @@ class HealthServiceTest {
     }
 
     @Test
+    void getRecoveryStatusIgnoresDaysWithOnlyAMorningCheckIn() {
+        when(dailySummaryRepository.findByDateRange(any(DateRange.class))).thenReturn(List.of(
+                DailySummary.builder().date(LocalDate.of(2024, 6, 5)).checkInSleepQuality((short) 2).build(),
+                DailySummary.builder().date(LocalDate.of(2024, 6, 6)).checkInSleepQuality((short) 2).build(),
+                DailySummary.builder().date(LocalDate.of(2024, 6, 7)).checkInSleepQuality((short) 1).build()));
+
+        HealthService.RecoveryStatus status = healthService.getRecoveryStatus(LocalDate.of(2024, 6, 7));
+
+        assertThat(status.score()).isNull();
+        assertThat(status.availability()).isEqualTo(pl.strava.analizator.domain.model.DataAvailability.UNKNOWN);
+    }
+
+    @Test
     void getRecoveryStatusHighRecovery_goodMetricsYieldHighScore() {
         List<DailySummary> data = buildHighRecoveryData();
         when(dailySummaryRepository.findByDateRange(any(DateRange.class))).thenReturn(data);

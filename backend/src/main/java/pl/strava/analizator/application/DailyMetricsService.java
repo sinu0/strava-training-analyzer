@@ -24,6 +24,7 @@ import pl.strava.analizator.domain.metrics.DailyTrainingLoad;
 import pl.strava.analizator.domain.metrics.MetricNames;
 import pl.strava.analizator.domain.metrics.calculator.CtlAtlTsbCalculator;
 import pl.strava.analizator.domain.metrics.calculator.TrainingMonotonyCalculator;
+import pl.strava.analizator.domain.model.SportTypes;
 import pl.strava.analizator.domain.model.ActivityCoreView;
 import pl.strava.analizator.domain.model.AthleteProfile;
 import pl.strava.analizator.domain.model.MetricResult;
@@ -168,13 +169,18 @@ public class DailyMetricsService {
                 continue;
             }
             LocalDate date = activity.getStartedAt().atZoneSameInstant(clock.getZone()).toLocalDate();
-            activityCountByDate.merge(date, 1, Integer::sum);
             BigDecimal tss = Boolean.TRUE.equals(activity.getDeviceWatts()) ? powerTss.get(activity.getId()) : null;
             String source = tss != null ? "POWER_TSS" : null;
             if (tss == null) {
                 tss = heartRateTss.get(activity.getId());
                 if (tss != null) source = "HR_TSS";
             }
+            // only a ride without TSS makes the day's load unknown; a phone walk or gym session without heart rate
+            // would otherwise restart the CTL chain and hide the load history for 84 days (unknown type = a ride)
+            if (tss == null && activity.getSportType() != null && !SportTypes.isCycling(activity.getSportType())) {
+                continue;
+            }
+            activityCountByDate.merge(date, 1, Integer::sum);
 
             // An undated current FTP must never be applied retrospectively.
             if (tss == null && profileFtp > 0 && date.equals(LocalDate.now(clock))

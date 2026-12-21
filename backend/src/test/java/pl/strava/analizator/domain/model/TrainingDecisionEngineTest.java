@@ -25,6 +25,14 @@ class TrainingDecisionEngineTest {
         assertThat(result.getDurationMinutes()).isNull();
     }
 
+    @Test void aRideThatUsedUpTheDaysTimeIsDoneNotABlockedDay() {
+        var result = engine.decide(AthleteSnapshot.builder().date(LocalDate.of(2026,9,5)).availableMinutes(0)
+                .alreadyCompletedToday(true).dataGaps(List.of()).build());
+        assertThat(result.getDecision()).isEqualTo("REST");
+        assertThat(result.getDescription()).startsWith("Trening wykonany");
+        assertThat(result.getReasons()).noneMatch(reason -> reason.contains("wyłączony"));
+    }
+
     @Test void userConstraintWinsOverGoodNumbersAndPlannedIntervals() {
         var result = engine.decide(AthleteSnapshot.builder().date(LocalDate.of(2026,9,5)).availableMinutes(90)
                 .blocked(true).plannedType("THRESHOLD").dataGaps(List.of()).build());

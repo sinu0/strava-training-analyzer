@@ -93,7 +93,7 @@ describe('TodayPage', () => {
 
     renderPage();
 
-    expect(screen.getByRole('heading', { name: 'ENDURANCE' })).toBeDefined();
+    expect(screen.getByRole('heading', { name: 'Wytrzymałość' })).toBeDefined();
     expect(screen.getByText('Spokojna jazda Z2.')).toBeDefined();
     expect(screen.getByText(/Obciążenie jest stabilne/)).toBeDefined();
     expect(screen.getByLabelText('Ślad trasy: Morning Ride')).toBeDefined();
@@ -126,6 +126,6 @@ describe('TodayPage', () => {
     renderPage();
 
     expect(screen.getByRole('link', { name: 'Otwórz plan' }).getAttribute('href')).toBe('/training');
-    expect(screen.getByRole('heading', { name: 'ENDURANCE' })).toBeDefined();
+    expect(screen.getByRole('heading', { name: 'Wytrzymałość' })).toBeDefined();
   });
 });

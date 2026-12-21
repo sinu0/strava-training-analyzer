@@ -1,6 +1,7 @@
 package pl.strava.analizator.application;
 
 import pl.strava.analizator.health.application.HealthService;
+import pl.strava.analizator.domain.model.SportTypes;
 import pl.strava.analizator.domain.model.DataAvailability;
 
 import java.math.BigDecimal;
@@ -88,8 +89,14 @@ public class V2TodayService {
                     .message("Dane regeneracji są dostępne")
                     .source("daily_summaries").asOf(today).build());
         }
-        TrainingPlanDto nextTraining = trainingPlanService.getPlans(today, today.plusDays(14)).stream()
+        List<TrainingPlanDto> upcoming = trainingPlanService.getPlans(today, today.plusDays(14));
+        // the calendar's rule: today's only plan is done by today's only ride, even when ridden outdoors or on Zwift
+        boolean ridToday = lastActivity != null && lastActivity.getStartedAt() != null
+                && lastActivity.getStartedAt().atZoneSameInstant(clock.getZone()).toLocalDate().equals(today);
+        boolean onePlanToday = upcoming.stream().filter(plan -> today.equals(plan.getDate())).count() == 1;
+        TrainingPlanDto nextTraining = upcoming.stream()
                 .filter(plan -> plan.getActualActivityId() == null && ("PLANNED".equals(plan.getStatus()) || "PARTIAL".equals(plan.getStatus())))
+                .filter(plan -> !(ridToday && onePlanToday && today.equals(plan.getDate())))
                 .min(Comparator.comparing(TrainingPlanDto::getDate))
                 .orElse(null);
 
@@ -150,9 +157,11 @@ public class V2TodayService {
         };
     }
 
+    /** The last ride, not the last gym session or walk: Today's "last ride" card and the break detection read it. */
     private ActivitySummaryDto findLastActivity() {
         OffsetDateTime now = OffsetDateTime.now(clock);
-        return activityService.findActivities(null, null, now, 0, 1).getItems().stream()
+        return activityService.findActivities(null, null, now, 0, 50).getItems().stream()
+                .filter(activity -> SportTypes.isCycling(activity.getSportType()))
                 .findFirst().orElse(null);
     }
 

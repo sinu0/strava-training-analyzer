@@ -72,7 +72,9 @@ public class HealthService {
         LocalDate from = date.minusDays(7);
         List<DailySummary> data = dailySummaryRepository.findByDateRange(DateRange.of(from, date));
 
+        // a row holding only the morning check-in has no device measure: counted, it made a flat score 50 look AVAILABLE
         List<DailySummary> healthData = data.stream()
+                .filter(HealthService::hasDeviceMeasure)
                 .sorted(Comparator.comparing(DailySummary::getDate))
                 .toList();
 
@@ -88,6 +90,11 @@ public class HealthService {
 
         DataAvailability availability = healthData.size() >= 3 ? DataAvailability.AVAILABLE : DataAvailability.PARTIAL;
         return new RecoveryStatus(score, availability, level, description, alerts);
+    }
+
+    private static boolean hasDeviceMeasure(DailySummary day) {
+        return day.getHrvRmssd() != null || day.getSleepScore() != null || day.getBodyBattery() != null
+                || day.getStressAvg() != null || day.getSleepDurationSeconds() != null || day.getRestingHrBpm() != null;
     }
 
     // --- Trend calculations ---

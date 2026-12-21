@@ -36,11 +36,15 @@ public class AthleteSnapshotService {
         var latest = load.getPoints().stream().filter(TrainingLoadService::complete).reduce((a,b) -> b).orElse(null);
         var recovery = health.getRecoveryStatus(date);
         List<TrainingPlan> todayPlans = plans.findByDateRange(date, date);
+        var recent = feedback.findBetween(date.minusDays(14).atStartOfDay(clock.getZone()).toInstant(), clock.instant());
+        // rides only: a gym session or a dog walk is not today's training and does not use up the riding time
+        var completedActivities = activities.findByStartedAtBetween(date.atStartOfDay(clock.getZone()).toOffsetDateTime(), java.time.OffsetDateTime.now(clock))
+                .stream().filter(pl.strava.analizator.domain.model.Activity::isCycling).toList();
         var planned = todayPlans.stream().filter(p -> p.getActualActivityId() == null
                         && (p.getStatus() == TrainingPlanStatus.PLANNED || p.getStatus() == TrainingPlanStatus.PARTIAL))
                 .findFirst().orElse(null);
-        var recent = feedback.findBetween(date.minusDays(14).atStartOfDay(clock.getZone()).toInstant(), clock.instant());
-        var completedActivities = activities.findByStartedAtBetween(date.atStartOfDay(clock.getZone()).toOffsetDateTime(), java.time.OffsetDateTime.now(clock));
+        // the calendar's rule: the day's only plan and the day's only ride belong together (ridden outdoors or on Zwift)
+        if (planned != null && todayPlans.size() == 1 && completedActivities.size() == 1) planned = null;
         Integer available = settings.getAvailableMinutes().get(date.getDayOfWeek().name());
         if (available != null) available = Math.max(0, available - completedActivities.stream()
                 .map(a -> a.getMovingTimeSec()).filter(Objects::nonNull).mapToInt(Integer::intValue).sum() / 60);

@@ -47,6 +47,15 @@ describe('buildTodayModel', () => {
     expect(model.weather?.hours.every((h) => typeof h.icon === 'string')).toBe(true);
   });
 
+  it('names workout categories in words, not API codes', () => {
+    const model = buildTodayModel({
+      ...base, readinessScore: 78, trainingState, weather: weatherGradient,
+      data: { ...today, recommendation: { ...today.recommendation!, sessionType: 'SWEET_SPOT' }, nextTraining: { ...today.nextTraining!, plannedType: 'ENDURANCE' } },
+    });
+    expect(model.recommendation?.title).not.toMatch(/_|^[A-Z]+$/);
+    expect(model.nextWorkout?.name).not.toBe('ENDURANCE');
+  });
+
   it('maps an empty day: no score, availability first, list rows instead of sections', () => {
     const model = buildTodayModel({ ...base, data: emptyToday, readinessScore: null });
 

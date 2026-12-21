@@ -24,6 +24,8 @@ export function useSaveReadinessCheckIn() {
     onSuccess: (data) => {
       queryClient.setQueryData(['readiness'], data);
       queryClient.invalidateQueries({ queryKey: ['readiness'] });
+      // the coach's recommendation on Today reads the check-in too
+      queryClient.invalidateQueries({ queryKey: ['v2', 'today'] });
     },
   });
 }

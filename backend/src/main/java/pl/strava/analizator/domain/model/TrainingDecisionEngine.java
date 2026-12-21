@@ -20,13 +20,18 @@ public class TrainingDecisionEngine {
         if (s.getGoalType() != null) reasons.add("Cel treningowy: " + s.getGoalType().label() + (s.getGoalDeadline() != null ? ", termin " + s.getGoalDeadline().format(DEADLINE) : "") + ".");
         if (s.getEnvironment() != null) reasons.add("Preferowane środowisko: " + ENVIRONMENTS.getOrDefault(s.getEnvironment(), s.getEnvironment()) + ".");
         var result = TrainingDecision.builder().asOf(s.getDate()).plannedWorkoutId(s.getPlannedWorkoutId());
-        if (s.isBlocked() || Integer.valueOf(0).equals(s.getAvailableMinutes())) {
+        if (s.isBlocked()) {
             reasons.add("Dzień wyłączony z treningu w Twoim kalendarzu.");
             return result.decision("REST").confidence("HIGH").description("Odpoczynek zgodnie z dostępnością i ograniczeniami.").reasons(reasons).build();
         }
+        // before the 0-minutes rule: a ride that used up the day's time is "done", not "day blocked in the calendar"
         if (s.isAlreadyCompletedToday() && s.getPlannedWorkoutId() == null) {
             reasons.add("Dzisiejszy trening jest już zapisany; brak kolejnej zaplanowanej sesji.");
             return result.decision("REST").confidence("MEDIUM").description("Trening wykonany. Uzupełnij odczucia i regenerację.").reasons(reasons).build();
+        }
+        if (Integer.valueOf(0).equals(s.getAvailableMinutes())) {
+            reasons.add("Dzień wyłączony z treningu w Twoim kalendarzu.");
+            return result.decision("REST").confidence("HIGH").description("Odpoczynek zgodnie z dostępnością i ograniczeniami.").reasons(reasons).build();
         }
         if (s.getAvailableMinutes() == null) {
             reasons.add("Ustaw dostępny czas w kontekście treningowym.");

@@ -47,7 +47,8 @@ export type TodayTraining = Pick<ApiShape<Schemas['TrainingPlanDto'], {
   plannedTss?: number | null;
   plannedDurationMin?: number | null;
   plannedDescription?: string | null;
-}>, 'id' | 'date' | 'plannedType' | 'plannedTss' | 'plannedDurationMin' | 'plannedDescription'>;
+  workoutTemplateName?: string | null;
+}>, 'id' | 'date' | 'plannedType' | 'plannedTss' | 'plannedDurationMin' | 'plannedDescription' | 'workoutTemplateName'>;
 
 export type TodayResponse = ApiShape<Schemas['TodayDto'], {
   timezone?: string;

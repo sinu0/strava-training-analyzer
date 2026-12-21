@@ -5,6 +5,7 @@ import type { WeatherGradient } from '@/types/analytics';
 import type { PowerProfileSegment, Tone } from '@/ui';
 import { formatDuration } from '@/utils/formatters';
 import { parseLocalDate } from '@/utils/localDate';
+import { CATEGORY_LABELS } from '@/utils/workoutCategory';
 
 import { breakWeeks, readinessBand, type ReadinessBand } from './todayState';
 
@@ -58,6 +59,8 @@ const clock = (hour: string) => (hour.length > 5 ? hour.slice(11, 16) : hour);
 /** Maps the Today data sources onto the display-ready `TodayViewModel` (pure; `TodayPage` feeds it from the hooks). */
 export function buildTodayModel(input: TodayModelInput): TodayViewModel {
   const { data, locale, readinessScore, nextProfile, trainingState, weeklyLoad, weather, forecast, t, f } = input;
+  // the API sends category codes (SWEET_SPOT); the rider reads "Sweet spot"
+  const category = (code: string | null | undefined) => (code ? CATEGORY_LABELS[code as keyof typeof CATEGORY_LABELS] ?? code : null);
   const weeksOff = breakWeeks(data.asOf, data.lastActivity?.startedAt);
   const band = readinessBand(readinessScore);
   const rec = data.recommendation;
@@ -66,14 +69,14 @@ export function buildTodayModel(input: TodayModelInput): TodayViewModel {
 
   const recommendation: TodayViewModel['recommendation'] = {
     eyebrow: t('hero.eyebrow'),
-    title: needsInput ? t('decision.setAvailability') : rec?.decision === 'REST' ? t('decision.rest') : rec?.sessionType ?? t('decision.fillDataFirst'),
+    title: needsInput ? t('decision.setAvailability') : rec?.decision === 'REST' ? t('decision.rest') : category(rec?.sessionType) ?? t('decision.fillDataFirst'),
     body: rec?.description ?? t('decision.description'),
     facts: [
       ...(rec?.durationMinutes != null ? [{ key: 'duration', label: t('decision.sessionDuration'), value: String(rec.durationMinutes), unit: 'min' }] : []),
       ...(rec?.targetTss != null ? [{ key: 'tss', label: t('decision.loadTarget'), value: String(Math.round(rec.targetTss)), unit: 'TSS' }] : []),
     ],
     profile: workoutToday && nextProfile.length ? nextProfile : undefined,
-    profileLabel: workoutToday ? t('hero.profileLabel', { name: workoutToday.plannedType }) : undefined,
+    profileLabel: workoutToday ? t('hero.profileLabel', { name: workoutToday.workoutTemplateName ?? category(workoutToday.plannedType) ?? '' }) : undefined,
     primary: workoutToday
       ? { label: t('hero.startOnTrainer'), to: `/training/workouts/${workoutToday.id}` }
       : { label: needsInput ? t('decision.setGoalAndAvailability') : t('decision.openPlan'), to: needsInput ? '/training?tab=context' : '/training' },
@@ -128,7 +131,7 @@ export function buildTodayModel(input: TodayModelInput): TodayViewModel {
   const nextWorkout: TodayViewModel['nextWorkout'] = next ? {
     title: t('widgetTitles.nextWorkout'),
     date: dayLabel(locale, next.date),
-    name: next.plannedType,
+    name: next.workoutTemplateName ?? category(next.plannedType) ?? '',
     meta: [next.plannedDurationMin != null ? `${next.plannedDurationMin} min` : null, next.plannedTss != null ? `${Math.round(next.plannedTss)} TSS` : null]
       .filter(Boolean).join('  •  '),
     profile: nextProfile,
