@@ -274,6 +274,23 @@ class StravaSyncServiceTest {
     }
 
     @Test
+    void aRideStoredBeforeAFailingPipelineStepStillRebuildsTheDailyLoad() {
+        AthleteProfile profile = AthleteProfile.builder().id(UUID.randomUUID()).stravaAthleteId(123L).build();
+        when(profileRepository.findFirst()).thenReturn(Optional.of(profile));
+        when(syncDataSource.fetchActivitiesPage(any(), anyInt(), any())).thenReturn(List.of(Activity.builder().externalId("100").source("strava").build()));
+        when(syncDataSource.fetchActivityWithStreams(profile, "100")).thenReturn(Activity.builder().externalId("100").source("strava")
+                .timeStream(new int[]{0, 1}).build());
+        when(activityRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(metricRegistry.calculateAllActivityMetrics(any(), any())).thenThrow(new IllegalStateException("boom"));
+
+        SyncStatus status = syncService.syncRecent();
+
+        assertThat(status.getFailed()).isEqualTo(1);
+        verify(activityRepository).save(any());
+        verify(dailyMetricsService).recalculateAll();
+    }
+
+    @Test
     void syncStatusReturnsIdle() {
         assertThat(syncService.getLastSyncStatus().getStatus()).isEqualTo("idle");
     }

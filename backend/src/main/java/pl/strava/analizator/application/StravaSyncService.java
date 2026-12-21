@@ -112,7 +112,7 @@ public class StravaSyncService {
         } catch (RateLimitException e) {
             log.warn("Full sync paused due to rate limit at page {} ({} imported, {} skipped). Resets at {}",
                     page, totalImported, totalSkipped, e.getResetsAt(), totalFailed);
-            recalculateDailyMetricsIfChanged(totalImported, totalSkipped);
+            recalculateDailyMetricsIfChanged(totalImported + totalFailed, totalSkipped);
             return statusTracker.update(new SyncStatus("rate_limited", Instant.now(), totalImported, totalSkipped, e.getResetsAt(), totalFailed));
         } catch (Exception e) {
             log.error("Sync failed at page {}: {}", page, e.getMessage());
@@ -120,7 +120,7 @@ public class StravaSyncService {
             throw e;
         }
 
-        updateDerivedDataIfChanged(totalImported, totalSkipped, progress);
+        updateDerivedDataIfChanged(totalImported + totalFailed, totalSkipped, progress);
         progress.onStage(SyncStage.COMPLETE);
         SyncStatus completed = statusTracker.update(new SyncStatus("completed", Instant.now(), totalImported, totalSkipped, null, totalFailed));
         log.info("Full sync completed: {} imported, {} skipped, {} failed", totalImported, totalSkipped, totalFailed);
@@ -175,7 +175,7 @@ public class StravaSyncService {
         } catch (RateLimitException e) {
             log.warn("Recent sync paused due to rate limit ({} imported, {} skipped). Resets at {}",
                     totalImported, totalSkipped, e.getResetsAt(), totalFailed);
-            recalculateDailyMetricsIfChanged(totalImported, totalSkipped);
+            recalculateDailyMetricsIfChanged(totalImported + totalFailed, totalSkipped);
             return statusTracker.update(new SyncStatus("rate_limited", Instant.now(), totalImported, totalSkipped, e.getResetsAt(), totalFailed));
         } catch (Exception e) {
             log.error("Recent sync failed: {}", e.getMessage());
@@ -183,7 +183,7 @@ public class StravaSyncService {
             throw e;
         }
 
-        updateDerivedDataIfChanged(totalImported, totalSkipped, progress);
+        updateDerivedDataIfChanged(totalImported + totalFailed, totalSkipped, progress);
         progress.onStage(SyncStage.COMPLETE);
         SyncStatus completed = statusTracker.update(new SyncStatus("completed", Instant.now(), totalImported, totalSkipped, null, totalFailed));
         log.info("Recent sync completed: {} imported, {} skipped, {} failed", totalImported, totalSkipped, totalFailed);
@@ -262,6 +262,7 @@ public class StravaSyncService {
                 .orElseThrow(() -> new ProfileNotFoundException("No athlete profile found. Connect Strava first."));
     }
 
+    /** {@code imported} also counts failed rides: one may fail in a pipeline step after it was stored. */
     private void updateDerivedDataIfChanged(int imported, int skipped, SyncProgressListener progress) {
         if (imported <= 0) {
             log.debug("Skipping derived-data rebuild: import did not change any activities");
