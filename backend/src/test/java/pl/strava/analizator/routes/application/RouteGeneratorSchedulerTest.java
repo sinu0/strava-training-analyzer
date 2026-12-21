@@ -78,6 +78,8 @@ class RouteGeneratorSchedulerTest {
         new RouteGeneratorScheduler(generatorService, plannerService, 2, 40, 35).runScheduledGeneration();
 
         verify(plannerService, org.mockito.Mockito.never()).createRoute(any());
+        // without a routing engine the night stops after the first try (2 were requested)
+        verify(generatorService, times(1)).generateHistoricalRoute(any());
     }
 
     @Test

@@ -88,8 +88,9 @@ public class RouteGeneratorScheduler {
                     continue;
                 }
                 if (preview.getNotices() != null && preview.getNotices().contains(RoutePreview.NOTICE_STRAIGHT_LINE)) {
-                    log.info("No routing engine answered: straight-line suggestion not saved");
-                    continue;
+                    // no routing engine (the home server runs without Valhalla): the night's suggestions are off
+                    log.info("No routing engine answered: no route suggestions tonight");
+                    break;
                 }
 
                 List<RouteWaypoint> waypoints = new ArrayList<>();
