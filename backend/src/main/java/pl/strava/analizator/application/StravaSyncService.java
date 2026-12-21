@@ -205,8 +205,10 @@ public class StravaSyncService {
             return false;
         }
 
-        if (existing != null && ActivityImportPipeline.hasFullData(existing) && hasDerivedData(existing)) {
-            log.debug("Activity {} is complete, skipping", summaryActivity.getExternalId());
+        // a processed ride is not fetched again, even without streams (manual entry, 4xx on /streams): those cost
+        // 3 calls on every run and kept a FULL sync from finishing; stream repair is resyncStreams' job
+        if (existing != null && hasDerivedData(existing)) {
+            log.debug("Activity {} is processed, skipping", summaryActivity.getExternalId());
             return false;
         }
 

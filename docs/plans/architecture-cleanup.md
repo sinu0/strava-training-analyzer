@@ -85,7 +85,7 @@ Do these only once both integration branches are in master — they move many fi
 - [x] Monotony with stdev 0 (equal days, or a 1-day window at a chain start) stores 0 with a warning; store unknown (`TrainingMonotonyCalculator` ~52; nothing reads it yet)
 - [x] Other UTC `startedAt.toLocalDate()` dates: `AnalyticsService` ~743/~1034, `MetricRegistry` ~48 (`as_of`) — use the clock zone
 - [x] Update frontend deps within ranges (2026-12-21: fonts/types, axios, TanStack Query, plugin-react, Playwright, MUI 9.6, vitest 5.1.2; initial JS 207.8/210 kB)
-- [ ] Sync: a FULL run refetches every stored ride without streams (3 calls each) and restarts at page 1 after a 429, so with ~30+ such rides it never finishes; never refetch a stored ride, leave stream repair to `resyncStreams` (live: 1 of 1143 rides has no streams)
+- [x] Sync: a FULL run refetches every stored ride without streams (3 calls each) and restarts at page 1 after a 429, so with ~30+ such rides it never finishes; never refetch a stored ride, leave stream repair to `resyncStreams` (live: 1 of 1143 rides has no streams)
 - [x] Sync: `resyncStreams` stores new streams but runs only HEATMAP — rerun metrics/effect + daily rebuild, and skip the save when the new fetch has no time stream (`StravaRepairService` ~127)
 - [ ] Sync: a pipeline step failing after the ride is stored (workout/route match, quality, segments) is never retried and skips the daily rebuild when it was the only new ride (`StravaSyncService` ~222-259)
 - [ ] Decide (user): rides deleted on Strava stay here (a deleted duplicate keeps counting in CTL) — flag or delete ids missing from a clean FULL listing

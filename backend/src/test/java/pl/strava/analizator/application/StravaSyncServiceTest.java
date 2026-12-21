@@ -256,6 +256,24 @@ class StravaSyncServiceTest {
     }
 
     @Test
+    void syncRecentDoesNotRefetchAProcessedRideWithoutStreams() {
+        AthleteProfile profile = AthleteProfile.builder().id(UUID.randomUUID()).stravaAthleteId(123L).build();
+        UUID existingId = UUID.randomUUID();
+        Activity manualEntry = Activity.builder().id(existingId).externalId("100").source("strava").build();
+        when(profileRepository.findFirst()).thenReturn(Optional.of(profile));
+        when(syncDataSource.fetchActivitiesPage(any(), anyInt(), any())).thenReturn(List.of(Activity.builder().externalId("100").source("strava").build()));
+        when(activityRepository.existsByExternalIdAndSource("100", "strava")).thenReturn(true);
+        when(activityRepository.findByExternalIdAndSource("100", "strava")).thenReturn(Optional.of(manualEntry));
+        when(activityMetricRepository.findAllByActivityId(existingId)).thenReturn(List.of(org.mockito.Mockito.mock(pl.strava.analizator.domain.model.MetricResult.class)));
+        when(trainingEffectRepository.findByActivityId(existingId)).thenReturn(Optional.of(org.mockito.Mockito.mock(pl.strava.analizator.domain.model.ActivityTrainingEffect.class)));
+
+        SyncStatus status = syncService.syncRecent();
+
+        assertThat(status.getImported()).isZero();
+        verify(syncDataSource, org.mockito.Mockito.never()).fetchActivityWithStreams(any(), anyString());
+    }
+
+    @Test
     void syncStatusReturnsIdle() {
         assertThat(syncService.getLastSyncStatus().getStatus()).isEqualTo("idle");
     }
