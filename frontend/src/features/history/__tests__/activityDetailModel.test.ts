@@ -63,6 +63,11 @@ const segments: ActivitySegments = {
 const base = { t: historyMessages.t, locale: 'pl-PL' };
 
 describe('buildActivityDetailModel', () => {
+  it('calls a trainer ride Strava filed as a plain ride a trainer ride', () => {
+    const model = buildActivityDetailModel({ ...base, activity: { ...activity, indoor: true } });
+    expect(model.virtual).toBe(true);
+  });
+
   it('formats the header, the key numbers and the summary', () => {
     const model = buildActivityDetailModel({ ...base, activity });
 

@@ -10,6 +10,7 @@ export type DataAvailability = 'UNKNOWN' | 'PARTIAL' | 'AVAILABLE';
 export type ConfidenceLevel = 'LOW' | 'MEDIUM' | 'HIGH';
 
 export type TodayActivity = ApiShape<Schemas['ActivitySummaryDto'], {
+  indoor?: boolean;
   movingTimeSec?: number | null;
   distanceM?: number | null;
   elevationGainM?: number | null;

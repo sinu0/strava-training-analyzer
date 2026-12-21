@@ -74,6 +74,32 @@ class V2ActivityServiceTest {
     }
 
     @Test
+    void listMarksTrainerRidesIndoorEvenWhenStravaCallsThemRides() {
+        ActivityCoreView trainerRide = ActivityCoreView.builder().id(UUID.randomUUID()).sportType("cycling")
+                .stravaSportType("Ride").trainer(true).startedAt(OffsetDateTime.now()).build();
+        ActivityCoreView roadRide = ActivityCoreView.builder().id(UUID.randomUUID()).sportType("cycling")
+                .stravaSportType("Ride").trainer(false).startedAt(OffsetDateTime.now()).build();
+        when(activityReadRepository.findSummaries(isNull(), isNull(), any(OffsetDateTime.class),
+                any(OffsetDateTime.class), eq(0), eq(20)))
+                .thenReturn(new ActivityCorePage(List.of(trainerRide, roadRide), 2, 0, 20, 1));
+        when(trainingEffectRepository.findByActivityIds(any())).thenReturn(Map.of());
+
+        var result = service.findActivities(null, null, null, 0, 20);
+
+        assertThat(result.getItems()).extracting(item -> item.isIndoor()).containsExactly(true, false);
+    }
+
+    @Test
+    void detailMarksATrainerRideIndoor() {
+        UUID id = UUID.randomUUID();
+        when(activityReadRepository.findCoreById(id)).thenReturn(Optional.of(ActivityCoreView.builder().id(id)
+                .sportType("cycling").stravaSportType("Ride").trainer(true).startedAt(OffsetDateTime.now()).build()));
+        when(trainingEffectRepository.findByActivityId(id)).thenReturn(Optional.empty());
+
+        assertThat(service.findActivity(id).isIndoor()).isTrue();
+    }
+
+    @Test
     void listPassesNormalizedSearchQueryToReadRepository() {
         when(activityReadRepository.findSummaries(isNull(), eq("morning ride"),
                 any(OffsetDateTime.class), any(OffsetDateTime.class), eq(0), eq(20)))

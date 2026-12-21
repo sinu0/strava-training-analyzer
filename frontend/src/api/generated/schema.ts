@@ -2168,6 +2168,7 @@ export interface components {
             externalId?: string;
             /** Format: uuid */
             id?: string;
+            indoor?: boolean;
             /** Format: int32 */
             movingTimeSec?: number;
             name?: string;
@@ -2242,6 +2243,7 @@ export interface components {
             externalId?: string;
             /** Format: uuid */
             id?: string;
+            indoor?: boolean;
             /** Format: int32 */
             maxCadence?: number;
             /** Format: int32 */

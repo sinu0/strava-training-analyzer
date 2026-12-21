@@ -1,5 +1,7 @@
 import type { ApiShape, Schemas } from '@/types/schema';
 export type ActivitySummary = ApiShape<Schemas['ActivitySummaryDto'], {
+  /** Trainer or virtual ride; older API responses lack it. */
+  indoor?: boolean;
   elevationGainM: number | null;
   avgHeartrate: number | null;
   avgPowerW: number | null;

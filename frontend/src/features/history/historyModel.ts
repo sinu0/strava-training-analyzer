@@ -40,7 +40,8 @@ export function toHistoryRows(items: ActivitySummary[], locale: string, virtualL
   const decimal = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   return items.map((item) => {
     const started = new Date(item.startedAt);
-    const virtual = item.sportType.toLowerCase().includes('virtual');
+    // `indoor` also covers trainer rides Strava files as plain rides (a head unit on a smart trainer)
+    const virtual = !!item.indoor || item.sportType.toLowerCase().includes('virtual');
     const date = `${started.toLocaleDateString(locale, { day: '2-digit', month: '2-digit', year: 'numeric' })}, ${started.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}`;
     const benefit = item.primaryBenefit && item.primaryBenefit in CATEGORY_LABELS ? item.primaryBenefit as keyof typeof CATEGORY_LABELS : null;
     return {

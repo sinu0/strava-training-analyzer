@@ -111,7 +111,7 @@ export function buildActivityDetailModel({ activity: a, streams, matched, segmen
   const max = (values?: Array<number | null> | null) => (values?.some((v) => v != null) ? Math.max(...values.filter((v): v is number => v != null)) : null);
 
   const started = new Date(a.startedAt);
-  const virtual = a.sportType.toLowerCase().includes('virtual');
+  const virtual = !!a.indoor || a.sportType.toLowerCase().includes('virtual');
   const when = `${date(a.startedAt)}, ${started.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}`;
   const benefit = a.trainingEffect?.primaryBenefit;
   const if_ = metric('intensity_factor');
