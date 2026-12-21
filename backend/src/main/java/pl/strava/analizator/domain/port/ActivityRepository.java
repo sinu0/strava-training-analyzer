@@ -30,6 +30,15 @@ public interface ActivityRepository {
 
     boolean existsByExternalIdAndSource(String externalId, String source);
 
+    /** External ids of visible rides of a source (rides flagged as deleted on the source are not listed). */
+    List<String> findExternalIdsBySource(String source);
+
+    /** Flags rides as deleted on their source: hidden from reads, row kept. Returns how many changed. */
+    int markDeletedOnSource(String source, java.util.Collection<String> externalIds);
+
+    /** Clears the flag of rides that are back on the source. Returns how many changed. */
+    int clearDeletedOnSource(String source, java.util.Collection<String> externalIds);
+
     long count();
 
     long countMeasuredPowerActivities();

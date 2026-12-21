@@ -44,7 +44,7 @@ public interface RouteFingerprintJpaRepository extends JpaRepository<RouteFinger
 
     @Query(value = """
             SELECT a.id FROM activities a
-            WHERE a.summary_polyline IS NOT NULL
+            WHERE a.deleted_on_source_at IS NULL AND a.summary_polyline IS NOT NULL
               AND a.sport_type IN ('cycling', 'virtual_ride')
               AND NOT EXISTS (
                     SELECT 1 FROM route_fingerprints rf
@@ -55,7 +55,7 @@ public interface RouteFingerprintJpaRepository extends JpaRepository<RouteFinger
 
     @Query(value = """
             SELECT COUNT(*) FROM activities a
-            WHERE a.summary_polyline IS NOT NULL
+            WHERE a.deleted_on_source_at IS NULL AND a.summary_polyline IS NOT NULL
               AND a.sport_type IN ('cycling', 'virtual_ride')
               AND NOT EXISTS (
                     SELECT 1 FROM route_fingerprints rf

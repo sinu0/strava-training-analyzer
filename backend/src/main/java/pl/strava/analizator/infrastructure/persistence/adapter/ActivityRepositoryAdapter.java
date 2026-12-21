@@ -78,6 +78,23 @@ public class ActivityRepositoryAdapter implements ActivityRepository {
     }
 
     @Override
+    public List<String> findExternalIdsBySource(String source) {
+        return jpaRepository.findExternalIdsBySource(source);
+    }
+
+    @Override
+    @org.springframework.transaction.annotation.Transactional
+    public int markDeletedOnSource(String source, java.util.Collection<String> externalIds) {
+        return externalIds.isEmpty() ? 0 : jpaRepository.markDeletedOnSource(source, externalIds, java.time.Instant.now());
+    }
+
+    @Override
+    @org.springframework.transaction.annotation.Transactional
+    public int clearDeletedOnSource(String source, java.util.Collection<String> externalIds) {
+        return externalIds.isEmpty() ? 0 : jpaRepository.clearDeletedOnSource(source, externalIds);
+    }
+
+    @Override
     public long count() {
         return jpaRepository.count();
     }

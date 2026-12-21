@@ -6,6 +6,7 @@ import pl.strava.analizator.domain.model.ActivitySource;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -86,6 +87,7 @@ public class StravaSyncService {
         int totalFailed = 0;
         int consecutiveTransient = 0;
         int page = 1;
+        Set<String> listed = new HashSet<>();
 
         try {
             while (true) {
@@ -95,6 +97,7 @@ public class StravaSyncService {
                     break;
                 }
 
+                activities.forEach(a -> listed.add(a.getExternalId()));
                 for (Activity activity : activities) {
                     try {
                         boolean imported = importActivity(profile, activity, progress);
@@ -133,11 +136,28 @@ public class StravaSyncService {
             throw e;
         }
 
-        updateDerivedDataIfChanged(totalImported + totalFailed, totalSkipped, progress);
+        // reached only after every page was listed without error (rate limit and failures return or throw above)
+        int flagChanges = reconcileDeletedOnSource(listed);
+        updateDerivedDataIfChanged(totalImported + totalFailed + flagChanges, totalSkipped, progress);
         progress.onStage(SyncStage.COMPLETE);
         SyncStatus completed = statusTracker.update(new SyncStatus("completed", Instant.now(), totalImported, totalSkipped, null, totalFailed));
         log.info("Full sync completed: {} imported, {} skipped, {} failed", totalImported, totalSkipped, totalFailed);
         return completed;
+    }
+
+    /** Flags stored Strava rides missing from a complete listing and clears the flag of those that are back. */
+    private int reconcileDeletedOnSource(Set<String> listed) {
+        List<String> stored = activityRepository.findExternalIdsBySource(ActivitySource.STRAVA);
+        List<String> missing = stored.stream().filter(id -> !listed.contains(id)).toList();
+        int changes = activityRepository.clearDeletedOnSource(ActivitySource.STRAVA, listed);
+        if (listed.size() * 2 < stored.size()) {
+            log.warn("Strava listed {} rides but {} are stored; not flagging deleted rides", listed.size(), stored.size());
+            return changes;
+        }
+        if (!missing.isEmpty()) {
+            log.info("{} Strava rides are gone from Strava, hiding them", missing.size());
+        }
+        return changes + activityRepository.markDeletedOnSource(ActivitySource.STRAVA, missing);
     }
 
     public SyncStatus syncRecent() {
