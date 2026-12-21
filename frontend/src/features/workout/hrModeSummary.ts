@@ -27,6 +27,10 @@ export const SETTLE_SECONDS = 5 * 60;
 const TOLERANCE_BPM = 3;
 const MIN_DRIFT_SECONDS = 20 * 60;
 
+/** The ride counts as heart-rate controlled only when that mode covered at least half of the ridden time (else power compliance stays). */
+export const hrControlMode = (hrSeconds: number, riddenSeconds: number): 'hr' | undefined =>
+  hrSeconds > 0 && hrSeconds * 2 >= riddenSeconds ? 'hr' : undefined;
+
 const mean = (values: number[]) => (values.length ? values.reduce((a, b) => a + b, 0) / values.length : null);
 
 /** Heart-rate mode ride in numbers: time on the pulse target and power drift between halves; null under 10 minutes. */

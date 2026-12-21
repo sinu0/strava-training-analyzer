@@ -16,12 +16,13 @@ describe('floating HUD (picture-in-picture)', () => {
   const fillText = vi.fn();
   const requestPip = vi.fn(async () => undefined);
   const requestFrame = vi.fn();
+  const stop = vi.fn();
 
   beforeEach(() => {
     Object.defineProperty(document, 'pictureInPictureEnabled', { configurable: true, value: true });
     const ctx = { fillRect: vi.fn(), fillText, measureText: () => ({ width: 100 }) };
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(ctx as unknown as CanvasRenderingContext2D);
-    Object.defineProperty(HTMLCanvasElement.prototype, 'captureStream', { configurable: true, value: () => ({ getVideoTracks: () => [{ requestFrame }] }) });
+    Object.defineProperty(HTMLCanvasElement.prototype, 'captureStream', { configurable: true, value: () => { const track = { requestFrame, stop }; return { getVideoTracks: () => [track], getTracks: () => [track] }; } });
     vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue();
     Object.defineProperty(HTMLVideoElement.prototype, 'requestPictureInPicture', { configurable: true, value: requestPip });
     Object.defineProperty(HTMLMediaElement.prototype, 'srcObject', { configurable: true, writable: true, value: null });
@@ -45,5 +46,12 @@ describe('floating HUD (picture-in-picture)', () => {
     const { result } = renderHook(() => useFloatingHud(data), { wrapper });
     await act(() => result.current.toggle());
     expect(result.current.error).toBe('NotAllowedError');
+  });
+
+  it('stops the stream tracks when the player unmounts', async () => {
+    const { result, unmount } = renderHook(() => useFloatingHud(data), { wrapper });
+    await act(() => result.current.toggle());
+    unmount();
+    expect(stop).toHaveBeenCalled();
   });
 });

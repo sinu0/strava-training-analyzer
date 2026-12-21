@@ -103,4 +103,13 @@ describe('usePedalClock', () => {
     rerender({ status: 'PAUSED', power: 160 });
     expect(sendAction).not.toHaveBeenCalled();
   });
+
+  it('clears the auto-pause marker when the ride finishes', () => {
+    markAutoPaused('execution-1');
+    const props = { powerWatts: null, trainerAttached: true, enabled: true, sendAction: vi.fn() };
+    const { rerender } = renderHook((p: { status: WorkoutExecution['status'] }) => usePedalClock(execution(p.status), props), { initialProps: { status: 'PAUSED' } });
+    expect(localStorage.getItem('workout-auto-paused:execution-1')).toBe('1');
+    rerender({ status: 'COMPLETED' });
+    expect(localStorage.getItem('workout-auto-paused:execution-1')).toBeNull();
+  });
 });

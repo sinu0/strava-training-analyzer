@@ -90,6 +90,7 @@ export function useFloatingHud(data: HudData): FloatingHudControl {
 
   useEffect(() => () => {
     const video = parts.current?.video;
+    (video?.srcObject as MediaStream | null)?.getTracks?.().forEach((track) => track.stop());
     // leaving the player closes the window too: it would freeze on the last numbers
     if (video && document.pictureInPictureElement === video) void document.exitPictureInPicture().catch(() => undefined);
   }, []);

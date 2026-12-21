@@ -75,7 +75,10 @@ export function usePedalClock(execution: WorkoutExecution | null, { powerWatts, 
   const status = execution?.status;
 
   useEffect(() => {
-    if (!id || (status !== 'RUNNING' && status !== 'PAUSED')) return;
+    if (!id) return;
+    // a finished ride must not leave its marker behind
+    if (status === 'COMPLETED' || status === 'ABORTED') { setAutoPaused(id, false); return; }
+    if (status !== 'RUNNING' && status !== 'PAUSED') return;
     const result = pedalClock(track.current, {
       status, autoPaused: isAutoPaused(id), enabled, trainerAttached, powerWatts, nowMs: Date.now(),
     });

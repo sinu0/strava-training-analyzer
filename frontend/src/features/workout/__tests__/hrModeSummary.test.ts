@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { hrModeSummary, type HrModeSample } from '../hrModeSummary';
+import { hrControlMode, hrModeSummary, type HrModeSample } from '../hrModeSummary';
 
 const ride = (seconds: number, at: (sec: number) => Partial<HrModeSample>): HrModeSample[] =>
   Array.from({ length: seconds }, (_, sec) => ({ bpm: 130, watts: 150, targetBpm: 130, ...at(sec) }));
@@ -41,5 +41,14 @@ describe('hrModeSummary with settling flags', () => {
     const settled = ride(600, () => ({ settling: false }));
     const back = ride(600, (sec) => (sec < 240 ? { bpm: 115, settling: true } : { settling: false }));
     expect(hrModeSummary([...settled, ...back])!.inTargetPct).toBe(100);
+  });
+});
+
+describe('hrControlMode', () => {
+  it('marks the ride heart-rate controlled only when that mode covered at least half of it', () => {
+    expect(hrControlMode(0, 1800)).toBeUndefined();
+    expect(hrControlMode(60, 3600)).toBeUndefined();
+    expect(hrControlMode(1800, 3600)).toBe('hr');
+    expect(hrControlMode(3000, 3600)).toBe('hr');
   });
 });

@@ -10,7 +10,7 @@ import TrainerCockpit from './cockpit/TrainerCockpit';
 import { clampHrTarget, defaultHrTarget } from './devices/hrController';
 import { spinDownActive } from './devices/types';
 import { useTrainerSession } from './devices/useTrainerSession';
-import { hrModeSummary, SETTLE_SECONDS, type HrModeSample } from './hrModeSummary';
+import { hrControlMode, hrModeSummary, SETTLE_SECONDS, type HrModeSample } from './hrModeSummary';
 import { workoutMessages } from './messages';
 import { clearActiveExecution } from './offlineStore';
 import { usePedalClock } from './pedalClock';
@@ -33,8 +33,10 @@ export default function WorkoutPlayerPage() {
   const { executionId = '' } = useParams();
   const navigate = useNavigate();
   // HR samples are recorded only while the trainer follows a heart-rate target
-  const player = useWorkoutExecution(executionId, () => (hrSamples.current.length > 0 ? 'hr' : undefined));
+  const player = useWorkoutExecution(executionId, () => hrControlMode(hrSamples.current.length, riddenMs.current / 1000));
   const { execution } = player;
+  const riddenMs = useRef(0);
+  riddenMs.current = execution?.workoutElapsedMs ?? 0;
   const recording = useRideRecording(execution);
   const [restored] = useState(() => loadTrace(executionId));
   const [actualPower, setActualPower] = useState<ActualPowerPoint[]>(restored.power);

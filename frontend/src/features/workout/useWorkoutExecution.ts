@@ -31,6 +31,16 @@ export function useWorkoutExecution(executionId: string, controlMode?: () => 'hr
   // one mutation at a time: a slow PAUSE overtaken by RESUME was rejected (409) and dropped, the server stayed paused
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const queued = useRef(0);
+  // actions in flight (queued or sending): `saving` clears only when the last one is done
+  const pending = useRef(0);
+  const track = useCallback(<T,>(work: Promise<T>) => {
+    pending.current += 1;
+    setSaving(true);
+    return work.finally(() => {
+      pending.current -= 1;
+      if (pending.current === 0) setSaving(false);
+    });
+  }, []);
   const enqueue = useCallback((send: () => Promise<WorkoutExecution | null | undefined>) => {
     queued.current += 1;
     const next = queue.current.then(send).then((server) => {
@@ -95,8 +105,7 @@ export function useWorkoutExecution(executionId: string, controlMode?: () => 'hr
   useEffect(() => {
     const onOnline = () => {
       setOnline(true);
-      setSaving(true);
-      void flushWorkoutQueue().finally(() => setSaving(false));
+      void track(flushWorkoutQueue());
     };
     const onOffline = () => setOnline(false);
     window.addEventListener('online', onOnline);
@@ -105,7 +114,7 @@ export function useWorkoutExecution(executionId: string, controlMode?: () => 'hr
       window.removeEventListener('online', onOnline);
       window.removeEventListener('offline', onOffline);
     };
-  }, []);
+  }, [track]);
 
   const reconcile = useCallback(() => {
     setExecution((current) => (current?.status === 'RUNNING' ? reconcileWorkout(current, monotonicNow()) : current));
@@ -134,8 +143,7 @@ export function useWorkoutExecution(executionId: string, controlMode?: () => 'hr
     const key = localStorage.getItem(`workout-finish-key:${execution.id}`)
       ?? (globalThis.crypto?.randomUUID?.() ?? `finish-${Date.now()}`);
     localStorage.setItem(`workout-finish-key:${execution.id}`, key);
-    setSaving(true);
-    void enqueue(async () => {
+    void track(enqueue(async () => {
       if (execution.status === 'COMPLETED' && !finishTapped.current && navigator.onLine) {
         try {
           await flushWorkoutQueue();
@@ -152,13 +160,14 @@ export function useWorkoutExecution(executionId: string, controlMode?: () => 'hr
       return sendExecutionMutation(execution.id, execution.status === 'ABORTED' ? 'abort' : 'complete', {
         idempotencyKey: key, occurredAt: execution.finishedAt ?? new Date().toISOString(), controlMode: controlModeRef.current?.(),
       });
-    }).finally(() => setSaving(false));
-  }, [execution, enqueue]);
+    }));
+  }, [execution, enqueue, track]);
 
   // paused counts too: rides start paused until the pedals turn, and pairing or a spin-down must not let the screen sleep
   const holdWake = executionStatus === 'RUNNING' || executionStatus === 'PAUSED';
   useEffect(() => {
     let sentinel: WakeSentinel | null = null;
+    let cancelled = false;
     const request = async () => {
       if (!holdWake) return;
       try {
@@ -167,10 +176,13 @@ export function useWorkoutExecution(executionId: string, controlMode?: () => 'hr
           setWakeMode('FALLBACK');
           return;
         }
-        sentinel = await wakeLock.request('screen');
+        const lock = await wakeLock.request('screen');
+        // the request resolved after cleanup: nobody owns this lock, release it
+        if (cancelled) { void lock.release(); return; }
+        sentinel = lock;
         setWakeMode('ACTIVE');
       } catch {
-        setWakeMode('FALLBACK');
+        if (!cancelled) setWakeMode('FALLBACK');
       }
     };
     const visibility = () => {
@@ -180,6 +192,7 @@ export function useWorkoutExecution(executionId: string, controlMode?: () => 'hr
     void request();
     document.addEventListener('visibilitychange', visibility);
     return () => {
+      cancelled = true;
       document.removeEventListener('visibilitychange', visibility);
       void sentinel?.release();
       setWakeMode('OFF');
@@ -195,12 +208,11 @@ export function useWorkoutExecution(executionId: string, controlMode?: () => 'hr
       : { type: localType, nowMs } as Parameters<typeof workoutReducer>[1]);
     setExecution(local);
     const key = globalThis.crypto?.randomUUID?.() ?? `event-${Date.now()}-${type}`;
-    setSaving(true);
-    void enqueue(() => sendExecutionMutation(execution.id, 'events', {
+    void track(enqueue(() => sendExecutionMutation(execution.id, 'events', {
       type, idempotencyKey: key, occurredAt: new Date(nowMs).toISOString(),
       ...(delta != null ? { intensityDeltaPct: delta } : {}),
-    })).finally(() => setSaving(false));
-  }, [execution, monotonicNow, enqueue]);
+    })));
+  }, [execution, monotonicNow, enqueue, track]);
 
   const abort = useCallback(() => {
     finishTapped.current = true;

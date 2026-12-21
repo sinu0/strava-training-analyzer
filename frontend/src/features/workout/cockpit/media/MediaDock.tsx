@@ -145,7 +145,7 @@ export default function MediaDock({ paused, ducked = false }: MediaDockProps) {
           label={<Typography variant="body2">{t('media.pauseWithRide')}</Typography>} />
         {readable ? (
           <RoundAction variant={reader ? 'accent' : 'bubble'} size="sm" aria-pressed={reader} onClick={() => setReader(!reader)}
-            icon={reader ? <LanguageRoundedIcon /> : <ArticleOutlinedIcon />} aria-label={reader ? t('media.showPage') : t('media.reader')} />
+            icon={reader ? <LanguageRoundedIcon /> : <ArticleOutlinedIcon />} aria-label={t('media.reader')} />
         ) : null}
         <RoundAction onClick={() => window.open(active.url, '_blank', 'noopener,noreferrer')} variant="bubble" size="sm" icon={<OpenInNewRoundedIcon />}
           aria-label={active.kind === 'youtube' ? t('media.openYoutube') : t('media.openNew')} />
