@@ -25,6 +25,7 @@ public class ImportJobRunner {
     private final StravaRepairService repairService;
     private final FormModelJobService formModelJobService;
     private final DailyMetricsService dailyMetricsService;
+    private final pl.strava.analizator.quality.application.SensorQualityService sensorQualityService;
 
     @Async
     public void start(UUID jobId) {
@@ -70,12 +71,26 @@ public class ImportJobRunner {
                     result.getFailed() > 0 ? result.getFailed() + " activities failed (see the log)" : null,
                     retryAt);
             if (result.getImported() > 0 || (recent != null && recent.getImported() > 0)) {
+                assessSensors();
                 refreshFormModel();
             }
         } catch (TransientSourceException exception) {
             updateTerminal(jobId, "RETRYABLE", abbreviate(exception.getMessage()), Instant.now().plusSeconds(900));
         } catch (Exception exception) {
             updateTerminal(jobId, "FAILED", abbreviate(exception.getMessage()), null);
+        }
+    }
+
+    /**
+     * Sensor checks of new rides, with or without the ML sidecar: they ran only inside the ML job, so on a server
+     * without ML a new ride was never checked and its sensors read as trusted.
+     */
+    private void assessSensors() {
+        try {
+            sensorQualityService.assessPending();
+            sensorQualityService.refreshProposals();
+        } catch (RuntimeException exception) {
+            log.warn("Sensor quality of new rides not assessed: {}", exception.getMessage());
         }
     }
 

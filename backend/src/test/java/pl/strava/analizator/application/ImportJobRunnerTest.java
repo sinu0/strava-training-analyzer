@@ -31,6 +31,7 @@ class ImportJobRunnerTest {
     @Mock private StravaRepairService repairService;
     @Mock private FormModelJobService formModelJobService;
     @Mock private DailyMetricsService dailyMetricsService;
+    @Mock private pl.strava.analizator.quality.application.SensorQualityService sensorQualityService;
 
     private ImportJobRunner runner;
     private ProcessingJob current;
@@ -38,7 +39,7 @@ class ImportJobRunnerTest {
 
     @BeforeEach
     void setUp() {
-        runner = new ImportJobRunner(jobRepository, syncService, repairService, formModelJobService, dailyMetricsService);
+        runner = new ImportJobRunner(jobRepository, syncService, repairService, formModelJobService, dailyMetricsService, sensorQualityService);
         current = ProcessingJob.builder()
                 .id(UUID.randomUUID())
                 .jobType("IMPORT")
@@ -191,6 +192,16 @@ class ImportJobRunnerTest {
         runner.start(current.getId());
 
         org.mockito.Mockito.verify(dailyMetricsService, org.mockito.Mockito.never()).recalculateAll();
+    }
+
+    @Test
+    void newRidesAreCheckedForSensorQualityWithoutTheMlSidecar() {
+        when(syncService.syncRecent(any())).thenReturn(new SyncStatus("completed", Instant.now(), 2, 0, null));
+
+        runner.start(current.getId());
+
+        org.mockito.Mockito.verify(sensorQualityService).assessPending();
+        org.mockito.Mockito.verify(sensorQualityService).refreshProposals();
     }
 }
 
