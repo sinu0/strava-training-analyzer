@@ -267,13 +267,22 @@ public class StravaActivityMapper {
                 .toArray();
     }
 
+    /**
+     * Strava sends null where a sensor or GPS dropped out. A 0 altitude in the middle of a ride would add hundreds of
+     * metres of false climbing, so a gap holds the previous value (leading gaps take the first one).
+     */
     private double[] extractDoubleStream(StravaStreamDto stream) {
         if (stream == null || stream.getData() == null) {
             return null;
         }
-        return stream.getData().stream()
-                .mapToDouble(v -> v instanceof Number n ? n.doubleValue() : 0.0)
-                .toArray();
+        List<Object> data = stream.getData();
+        double[] values = new double[data.size()];
+        Double last = data.stream().filter(Number.class::isInstance).map(v -> ((Number) v).doubleValue()).findFirst().orElse(0.0);
+        for (int i = 0; i < values.length; i++) {
+            if (data.get(i) instanceof Number n) last = n.doubleValue();
+            values[i] = last;
+        }
+        return values;
     }
 
     private Short resolveMaxCadence(StravaActivityDto dto, List<StravaStreamDto> streams) {

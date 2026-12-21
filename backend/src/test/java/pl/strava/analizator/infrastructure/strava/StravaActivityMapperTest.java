@@ -94,6 +94,20 @@ class StravaActivityMapperTest {
     }
 
     @Test
+    void nullAltitudeSamplesHoldTheLastValueInsteadOfAddingFalseClimbing() {
+        StravaActivityDto dto = StravaActivityDto.builder().id(3L).name("Dropout").sportType("Ride").startDate("2024-01-01T00:00:00Z").build();
+        java.util.List<Object> altitude = new java.util.ArrayList<>(java.util.Arrays.asList(null, 250.0, null, 252.0));
+        List<StravaStreamDto> streams = List.of(
+                StravaStreamDto.builder().type("altitude").data(altitude).build(),
+                StravaStreamDto.builder().type("time").data(List.of(0, 1, 2, 3)).build());
+
+        Activity activity = mapper.toDomain(dto, streams);
+
+        assertThat(activity.getAltitudeStream()).containsExactly(250.0, 250.0, 250.0, 252.0);
+        assertThat(activity.getElevationGainM()).isEqualByComparingTo("2");
+    }
+
+    @Test
     void aTrainerRideKeepsStravaElevationInsteadOfBarometerDrift() {
         StravaActivityDto dto = StravaActivityDto.builder().id(2L).name("Indoor").sportType("Ride").trainer(true)
                 .totalElevationGain(java.math.BigDecimal.ZERO).startDate("2024-01-01T00:00:00Z").build();
