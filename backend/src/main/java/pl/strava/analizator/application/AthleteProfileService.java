@@ -23,6 +23,7 @@ public class AthleteProfileService {
 
     private final AthleteProfileRepository profileRepository;
     private final TrainingZoneRepository trainingZoneRepository;
+    private final FtpHistoryService ftpHistory;
 
     public AthleteProfileDto getProfile() {
         AthleteProfile profile = profileRepository.findFirst()
@@ -60,7 +61,11 @@ public class AthleteProfileService {
             throw new IllegalArgumentException("Resting heart rate must be below threshold heart rate");
         }
 
-        return toDto(profileRepository.save(updated));
+        AthleteProfileDto saved = toDto(profileRepository.save(updated));
+        if (request.getFtpWatts() != null && !request.getFtpWatts().equals(existing.getFtpWatts())) {
+            ftpHistory.recordChange(existing.getFtpWatts(), request.getFtpWatts());
+        }
+        return saved;
     }
 
     private AthleteProfileDto toDto(AthleteProfile profile) {

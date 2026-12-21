@@ -32,6 +32,9 @@ class AthleteProfileServiceTest {
     @Mock
     private TrainingZoneRepository trainingZoneRepository;
 
+    @Mock
+    private FtpHistoryService ftpHistory;
+
     @InjectMocks
     private AthleteProfileService athleteProfileService;
 
@@ -81,5 +84,31 @@ class AthleteProfileServiceTest {
                 .isInstanceOf(IllegalArgumentException.class);
         org.mockito.Mockito.verify(profileRepository, org.mockito.Mockito.never()).save(org.mockito.ArgumentMatchers.any());
     }
-}
 
+    @Test
+    void anFtpChangeIsRecordedInTheHistory() {
+        AthleteProfile stored = AthleteProfile.builder().id(UUID.randomUUID()).ftpWatts((short) 230).build();
+        when(profileRepository.findFirst()).thenReturn(Optional.of(stored));
+        when(profileRepository.save(org.mockito.ArgumentMatchers.any())).thenAnswer(i -> i.getArgument(0));
+        pl.strava.analizator.application.dto.UpdateProfileRequest request = new pl.strava.analizator.application.dto.UpdateProfileRequest();
+        request.setFtpWatts((short) 280);
+
+        athleteProfileService.updateProfile(request);
+
+        org.mockito.Mockito.verify(ftpHistory).recordChange((short) 230, (short) 280);
+    }
+
+    @Test
+    void anUnchangedFtpRecordsNothing() {
+        AthleteProfile stored = AthleteProfile.builder().id(UUID.randomUUID()).ftpWatts((short) 230).build();
+        when(profileRepository.findFirst()).thenReturn(Optional.of(stored));
+        when(profileRepository.save(org.mockito.ArgumentMatchers.any())).thenAnswer(i -> i.getArgument(0));
+        pl.strava.analizator.application.dto.UpdateProfileRequest request = new pl.strava.analizator.application.dto.UpdateProfileRequest();
+        request.setFtpWatts((short) 230);
+        request.setName("Jan");
+
+        athleteProfileService.updateProfile(request);
+
+        org.mockito.Mockito.verifyNoInteractions(ftpHistory);
+    }
+}

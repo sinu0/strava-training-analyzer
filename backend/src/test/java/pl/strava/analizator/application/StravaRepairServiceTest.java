@@ -72,7 +72,8 @@ class StravaRepairServiceTest {
                 new ActivityImportPipeline(metricRegistry, metricPersistenceService, workoutEvaluationService,
                         trainingEffectRepository, heatmapService, aiActivityNoteService,
                         dataQualityService, segmentAnalysisService, routeMatchingService,
-                        workoutActivityMatchingService), sensorQualityService);
+                        workoutActivityMatchingService), sensorQualityService,
+                new FtpHistoryService(org.mockito.Mockito.mock(pl.strava.analizator.domain.port.FtpHistoryRepository.class), java.time.Clock.systemUTC()));
         lenient().when(syncStateRepository.findFirst()).thenReturn(Optional.empty());
         lenient().when(lapMetricsService.enrichLaps(any(), any()))
                 .thenAnswer(i -> ((Activity) i.getArgument(0)).getLaps());
