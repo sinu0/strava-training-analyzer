@@ -54,7 +54,8 @@ export default function FitnessPanel({ from, to }: { from: string; to: string })
     hr: day.hrAt200 ?? null,
     trusted: (day.trustWeight ?? 0) >= 0.99,
   }));
-  const latest = days.length > 0 ? days[days.length - 1] : undefined;
+  const trustedDays = days.filter(day => (day.trustWeight ?? 0) >= 0.99);
+  const latest = trustedDays[trustedDays.length - 1];
   const powerChange = latest?.powerAt80HrMax != null && reference?.powerAt80HrMax
     ? ((latest.powerAt80HrMax - reference.powerAt80HrMax) / reference.powerAt80HrMax) * 100 : null;
   const formatDate = (value: number) => new Date(value).toLocaleDateString(locale, { month: 'short', year: '2-digit' });
@@ -110,6 +111,9 @@ export default function FitnessPanel({ from, to }: { from: string; to: string })
           </StatusRow>
         </StatusList>
         <Typography color="text.secondary" variant="caption" sx={{ display: 'block', mt: 1.5 }}>
+          {latest ? t('panel.latestOn', { date: formatDay(latest.date) }) : t('panel.noTrustedLatest')}
+        </Typography>
+        <Typography color="text.secondary" variant="caption" sx={{ display: 'block', mt: 0.5 }}>
           {reference ? t('panel.reference', { from: formatDay(reference.from), to: formatDay(reference.to) }) : t('panel.noReference')}
         </Typography>
       </Panel>
