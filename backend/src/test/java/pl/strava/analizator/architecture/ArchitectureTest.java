@@ -109,6 +109,14 @@ class ArchitectureTest {
     }
 
     @Test
+    void health_adapters_should_only_be_used_inside_health() {
+        noClasses().that().resideOutsideOfPackage("..health..")
+                .should().dependOnClassesThat().resideInAPackage("..health.adapters..")
+                .allowEmptyShould(true)
+                .check(classes);
+    }
+
+    @Test
     void equipment_adapters_should_only_be_used_inside_equipment() {
         noClasses().that().resideOutsideOfPackage("..equipment..")
                 .should().dependOnClassesThat().resideInAPackage("..equipment.adapters..")

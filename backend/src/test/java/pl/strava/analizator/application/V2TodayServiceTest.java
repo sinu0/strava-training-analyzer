@@ -1,5 +1,6 @@
 package pl.strava.analizator.application;
 
+import pl.strava.analizator.health.application.HealthService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;

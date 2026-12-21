@@ -1,5 +1,6 @@
 package pl.strava.analizator.application;
 
+import pl.strava.analizator.health.application.HealthService;
 import pl.strava.analizator.domain.model.DataAvailability;
 
 import java.time.Clock;

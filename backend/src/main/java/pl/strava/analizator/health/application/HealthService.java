@@ -1,6 +1,6 @@
-package pl.strava.analizator.application;
+package pl.strava.analizator.health.application;
 
-import pl.strava.analizator.application.dto.HealthMetricsRequest;
+import pl.strava.analizator.health.application.dto.HealthMetricsRequest;
 
 import pl.strava.analizator.domain.model.DataAvailability;
 

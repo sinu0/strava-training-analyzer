@@ -1,4 +1,4 @@
-package pl.strava.analizator.infrastructure.web;
+package pl.strava.analizator.health.adapters.web;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import lombok.RequiredArgsConstructor;
-import pl.strava.analizator.application.HealthService;
+import pl.strava.analizator.health.application.HealthService;
 
 import java.math.BigDecimal;
 import java.util.Map;
@@ -46,7 +46,7 @@ public class HealthController {
     }
 
     @PutMapping("/metrics")
-    public ResponseEntity<Void> updateMetrics(@RequestBody pl.strava.analizator.application.dto.HealthMetricsRequest body) {
+    public ResponseEntity<Void> updateMetrics(@RequestBody pl.strava.analizator.health.application.dto.HealthMetricsRequest body) {
         healthService.updateHealthMetrics(body);
         return ResponseEntity.noContent().build();
     }
