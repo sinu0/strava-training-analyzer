@@ -54,10 +54,18 @@ public class RouteGeneratorScheduler {
         this.defaultVariation = defaultVariation == null ? 35 : defaultVariation;
     }
 
+    /** Name prefix of the nightly suggestions: they are counted and kept out of the generator's templates. */
+    public static final String SUGGESTION_PREFIX = "Sugestia trasy: ";
+    /** Suggestions kept at most: two a night grew the route list by ~730 a year; the user deletes old ones to get new. */
+    static final int MAX_STORED_SUGGESTIONS = 10;
+
     @Scheduled(cron = "${routes.generator.cron:0 30 4 * * *}")
     public void runScheduledGeneration() {
-        log.info("Starting scheduled route generation ({} routes/day)", routesPerDay);
-        for (int i = 0; i < routesPerDay; i++) {
+        long stored = plannerService.listRoutes().stream()
+                .filter(route -> route.getName() != null && route.getName().startsWith(SUGGESTION_PREFIX)).count();
+        int toCreate = (int) Math.min(routesPerDay, Math.max(0, MAX_STORED_SUGGESTIONS - stored));
+        log.info("Starting scheduled route generation ({} routes, {} suggestions stored)", toCreate, stored);
+        for (int i = 0; i < toCreate; i++) {
             try {
                 var request = new pl.strava.analizator.routes.application.dto.RouteGenerationRequestDto(
                         null,
@@ -79,6 +87,10 @@ public class RouteGeneratorScheduler {
                     log.debug("Suggestion has no valid preview polyline, skipping: {}", suggestion.getSourceName());
                     continue;
                 }
+                if (preview.getNotices() != null && preview.getNotices().contains(RoutePreview.NOTICE_STRAIGHT_LINE)) {
+                    log.info("No routing engine answered: straight-line suggestion not saved");
+                    continue;
+                }
 
                 List<RouteWaypoint> waypoints = new ArrayList<>();
                 int idx = 0;
@@ -97,7 +109,7 @@ public class RouteGeneratorScheduler {
                 }
 
                 var createReq = new RoutePlannerService.CreateRouteRequest(
-                        "Sugestia trasy: " + (suggestion.getSourceName() == null ? "generowana" : suggestion.getSourceName()),
+                        SUGGESTION_PREFIX + (suggestion.getSourceName() == null ? "generowana" : suggestion.getSourceName()),
                         suggestion.getStrategy(),
                         waypoints,
                         preview.getPolyline(),

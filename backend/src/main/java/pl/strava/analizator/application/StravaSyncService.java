@@ -284,6 +284,7 @@ public class StravaSyncService {
             // shortcut: elevation gain stays as imported (a ride turned trainer keeps its barometric gain) until a stream resync
             recordsNeedRebuild = true;
             requirePipelineSuccess(pipeline.run(saved, null, profile, Set.of(ActivityImportPipeline.Step.HEATMAP,
+                    ActivityImportPipeline.Step.ROUTE_MATCH, // a run turned ride joins its route group
                     ActivityImportPipeline.Step.METRICS, ActivityImportPipeline.Step.TRAINING_EFFECT), progress), summary);
         }
         return true;

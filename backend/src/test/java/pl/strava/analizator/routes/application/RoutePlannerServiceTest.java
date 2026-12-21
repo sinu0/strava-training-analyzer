@@ -121,8 +121,9 @@ class RoutePlannerServiceTest {
         assertThat(gpx).contains("<gpx version=\"1.1\"");
         assertThat(gpx).contains("<name>Test Route &amp; &lt;Special&gt;</name>");
         assertThat(gpx).contains("<desc>A &quot;test&quot; route</desc>");
-        assertThat(gpx).contains("trkpt lat=\"50.0\" lon=\"20.0\"");
-        assertThat(gpx).contains("trkpt lat=\"50.1\" lon=\"20.1\"");
+        assertThat(gpx).contains("trkpt lat=\"50.000000\" lon=\"20.000000\"");
+        assertThat(gpx).contains("trkpt lat=\"50.100000\" lon=\"20.100000\"");
+        assertThat(gpx).contains("xmlns=\"http://www.topografix.com/GPX/1/1\"");
         assertThat(gpx).contains("</gpx>");
     }
 
@@ -175,4 +176,17 @@ class RoutePlannerServiceTest {
                 .lng(coords[1])
                 .build();
     }
+
+    @Test
+    void fewerElevationSamplesThanPointsAreSpreadByDistance() {
+        // 11 points 100 m apart, a steady 50 m climb, sent as 3 samples (start, middle, end)
+        List<double[]> line = java.util.stream.IntStream.rangeClosed(0, 10).mapToObj(i -> new double[]{50.0 + i * 0.0009, 19.0}).toList();
+
+        List<Double> perPoint = RoutePlannerService.alongPolyline(line, List.of(100.0, 125.0, 150.0));
+
+        assertThat(perPoint).hasSize(11);
+        assertThat(perPoint.get(5)).isCloseTo(125.0, org.assertj.core.data.Offset.offset(0.5));
+        assertThat(perPoint.get(10)).isCloseTo(150.0, org.assertj.core.data.Offset.offset(0.01));
+    }
 }
+

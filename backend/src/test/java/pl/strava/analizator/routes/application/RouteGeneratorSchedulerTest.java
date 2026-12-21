@@ -67,4 +67,26 @@ class RouteGeneratorSchedulerTest {
         verify(generatorService, times(2)).generateHistoricalRoute(any());
         verify(plannerService, times(2)).createRoute(any());
     }
+
+    @Test
+    void aStraightLineSuggestionIsNotSaved() {
+        when(generatorService.generateHistoricalRoute(any())).thenReturn(GeneratedRouteSuggestion.builder()
+                .preview(RoutePreview.builder().polyline(List.of(new double[]{50.0, 19.0}, new double[]{50.1, 19.1}))
+                        .provider("MANUAL").notices(List.of(RoutePreview.NOTICE_STRAIGHT_LINE)).build())
+                .build());
+
+        new RouteGeneratorScheduler(generatorService, plannerService, 2, 40, 35).runScheduledGeneration();
+
+        verify(plannerService, org.mockito.Mockito.never()).createRoute(any());
+    }
+
+    @Test
+    void storedSuggestionsStopTheNightlyRunAtTheLimit() {
+        when(plannerService.listRoutes()).thenReturn(java.util.stream.IntStream.range(0, RouteGeneratorScheduler.MAX_STORED_SUGGESTIONS)
+                .mapToObj(i -> PlannedRoute.builder().name(RouteGeneratorScheduler.SUGGESTION_PREFIX + i).build()).toList());
+
+        new RouteGeneratorScheduler(generatorService, plannerService, 2, 40, 35).runScheduledGeneration();
+
+        verify(generatorService, org.mockito.Mockito.never()).generateHistoricalRoute(any());
+    }
 }

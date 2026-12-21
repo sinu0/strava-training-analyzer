@@ -77,6 +77,8 @@ public class RouteGeneratorService {
         List<RouteTemplate> templates = new ArrayList<>();
 
         for (PlannedRoute route : plannedRouteRepository.findAll()) {
+            // a suggestion is no ridden or chosen route: as a template it bred more suggestions from itself
+            if (route.getName() != null && route.getName().startsWith(RouteGeneratorScheduler.SUGGESTION_PREFIX)) continue;
             RouteTemplate template = toRouteTemplate(route);
             if (template != null) {
                 templates.add(template);

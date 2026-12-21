@@ -130,8 +130,9 @@ public class RoutePlannerService {
         };
     }
 
-    int estimateTime(List<double[]> polyline, List<Double> elevations) {
+    int estimateTime(List<double[]> polyline, List<Double> samples) {
         if (polyline.size() < 2) return 0;
+        List<Double> elevations = alongPolyline(polyline, samples);
         double totalSeconds = 0;
         for (int i = 1; i < polyline.size(); i++) {
             double dist = Geo.distanceMeters(
@@ -149,6 +150,28 @@ public class RoutePlannerService {
             totalSeconds += dist / speedMs;
         }
         return (int) totalSeconds;
+    }
+
+    /**
+     * Elevation per polyline point. The page sends ~100 samples spread evenly by distance for a route of
+     * thousands of points: paired by index, the first hundred short segments got climbs measured 400 m apart.
+     */
+    static List<Double> alongPolyline(List<double[]> polyline, List<Double> samples) {
+        if (samples == null || samples.size() < 2 || samples.size() == polyline.size()) return samples;
+        double[] cumulative = new double[polyline.size()];
+        for (int i = 1; i < polyline.size(); i++) {
+            cumulative[i] = cumulative[i - 1] + Geo.distanceMeters(polyline.get(i - 1)[0], polyline.get(i - 1)[1],
+                    polyline.get(i)[0], polyline.get(i)[1]);
+        }
+        double total = cumulative[cumulative.length - 1];
+        List<Double> result = new java.util.ArrayList<>(polyline.size());
+        for (double distance : cumulative) {
+            double position = total > 0 ? distance / total * (samples.size() - 1) : 0;
+            int low = (int) Math.floor(position);
+            int high = Math.min(samples.size() - 1, low + 1);
+            result.add(samples.get(low) + (samples.get(high) - samples.get(low)) * (position - low));
+        }
+        return result;
     }
 
     /** Rough TSS guess from duration and climbing alone (assumed intensity, no FTP): an estimate, not a measurement. */
@@ -170,7 +193,7 @@ public class RoutePlannerService {
     private String generateGpx(PlannedRoute route) {
         StringBuilder sb = new StringBuilder();
         sb.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
-        sb.append("<gpx version=\"1.1\" creator=\"StravaAnalizator\">\n");
+        sb.append("<gpx version=\"1.1\" creator=\"StravaAnalizator\" xmlns=\"http://www.topografix.com/GPX/1/1\">\n");
         sb.append("  <trk>\n");
         sb.append("    <name>").append(escapeXml(route.getName())).append("</name>\n");
         if (route.getDescription() != null) {
@@ -179,7 +202,8 @@ public class RoutePlannerService {
         sb.append("    <trkseg>\n");
         if (route.getPolyline() != null) {
             for (double[] point : route.getPolyline()) {
-                sb.append("      <trkpt lat=\"").append(point[0]).append("\" lon=\"").append(point[1]).append("\"/>\n");
+                // GPX 1.1 needs its namespace and plain decimals (Double.toString writes 1.0E-4)
+                sb.append(String.format(java.util.Locale.ROOT, "      <trkpt lat=\"%.6f\" lon=\"%.6f\"/>%n", point[0], point[1]));
             }
         }
         sb.append("    </trkseg>\n");
