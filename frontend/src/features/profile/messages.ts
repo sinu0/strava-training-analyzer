@@ -85,6 +85,7 @@ export const profileMessages = defineMessages({
       elevation: 'Przewyższenie',
       speed: 'Prędkość',
       tss: 'TSS',
+      time: 'Czas i regularność',
     },
     gallery: {
       emptyTitle: 'Brak zdjęć do wyświetlenia',
@@ -242,6 +243,7 @@ export const profileMessages = defineMessages({
       elevation: 'Elevation',
       speed: 'Speed',
       tss: 'TSS',
+      time: 'Time and consistency',
     },
     gallery: {
       emptyTitle: 'No photos to show',

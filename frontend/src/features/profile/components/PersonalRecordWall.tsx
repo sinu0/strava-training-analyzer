@@ -14,20 +14,32 @@ import { StatusList, StatusPill, StatusRow } from '@/ui';
 import type { ReactNode } from 'react';
 
 const GROUPED: Record<string, { icon: ReactNode; labelKey: ProfileMessageKey }> = {
-  BEST: { icon: <BoltIcon />, labelKey: 'records.power' },
-  LONGEST: { icon: <StraightenIcon />, labelKey: 'records.distance' },
-  MOST: { icon: <LandscapeIcon />, labelKey: 'records.elevation' },
-  FASTEST: { icon: <SpeedIcon />, labelKey: 'records.speed' },
-  HIGHEST: { icon: <WhatshotIcon />, labelKey: 'records.tss' },
+  power: { icon: <BoltIcon />, labelKey: 'records.power' },
+  distance: { icon: <StraightenIcon />, labelKey: 'records.distance' },
+  elevation: { icon: <LandscapeIcon />, labelKey: 'records.elevation' },
+  speed: { icon: <SpeedIcon />, labelKey: 'records.speed' },
+  load: { icon: <WhatshotIcon />, labelKey: 'records.tss' },
+  time: { icon: <EmojiEventsIcon />, labelKey: 'records.time' },
 };
 
 function getGroup(rec: PersonalRecord): string {
   const t = rec.recordType;
-  if (t.startsWith('BEST')) return 'BEST';
-  if (t.startsWith('LONGEST')) return 'LONGEST';
-  if (t.startsWith('MOST')) return 'MOST';
-  if (t.startsWith('FASTEST')) return 'FASTEST';
-  return 'HIGHEST';
+  if (t.endsWith('_POWER')) return 'power';
+  if (t.startsWith('FASTEST')) return 'speed';
+  if (t.startsWith('MOST_ELEVATION')) return 'elevation';
+  if (t === 'LONGEST_RIDE') return 'distance';
+  if (t.startsWith('HIGHEST')) return 'load';
+  return 'time'; // duration, weekly hours, streaks
+}
+
+/** The current best of each record type: the API returns every record's history, and a record only ever grows. */
+export function currentBests(records: PersonalRecord[]): PersonalRecord[] {
+  const best = new Map<string, PersonalRecord>();
+  for (const r of records) {
+    const held = best.get(r.recordType);
+    if (!held || r.recordValue > held.recordValue) best.set(r.recordType, r);
+  }
+  return [...best.values()];
 }
 
 /** Personal records as a divided list (up to three per kind); a row opens the ride that set it. */
@@ -39,7 +51,7 @@ export default function PersonalRecordWall() {
   if (!records || records.length === 0) return null;
 
   const byGroup = new Map<string, PersonalRecord[]>();
-  for (const r of records) {
+  for (const r of currentBests(records)) {
     const g = getGroup(r);
     if (!byGroup.has(g)) byGroup.set(g, []);
     byGroup.get(g)!.push(r);
