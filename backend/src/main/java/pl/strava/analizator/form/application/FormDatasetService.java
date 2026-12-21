@@ -115,6 +115,15 @@ public class FormDatasetService {
 
     /** Local dates of all activities of any sport (for rest-day diagnostics). */
     public List<LocalDate> activityDates() {
+        return dates(false);
+    }
+
+    /** Days with a cycling ride, trainer and virtual rides included. */
+    public java.util.Set<LocalDate> cyclingDates() {
+        return new java.util.HashSet<>(dates(true));
+    }
+
+    private List<LocalDate> dates(boolean cyclingOnly) {
         List<LocalDate> dates = new ArrayList<>();
         OffsetDateTime to = OffsetDateTime.now(clock).plusDays(1);
         int page = 0;
@@ -122,6 +131,7 @@ public class FormDatasetService {
         do {
             result = activityReadRepository.findSummaries(null, null, EARLIEST, to, page++, PAGE_SIZE);
             result.items().stream().filter(item -> item.getStartedAt() != null)
+                    .filter(item -> !cyclingOnly || item.isCycling())
                     .map(item -> item.getStartedAt().atZoneSameInstant(clock.getZone()).toLocalDate())
                     .forEach(dates::add);
         } while (page < result.totalPages());

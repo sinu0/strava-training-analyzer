@@ -8,6 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.UUID;
 
 /**
@@ -29,7 +30,7 @@ import java.util.UUID;
  */
 public class FormAggregator {
 
-    public static final String VERSION = "form-aggregator-3";
+    public static final String VERSION = "form-aggregator-4";
     static final double EFFORT_WEIGHT = 1.0;
     static final double NO_HISTORY_FACTOR = 0.5;
     static final double SHRINK_K = 2.0;
@@ -48,6 +49,15 @@ public class FormAggregator {
     private static final double REFERENCE_SD = 0.20;
 
     public FormScores aggregate(List<EffortResidual> residuals) {
+        return aggregate(residuals, java.util.Set.of());
+    }
+
+    /**
+     * {@code rideDays}: days with any cycling ride, trainer included. Form is scored only from outdoor segments, so
+     * without them a trainer-only winter read as a break (detraining) and restarted the norm.
+     */
+    public FormScores aggregate(List<EffortResidual> residuals, java.util.Set<LocalDate> rideDays) {
+        TreeSet<LocalDate> activeDays = new TreeSet<>(rideDays);
         Map<UUID, RideAccumulator> rides = new LinkedHashMap<>();
         for (EffortResidual residual : residuals) {
             rides.computeIfAbsent(residual.activityId(), id -> new RideAccumulator(id, residual.date())).add(residual);
@@ -64,7 +74,7 @@ public class FormAggregator {
 
         for (Map.Entry<LocalDate, List<RideAccumulator>> entry : ridesByDay.entrySet()) {
             LocalDate date = entry.getKey();
-            boolean afterBreak = lastScored != null && ChronoUnit.DAYS.between(lastScored, date) > BREAK_DAYS;
+            boolean afterBreak = lastScored != null && longestGap(activeDays, lastScored, date) > BREAK_DAYS;
             if (afterBreak) {
                 // the whole norm restarts (Mujika & Padilla): the pre-break spread and centre judged new days too
                 history.clear();
@@ -211,6 +221,17 @@ public class FormAggregator {
     }
 
     private record DayPoint(LocalDate date, double index, double weight) {
+    }
+
+    /** Longest run of days without a ride between two scored days (both ends count as ridden). */
+    static long longestGap(TreeSet<LocalDate> activeDays, LocalDate from, LocalDate to) {
+        long longest = 0;
+        LocalDate previous = from;
+        for (LocalDate day : activeDays.subSet(from, false, to, false)) {
+            longest = Math.max(longest, ChronoUnit.DAYS.between(previous, day));
+            previous = day;
+        }
+        return Math.max(longest, ChronoUnit.DAYS.between(previous, to));
     }
 
     private record Baseline(Double trend, Double spread, double centre, Double swc, boolean afterBreak) {

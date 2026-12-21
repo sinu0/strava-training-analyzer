@@ -179,6 +179,24 @@ class FormAggregatorTest {
     }
 
     @Test
+    void trainerRidesInBetweenAreNoBreak() {
+        List<EffortResidual> residuals = new ArrayList<>(steadyHistory(10, 0.02));
+        LocalDate lastOutdoor = residuals.stream().map(EffortResidual::date).max(LocalDate::compareTo).orElseThrow();
+        LocalDate back = lastOutdoor.plusDays(FormAggregator.BREAK_DAYS + 20);
+        residuals.add(residual(UUID.randomUUID(), back, null, -0.10, 5));
+        java.util.Set<LocalDate> trainer = new java.util.HashSet<>();
+        for (LocalDate day = lastOutdoor.plusDays(3); day.isBefore(back); day = day.plusDays(4)) {
+            trainer.add(day);
+        }
+
+        DailyFormScore withTrainer = aggregator.aggregate(residuals, trainer).days().getLast();
+        DailyFormScore without = aggregator.aggregate(residuals).days().getLast();
+
+        assertThat(withTrainer.afterBreak()).isFalse();
+        assertThat(without.afterBreak()).isTrue();
+    }
+
+    @Test
     void theSpreadAlsoRestartsAfterALongBreak() {
         List<EffortResidual> residuals = new ArrayList<>(noisyHistory(20));
         LocalDate back = START.plusDays(40 + FormAggregator.BREAK_DAYS + 5);
