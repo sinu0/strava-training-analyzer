@@ -3,8 +3,6 @@ package pl.strava.analizator.gamification.application;
 import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
-import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -35,8 +33,8 @@ public class StreakService {
         LocalDate end = LocalDate.of(year, 12, 31);
 
         List<ActivityCoreView> activities = activityReadRepository.findCoresBetween(
-                OffsetDateTime.of(start.atStartOfDay(), ZoneOffset.UTC),
-                OffsetDateTime.of(end.plusDays(1).atStartOfDay(), ZoneOffset.UTC));
+                start.atStartOfDay(clock.getZone()).toOffsetDateTime(),
+                end.plusDays(1).atStartOfDay(clock.getZone()).toOffsetDateTime());
 
         Set<LocalDate> activeDays = activities.stream()
                 .filter(a -> a.getStartedAt() != null)
