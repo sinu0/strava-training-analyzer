@@ -115,6 +115,20 @@ class StravaRepairServiceTest {
     }
 
     @Test
+    void syncActivityPhotosWaitsForTheRunLock() throws Exception {
+        when(profileRepository.findFirst()).thenReturn(Optional.of(AthleteProfile.builder()
+                .id(UUID.randomUUID()).stravaAthleteId(123L).build()));
+        when(activityRepository.findBySource("strava")).thenReturn(List.of());
+        java.util.concurrent.CompletableFuture<SyncStatus> run;
+        synchronized (statusTracker.runLock()) {
+            run = java.util.concurrent.CompletableFuture.supplyAsync(() -> repairService.syncActivityPhotos());
+            Thread.sleep(300);
+            assertThat(run).isNotDone();
+        }
+        assertThat(run.get(5, java.util.concurrent.TimeUnit.SECONDS).getStatus()).isEqualTo("completed");
+    }
+
+    @Test
     void resyncStreams_updatesElevationAndPolylineWhenMissing() {
         AthleteProfile profile = AthleteProfile.builder()
                 .id(UUID.randomUUID())

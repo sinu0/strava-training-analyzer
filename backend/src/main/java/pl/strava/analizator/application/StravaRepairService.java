@@ -38,6 +38,12 @@ public class StravaRepairService {
     private final ActivityImportPipeline pipeline;
 
     public SyncStatus syncActivityPhotos() {
+        synchronized (statusTracker.runLock()) {
+            return doSyncActivityPhotos();
+        }
+    }
+
+    private SyncStatus doSyncActivityPhotos() {
         AthleteProfile profile = getProfile();
         log.info("Starting Strava photo sync for athlete {}", profile.getStravaAthleteId());
 
