@@ -3,6 +3,8 @@ package pl.strava.analizator.infrastructure.web;
 import java.time.Instant;
 import java.util.Map;
 
+import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.ErrorResponse;
@@ -16,6 +18,7 @@ import pl.strava.analizator.application.NotFoundException;
 import pl.strava.analizator.application.UiPreferencesConflictException;
 import pl.strava.analizator.application.ai.AiModuleDisabledException;
 
+@Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
@@ -76,8 +79,10 @@ public class GlobalExceptionHandler {
                     .headers(errorResponse.getHeaders())
                     .body(errorBody(status, ex.getMessage()));
         }
+        // the message of an unexpected error can carry SQL or internals: log it, answer with the bare status
+        log.error("Unhandled error", ex);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(errorBody(HttpStatus.INTERNAL_SERVER_ERROR, ex.getMessage()));
+                .body(errorBody(HttpStatus.INTERNAL_SERVER_ERROR, null));
     }
 
     private Map<String, Object> errorBody(HttpStatus status, String message) {

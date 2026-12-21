@@ -41,6 +41,10 @@ public class ZwoDecoder implements WorkoutFileImporter {
         if (steps.isEmpty()) {
             throw new IllegalArgumentException("The file has no workout steps.");
         }
+        long total = steps.stream().mapToLong(ZwoDecoder::lengthSec).sum();
+        if (total > 2L * MAX_DURATION_SEC) {
+            throw new IllegalArgumentException("The workout is longer than " + (2 * MAX_DURATION_SEC / 3600) + " hours.");
+        }
         return new ImportedWorkout(text(child(root, "name")), text(child(root, "description")), steps);
     }
 
@@ -155,15 +159,18 @@ public class ZwoDecoder implements WorkoutFileImporter {
         return e == null || e.getTextContent().isBlank() ? null : e.getTextContent().trim();
     }
 
+    /** Upper bounds that keep a hostile or mistyped file from expanding into millions of steps or seconds. */
+    static final int MAX_DURATION_SEC = 6 * 3600;
+    static final int MAX_REPEAT = 100;
+    static final int MAX_CADENCE = 250;
+    static final int MAX_POWER_PCT = 300;
+
     private static Integer intAttr(Element e, String name) {
         if (!e.hasAttribute(name)) {
             return null;
         }
-        try {
-            return (int) Math.round(Double.parseDouble(e.getAttribute(name).trim()));
-        } catch (NumberFormatException ex) {
-            throw new IllegalArgumentException("Invalid number in " + e.getTagName() + "/" + name + ".");
-        }
+        int max = name.equals("Repeat") ? MAX_REPEAT : name.startsWith("Cadence") ? MAX_CADENCE : MAX_DURATION_SEC;
+        return bounded(e, name, number(e, name), max);
     }
 
     /** Fraction of FTP → percent. */
@@ -171,11 +178,35 @@ public class ZwoDecoder implements WorkoutFileImporter {
         if (!e.hasAttribute(name)) {
             return null;
         }
+        return bounded(e, name, number(e, name) * 100, MAX_POWER_PCT);
+    }
+
+    private static double number(Element e, String name) {
         try {
-            return (int) Math.round(Double.parseDouble(e.getAttribute(name).trim()) * 100);
+            return Double.parseDouble(e.getAttribute(name).trim());
         } catch (NumberFormatException ex) {
             throw new IllegalArgumentException("Invalid number in " + e.getTagName() + "/" + name + ".");
         }
+    }
+
+    private static int bounded(Element e, String name, double value, int max) {
+        // also catches NaN/Infinity and values that would overflow the int cast
+        if (!(value >= 0 && value <= max)) {
+            throw new IllegalArgumentException(e.getTagName() + "/" + name + " is out of range (0–" + max + ").");
+        }
+        return (int) Math.round(value);
+    }
+
+    private static long lengthSec(WorkoutStep step) {
+        if ("interval".equals(step.getType())) {
+            long cycle = (long) safe(step.getOnDurationSec()) + safe(step.getOffDurationSec());
+            return cycle * (step.getRepeat() == null ? 1 : step.getRepeat());
+        }
+        return safe(step.getDurationSec());
+    }
+
+    private static int safe(Integer value) {
+        return value == null ? 0 : value;
     }
 
     private static Integer firstNonNull(Integer a, Integer b) {

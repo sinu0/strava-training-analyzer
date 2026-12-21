@@ -3,6 +3,8 @@ package pl.strava.analizator.reader.adapters.http;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Optional;
 
 import org.jsoup.nodes.Document;
@@ -67,18 +69,14 @@ final class ArticleExtractor {
         Element main = doc.selectFirst("main, [role=main]");
         if (main != null && paragraphChars(main) >= MIN_TEXT_CHARS) return main;
         // the parent with the most direct paragraph text is the body of a page without semantic markup
-        Element best = doc.body();
-        int bestChars = 0;
+        // one pass, each paragraph counted once (summing siblings per paragraph was quadratic on long flat pages);
+        // jsoup elements compare by identity, insertion order keeps the first parent on a tie
+        Map<Element, Integer> byParent = new LinkedHashMap<>();
         for (Element p : doc.select("p")) {
             Element parent = p.parent();
-            if (parent == null) continue;
-            int chars = parent.children().stream().filter(c -> c.tagName().equals("p")).mapToInt(c -> c.text().length()).sum();
-            if (chars > bestChars) {
-                bestChars = chars;
-                best = parent;
-            }
+            if (parent != null) byParent.merge(parent, p.text().length(), Integer::sum);
         }
-        return best;
+        return byParent.entrySet().stream().max(Map.Entry.comparingByValue()).map(Map.Entry::getKey).orElse(doc.body());
     }
 
     private static int paragraphChars(Element element) {

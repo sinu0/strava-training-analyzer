@@ -53,6 +53,17 @@ class ArticleExtractorTest {
     }
 
     @Test
+    @org.junit.jupiter.api.Timeout(5)
+    void aLongFlatPageIsReadInLinearTime() {
+        // 30k sibling paragraphs took minutes when each one summed all its siblings
+        String html = "<html><body><div>" + "<p>Paragraph text here.</p>".repeat(30_000) + "</div></body></html>";
+
+        Article article = ArticleExtractor.extract(Jsoup.parse(html, "https://flat.example/"), "https://flat.example/");
+
+        assertThat(article.blocks()).isNotEmpty(); // capped at the extractor's block limit; the timeout is the check
+    }
+
+    @Test
     void aPageWithoutArticleTextIsNotReadable() {
         String html = "<html><body><div id='app'></div><script>render()</script><p>Loading…</p></body></html>";
 

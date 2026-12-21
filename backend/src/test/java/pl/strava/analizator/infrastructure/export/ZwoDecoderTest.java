@@ -94,6 +94,20 @@ class ZwoDecoderTest {
     }
 
     @Test
+    void rejectsValuesThatWouldBlowUpTheProfile() {
+        for (String step : List.of(
+                "<SteadyState Duration=\"1e9\" Power=\"0.5\"/>",
+                "<SteadyState Duration=\"60\" Power=\"95\"/>",
+                "<SteadyState Duration=\"60\" Power=\"-0.5\"/>",
+                "<SteadyState Duration=\"NaN\" Power=\"0.5\"/>",
+                "<IntervalsT Repeat=\"2000000000\" OnDuration=\"0\" OffDuration=\"0\" OnPower=\"1\" OffPower=\"0.5\"/>",
+                "<IntervalsT Repeat=\"100\" OnDuration=\"3600\" OffDuration=\"60\" OnPower=\"1\" OffPower=\"0.5\"/>")) {
+            assertThatThrownBy(() -> decode("<workout_file><workout>" + step + "</workout></workout_file>"))
+                    .as(step).isInstanceOf(IllegalArgumentException.class);
+        }
+    }
+
+    @Test
     void rejectsExternalEntities() {
         String xxe = "<?xml version=\"1.0\"?><!DOCTYPE x [<!ENTITY e SYSTEM \"file:///etc/passwd\">]>"
                 + "<workout_file><name>&e;</name><workout><SteadyState Duration=\"60\" Power=\"0.5\"/></workout></workout_file>";
