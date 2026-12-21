@@ -9,6 +9,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -137,4 +138,9 @@ public interface ActivityJpaRepository extends JpaRepository<ActivityEntity, UUI
 
     @Query("SELECT a.startedAt FROM ActivityEntity a WHERE a.startedAt IS NOT NULL")
     List<java.time.OffsetDateTime> findAllStartTimes();
+
+    // a bulk update writes the one column: saving the whole entity would rewrite every stream (TOAST bloat)
+    @Modifying
+    @Query("UPDATE ActivityEntity a SET a.laps = :laps WHERE a.id = :id")
+    void updateLaps(@Param("id") UUID id, @Param("laps") List<java.util.Map<String, Object>> laps);
 }

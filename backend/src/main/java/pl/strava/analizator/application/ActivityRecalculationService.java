@@ -25,6 +25,7 @@ public class ActivityRecalculationService {
     private final AthleteProfileRepository profileRepository;
     private final ActivityRepository activityRepository;
     private final ActivityImportPipeline pipeline;
+    private final pl.strava.analizator.domain.metrics.LapMetricsService lapMetricsService;
 
     /** Metrics and training effect of every activity; needs an athlete profile. Returns the number of activities whose pipeline failed. */
     public int recalculateAllActivityMetrics() {
@@ -37,6 +38,14 @@ public class ActivityRecalculationService {
             // the training effect is derived from the same streams and profile, so it must follow too
             if (pipeline.run(activity, null, profile, ActivityImportPipeline.METRICS_AND_EFFECT, stage -> { })) {
                 success++;
+            }
+            // lap NP/VI/intensity were computed once at sync, by the method and FTP of that day
+            if (activity.getLaps() != null && !activity.getLaps().isEmpty()) {
+                try {
+                    activityRepository.updateLaps(activity.getId(), lapMetricsService.enrichLaps(activity, profile.getFtpWatts()));
+                } catch (RuntimeException e) {
+                    log.warn("Lap metrics of activity {} not recalculated: {}", activity.getId(), e.getMessage());
+                }
             }
         }
         log.info("Recalculated activity metrics: {}/{} succeeded", success, activities.size());

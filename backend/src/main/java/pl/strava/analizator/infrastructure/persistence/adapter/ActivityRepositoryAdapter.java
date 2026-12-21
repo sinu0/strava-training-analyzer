@@ -133,4 +133,10 @@ public class ActivityRepositoryAdapter implements ActivityRepository {
         if (ids == null || ids.isEmpty()) return List.of();
         return jpaRepository.findAllById(ids).stream().map(mapper::toDomain).toList();
     }
+
+    @Override
+    @org.springframework.transaction.annotation.Transactional
+    public void updateLaps(UUID id, List<pl.strava.analizator.domain.vo.Lap> laps) {
+        jpaRepository.updateLaps(id, mapper.lapsToMaps(laps));
+    }
 }

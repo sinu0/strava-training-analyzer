@@ -38,7 +38,7 @@ class ActivityRecalculationServiceTest {
             metricPersistence, evaluation, effects,
             mock(pl.strava.analizator.heatmap.application.HeatmapService.class), null, null, null, null, null);
     private final ActivityRecalculationService service =
-            new ActivityRecalculationService(profiles, activities, pipeline);
+            new ActivityRecalculationService(profiles, activities, pipeline, new pl.strava.analizator.domain.metrics.LapMetricsService());
 
     @Test
     void recalculatesMetricsAndTrainingEffectOfEveryActivity() {
@@ -72,6 +72,31 @@ class ActivityRecalculationServiceTest {
         assertThat(service.recalculateAllActivityMetrics()).isEqualTo(1);
 
         verify(metricPersistence).saveActivityMetrics(eq(good.getId()), any());
+    }
+
+    @Test
+    void lapMetricsFollowTheCurrentFtpAndOnlyTheLapsAreWritten() {
+        AthleteProfile profile = AthleteProfile.builder().id(UUID.randomUUID()).ftpWatts((short) 250).build();
+        int[] power = new int[600];
+        java.util.Arrays.fill(power, 240);
+        Activity ride = Activity.builder().id(UUID.randomUUID()).externalId("9").powerStream(power)
+                .laps(List.of(pl.strava.analizator.domain.vo.Lap.builder().lapIndex(0).startIndex(0).endIndex(600)
+                        .intensityClass("ENDURANCE").build()))
+                .build();
+        Activity noLaps = Activity.builder().id(UUID.randomUUID()).externalId("10").build();
+        when(profiles.findFirst()).thenReturn(Optional.of(profile));
+        when(activities.findAll()).thenReturn(List.of(ride, noLaps));
+        when(metricRegistry.calculateAllActivityMetrics(any(), any())).thenReturn(Map.of());
+
+        service.recalculateAllActivityMetrics();
+
+        @SuppressWarnings("unchecked")
+        var laps = org.mockito.ArgumentCaptor.forClass((Class<List<pl.strava.analizator.domain.vo.Lap>>) (Class<?>) List.class);
+        verify(activities).updateLaps(eq(ride.getId()), laps.capture());
+        assertThat(laps.getValue()).singleElement()
+                .satisfies(lap -> assertThat(lap.getIntensityClass()).isNotEqualTo("ENDURANCE")); // 96 % of the new FTP
+        verify(activities, org.mockito.Mockito.never()).updateLaps(eq(noLaps.getId()), any());
+        verify(activities, org.mockito.Mockito.never()).save(any());
     }
 
     @Test
