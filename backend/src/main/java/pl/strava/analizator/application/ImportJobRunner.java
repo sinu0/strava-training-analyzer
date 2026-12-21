@@ -42,12 +42,16 @@ public class ImportJobRunner {
 
         try {
             SyncProgressListener progress = stage -> updateStage(jobId, stage);
-            SyncStatus result = switch (job.getMode()) {
-                case "FULL" -> syncService.syncFull(progress);
-                case "POWER_PROVENANCE" -> repairService.resyncPowerProvenance(progress);
-                case "ACTIVITY_METADATA" -> repairService.resyncActivityMetadata(progress);
-                default -> syncService.syncRecent(progress);
-            };
+            // a waiting repair job absorbs auto-sync's RECENT request (unique unfinished job), so import new rides first
+            boolean repair = "POWER_PROVENANCE".equals(job.getMode()) || "ACTIVITY_METADATA".equals(job.getMode());
+            SyncStatus recent = repair ? syncService.syncRecent(progress) : null;
+            SyncStatus result = recent != null && "rate_limited".equals(recent.getStatus()) ? recent
+                    : switch (job.getMode()) {
+                        case "FULL" -> syncService.syncFull(progress);
+                        case "POWER_PROVENANCE" -> repairService.resyncPowerProvenance(progress);
+                        case "ACTIVITY_METADATA" -> repairService.resyncActivityMetadata(progress);
+                        default -> syncService.syncRecent(progress);
+                    };
             boolean retryable = "rate_limited".equals(result.getStatus());
             Instant retryAt = retryable && result.getRateLimitResetsAt() != null
                     ? result.getRateLimitResetsAt()
@@ -57,7 +61,7 @@ public class ImportJobRunner {
                     retryable ? "RETRYABLE" : "COMPLETED",
                     result.getFailed() > 0 ? result.getFailed() + " activities failed (see the log)" : null,
                     retryAt);
-            if (result.getImported() > 0) {
+            if (result.getImported() > 0 || (recent != null && recent.getImported() > 0)) {
                 refreshFormModel();
             }
         } catch (TransientSourceException exception) {

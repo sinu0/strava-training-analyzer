@@ -74,6 +74,20 @@ class ImportJobRunnerTest {
     }
 
     @Test
+    void aRepairJobImportsNewRidesBeforeTheRepair() {
+        current = current.toBuilder().mode("ACTIVITY_METADATA").build();
+        when(syncService.syncRecent(any())).thenReturn(new SyncStatus("completed", Instant.now(), 2, 0, null));
+        when(repairService.resyncActivityMetadata(any())).thenReturn(new SyncStatus("completed", Instant.now(), 0, 0, null));
+
+        runner.start(current.getId());
+
+        org.mockito.InOrder order = org.mockito.Mockito.inOrder(syncService, repairService);
+        order.verify(syncService).syncRecent(any());
+        order.verify(repairService).resyncActivityMetadata(any());
+        assertThat(current.getStatus()).isEqualTo("COMPLETED");
+    }
+
+    @Test
     void runnerDispatchesPowerProvenanceBackfill() {
         current = current.toBuilder().mode("POWER_PROVENANCE").stage("REFRESH_PROVENANCE").build();
         when(repairService.resyncPowerProvenance(any())).thenReturn(
