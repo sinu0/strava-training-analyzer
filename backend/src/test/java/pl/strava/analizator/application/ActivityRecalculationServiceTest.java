@@ -30,6 +30,7 @@ class ActivityRecalculationServiceTest {
 
     private final AthleteProfileRepository profiles = mock(AthleteProfileRepository.class);
     private final ActivityRepository activities = mock(ActivityRepository.class);
+    private final pl.strava.analizator.domain.port.ActivityReadRepository reads = mock(pl.strava.analizator.domain.port.ActivityReadRepository.class);
     private final ActivityTrainingEffectRepository effects = mock(ActivityTrainingEffectRepository.class);
     private final WorkoutEvaluationService evaluation = mock(WorkoutEvaluationService.class);
     private final MetricRegistry metricRegistry = mock(MetricRegistry.class);
@@ -38,7 +39,7 @@ class ActivityRecalculationServiceTest {
             metricPersistence, evaluation, effects,
             mock(pl.strava.analizator.heatmap.application.HeatmapService.class), null, null, null, null, null);
     private final ActivityRecalculationService service =
-            new ActivityRecalculationService(profiles, activities, pipeline, new pl.strava.analizator.domain.metrics.LapMetricsService());
+            new ActivityRecalculationService(profiles, activities, reads, pipeline, new pl.strava.analizator.domain.metrics.LapMetricsService());
 
     @Test
     void recalculatesMetricsAndTrainingEffectOfEveryActivity() {
@@ -48,7 +49,7 @@ class ActivityRecalculationServiceTest {
         Activity second = Activity.builder().id(UUID.randomUUID()).externalId("502").build();
         ActivityTrainingEffect effect = ActivityTrainingEffect.builder().build();
         when(profiles.findFirst()).thenReturn(Optional.of(profile));
-        when(activities.findAll()).thenReturn(List.of(first, second));
+        stored(first, second);
         when(metricRegistry.calculateAllActivityMetrics(any(), any())).thenReturn(Map.of());
         when(evaluation.calculateTrainingEffect(eq(first), eq(profile))).thenReturn(effect);
 
@@ -65,7 +66,7 @@ class ActivityRecalculationServiceTest {
         Activity bad = Activity.builder().id(UUID.randomUUID()).externalId("1").build();
         Activity good = Activity.builder().id(UUID.randomUUID()).externalId("2").build();
         when(profiles.findFirst()).thenReturn(Optional.of(profile));
-        when(activities.findAll()).thenReturn(List.of(bad, good));
+        stored(bad, good);
         when(metricRegistry.calculateAllActivityMetrics(bad, profile)).thenThrow(new IllegalStateException("broken"));
         when(metricRegistry.calculateAllActivityMetrics(good, profile)).thenReturn(Map.of("np", mock(MetricResult.class)));
 
@@ -85,7 +86,7 @@ class ActivityRecalculationServiceTest {
                 .build();
         Activity noLaps = Activity.builder().id(UUID.randomUUID()).externalId("10").build();
         when(profiles.findFirst()).thenReturn(Optional.of(profile));
-        when(activities.findAll()).thenReturn(List.of(ride, noLaps));
+        stored(ride, noLaps);
         when(metricRegistry.calculateAllActivityMetrics(any(), any())).thenReturn(Map.of());
 
         service.recalculateAllActivityMetrics();
@@ -104,5 +105,11 @@ class ActivityRecalculationServiceTest {
         when(profiles.findFirst()).thenReturn(Optional.empty());
 
         assertThatThrownBy(service::recalculateAllActivityMetrics).isInstanceOf(ProfileNotFoundException.class);
+    }
+
+    private void stored(Activity... rides) {
+        when(reads.findAllCores()).thenReturn(java.util.Arrays.stream(rides)
+                .map(ride -> pl.strava.analizator.domain.model.ActivityCoreView.builder().id(ride.getId()).build()).toList());
+        for (Activity ride : rides) when(activities.findById(ride.getId())).thenReturn(Optional.of(ride));
     }
 }

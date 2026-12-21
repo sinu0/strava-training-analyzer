@@ -24,6 +24,7 @@ public class ActivityRecalculationService {
 
     private final AthleteProfileRepository profileRepository;
     private final ActivityRepository activityRepository;
+    private final pl.strava.analizator.domain.port.ActivityReadRepository activityReadRepository;
     private final ActivityImportPipeline pipeline;
     private final pl.strava.analizator.domain.metrics.LapMetricsService lapMetricsService;
 
@@ -31,10 +32,19 @@ public class ActivityRecalculationService {
     public int recalculateAllActivityMetrics() {
         AthleteProfile profile = profileRepository.findFirst()
                 .orElseThrow(() -> new ProfileNotFoundException("No athlete profile found. Connect Strava first."));
-        List<Activity> activities = activityRepository.findAll();
-        log.info("Recalculating activity metrics for {} activities", activities.size());
+        // ids first, each ride loaded when its turn comes: a copy taken minutes earlier overwrote what a sync or a
+        // repair had written to the ride since, and every ride's streams sat in memory at once
+        List<java.util.UUID> ids = activityReadRepository.findAllCores().stream()
+                .map(pl.strava.analizator.domain.model.ActivityCoreView::getId).toList();
+        log.info("Recalculating activity metrics for {} activities", ids.size());
         int success = 0;
-        for (Activity activity : activities) {
+        int missing = 0;
+        for (java.util.UUID id : ids) {
+            Activity activity = activityRepository.findById(id).orElse(null);
+            if (activity == null) { // deleted meanwhile
+                missing++;
+                continue;
+            }
             // the training effect is derived from the same streams and profile, so it must follow too
             if (pipeline.run(activity, null, profile, ActivityImportPipeline.METRICS_AND_EFFECT, stage -> { })) {
                 success++;
@@ -48,7 +58,7 @@ public class ActivityRecalculationService {
                 }
             }
         }
-        log.info("Recalculated activity metrics: {}/{} succeeded", success, activities.size());
-        return activities.size() - success;
+        log.info("Recalculated activity metrics: {}/{} succeeded", success, ids.size() - missing);
+        return ids.size() - missing - success;
     }
 }
