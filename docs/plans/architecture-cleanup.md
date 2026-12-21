@@ -161,3 +161,14 @@ Fixed the same night: a run and a FIT export use today's thresholds (not the pla
 - [ ] Decide (user): calorie need uses a fixed 178 cm, the male formula and age 30 without a birth date — add height/sex to the profile (migration) or show no number
 - [x] Mark NP/IF from estimated power in the matched-rides list (RouteMatchingService): shown as no value
 - [ ] Heart rate above max HR + 5 is flagged a sensor anomaly: suggest raising max HR instead when it repeats
+
+## Settings and Data screens leftovers (review 2026-12-21, not fixed yet)
+
+- [ ] Sync tab: follow the latest unfinished job when it has no job id of its own (switching tabs loses it and re-enables every button), invalidate `['syncStatus']` after starting, disable Recalculate while an import runs (`RecalculationJobService` checks only RECALCULATION)
+- [ ] Sync tab: treat RETRYABLE as busy and show `retryAt` (use `buildJobModel(job).busy` like the Data page)
+- [ ] Invalidate caches when a job leaves QUEUED/RUNNING for any end status, not only COMPLETED (`useDataJobs.ts:49`); seed the created job into the query cache so a fast job still refreshes
+- [ ] Auto-sync interval field shows 30 before the config loads and Save writes it (`SyncStatusSection.tsx:66`)
+- [ ] Confirm dialogs for "Rebuild heatmap" (deletes all map-matched tracks; refuse a second run while one runs) and Strava credentials "Reset"
+- [ ] Athlete tab: do not reset an edited form when `profile.updatedAt` changes after a token refresh (`AthleteTab.tsx:37`)
+- [ ] Run the photo and stream repairs as async jobs instead of inside the HTTP request holding the run lock (504 after 600 s)
+- [ ] Add `REFRESH_METADATA` to `IMPORT_STAGES` (`dataJobsModel.ts:5`); translate job type, stage and error text on the Data page
