@@ -47,4 +47,20 @@ class AnalyticsServiceWeeklySummaryTest {
         assertThat(thisWeek.getActivityCount()).isEqualTo(1);
         assertThat(thisWeek.getTotalTss()).isEqualByComparingTo("120");
     }
+
+    @Test
+    void aRideDayWithoutTssMakesTheWeeksLoadUnknown() {
+        LocalDate monday = LocalDate.of(2026, 9, 7);
+        ActivityCoreView measured = ActivityCoreView.builder().id(UUID.randomUUID()).sportType("cycling")
+                .startedAt(OffsetDateTime.parse("2026-09-07T08:00:00Z")).build();
+        ActivityCoreView unmeasured = ActivityCoreView.builder().id(UUID.randomUUID()).sportType("cycling")
+                .startedAt(OffsetDateTime.parse("2026-09-08T08:00:00Z")).build();
+        when(activities.findCoresBetween(any(), any())).thenReturn(List.of(measured, unmeasured));
+        when(dailyMetrics.findNumericSeries(eq("daily_tss"), any())).thenReturn(Map.of(monday, BigDecimal.valueOf(70)));
+
+        var thisWeek = service.getWeeklySummaries(1).stream().filter(week -> week.getWeekStart().equals(monday)).findFirst().orElseThrow();
+
+        assertThat(thisWeek.getTotalTss()).isNull();
+    }
 }
+

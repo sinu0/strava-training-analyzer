@@ -53,7 +53,7 @@ function Slide2({ week, readiness }: { week: WeeklySummary | undefined; readines
       gradient={1}
       icon={<TrendingUpIcon />}
       eyebrow={t('story.effort')}
-      value={week ? Math.round(week.totalTss) : undefined}
+      value={week?.totalTss != null ? Math.round(week.totalTss) : undefined}
       valueCaption={week ? t('story.weekTss') : undefined}
       stats={readiness ? [
         { label: 'CTL', value: readiness.ctl == null ? '—' : Math.round(readiness.ctl) },
@@ -67,7 +67,7 @@ function Slide2({ week, readiness }: { week: WeeklySummary | undefined; readines
 
 function Slide3({ weeklySummaries }: { weeklySummaries: WeeklySummary[] }) {
   const t = profileMessages.useT();
-  const best = [...weeklySummaries].sort((a, b) => b.totalTss - a.totalTss)[0];
+  const best = weeklySummaries.filter((week) => week.totalTss != null).sort((a, b) => b.totalTss! - a.totalTss!)[0];
   return (
     <StorySlide
       gradient={2}
@@ -76,7 +76,7 @@ function Slide3({ weeklySummaries }: { weeklySummaries: WeeklySummary[] }) {
       caption={best ? formatWeekRange(best.weekStart) : undefined}
       stats={best ? [
         { label: t('story.distance'), value: formatDistance(best.totalDistanceM) },
-        { label: 'TSS', value: Math.round(best.totalTss) },
+        { label: 'TSS', value: Math.round(best.totalTss!) },
         { label: t('story.activities'), value: best.activityCount },
       ] : undefined}
     />

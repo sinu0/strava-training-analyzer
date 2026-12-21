@@ -192,6 +192,10 @@ public class AnalyticsService {
                 BigDecimal tss = dailyTss.get(weekStart.plusDays(day));
                 if (tss != null) totalTss = totalTss.add(tss);
             }
+            // a ride day without a daily TSS (no power, HR or FTP) makes the week's load unknown, never a low number
+            boolean tssUnknown = weekActivities.stream().anyMatch(a -> a.getStartedAt() != null
+                    && !dailyTss.containsKey(a.getStartedAt().atZoneSameInstant(clock.getZone()).toLocalDate()));
+            if (tssUnknown) totalTss = null;
 
             result.add(WeeklySummaryDto.builder()
                     .weekStart(weekStart)
