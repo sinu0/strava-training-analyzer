@@ -46,6 +46,7 @@ public class StravaSyncService {
     private final AutoSyncConfigPort autoSyncConfigPort;
     private final PersonalRecordService personalRecordService;
     private final ActivityImportPipeline pipeline;
+    private final FtpHistoryService ftpHistory;
 
     private static final int RECENT_LOOKBACK_DAYS = 7;
     /** One ride whose detail keeps failing is that ride's failure; this many in a row means Strava is down. */
@@ -211,6 +212,7 @@ public class StravaSyncService {
 
     private boolean importActivity(AthleteProfile profile, Activity summaryActivity,
                                    SyncProgressListener progress) {
+        profile = ftpHistory.profileOn(profile, summaryActivity); // ride metrics use the FTP valid on the ride's date
         boolean exists = activityRepository.existsByExternalIdAndSource(
                 summaryActivity.getExternalId(), ActivitySource.STRAVA);
         Activity existing = exists

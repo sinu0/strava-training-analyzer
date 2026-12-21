@@ -83,7 +83,8 @@ class StravaSyncServiceTest {
     private StravaSyncService newSyncService(ActivityImportPipeline pipeline) {
         return new StravaSyncService(profileRepository, activityRepository, activityMetricRepository,
                 dailyMetricsService, syncDataSource, statusTracker, lapMetricsService,
-                trainingEffectRepository, autoSyncConfigPort, personalRecordService, pipeline);
+                trainingEffectRepository, autoSyncConfigPort, personalRecordService, pipeline,
+                new FtpHistoryService(org.mockito.Mockito.mock(pl.strava.analizator.domain.port.FtpHistoryRepository.class), java.time.Clock.systemUTC()));
     }
 
     @Test

@@ -190,5 +190,5 @@ Fixed the same night: a run and a FIT export use today's thresholds (not the pla
 - [ ] Implement: badges: unlockedAt = the ride's date; evaluate after each sync
 - [ ] Implement: Today REST hero keeps the start button with a short rest warning
 - [ ] Implement: trainer rides count as activity for the day-form break
-- [ ] Implement: fill ftp_history and compute TSS/IF with the FTP valid on the ride's date
+- [x] Implement: fill ftp_history and compute TSS/IF with the FTP valid on the ride's date
 - [ ] Implement: add height and sex to the profile (migration); no calorie need without them
