@@ -22,7 +22,7 @@ class ArticleExtractorTest {
                 <html><head><title>Fallback</title><meta property="og:title" content="Why zone 2">
                 <meta property="og:site_name" content="Cycling Weekly"></head><body>
                 <nav><p>Home · News · Shop</p></nav>
-                <article><h1>Why zone 2</h1><p>%s</p><h2>How long</h2><p>%s</p>
+                <article><h1>Why zone 2</h1><p>%s<sup class="reference">[1]</sup></p><h2>How long</h2><p>%s</p>
                 <ul><li><p>Ninety minutes</p></li><li>Steady cadence</li></ul><blockquote><p>Easy is hard.</p></blockquote>
                 <script>track()</script></article>
                 <footer><p>Copyright</p></footer></body></html>""".formatted(LONG, LONG);

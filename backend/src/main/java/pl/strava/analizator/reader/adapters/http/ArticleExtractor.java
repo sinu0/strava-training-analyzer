@@ -22,7 +22,7 @@ import pl.strava.analizator.reader.domain.ArticleUnavailableException.Reason;
 final class ArticleExtractor {
 
     private static final String NOISE = "script,style,noscript,template,iframe,svg,canvas,form,button,nav,header,footer,aside,"
-            + "[aria-hidden=true],[hidden],[role=navigation],[role=banner],[role=contentinfo],[role=complementary]";
+            + "[aria-hidden=true],[hidden],sup.reference,.mw-editsection,[role=navigation],[role=banner],[role=contentinfo],[role=complementary]";
     private static final String BLOCKS = "h1,h2,h3,h4,p,blockquote,li";
     private static final int MIN_TEXT_CHARS = 200;
     private static final int MAX_BLOCKS = 2_000;
