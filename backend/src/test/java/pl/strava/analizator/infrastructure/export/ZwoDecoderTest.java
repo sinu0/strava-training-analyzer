@@ -47,7 +47,8 @@ class ZwoDecoderTest {
         assertThat(s.get(2).getRepeat()).isEqualTo(3);
         assertThat(s.get(2).getOnPowerPctFtpHigh()).isEqualTo(120);
         assertThat(s.get(2).getOffCadenceRpmLow()).isEqualTo(80);
-        assertThat(s.get(5).getPowerPctFtpLow()).isEqualTo(60);
+        assertThat(s.get(5).getPowerPctFtpLow()).isEqualTo(30); // stored low → high, the player runs a cooldown down
+        assertThat(s.get(5).getPowerPctFtpHigh()).isEqualTo(60);
     }
 
     @Test
@@ -64,6 +65,24 @@ class ZwoDecoderTest {
 
         assertThat(back.getName()).isEqualTo("Round & trip");
         assertThat(back.getSteps()).isEqualTo(steps);
+    }
+
+    @Test
+    void ordersRampBoundsTheWayThePlayerReadsThem() {
+        // Zwift writes start → end: a cooldown from 69 % down to 39 % comes as PowerLow 0.69, PowerHigh 0.39
+        ImportedWorkout w = decode("""
+                <workout_file><workout>
+                  <Warmup Duration="300" PowerHigh="0.40" PowerLow="0.75"/>
+                  <Cooldown Duration="300" PowerLow="0.69" PowerHigh="0.39"/>
+                  <Ramp Duration="120" PowerLow="0.90" PowerHigh="0.50"/>
+                  <Ramp Duration="120" PowerLow="0.50" PowerHigh="0.90"/>
+                </workout></workout_file>""");
+
+        List<WorkoutStep> s = w.getSteps();
+        // the player ramps warmup / ramp low → high and cooldown high → low
+        assertThat(s).extracting(WorkoutStep::getType).containsExactly("warmup", "cooldown", "cooldown", "ramp");
+        assertThat(s).extracting(WorkoutStep::getPowerPctFtpLow).containsExactly(40, 39, 50, 50);
+        assertThat(s).extracting(WorkoutStep::getPowerPctFtpHigh).containsExactly(75, 69, 90, 90);
     }
 
     @Test

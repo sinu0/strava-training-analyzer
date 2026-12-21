@@ -75,5 +75,5 @@ Do these only once both integration branches are in master — they move many fi
 - [x] Migrate `formatDuration` to 3 styles: clock `1:05:30`, text `1 h 05 min`, compact `1h05` (user 2026-12-20)
 - [ ] Split `AnalyticsService` / `TrainingPlanService` (after AI phase 4)
 - [ ] Remove merged worktrees and branches (user's consent), `graphify update .`
-- [ ] Move the next features to `<feature>/{domain,application,adapters}` (weather done; candidates: routes, health, weight)
+- [ ] Move the next features to `<feature>/{domain,application,adapters}` (weather, reader, equipment, weight, heatmap done; candidates: routes, health)
 

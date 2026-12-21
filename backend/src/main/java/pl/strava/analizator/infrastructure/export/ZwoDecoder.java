@@ -68,10 +68,23 @@ public class ZwoDecoder implements WorkoutFileImporter {
         Integer low = firstNonNull(pct(e, "PowerLow"), power);
         Integer high = firstNonNull(pct(e, "PowerHigh"), power);
         Integer cadence = intAttr(e, "Cadence");
+        Integer start = low != null ? low : high;
+        Integer end = high != null ? high : low;
+        String type = tag.equals("steadystate") ? "steady" : tag;
+        // the player ramps warmup/ramp from low to high and cooldown from high to low; Zwift files give start → end,
+        // so a cooldown usually arrives as PowerLow > PowerHigh and a ramp may go down
+        if (type.equals("ramp") && start != null && start > end) {
+            type = "cooldown";
+        }
+        if (start != null && start > end) {
+            Integer swap = start;
+            start = end;
+            end = swap;
+        }
         return WorkoutStep.builder()
-                .type(tag.equals("steadystate") ? "steady" : tag)
+                .type(type)
                 .durationType("TIME").durationSec(intAttr(e, "Duration"))
-                .powerPctFtpLow(low != null ? low : high).powerPctFtpHigh(high != null ? high : low)
+                .powerPctFtpLow(start).powerPctFtpHigh(end)
                 .cadenceRpmLow(firstNonNull(intAttr(e, "CadenceLow"), cadence))
                 .cadenceRpmHigh(firstNonNull(intAttr(e, "CadenceHigh"), cadence))
                 .build();
