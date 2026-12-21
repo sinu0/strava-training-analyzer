@@ -111,7 +111,8 @@ public class FormSampleBuilder {
                 effort.getAverageCadence() != null && effort.getAverageCadence() > 0
                         ? effort.getAverageCadence().doubleValue() : null,
                 secondsIntoRide(activity, effort),
-                kilojoulesBefore(activity, effort.getStartIndex()),
+                // a broken meter's work would feed the speed model's fatigue feature too
+                powerTrust == SensorTrust.UNTRUSTED ? null : kilojoulesBefore(activity, effort.getStartIndex()),
                 wind.headwind(),
                 wind.crosswind(),
                 wind.temperature() != null ? wind.temperature()

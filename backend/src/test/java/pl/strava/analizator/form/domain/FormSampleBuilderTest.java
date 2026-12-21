@@ -167,6 +167,12 @@ class FormSampleBuilderTest {
         // 200 W for 3 seconds before index 3
         assertThat(sample.kilojoulesBefore()).isCloseTo(0.6, within(1e-9));
         assertThat(sample.secondsIntoRide()).isCloseTo(3.0, within(1e-9));
+    
+        // a meter judged broken feeds no work either
+        FormEffortSample untrusted = new FormSampleBuilder(ZONE).add(new FormRide(activity, List.of(effort),
+                Map.of(7L, NORTH), null, pl.strava.analizator.quality.domain.SensorTrust.UNTRUSTED,
+                pl.strava.analizator.quality.domain.SensorTrust.TRUSTED)).get(0);
+        assertThat(untrusted.kilojoulesBefore()).isNull();
     }
 
     @Test
