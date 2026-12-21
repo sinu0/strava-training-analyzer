@@ -84,6 +84,11 @@ test.describe('Tryb mediów w kokpicie', () => {
     await band.getByRole('button', { name: 'Wyjdź z trybu mediów' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Rozgrzewka' })).toBeVisible();
     expect(await page.evaluate(() => localStorage.getItem('strava-analizator.workout-media'))).toContain('youtu.be/dQw4w9WgXcQ');
+
+    // back to media mode: the same player is still there, the video did not start over
+    await page.getByRole('button', { name: 'Tryb mediów' }).click();
+    await expect(iframe).toBeVisible();
+    expect(await frame.evaluate(() => (window as unknown as { cmds: unknown[] }).cmds.length)).toBeGreaterThan(0);
   });
 
   test('lokalny plik wideo gra na całym ekranie także w poziomie', async ({ page }) => {

@@ -1,3 +1,4 @@
+import { Box } from '@mui/material';
 import { useCallback, useEffect, useState } from 'react';
 
 import type { ActualPowerPoint } from '@/features/workout/chart/WorkoutPowerChart';
@@ -54,6 +55,7 @@ export default function TrainerCockpit({
   const t = cockpitMessages.useT();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [mediaMode, setMediaMode] = useState(false);
+  const [mediaOpened, setMediaOpened] = useState(false);
   const fullscreen = useFullscreen();
   const { snapshot } = api;
   const step = execution.stepsSnapshot[execution.currentStepIndex];
@@ -104,23 +106,27 @@ export default function TrainerCockpit({
   );
   const togglePause = () => onAction(paused ? 'RESUME' : 'PAUSE');
 
-  if (mediaMode) {
-    return (
+  // once opened, media stays mounted while the rider is on the full cockpit (changing the control mode, say),
+  // so the video keeps its place instead of starting over
+  const mediaView = mediaOpened ? (
+    <Box sx={{ display: mediaMode ? 'contents' : 'none' }}>
       <CockpitMediaView
-        model={model} sheet={sheet} fullscreen={fullscreen} floating={floating} media={<MediaDock paused={paused} ducked={model.step.flash} />}
+        model={model} sheet={mediaMode ? sheet : null} fullscreen={fullscreen} floating={floating} media={<MediaDock paused={paused} ducked={model.step.flash} />}
         onLeaveMedia={() => setMediaMode(false)} onOpenDevices={() => setSheetOpen(true)}
         onTogglePause={togglePause} onSkip={() => onAction('SKIP_STEP')} onIntensity={intensity}
       />
-    );
-  }
-
+    </Box>
+  ) : null;
+  // one tree shape in both modes: a different root would remount the media and restart the video
   return (
-    <CockpitView
+    <>
+      {mediaView}
+      {mediaMode ? null : <CockpitView
       model={model}
       sheet={sheet}
       onBack={onBack}
       onOpenDevices={() => setSheetOpen(true)}
-      onOpenMedia={() => setMediaMode(true)}
+      onOpenMedia={() => { setMediaOpened(true); setMediaMode(true); }}
       floating={floating}
       onTogglePause={togglePause}
       onPrevious={() => onAction('PREVIOUS_STEP')}
@@ -130,6 +136,7 @@ export default function TrainerCockpit({
       onMode={api.setMode}
       onHrTarget={(delta) => onHrTarget(hrTarget + delta)}
       onResistance={api.setResistance}
-    />
+      />}
+    </>
   );
 }
