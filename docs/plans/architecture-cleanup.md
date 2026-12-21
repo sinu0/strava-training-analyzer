@@ -118,7 +118,7 @@ Do these only once both integration branches are in master — they move many fi
 - [ ] Decide (user): rides without calories count as 0 kcal in the weight page's energy need (estimate from kJ, or mark the need partial)
 - [x] Group Open-Meteo hours by their `time` field instead of position — checked 2026-12-21: Open-Meteo returns 24 hours a day with one UTC offset per response, so `time` equals the position; hours before a DST switch in the same response are one hour off either way (twice a year, accepted)
 - [ ] Load matched-ride points from activity summaries instead of full rides with streams (largest group today: 8 rides)
-- [ ] Stop the route generator's attempt loop on a straight-line or engine-fallback preview (24 sequential previews when Valhalla is slow)
+- [x] Stop the route generator's attempt loop on a straight-line or engine-fallback preview (24 sequential previews when Valhalla is slow)
 - [ ] Decide (user): keep the nightly route suggestions at all (the server has no Valhalla; 2 straight-line ones from 2026-12-21 are stored)
 - [ ] Decide (user): badge `unlockedAt` = day the condition was met (needs the activity's date) or keep the evaluation date; evaluate badges after each sync instead of only on the button?
 - [ ] Decide (user): Today hero with a REST recommendation still offers "start on trainer" for today's plan — intended?
