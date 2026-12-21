@@ -14,10 +14,14 @@ public class RecalculationJobService {
     private final ProcessingJobRepository jobRepository;
     private final RecalculationJobRunner jobRunner;
 
+    /** Refused while an import runs: both rewrite the same ride metrics and daily load. */
     public synchronized ProcessingJob create() {
         ProcessingJob active = jobRepository.findActive("RECALCULATION").orElse(null);
         if (active != null) {
             return active;
+        }
+        if (jobRepository.existsActive("IMPORT")) {
+            throw new IllegalStateException("An import is running; recalculate after it finishes");
         }
         Instant now = Instant.now();
         ProcessingJob job = jobRepository.save(ProcessingJob.builder()

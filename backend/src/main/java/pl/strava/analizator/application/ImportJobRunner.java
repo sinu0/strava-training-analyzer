@@ -27,14 +27,15 @@ public class ImportJobRunner {
     private final DailyMetricsService dailyMetricsService;
     private final pl.strava.analizator.quality.application.SensorQualityService sensorQualityService;
     private final pl.strava.analizator.gamification.application.GamificationService gamificationService;
+    private final AnalysisBackfillService analysisBackfillService;
 
     @Async
     public void start(UUID jobId) {
         ProcessingJob job = jobRepository.findById(jobId)
                 .orElseThrow(() -> new ProcessingJobNotFoundException("Processing job not found: " + jobId));
         Instant now = Instant.now();
-        // the daily rebuild deletes the derived rows first: a run that broke off there left the PMC empty, and the
-        // retry, finding every ride already stored, imported nothing and so never rebuilt it
+        // a run that broke off in the daily rebuild left the PMC without its rides, and the retry, finding every ride
+        // already stored, imports nothing and so would never rebuild it
         boolean dailyRebuildBrokeOff = SyncStage.UPDATE_DAILY.name().equals(job.getStage());
         job = jobRepository.save(job.toBuilder()
                 .status("RUNNING")
@@ -48,17 +49,13 @@ public class ImportJobRunner {
 
         try {
             SyncProgressListener progress = stage -> updateStage(jobId, stage);
+            ImportMode mode = ImportMode.valueOf(job.getMode());
             // a waiting repair job absorbs auto-sync's RECENT request (unique unfinished job), so import new rides first
-            boolean repair = "POWER_PROVENANCE".equals(job.getMode()) || "ACTIVITY_METADATA".equals(job.getMode());
-            SyncStatus recent = repair ? syncService.syncRecent(progress) : null;
-            SyncStatus result = recent != null && "rate_limited".equals(recent.getStatus()) ? recent
-                    : switch (job.getMode()) {
-                        case "FULL" -> syncService.syncFull(progress);
-                        case "POWER_PROVENANCE" -> repairService.resyncPowerProvenance(progress);
-                        case "ACTIVITY_METADATA" -> repairService.resyncActivityMetadata(progress);
-                        default -> syncService.syncRecent(progress);
-                    };
-            if (dailyRebuildBrokeOff && result.getImported() == 0 && (recent == null || recent.getImported() == 0)) {
+            SyncStatus recent = mode.isRepair() ? syncService.syncRecent(progress) : null;
+            SyncStatus result = recent != null && "rate_limited".equals(recent.getStatus()) ? recent : run(mode, progress);
+            // photos feed no calculation
+            boolean ridesChanged = hasChanges(recent) || (mode != ImportMode.PHOTOS && hasChanges(result));
+            if (dailyRebuildBrokeOff && !ridesChanged) {
                 updateStage(jobId, SyncStage.UPDATE_DAILY);
                 dailyMetricsService.recalculateAll();
             }
@@ -71,15 +68,42 @@ public class ImportJobRunner {
                     retryable ? "RETRYABLE" : "COMPLETED",
                     result.getFailed() > 0 ? result.getFailed() + " activities failed (see the log)" : null,
                     retryAt);
-            if (result.getImported() > 0 || (recent != null && recent.getImported() > 0)) {
+            if (ridesChanged) {
                 assessSensors();
                 refreshFormModel();
                 evaluateBadges();
+            }
+            if (!retryable) {
+                resumeFailedSteps();
             }
         } catch (TransientSourceException exception) {
             updateTerminal(jobId, "RETRYABLE", abbreviate(exception.getMessage()), Instant.now().plusSeconds(900));
         } catch (Exception exception) {
             updateTerminal(jobId, "FAILED", abbreviate(exception.getMessage()), null);
+        }
+    }
+
+    private SyncStatus run(ImportMode mode, SyncProgressListener progress) {
+        return switch (mode) {
+            case RECENT -> syncService.syncRecent(progress);
+            case FULL -> syncService.syncFull(progress);
+            case POWER_PROVENANCE -> repairService.resyncPowerProvenance(progress);
+            case ACTIVITY_METADATA -> repairService.resyncActivityMetadata(progress);
+            case PHOTOS -> repairService.syncActivityPhotos(progress);
+            case STREAMS -> repairService.resyncStreams(progress);
+        };
+    }
+
+    private static boolean hasChanges(SyncStatus status) {
+        return status != null && status.getImported() > 0;
+    }
+
+    /** A ride whose segment or route step failed counts as processed, so no later sync would run that step again. */
+    private void resumeFailedSteps() {
+        try {
+            analysisBackfillService.resumeMissing();
+        } catch (RuntimeException exception) {
+            log.warn("Segment and route backfill not resumed after import: {}", exception.getMessage());
         }
     }
 

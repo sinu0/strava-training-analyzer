@@ -75,6 +75,12 @@ public class AnalysisBackfillService {
         return toDto(states.save(started));
     }
 
+    /** Starts a backfill only for the analysis some ride still lacks; a finished one keeps its status and counts. */
+    public void resumeMissing() {
+        if (segments.countActivitiesNeedingSegmentScan() > 0) start(SEGMENTS);
+        if (routes.countActivitiesNeedingFingerprint(RouteMatchingAlgorithm.VERSION) > 0) start(ROUTES);
+    }
+
     public BackfillStatusDto status(String requestedType) {
         return toDto(state(normalizeType(requestedType)));
     }

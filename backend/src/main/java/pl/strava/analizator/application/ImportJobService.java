@@ -1,7 +1,6 @@
 package pl.strava.analizator.application;
 
 import java.time.Instant;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -25,14 +24,14 @@ public class ImportJobService {
             return unfinished;
         }
 
-        String mode = normalizeMode(requestedMode);
+        ImportMode mode = ImportMode.parse(requestedMode);
         Instant now = Instant.now();
         ProcessingJob job;
         try {
             job = jobRepository.save(ProcessingJob.builder()
                     .jobType("IMPORT")
-                    .mode(mode)
-                    .stage(initialStage(mode).name())
+                    .mode(mode.name())
+                    .stage(mode.getInitialStage().name())
                     .status("QUEUED")
                     .attempt(0)
                     .createdAt(now)
@@ -94,24 +93,5 @@ public class ImportJobService {
                 .build());
         jobRunner.start(queued.getId());
         return 1;
-    }
-
-    private String normalizeMode(String requestedMode) {
-        String mode = requestedMode == null || requestedMode.isBlank()
-                ? "RECENT"
-                : requestedMode.trim().toUpperCase(Locale.ROOT);
-        if (!"RECENT".equals(mode) && !"FULL".equals(mode) && !"POWER_PROVENANCE".equals(mode)
-                && !"ACTIVITY_METADATA".equals(mode)) {
-            throw new IllegalArgumentException("Import mode must be RECENT, FULL, POWER_PROVENANCE or ACTIVITY_METADATA");
-        }
-        return mode;
-    }
-
-    private SyncStage initialStage(String mode) {
-        return switch (mode) {
-            case "POWER_PROVENANCE" -> SyncStage.REFRESH_PROVENANCE;
-            case "ACTIVITY_METADATA" -> SyncStage.REFRESH_METADATA;
-            default -> SyncStage.FETCH_SUMMARY;
-        };
     }
 }

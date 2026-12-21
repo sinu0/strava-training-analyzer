@@ -8,6 +8,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -107,7 +108,7 @@ class StravaRepairServiceTest {
                 .thenReturn(List.of("https://example.com/photo-1.jpg", "https://example.com/photo-2.jpg"));
         when(activityRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
-        SyncStatus status = repairService.syncActivityPhotos();
+        SyncStatus status = repairService.syncActivityPhotos(stage -> { });
 
         assertThat(status.getStatus()).isEqualTo("completed");
         assertThat(status.getImported()).isEqualTo(1);
@@ -123,7 +124,7 @@ class StravaRepairServiceTest {
         givenStravaRides();
         java.util.concurrent.CompletableFuture<SyncStatus> run;
         synchronized (statusTracker.runLock()) {
-            run = java.util.concurrent.CompletableFuture.supplyAsync(() -> repairService.syncActivityPhotos());
+            run = java.util.concurrent.CompletableFuture.supplyAsync(() -> repairService.syncActivityPhotos(stage -> { }));
             Thread.sleep(300);
             assertThat(run).isNotDone();
         }
@@ -170,7 +171,7 @@ class StravaRepairServiceTest {
         when(syncDataSource.fetchActivityWithStreams(any(), anyString())).thenReturn(freshActivity);
         when(activityRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-        SyncStatus status = repairService.resyncStreams();
+        SyncStatus status = repairService.resyncStreams(stage -> { });
 
         assertThat(status.getStatus()).isEqualTo("completed");
         assertThat(status.getImported()).isEqualTo(1);
@@ -215,7 +216,7 @@ class StravaRepairServiceTest {
         when(profileRepository.findFirst()).thenReturn(Optional.of(profile));
         givenStravaRides(completeActivity);
 
-        SyncStatus status = repairService.resyncStreams();
+        SyncStatus status = repairService.resyncStreams(stage -> { });
 
         assertThat(status.getStatus()).isEqualTo("completed");
         assertThat(status.getSkipped()).isEqualTo(1);
@@ -258,13 +259,31 @@ class StravaRepairServiceTest {
         when(syncDataSource.fetchActivityWithStreams(any(), anyString())).thenReturn(freshActivity);
         when(activityRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-        SyncStatus status = repairService.resyncStreams();
+        SyncStatus status = repairService.resyncStreams(stage -> { });
 
         assertThat(status.getStatus()).isEqualTo("completed");
         assertThat(status.getImported()).isEqualTo(1);
         verify(activityRepository).save(argThat(saved -> saved.getLatStream() != null));
         // a ride imported without streams was judged MISSING: restored streams are checked again
         verify(sensorQualityService).reassess(argThat(saved -> saved.getLatStream() != null));
+    }
+
+    @Test
+    void aRateLimitedStreamResyncRebuildsTheDailyMetricsOfTheRidesAlreadyRepaired() {
+        // the resumed run skips those rides, so nothing would rebuild their load later
+        AthleteProfile profile = AthleteProfile.builder().id(UUID.randomUUID()).stravaAthleteId(123L).build();
+        Activity repaired = savedRide().toBuilder().externalId("601").build();
+        Activity waiting = savedRide().toBuilder().externalId("602").build();
+        when(profileRepository.findFirst()).thenReturn(Optional.of(profile));
+        givenStravaRides(repaired, waiting);
+        when(syncDataSource.fetchActivityWithStreams(any(), eq("601"))).thenReturn(repaired);
+        when(syncDataSource.fetchActivityWithStreams(any(), eq("602")))
+                .thenThrow(new RateLimitException(java.time.Instant.now().plusSeconds(900), null));
+
+        SyncStatus status = repairService.resyncStreams(stage -> { });
+
+        assertThat(status.getStatus()).isEqualTo("rate_limited");
+        verify(dailyMetricsService).recalculateAll();
     }
 
     @Test
@@ -345,7 +364,7 @@ class StravaRepairServiceTest {
         givenStravaRides();
         Thread repair;
         synchronized (statusTracker.runLock()) {
-            repair = new Thread(() -> repairService.resyncStreams());
+            repair = new Thread(() -> repairService.resyncStreams(stage -> { }));
             repair.start();
             repair.join(300);
             assertThat(repair.isAlive()).isTrue();

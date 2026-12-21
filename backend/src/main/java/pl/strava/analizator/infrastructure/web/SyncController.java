@@ -1,11 +1,7 @@
 package pl.strava.analizator.infrastructure.web;
 
-import java.util.Map;
-
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -13,7 +9,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.application.dto.SyncStatus;
-import pl.strava.analizator.application.StravaRepairService;
 import pl.strava.analizator.application.StravaSyncService;
 
 @RestController
@@ -22,23 +17,10 @@ import pl.strava.analizator.application.StravaSyncService;
 public class SyncController {
 
     private final StravaSyncService syncService;
-    private final StravaRepairService repairService;
 
     @GetMapping("/strava/check")
     public ResponseEntity<StravaSyncService.NewActivitiesCheck> checkNewActivities() {
         return ResponseEntity.ok(syncService.checkForNewActivities());
-    }
-
-    @PostMapping("/strava/photos")
-    public ResponseEntity<SyncStatus> syncActivityPhotos() {
-        SyncStatus status = repairService.syncActivityPhotos();
-        return ResponseEntity.status(HttpStatus.ACCEPTED).body(status);
-    }
-
-    @PostMapping("/strava/resync-streams")
-    public ResponseEntity<SyncStatus> resyncStreams() {
-        SyncStatus status = repairService.resyncStreams();
-        return ResponseEntity.status(HttpStatus.ACCEPTED).body(status);
     }
 
     @GetMapping("/status")

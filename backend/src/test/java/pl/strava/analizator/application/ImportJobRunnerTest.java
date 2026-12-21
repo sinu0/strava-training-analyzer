@@ -33,6 +33,7 @@ class ImportJobRunnerTest {
     @Mock private DailyMetricsService dailyMetricsService;
     @Mock private pl.strava.analizator.quality.application.SensorQualityService sensorQualityService;
     @Mock private pl.strava.analizator.gamification.application.GamificationService gamificationService;
+    @Mock private AnalysisBackfillService analysisBackfillService;
 
     private ImportJobRunner runner;
     private ProcessingJob current;
@@ -40,7 +41,7 @@ class ImportJobRunnerTest {
 
     @BeforeEach
     void setUp() {
-        runner = new ImportJobRunner(jobRepository, syncService, repairService, formModelJobService, dailyMetricsService, sensorQualityService, gamificationService);
+        runner = new ImportJobRunner(jobRepository, syncService, repairService, formModelJobService, dailyMetricsService, sensorQualityService, gamificationService, analysisBackfillService);
         current = ProcessingJob.builder()
                 .id(UUID.randomUUID())
                 .jobType("IMPORT")
@@ -102,6 +103,49 @@ class ImportJobRunnerTest {
     }
 
     @Test
+    void aStreamRepairRefreshesWhatDependsOnTheStreams() {
+        current = current.toBuilder().mode("STREAMS").stage("REFRESH_STREAMS").build();
+        when(repairService.resyncStreams(any())).thenReturn(new SyncStatus("completed", Instant.now(), 3, 0, null));
+
+        runner.start(current.getId());
+
+        assertThat(current.getStatus()).isEqualTo("COMPLETED");
+        verify(sensorQualityService).assessPending();
+        verify(formModelJobService).createIfEnabled();
+    }
+
+    @Test
+    void aPhotoRepairDoesNotRefreshAnyCalculation() {
+        current = current.toBuilder().mode("PHOTOS").stage("REFRESH_PHOTOS").build();
+        when(repairService.syncActivityPhotos(any())).thenReturn(new SyncStatus("completed", Instant.now(), 3, 0, null));
+
+        runner.start(current.getId());
+
+        assertThat(current.getStatus()).isEqualTo("COMPLETED");
+        verify(sensorQualityService, never()).assessPending();
+        verify(formModelJobService, never()).createIfEnabled();
+    }
+
+    @Test
+    void aFinishedImportResumesTheFailedSegmentAndRouteSteps() {
+        when(syncService.syncRecent(any())).thenReturn(new SyncStatus("completed", Instant.now(), 0, 5, null, 1));
+
+        runner.start(current.getId());
+
+        verify(analysisBackfillService).resumeMissing();
+    }
+
+    @Test
+    void aFailingBackfillDoesNotFailTheImport() {
+        when(syncService.syncRecent(any())).thenReturn(new SyncStatus("completed", Instant.now(), 1, 0, null));
+        org.mockito.Mockito.doThrow(new IllegalStateException("boom")).when(analysisBackfillService).resumeMissing();
+
+        runner.start(current.getId());
+
+        assertThat(current.getStatus()).isEqualTo("COMPLETED");
+    }
+
+    @Test
     void runnerPersistsProviderResetAsAutomaticRetryTime() {
         Instant retryAt = Instant.now().plusSeconds(900);
         when(syncService.syncRecent(any())).thenReturn(
@@ -109,6 +153,7 @@ class ImportJobRunnerTest {
 
         runner.start(current.getId());
 
+        verify(analysisBackfillService, never()).resumeMissing(); // it would spend the same API limit
         assertThat(current.getStatus()).isEqualTo("RETRYABLE");
         assertThat(current.getRetryAt()).isEqualTo(retryAt);
     }
