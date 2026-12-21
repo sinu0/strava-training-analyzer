@@ -26,6 +26,16 @@ export interface HealthEntryField {
   label: string;
   value: string;
   onChange: (value: string) => void;
+  /** Accepted range, as the backend validates it. */
+  min: number;
+  max: number;
+}
+
+/** A filled field outside its range (an empty one is left unchanged). */
+export function outOfRange(field: HealthEntryField): boolean {
+  if (field.value.trim() === '') return false;
+  const value = Number(field.value);
+  return Number.isNaN(value) || value < field.min || value > field.max;
 }
 
 export interface HealthViewProps {
@@ -136,9 +146,11 @@ export default function HealthView({ model, entry }: HealthViewProps) {
         <Collapse in={formOpen} id="health-manual-entry">
           <Box sx={{ display: 'grid', gap: 1.5, mt: 2, gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, minmax(0, 1fr))' }, maxWidth: 900 }}>
             {entry.fields.map((field) => (
-              <TextField key={field.key} label={field.label} size="small" type="number" value={field.value} onChange={(event) => field.onChange(event.target.value)} />
+              <TextField key={field.key} label={field.label} size="small" type="number" value={field.value} onChange={(event) => field.onChange(event.target.value)}
+                error={outOfRange(field)} helperText={outOfRange(field) ? `${field.min}–${field.max}` : undefined}
+                slotProps={{ htmlInput: { min: field.min, max: field.max } }} />
             ))}
-            <Button variant="outlined" disabled={entry.saving} onClick={entry.onSave}>
+            <Button variant="outlined" disabled={entry.saving || entry.fields.some(outOfRange)} onClick={entry.onSave}>
               {entry.saving ? <CircularProgress size={14} /> : t('form.save')}
             </Button>
           </Box>

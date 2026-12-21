@@ -62,11 +62,11 @@ export default function HealthPage() {
   }
 
   const fields = [
-    { key: 'hrv', label: t('form.hrv'), value: hrvVal, onChange: setHrvVal },
-    { key: 'restingHr', label: t('form.restingHr'), value: rhrVal, onChange: setRhrVal },
-    { key: 'sleep', label: t('form.sleep'), value: sleepVal, onChange: setSleepVal },
-    { key: 'bodyBattery', label: t('metrics.bodyBattery'), value: bodyBatteryVal, onChange: setBodyBatteryVal },
-    { key: 'stress', label: t('form.stress'), value: stressVal, onChange: setStressVal },
+    { key: 'hrv', label: t('form.hrv'), value: hrvVal, onChange: setHrvVal, min: 1, max: 300 },
+    { key: 'restingHr', label: t('form.restingHr'), value: rhrVal, onChange: setRhrVal, min: 25, max: 150 },
+    { key: 'sleep', label: t('form.sleep'), value: sleepVal, onChange: setSleepVal, min: 0, max: 100 },
+    { key: 'bodyBattery', label: t('metrics.bodyBattery'), value: bodyBatteryVal, onChange: setBodyBatteryVal, min: 0, max: 100 },
+    { key: 'stress', label: t('form.stress'), value: stressVal, onChange: setStressVal, min: 0, max: 100 },
   ];
 
   return (

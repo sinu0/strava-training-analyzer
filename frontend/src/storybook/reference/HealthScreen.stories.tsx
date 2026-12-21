@@ -26,7 +26,7 @@ const FIELDS = ['form.hrv', 'form.restingHr', 'form.sleep', 'metrics.bodyBattery
 
 function Screen({ data }: { data: Omit<HealthModelInput, 't' | 'locale'> }) {
   const entry = {
-    fields: FIELDS.map((key) => ({ key, label: healthMessages.t(key), value: '', onChange: () => undefined })),
+    fields: FIELDS.map((key) => ({ key, label: healthMessages.t(key), value: '', onChange: () => undefined, min: 0, max: 300 })),
     saving: false, error: null, onSave: () => undefined,
   };
   return (

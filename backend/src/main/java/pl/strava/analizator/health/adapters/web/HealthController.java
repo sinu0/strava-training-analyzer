@@ -48,7 +48,7 @@ public class HealthController {
     }
 
     @PutMapping("/metrics")
-    public ResponseEntity<Void> updateMetrics(@RequestBody pl.strava.analizator.health.application.dto.HealthMetricsRequest body) {
+    public ResponseEntity<Void> updateMetrics(@jakarta.validation.Valid @RequestBody pl.strava.analizator.health.application.dto.HealthMetricsRequest body) {
         healthService.updateHealthMetrics(body);
         return ResponseEntity.noContent().build();
     }
