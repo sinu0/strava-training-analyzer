@@ -5,6 +5,7 @@ import pl.strava.analizator.domain.model.ActivitySource;
 import java.time.Instant;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -54,7 +55,7 @@ public class StravaRepairService {
         int totalSkipped = 0;
 
         try {
-            List<Activity> activities = activityRepository.findBySource(ActivitySource.STRAVA);
+            Iterable<Activity> activities = stravaActivities();
             for (Activity activity : activities) {
                 String externalId = activity.getExternalId();
                 if (externalId == null || externalId.isBlank()) {
@@ -114,7 +115,7 @@ public class StravaRepairService {
         int totalFailed = 0;
 
         try {
-            List<Activity> activities = activityRepository.findBySource(ActivitySource.STRAVA);
+            Iterable<Activity> activities = stravaActivities();
             for (Activity activity : activities) {
                 if (ActivityImportPipeline.hasFullData(activity)) {
                     totalSkipped++;
@@ -203,7 +204,7 @@ public class StravaRepairService {
         int totalFailed = 0;
 
         try {
-            for (Activity activity : activityRepository.findBySource(ActivitySource.STRAVA)) {
+            for (Activity activity : stravaActivities()) {
                 if (activity.getDeviceWatts() != null
                         || !hasPowerData(activity)
                         || activity.getExternalId() == null
@@ -271,7 +272,7 @@ public class StravaRepairService {
         int totalSkipped = 0;
         int totalFailed = 0;
         try {
-            for (Activity activity : activityRepository.findBySource(ActivitySource.STRAVA)) {
+            for (Activity activity : stravaActivities()) {
                 if (activity.getMetadataRefreshedAt() != null
                         || activity.getExternalId() == null
                         || activity.getExternalId().isBlank()) {
@@ -311,6 +312,15 @@ public class StravaRepairService {
         SyncStatus completed = statusTracker.update(new SyncStatus("completed", Instant.now(), totalUpdated, totalSkipped, null, totalFailed));
         log.info("Activity metadata refresh completed: {} updated, {} skipped", totalUpdated, totalSkipped);
         return completed;
+    }
+
+    /**
+     * Strava rides loaded one at a time: every ride with all its streams at once (over a thousand) could exhaust the
+     * heap of a small server.
+     */
+    private Iterable<Activity> stravaActivities() {
+        List<UUID> ids = activityRepository.findIdsBySource(ActivitySource.STRAVA);
+        return () -> ids.stream().map(activityRepository::findById).flatMap(java.util.Optional::stream).iterator();
     }
 
     private boolean hasPowerData(Activity activity) {

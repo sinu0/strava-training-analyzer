@@ -32,7 +32,8 @@ public interface ActivityJpaRepository extends JpaRepository<ActivityEntity, UUI
 
     Page<ActivityEntity> findAllByOrderByStartedAtDesc(Pageable pageable);
 
-    List<ActivityEntity> findBySourceOrderByStartedAtDesc(String source);
+    @Query("SELECT a.id FROM ActivityEntity a WHERE a.source = :source ORDER BY a.startedAt DESC")
+    List<java.util.UUID> findIdsBySource(@Param("source") String source);
 
     @Query("SELECT COUNT(a) FROM ActivityEntity a WHERE a.deviceWatts = true")
     long countMeasuredPowerActivities();

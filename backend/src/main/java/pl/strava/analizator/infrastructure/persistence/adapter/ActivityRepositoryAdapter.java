@@ -68,9 +68,8 @@ public class ActivityRepositoryAdapter implements ActivityRepository {
     }
 
     @Override
-    public List<Activity> findBySource(String source) {
-        return jpaRepository.findBySourceOrderByStartedAtDesc(source)
-                .stream().map(mapper::toDomain).toList();
+    public List<UUID> findIdsBySource(String source) {
+        return jpaRepository.findIdsBySource(source);
     }
 
     @Override

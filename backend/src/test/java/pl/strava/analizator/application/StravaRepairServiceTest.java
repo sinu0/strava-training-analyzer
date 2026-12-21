@@ -101,7 +101,7 @@ class StravaRepairServiceTest {
                 .build();
 
         when(profileRepository.findFirst()).thenReturn(Optional.of(profile));
-        when(activityRepository.findBySource("strava")).thenReturn(List.of(existingActivity));
+        givenStravaRides(existingActivity);
         when(syncDataSource.fetchActivityPhotoUrls(profile, "99"))
                 .thenReturn(List.of("https://example.com/photo-1.jpg", "https://example.com/photo-2.jpg"));
         when(activityRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
@@ -119,7 +119,7 @@ class StravaRepairServiceTest {
     void syncActivityPhotosWaitsForTheRunLock() throws Exception {
         when(profileRepository.findFirst()).thenReturn(Optional.of(AthleteProfile.builder()
                 .id(UUID.randomUUID()).stravaAthleteId(123L).build()));
-        when(activityRepository.findBySource("strava")).thenReturn(List.of());
+        givenStravaRides();
         java.util.concurrent.CompletableFuture<SyncStatus> run;
         synchronized (statusTracker.runLock()) {
             run = java.util.concurrent.CompletableFuture.supplyAsync(() -> repairService.syncActivityPhotos());
@@ -165,7 +165,7 @@ class StravaRepairServiceTest {
                 .build();
 
         when(profileRepository.findFirst()).thenReturn(Optional.of(profile));
-        when(activityRepository.findBySource("strava")).thenReturn(List.of(existingActivity));
+        givenStravaRides(existingActivity);
         when(syncDataSource.fetchActivityWithStreams(any(), anyString())).thenReturn(freshActivity);
         when(activityRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
@@ -212,7 +212,7 @@ class StravaRepairServiceTest {
                 .build();
 
         when(profileRepository.findFirst()).thenReturn(Optional.of(profile));
-        when(activityRepository.findBySource("strava")).thenReturn(List.of(completeActivity));
+        givenStravaRides(completeActivity);
 
         SyncStatus status = repairService.resyncStreams();
 
@@ -253,7 +253,7 @@ class StravaRepairServiceTest {
                 .build();
 
         when(profileRepository.findFirst()).thenReturn(Optional.of(profile));
-        when(activityRepository.findBySource("strava")).thenReturn(List.of(existingActivity));
+        givenStravaRides(existingActivity);
         when(syncDataSource.fetchActivityWithStreams(any(), anyString())).thenReturn(freshActivity);
         when(activityRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
@@ -275,7 +275,7 @@ class StravaRepairServiceTest {
         Activity ok = Activity.builder().id(UUID.randomUUID()).externalId("502").source("strava")
                 .startedAt(OffsetDateTime.parse("2026-09-02T08:00:00Z")).build();
         when(profileRepository.findFirst()).thenReturn(Optional.of(profile));
-        when(activityRepository.findBySource("strava")).thenReturn(List.of(broken, ok));
+        givenStravaRides(broken, ok);
         when(syncDataSource.fetchActivityMetadata(profile, "501")).thenThrow(new IllegalStateException("boom"));
         when(syncDataSource.fetchActivityMetadata(profile, "502")).thenReturn(Activity.builder().externalId("502").build());
         when(activityRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
@@ -302,7 +302,7 @@ class StravaRepairServiceTest {
         Activity freshMetadata = Activity.builder().externalId("401").deviceWatts(true).build();
 
         when(profileRepository.findFirst()).thenReturn(Optional.of(profile));
-        when(activityRepository.findBySource("strava")).thenReturn(List.of(unknown, alreadyKnown));
+        givenStravaRides(unknown, alreadyKnown);
         when(syncDataSource.fetchActivityMetadata(profile, "401")).thenReturn(freshMetadata);
         when(activityRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
         when(metricRegistry.calculateAllActivityMetrics(any(), any())).thenReturn(Map.of());
@@ -324,7 +324,7 @@ class StravaRepairServiceTest {
         AthleteProfile profile = AthleteProfile.builder().id(UUID.randomUUID()).stravaAthleteId(123L).build();
         Activity unknown = savedRide().toBuilder().externalId("401").avgPowerW((short) 200).build();
         when(profileRepository.findFirst()).thenReturn(Optional.of(profile));
-        when(activityRepository.findBySource("strava")).thenReturn(List.of(unknown));
+        givenStravaRides(unknown);
         when(syncDataSource.fetchActivityMetadata(profile, "401"))
                 .thenReturn(Activity.builder().deviceWatts(true).build());
         when(activityRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
@@ -341,14 +341,14 @@ class StravaRepairServiceTest {
     @Test
     void aRepairWaitsWhileASyncHoldsTheRunLock() throws Exception {
         when(profileRepository.findFirst()).thenReturn(Optional.of(AthleteProfile.builder().id(UUID.randomUUID()).build()));
-        when(activityRepository.findBySource("strava")).thenReturn(List.of());
+        givenStravaRides();
         Thread repair;
         synchronized (statusTracker.runLock()) {
             repair = new Thread(() -> repairService.resyncStreams());
             repair.start();
             repair.join(300);
             assertThat(repair.isAlive()).isTrue();
-            verify(activityRepository, never()).findBySource(anyString());
+            verify(activityRepository, never()).findIdsBySource(anyString());
         }
         repair.join(5_000);
         assertThat(statusTracker.current().getStatus()).isEqualTo("completed");
@@ -359,7 +359,7 @@ class StravaRepairServiceTest {
         AthleteProfile profile = AthleteProfile.builder().id(UUID.randomUUID()).stravaAthleteId(123L).build();
         Activity unknown = savedRide().toBuilder().externalId("401").avgPowerW((short) 200).build();
         when(profileRepository.findFirst()).thenReturn(Optional.of(profile));
-        when(activityRepository.findBySource("strava")).thenReturn(List.of(unknown));
+        givenStravaRides(unknown);
         when(syncDataSource.fetchActivityMetadata(profile, "401")).thenReturn(Activity.builder().deviceWatts(true).build());
         when(activityRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
         when(metricRegistry.calculateAllActivityMetrics(any(), any())).thenReturn(Map.of());
@@ -370,4 +370,12 @@ class StravaRepairServiceTest {
         assertThat(statusTracker.current().getStatus()).isEqualTo("failed");
         assertThat(statusTracker.current().getImported()).isEqualTo(1);
     }
+
+    private void givenStravaRides(Activity... rides) {
+        when(activityRepository.findIdsBySource("strava")).thenReturn(java.util.Arrays.stream(rides).map(Activity::getId).toList());
+        for (Activity ride : rides) {
+            lenient().when(activityRepository.findById(ride.getId())).thenReturn(Optional.of(ride));
+        }
+    }
 }
+

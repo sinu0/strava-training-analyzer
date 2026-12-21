@@ -25,7 +25,8 @@ public interface ActivityRepository {
     /** Rewrites only the laps (lap metrics after a recalculation); the streams stay untouched. */
     void updateLaps(UUID id, List<pl.strava.analizator.domain.vo.Lap> laps);
 
-    List<Activity> findBySource(String source);
+    /** Ids only, newest first: a caller loads rides one by one instead of every stream at once. */
+    List<UUID> findIdsBySource(String source);
 
     boolean existsByExternalIdAndSource(String externalId, String source);
 
