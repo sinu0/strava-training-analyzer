@@ -181,4 +181,21 @@ describe('TrainerSession', () => {
     await session.syncControl(controlInput({ nowMs: 1_500 }));
     expect(trainer.release).toHaveBeenCalledTimes(2);
   });
+
+  it('resends resistance after the trainer comes back from a dropped link', async () => {
+    const session = new TrainerSession({ ftpWatts: 250 });
+    const trainer = stubDevice('trainer', { erg: true, resistance: true });
+    session.attach(trainer);
+    session.setMode('resistance');
+    session.setResistance(40);
+    await session.syncControl(controlInput());
+    await session.syncControl(controlInput({ nowMs: 300 }));
+    expect(trainer.setResistance).toHaveBeenCalledTimes(1);
+
+    // the trainer forgets what it held while the link was down
+    trainer.setStatus({ state: 'RECONNECTING' });
+    trainer.setStatus({ state: 'CONNECTED' });
+    await session.syncControl(controlInput({ nowMs: 600 }));
+    expect(trainer.setResistance).toHaveBeenCalledTimes(2);
+  });
 });
