@@ -47,6 +47,8 @@ public class StravaSyncService {
     private final ActivityImportPipeline pipeline;
 
     private static final int RECENT_LOOKBACK_DAYS = 7;
+    /** One ride whose detail keeps failing is that ride's failure; this many in a row means Strava is down. */
+    private static final int MAX_CONSECUTIVE_TRANSIENT = 3;
     private volatile Instant lastAutoSyncCheckAt;
 
     /** A ride with a broken clock (future start) must not push the sync anchor past now. */
@@ -78,6 +80,7 @@ public class StravaSyncService {
         int totalImported = 0;
         int totalSkipped = 0;
         int totalFailed = 0;
+        int consecutiveTransient = 0;
         int page = 1;
 
         try {
@@ -96,8 +99,13 @@ public class StravaSyncService {
                         } else {
                             totalSkipped++;
                         }
-                    } catch (RateLimitException | TransientSourceException e) {
+                        consecutiveTransient = 0;
+                    } catch (RateLimitException e) {
                         throw e;
+                    } catch (TransientSourceException e) {
+                        if (++consecutiveTransient >= MAX_CONSECUTIVE_TRANSIENT) throw e;
+                        log.warn("Activity {} not imported, Strava error: {}", activity.getExternalId(), e.getMessage());
+                        totalFailed++;
                     } catch (Exception e) {
                         log.error("Error importing activity {}: {}", activity.getExternalId(), e.getMessage());
                         totalFailed++;
@@ -116,6 +124,7 @@ public class StravaSyncService {
             return statusTracker.update(new SyncStatus("rate_limited", Instant.now(), totalImported, totalSkipped, e.getResetsAt(), totalFailed));
         } catch (Exception e) {
             log.error("Sync failed at page {}: {}", page, e.getMessage());
+            rebuildAfterAbort(totalImported);
             statusTracker.update(new SyncStatus("failed", Instant.now(), totalImported, totalSkipped, null, totalFailed));
             throw e;
         }
@@ -157,6 +166,7 @@ public class StravaSyncService {
         try {
             progress.onStage(SyncStage.FETCH_SUMMARY);
             List<Activity> activities = syncDataSource.fetchActivitiesPage(profile, 1, afterEpoch);
+            int consecutiveTransient = 0;
             for (Activity activity : activities) {
                 try {
                     boolean imported = importActivity(profile, activity, progress);
@@ -165,8 +175,13 @@ public class StravaSyncService {
                     } else {
                         totalSkipped++;
                     }
-                } catch (RateLimitException | TransientSourceException e) {
+                    consecutiveTransient = 0;
+                } catch (RateLimitException e) {
                     throw e;
+                } catch (TransientSourceException e) {
+                    if (++consecutiveTransient >= MAX_CONSECUTIVE_TRANSIENT) throw e;
+                    log.warn("Recent activity {} not imported, Strava error: {}", activity.getExternalId(), e.getMessage());
+                    totalFailed++;
                 } catch (Exception e) {
                     log.error("Error importing recent activity {}: {}", activity.getExternalId(), e.getMessage());
                     totalFailed++;
@@ -179,6 +194,7 @@ public class StravaSyncService {
             return statusTracker.update(new SyncStatus("rate_limited", Instant.now(), totalImported, totalSkipped, e.getResetsAt(), totalFailed));
         } catch (Exception e) {
             log.error("Recent sync failed: {}", e.getMessage());
+            rebuildAfterAbort(totalImported);
             statusTracker.update(new SyncStatus("failed", Instant.now(), totalImported, totalSkipped, null, totalFailed));
             throw e;
         }
@@ -272,6 +288,16 @@ public class StravaSyncService {
         recalculateDailyMetrics(imported, skipped);
         progress.onStage(SyncStage.DERIVE_INSIGHTS);
         detectPersonalRecords();
+    }
+
+    /** Rides stored before the run broke off are skipped as processed by the retry, so the PMC must take them in now. */
+    private void rebuildAfterAbort(int imported) {
+        if (imported <= 0) return;
+        try {
+            dailyMetricsService.recalculateAll();
+        } catch (RuntimeException rebuild) {
+            log.error("Failed to recalculate daily metrics after an aborted sync: {}", rebuild.getMessage());
+        }
     }
 
     private void recalculateDailyMetricsIfChanged(int imported, int skipped) {

@@ -163,12 +163,11 @@ class StravaSyncServiceTest {
     }
 
     @Test
-    void transientDetailFailureFailsTheSyncInsteadOfCompletingIt() {
+    void stravaDownForSeveralRidesInARowFailsTheSyncInsteadOfCompletingIt() {
         AthleteProfile profile = AthleteProfile.builder().id(UUID.randomUUID()).stravaAthleteId(123L).build();
-        Activity summary = Activity.builder().externalId("A").source("strava").sportType("cycling").build();
         when(profileRepository.findFirst()).thenReturn(Optional.of(profile));
-        when(syncDataSource.fetchActivitiesPage(any(), anyInt(), any())).thenReturn(List.of(summary));
-        when(activityRepository.existsByExternalIdAndSource("A", "strava")).thenReturn(false);
+        when(syncDataSource.fetchActivitiesPage(any(), anyInt(), any())).thenReturn(List.of(summary("A"), summary("B"), summary("C")));
+        when(activityRepository.existsByExternalIdAndSource(anyString(), eq("strava"))).thenReturn(false);
         when(syncDataSource.fetchActivityWithStreams(any(), anyString()))
                 .thenThrow(new TransientSourceException("Strava 503", null));
 
@@ -178,17 +177,45 @@ class StravaSyncServiceTest {
     }
 
     @Test
-    void transientDetailFailureStopsFullSyncToo() {
+    void oneRideThatKeepsFailingDoesNotBlockTheOthers() {
         AthleteProfile profile = AthleteProfile.builder().id(UUID.randomUUID()).stravaAthleteId(123L).build();
-        Activity summary = Activity.builder().externalId("A").source("strava").sportType("cycling").build();
+        Activity full = Activity.builder().externalId("B").source("strava").sportType("cycling").build();
         when(profileRepository.findFirst()).thenReturn(Optional.of(profile));
-        when(syncDataSource.fetchActivitiesPage(any(), anyInt(), any())).thenReturn(List.of(summary));
-        when(activityRepository.existsByExternalIdAndSource("A", "strava")).thenReturn(false);
-        when(syncDataSource.fetchActivityWithStreams(any(), anyString()))
-                .thenThrow(new TransientSourceException("Strava 503", null));
+        when(syncDataSource.fetchActivitiesPage(any(), anyInt(), any())).thenReturn(List.of(summary("A"), summary("B")));
+        when(activityRepository.existsByExternalIdAndSource(anyString(), eq("strava"))).thenReturn(false);
+        when(syncDataSource.fetchActivityWithStreams(any(), eq("A"))).thenThrow(new TransientSourceException("read timeout", null));
+        when(syncDataSource.fetchActivityWithStreams(any(), eq("B"))).thenReturn(full);
+        when(activityRepository.save(any())).thenReturn(full.toBuilder().id(UUID.randomUUID()).build());
+        when(metricRegistry.calculateAllActivityMetrics(any(), any())).thenReturn(Map.of());
 
-        org.assertj.core.api.Assertions.assertThatThrownBy(() -> syncService.syncFull())
+        SyncStatus status = syncService.syncFull();
+
+        assertThat(status.getStatus()).isEqualTo("completed");
+        assertThat(status.getImported()).isEqualTo(1);
+        assertThat(status.getFailed()).isEqualTo(1);
+    }
+
+    @Test
+    void ridesStoredBeforeTheRunBrokeOffReachTheDailyMetrics() {
+        AthleteProfile profile = AthleteProfile.builder().id(UUID.randomUUID()).stravaAthleteId(123L).build();
+        Activity full = Activity.builder().externalId("A").source("strava").sportType("cycling").build();
+        when(profileRepository.findFirst()).thenReturn(Optional.of(profile));
+        when(syncDataSource.fetchActivitiesPage(any(), anyInt(), any()))
+                .thenReturn(List.of(summary("A"), summary("B"), summary("C"), summary("D")));
+        when(activityRepository.existsByExternalIdAndSource(anyString(), eq("strava"))).thenReturn(false);
+        when(syncDataSource.fetchActivityWithStreams(any(), eq("A"))).thenReturn(full);
+        when(syncDataSource.fetchActivityWithStreams(any(), org.mockito.ArgumentMatchers.argThat(id -> !"A".equals(id))))
+                .thenThrow(new TransientSourceException("Strava 503", null));
+        when(activityRepository.save(any())).thenReturn(full.toBuilder().id(UUID.randomUUID()).build());
+        when(metricRegistry.calculateAllActivityMetrics(any(), any())).thenReturn(Map.of());
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> syncService.syncRecent())
                 .isInstanceOf(TransientSourceException.class);
+        verify(dailyMetricsService).recalculateAll();
+    }
+
+    private static Activity summary(String externalId) {
+        return Activity.builder().externalId(externalId).source("strava").sportType("cycling").build();
     }
 
     @Test
