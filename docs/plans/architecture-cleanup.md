@@ -139,7 +139,7 @@ Fixed the same night: sensor checks without ML, rejected/confirmed proposals com
 - [ ] Assess new rides after refreshing proposals, or reassess rides inside a new proposal (today the result depends on run order)
 - [ ] Show "not checked" instead of TRUSTED for a ride with no stream verdict (API and ActivitySensorCard)
 - [ ] Refresh the HR model and training state after imports without the ML sidecar (today only inside the ML job)
-- [ ] Exclude days covered by a confirmed non-trusted period from the calibration reference ratio
+- [x] Exclude days covered by a confirmed non-trusted period from the calibration reference ratio
 - [ ] Decide (user): count trainer rides as activity for the day-form break, so a trainer-only winter is no detraining
 - [ ] Pick the walk-forward champion per fold from earlier months only (sidecar `walk_forward.py`)
 - [ ] Query sensor details for one ride by its id (SensorSettingsService.activity reads ~9 whole tables)
