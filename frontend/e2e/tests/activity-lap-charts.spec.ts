@@ -14,7 +14,7 @@ const LAPS = [
 ];
 
 const MOCK = {
-  id:ID,externalId:'999',source:'strava',sportType:'cycling',name:'Test Ride',
+  id:ID,externalId:'999',source:'strava',sportType:'cycling',name:'Test Ride',deviceWatts:true,
   description:'',startedAt:'2026-05-01T12:00:00Z',elapsedTimeSec:920,movingTimeSec:920,
   distanceM:9000,elevationGainM:70,elevationLossM:55,avgSpeedMs:8.0,maxSpeedMs:11.0,
   avgHeartrate:140,maxHeartrate:170,avgPowerW:180,maxPowerW:280,avgCadence:70,maxCadence:90,
