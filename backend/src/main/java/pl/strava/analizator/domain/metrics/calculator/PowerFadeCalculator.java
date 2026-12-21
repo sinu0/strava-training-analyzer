@@ -40,8 +40,8 @@ public class PowerFadeCalculator implements ActivityMetricCalculator<Double> {
 
         // quarters of the riding time: a stop must not pass for fading
         double[] seconds = RideSeconds.of(activity, powerStream.length, false);
-        double firstQuarter = RideSeconds.average(powerStream, seconds, 0, 0.25);
-        double lastQuarter = RideSeconds.average(powerStream, seconds, 0.75, 1);
+        double firstQuarter = RideSeconds.average(powerStream, seconds, 0, 0.25, Integer.MIN_VALUE);
+        double lastQuarter = RideSeconds.average(powerStream, seconds, 0.75, 1, Integer.MIN_VALUE);
         if (!(firstQuarter > 0) || Double.isNaN(lastQuarter)) {
             throw new MetricCalculationException("no power in the first quarter of the ride"); // missing data, not 0 % fade
         }

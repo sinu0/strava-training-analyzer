@@ -103,4 +103,15 @@ class AerobicDecouplingCalculatorTest {
         }
         return Activity.builder().timeStream(time).powerStream(power).heartrateStream(hr).velocityStream(speed).build();
     }
+
+    @Test
+    void zeroHeartRateSamplesAreDropoutsNotALowHeartRate() {
+        int[] power = new int[400], hr = new int[400];
+        java.util.Arrays.fill(power, 200);
+        java.util.Arrays.fill(hr, 140);
+        java.util.Arrays.fill(hr, 300, 350, 0); // strap lost in the second half
+        Activity activity = Activity.builder().powerStream(power).heartrateStream(hr).build();
+
+        assertThat(calculator.calculate(activity, null)).isCloseTo(0.0, within(0.1));
+    }
 }

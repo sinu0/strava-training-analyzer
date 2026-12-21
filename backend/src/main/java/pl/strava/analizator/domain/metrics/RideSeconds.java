@@ -34,15 +34,18 @@ public final class RideSeconds {
         return weights;
     }
 
-    /** Average of the samples whose riding time falls in [fromShare, toShare) of the total, weighted by seconds; NaN when empty. */
-    public static double average(int[] values, double[] weights, double fromShare, double toShare) {
+    /**
+     * Average of the samples whose riding time falls in [fromShare, toShare) of the total, weighted by seconds; NaN when
+     * empty. Samples below {@code minValid} (a dropout) still take their share of the time but stay out of the average.
+     */
+    public static double average(int[] values, double[] weights, double fromShare, double toShare, int minValid) {
         double total = 0;
         for (double weight : weights) total += weight;
         double from = total * fromShare, to = total * toShare, elapsed = 0, sum = 0, seconds = 0;
         for (int i = 0; i < weights.length; i++) {
             double mid = elapsed + weights[i] / 2;
             elapsed += weights[i];
-            if (weights[i] == 0 || mid < from || mid >= to) continue;
+            if (weights[i] == 0 || mid < from || mid >= to || values[i] < minValid) continue;
             sum += values[i] * weights[i];
             seconds += weights[i];
         }

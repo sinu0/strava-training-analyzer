@@ -54,6 +54,18 @@ class TimeInZonesCalculatorTest {
     }
 
     @Test
+    void zeroHeartRateIsADropoutNotZoneOne() {
+        int[] hr = new int[100];
+        Arrays.fill(hr, 150);
+        Arrays.fill(hr, 0, 30, 0); // strap lost for 30 s
+
+        TimeInZones result = calculator.calculate(Activity.builder().heartrateStream(hr).build(), profile);
+
+        assertThat(result.getHrZoneSeconds().get("Z1")).isZero();
+        assertThat(result.getHrZoneSeconds().get("Z3")).isEqualTo(70);
+    }
+
+    @Test
     void missingFtpOrMaxHrLeavesThatPartEmptyInsteadOfGuessing() {
         Activity activity = Activity.builder().powerStream(new int[]{200, 210}).heartrateStream(new int[]{140, 141}).build();
 

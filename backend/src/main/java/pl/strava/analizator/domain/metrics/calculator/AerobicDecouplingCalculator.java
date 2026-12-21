@@ -30,7 +30,7 @@ public class AerobicDecouplingCalculator implements ActivityMetricCalculator<Dou
 
     @Override
     public String calculatorVersion() {
-        return "3"; // 2: no value instead of 0 for missing data; 3: halves of riding time, stops left out
+        return "4"; // 2: no value instead of 0 for missing data; 3: halves of riding time, stops left out; 4: 0 bpm skipped
     }
 
     @Override
@@ -41,10 +41,10 @@ public class AerobicDecouplingCalculator implements ActivityMetricCalculator<Dou
         int len = Math.min(powerStream.length, hrStream.length);
         // halves of the riding time, stops and the heart-rate catch-up after each start left out
         double[] seconds = RideSeconds.of(activity, len, true);
-        double firstHalfPower = RideSeconds.average(powerStream, seconds, 0, 0.5);
-        double firstHalfHr = RideSeconds.average(hrStream, seconds, 0, 0.5);
-        double secondHalfPower = RideSeconds.average(powerStream, seconds, 0.5, 1);
-        double secondHalfHr = RideSeconds.average(hrStream, seconds, 0.5, 1);
+        double firstHalfPower = RideSeconds.average(powerStream, seconds, 0, 0.5, Integer.MIN_VALUE);
+        double firstHalfHr = RideSeconds.average(hrStream, seconds, 0, 0.5, 1);
+        double secondHalfPower = RideSeconds.average(powerStream, seconds, 0.5, 1, Integer.MIN_VALUE);
+        double secondHalfHr = RideSeconds.average(hrStream, seconds, 0.5, 1, 1); // 0 bpm: strap dropout (Strava null)
 
         // no heart rate or power in a half is missing data, not a perfect 0 % decoupling
         if (!(firstHalfHr > 0) || !(secondHalfHr > 0) || Double.isNaN(secondHalfPower)) {
