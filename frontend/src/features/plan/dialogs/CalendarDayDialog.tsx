@@ -261,11 +261,11 @@ export default function CalendarDayDialog({ day: originalDay, open, onClose }: C
   );
 }
 
-/** A past or current finished/skipped plan without a ride, or one matching left AMBIGUOUS. */
+/** A past or current finished plan without a ride, or one matching left AMBIGUOUS; a skipped plan has no run to link. */
 export function needsRideLink(plan: { date: string; status: string; actualActivityId: string | null; activityMatchStatus?: string | null }) {
   if (plan.actualActivityId) return false;
   if (plan.activityMatchStatus === 'AMBIGUOUS') return true;
-  return plan.date <= localDate(new Date()) && ['COMPLETED', 'PARTIAL', 'SKIPPED'].includes(plan.status);
+  return plan.date <= localDate(new Date()) && ['COMPLETED', 'PARTIAL'].includes(plan.status);
 }
 
 function executionChipColor(outcome: string): 'success' | 'warning' | 'error' | 'info' {

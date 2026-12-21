@@ -41,6 +41,7 @@ describe('manual ride link', () => {
     expect(needsRideLink({ ...plan, status: 'PLANNED' })).toBe(false);
     expect(needsRideLink({ ...plan, status: 'PLANNED', activityMatchStatus: 'AMBIGUOUS' })).toBe(true);
     expect(needsRideLink({ ...plan, date: '2999-01-01' })).toBe(false);
+    expect(needsRideLink({ ...plan, status: 'SKIPPED' })).toBe(false);
   });
 
   it('says so when no rides are near the workout', () => {
