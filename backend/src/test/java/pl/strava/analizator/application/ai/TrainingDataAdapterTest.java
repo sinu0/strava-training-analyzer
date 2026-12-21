@@ -28,7 +28,11 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import pl.strava.analizator.application.AnalyticsService;
-import pl.strava.analizator.application.TrainingPlanService;
+import pl.strava.analizator.application.CoachMemoryService;
+import pl.strava.analizator.application.DurabilityService;
+import pl.strava.analizator.application.ProgressionLevelService;
+import pl.strava.analizator.application.ReadinessService;
+import pl.strava.analizator.application.TrainingCalendarService;
 import pl.strava.analizator.application.dto.CoachMemoryPreferenceDto;
 import pl.strava.analizator.application.dto.CoachMemorySummaryDto;
 import pl.strava.analizator.application.dto.DurabilityInsightDto;
@@ -56,7 +60,11 @@ class TrainingDataAdapterTest {
     @Mock private DailyMetricRepository dailyMetricRepository;
     @Mock private AiPredictionRepository aiPredictionRepository;
     @Mock private AnalyticsService analyticsService;
-    @Mock private TrainingPlanService trainingPlanService;
+    @Mock private ReadinessService readinessService;
+    @Mock private DurabilityService durabilityService;
+    @Mock private ProgressionLevelService progressionLevelService;
+    @Mock private TrainingCalendarService trainingCalendarService;
+    @Mock private CoachMemoryService coachMemoryService;
 
     private TrainingDataAdapter adapter;
 
@@ -65,16 +73,17 @@ class TrainingDataAdapterTest {
         adapter = new TrainingDataAdapter(
                 activityRepository, activityMetricRepository,
                 athleteProfileRepository, dailyMetricRepository,
-                aiPredictionRepository, analyticsService, trainingPlanService, java.time.Clock.systemDefaultZone());
+                aiPredictionRepository, analyticsService, readinessService, durabilityService,
+                progressionLevelService, trainingCalendarService, coachMemoryService, java.time.Clock.systemDefaultZone());
         lenient().when(analyticsService.getPowerCurve(any(), any()))
                 .thenReturn(pl.strava.analizator.application.dto.PowerCurveDto.builder().efforts(Map.of()).build());
-        lenient().when(analyticsService.getDurabilityInsights()).thenReturn(DurabilityInsightDto.builder()
+        lenient().when(durabilityService.getDurabilityInsights()).thenReturn(DurabilityInsightDto.builder()
                 .trend("stable")
                 .label("Stabilna")
                 .description("Brak sygnalow pogorszenia durability.")
                 .workouts(List.of())
                 .build());
-        lenient().when(analyticsService.getProgressionLevels()).thenReturn(List.of(
+        lenient().when(progressionLevelService.getProgressionLevels()).thenReturn(List.of(
                 ProgressionLevelDto.builder()
                         .system("THRESHOLD")
                         .label("Próg")
@@ -87,8 +96,8 @@ class TrainingDataAdapterTest {
                         .nextRecommendation("Broń jednej jakościowej sesji progowej.")
                         .build()
         ));
-        lenient().when(trainingPlanService.getCalendarView(any(), any())).thenReturn(List.of());
-        lenient().when(trainingPlanService.getCoachMemory()).thenReturn(CoachMemorySummaryDto.builder()
+        lenient().when(trainingCalendarService.getCalendarView(any(), any())).thenReturn(List.of());
+        lenient().when(coachMemoryService.getCoachMemory()).thenReturn(CoachMemorySummaryDto.builder()
                 .headline("LIGHTEN zwykle wchodzi")
                 .coachNote("LIGHTEN zwykle akceptowany, SHIFT częściej odrzucany.")
                 .preferences(List.of(
@@ -301,7 +310,7 @@ class TrainingDataAdapterTest {
                 default -> new TreeMap<>();
             };
         });
-        when(analyticsService.getReadiness()).thenReturn(ReadinessDto.builder()
+        when(readinessService.getReadiness()).thenReturn(ReadinessDto.builder()
                 .dayType("ENDURANCE")
                 .dayLabel("Tlen")
                 .dayFocus("Spokojny tlen")
@@ -340,7 +349,7 @@ class TrainingDataAdapterTest {
         when(athleteProfileRepository.findFirst()).thenReturn(Optional.empty());
         when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(Collections.emptyList());
         when(dailyMetricRepository.findNumericSeries(any(), any())).thenReturn(new TreeMap<>());
-        when(analyticsService.getReadiness()).thenReturn(ReadinessDto.builder()
+        when(readinessService.getReadiness()).thenReturn(ReadinessDto.builder()
                 .availability(pl.strava.analizator.domain.model.DataAvailability.UNKNOWN)
                 .description("Brak wiarygodnych danych obciążenia.")
                 .sessionVariants(List.of())
@@ -362,7 +371,7 @@ class TrainingDataAdapterTest {
         when(athleteProfileRepository.findFirst()).thenReturn(Optional.empty());
         when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(Collections.emptyList());
         when(dailyMetricRepository.findNumericSeries(any(), any())).thenReturn(new TreeMap<>());
-        when(analyticsService.getReadiness()).thenReturn(ReadinessDto.builder()
+        when(readinessService.getReadiness()).thenReturn(ReadinessDto.builder()
                 .score(62)
                 .dayLabel("Tempo")
                 .build());

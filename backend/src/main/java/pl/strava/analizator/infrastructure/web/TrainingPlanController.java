@@ -18,6 +18,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import lombok.RequiredArgsConstructor;
+import pl.strava.analizator.application.CoachMemoryService;
+import pl.strava.analizator.application.TrainingCalendarService;
 import pl.strava.analizator.application.TrainingPlanService;
 import pl.strava.analizator.application.dto.CalendarDayDto;
 import pl.strava.analizator.application.dto.CreateTrainingPlanRequest;
@@ -32,6 +34,8 @@ import pl.strava.analizator.domain.model.TrainingPlanStatus;
 public class TrainingPlanController {
 
     private final TrainingPlanService trainingPlanService;
+    private final TrainingCalendarService trainingCalendarService;
+    private final CoachMemoryService coachMemoryService;
 
     @GetMapping("/plans")
     public ResponseEntity<List<TrainingPlanDto>> getPlans(
@@ -69,12 +73,12 @@ public class TrainingPlanController {
     public ResponseEntity<List<CalendarDayDto>> getCalendar(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
-        return ResponseEntity.ok(trainingPlanService.getCalendarView(from, to));
+        return ResponseEntity.ok(trainingCalendarService.getCalendarView(from, to));
     }
 
     @PostMapping("/adjustments/feedback")
     public ResponseEntity<Void> recordAdjustmentFeedback(@RequestBody RecordAdjustmentFeedbackRequest request) {
-        trainingPlanService.recordAdjustmentFeedback(request);
+        coachMemoryService.recordAdjustmentFeedback(request);
         return ResponseEntity.noContent().build();
     }
 
