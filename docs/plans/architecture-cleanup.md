@@ -74,6 +74,7 @@ Do these only once both integration branches are in master — they move many fi
 - [x] Analysis uses `ui/PmcChart` (areas) like the Plan (user 2026-12-20)
 - [x] Migrate `formatDuration` to 3 styles: clock `1:05:30`, text `1 h 05 min`, compact `1h05` (user 2026-12-20)
 - [ ] Split `AnalyticsService` / `TrainingPlanService` (after AI phase 4)
+- [ ] Let the morning check-in reach the coach: `AthleteSnapshotService` reads recovery only from device data (`HealthService`), so a "slept badly, very sore" check-in never triggers the low-recovery REST rule while the Today readiness score does include it
 - [ ] Update frontend deps within ranges as a separate task: tried 2026-12-21 (MUI 9.6, React 19.3, vitest 5.1.2 …) → initial JS 216 kB > 210 kB budget, charts chunk 121 kB > 110 kB, 119 story tests and 5 axe checks failed; prod audit 0, dev audit 7 moderate (vitest 5.0 browser, storybook glob)
 - [ ] Remove merged worktrees and branches (user's consent), `graphify update .`
 - [ ] Move the next features to `<feature>/{domain,application,adapters}` (weather, reader, equipment, weight, heatmap, health, routes, gamification, records, feedback, segments, elevation, quality, form done; workout area skipped as risky)
