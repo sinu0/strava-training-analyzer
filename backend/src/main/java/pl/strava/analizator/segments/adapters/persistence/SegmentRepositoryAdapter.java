@@ -63,10 +63,11 @@ public class SegmentRepositoryAdapter implements SegmentRepository {
         };
         Sort order = switch (sort == null ? "recent" : sort) {
             case "name" -> Sort.by("name").ascending();
-            case "distance" -> Sort.by(Sort.Order.desc("distanceM").nullsLast());
+            // no nullsLast(): Spring Data rejects null precedence in Criteria queries (500 on the list)
+            case "distance" -> Sort.by("distanceM").descending();
             case "attempts" -> Sort.by("effortCount").descending();
-            case "best" -> Sort.by(Sort.Order.asc("bestElapsedTimeSec").nullsLast());
-            default -> Sort.by(Sort.Order.desc("latestEffortAt").nullsLast());
+            case "best" -> Sort.by("bestElapsedTimeSec").ascending();
+            default -> Sort.by("latestEffortAt").descending();
         };
         // ties (many segments share one attempt or a date) need a unique key, or pages repeat and skip rows
         var result = segments.findAll(spec, PageRequest.of(Math.max(0, page), Math.min(100, Math.max(1, size)), order.and(Sort.by("id"))));
