@@ -114,4 +114,7 @@ Do these only once both integration branches are in master — they move many fi
 - [ ] Delete a ride's stored segment efforts missing from a re-import (Strava new effort IDs); none seen live
 - [ ] Format frontend dates in Europe/Warsaw (DECISIONS "Dates"): 64 `toLocale*String` calls use the browser zone; same result in Poland, wrong abroad — one shared formatter in `utils/formatters.ts`, then a mechanical migration
 - [ ] Decide (user): remove the program read path (objectives, scorecards, block health, taper days, AI context) now that programs cannot be generated (live: none), or restore the generator and fix week grouping by program start, SHARPEN before deload, block-health adjustment days and UNKNOWN status
+- [ ] Decide (user): equipment km — sum ride distance since the purchase date, or link Strava gear per ride (today total_km is set once and never grows)
+- [ ] Decide (user): rides without calories count as 0 kcal in the weight page's energy need (estimate from kJ, or mark the need partial)
+- [ ] Group Open-Meteo hours by their `time` field instead of position (a DST day may label hours one off)
 
