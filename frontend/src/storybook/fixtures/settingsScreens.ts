@@ -8,6 +8,8 @@ import type { WeatherLocation } from '@/types/analytics';
 import type { AthleteProfile } from '@/types/profile';
 import { DEFAULT_UI_PREFERENCES } from '@/utils/uiPreferences';
 
+import { aiProvider } from './settings';
+
 /** Demo data for Settings tabs (`features/settings/tabs/*`, sections in `features/settings/{admin,preferences}`). */
 export const athleteProfile: AthleteProfile = {
   id: 'athlete-1',
@@ -125,6 +127,7 @@ export const settingsQueries = (): Array<[readonly unknown[], unknown]> => [
   [['aiStatus'], aiStatus],
   [['aiValidationReport'], aiValidationReport],
   [['v2', 'ai-settings'], aiSettings],
+  [['v2', 'ai-provider'], aiProvider],
   [['equipment'], equipment],
   ...sensorQueries(),
 ];

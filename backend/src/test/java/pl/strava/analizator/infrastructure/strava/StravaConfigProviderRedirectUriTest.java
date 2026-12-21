@@ -14,6 +14,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.web.server.ResponseStatusException;
 
+import pl.strava.analizator.infrastructure.config.AppConfigStore;
 import pl.strava.analizator.infrastructure.config.EncryptionUtil;
 import pl.strava.analizator.infrastructure.persistence.entity.AppConfigEntity;
 import pl.strava.analizator.infrastructure.persistence.jpa.AppConfigJpaRepository;
@@ -31,7 +32,7 @@ class StravaConfigProviderRedirectUriTest {
     @BeforeEach
     void setUp() {
         provider = new StravaConfigProvider(new StravaProperties("id", "secret", ENV_URI, "t"),
-                repo, new EncryptionUtil("8f3c1a9e0b7d4c62a5e1f09d3b6c7a48"));
+                new AppConfigStore(repo, new EncryptionUtil("8f3c1a9e0b7d4c62a5e1f09d3b6c7a48")));
     }
 
     private AppConfigEntity row(String value) {

@@ -13,9 +13,10 @@ node scripts/ai-eval/run.mjs --models qwen2.5:7b --cases ai-eval-out/cases.json 
 node scripts/ai-eval/validator.test.mjs && node scripts/ai-eval/client.test.mjs    # self-checks
 ```
 
-Hosted provider: put its key in `.env` and name that variable. Only the address, key and model differ between providers. **The training facts of every case are sent to that provider.**
+Hosted provider: save it in the app (Settings → AI → AI provider) and use `--saved`, or put its key in `.env` and name that variable. Only the address, key and model differ between providers. **The training facts of every case are sent to that provider.**
 
 ```bash
+node --env-file=.env scripts/ai-eval/run.mjs --saved --cases ai-eval-out/cases-with-facts.json --models claude-haiku-5-5,claude-sonnet-5-6
 node --env-file=.env scripts/ai-eval/run.mjs --cases ai-eval-out/cases-with-facts.json \
   --api https://api.anthropic.com/v1 --key-env AI_ANTHROPIC_API_KEY --models claude-haiku-5-5,claude-sonnet-5-6
 ```

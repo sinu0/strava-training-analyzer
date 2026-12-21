@@ -138,6 +138,13 @@ vi.mock('@/hooks/useAi', () => ({
   useRunAiBatch: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
+vi.mock('@/features/settings/useAiProvider', () => ({
+  useAiProvider: () => ({ data: { apiKeySaved: false }, isLoading: false, isError: false }),
+  useSaveAiProvider: () => ({ mutate: vi.fn(), reset: vi.fn(), isPending: false, isError: false }),
+  useCheckAiProvider: () => ({ mutate: vi.fn(), reset: vi.fn(), isPending: false, isError: false }),
+  useDeleteAiProvider: () => ({ mutate: vi.fn(), isPending: false, isError: false }),
+}));
+
 vi.mock('@/features/data/useDataJobs', () => ({
   useCreateImportJob: () => ({ mutate: mutateSyncRecent, ...syncRecentState }),
   useCreateRecalculationJob: () => ({ mutate: mutateRecalculate, isPending: false, isError: false, error: null }),

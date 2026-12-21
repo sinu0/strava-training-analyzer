@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { ask } from './client.mjs';
+import { createCipheriv } from 'node:crypto';
 import { messages } from './prompt.mjs';
+import { decrypt } from './saved-provider.mjs';
 
 const requests = [];
 const replies = [];
@@ -51,4 +53,8 @@ try {
 const [system, user] = messages({ case_type: 'day', planned_workout: null });
 assert.match(user.content, /Zaplanowany trening: brak/, 'the model is told that nothing is planned');
 assert.doesNotMatch(system.content, /Zaplanowane interwały/, 'the example does not suggest a plan');
+const hexKey = '8f3c1a9e0b7d4c62a5e1f09d3b6c7a48';
+const cipher = createCipheriv('aes-128-gcm', Buffer.from(hexKey, 'hex'), Buffer.alloc(12, 1));
+const sealed = Buffer.concat([Buffer.alloc(12, 1), cipher.update('key-1'), cipher.final(), cipher.getAuthTag()]).toString('base64');
+assert.equal(decrypt(sealed, hexKey), 'key-1', 'reads a key saved by the backend');
 console.log('client ok');

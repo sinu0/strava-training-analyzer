@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Evaluation of LLMs for the day explanation and the ride comment (stage 8.1).
 // Usage: node scripts/ai-eval/run.mjs --models qwen2.5:7b[,llama3.1:8b] [--cases ai-eval-out/cases.json]
+//        node --env-file=.env scripts/ai-eval/run.mjs --saved [--models a,b]   (provider and key from Settings → AI)
 //        [--api http://127.0.0.1:11435/v1] [--key-env NAME] [--backend http://localhost:8080] [--out ai-eval-out]
 // --api takes any OpenAI-compatible base URL. A hosted one receives the training facts of every case.
 // Outputs hold private training data: they go to ai-eval-out/ (git-ignored), never commit them.
@@ -10,13 +11,15 @@ import { parseArgs } from 'node:util';
 import { dayFacts, loadContext, makeApi, rideFacts, selectCases } from './facts.mjs';
 import { ask } from './client.mjs';
 import { messages } from './prompt.mjs';
+import { savedProvider } from './saved-provider.mjs';
 import { validate } from './validator.mjs';
 
 const HOSTED_PARALLEL = 8;
 
 const { values: args } = parseArgs({
   options: {
-    models: { type: 'string', default: 'qwen2.5:7b' },
+    models: { type: 'string' },
+    saved: { type: 'boolean', default: false },
     cases: { type: 'string' },
     backend: { type: 'string', default: 'http://localhost:8080' },
     api: { type: 'string', default: 'http://127.0.0.1:11435/v1' },
@@ -68,10 +71,10 @@ function gradingMarkdown(stamp, models, cases, rows) {
 }
 
 const get = makeApi(args.backend);
-const models = args.models.split(',').map((m) => m.trim());
 const keyName = args['key-env'];
-const apiKey = keyName && process.env[keyName];
-if (keyName && !apiKey) throw new Error(`${keyName} is empty: set it in .env and run node with --env-file=.env`);
+if (keyName && !process.env[keyName]) throw new Error(`${keyName} is empty: set it in .env and run node with --env-file=.env`);
+const provider = args.saved ? savedProvider(process.env.ENCRYPTION_KEY) : { baseUrl: args.api, model: 'qwen2.5:7b', apiKey: keyName && process.env[keyName] };
+const models = (args.models ?? provider.model).split(',').map((m) => m.trim());
 
 /** Cases with their facts; facts already saved in the file are used as they are, so every model sees the same data. */
 async function loadCases() {
@@ -94,7 +97,7 @@ await writeFile(`${dir}/cases.json`, JSON.stringify(cases, null, 2));
 
 async function evaluate({ c, model }) {
   const { facts } = c;
-  const answer = await ask({ baseUrl: args.api, apiKey, model, messages: messages(facts) });
+  const answer = await ask({ ...provider, model, messages: messages(facts) });
   const text = answer.parsed ? [answer.parsed.summary, ...answer.parsed.points].join('\n') : answer.raw;
   const row = { caseId: c.id, kind: c.kind, model, facts, ...answer, validator: validate(text, facts) };
   await writeFile(`${dir}/answers.jsonl`, JSON.stringify(row) + '\n', { flag: 'a' });
@@ -103,7 +106,7 @@ async function evaluate({ c, model }) {
 }
 
 const jobs = cases.flatMap((c) => models.map((model) => ({ c, model })));
-const parallel = apiKey ? HOSTED_PARALLEL : 1; // a local GPU answers one at a time, or the latencies mean nothing
+const parallel = provider.apiKey ? HOSTED_PARALLEL : 1; // a local GPU answers one at a time, or the latencies mean nothing
 const rows = [];
 for (let i = 0; i < jobs.length; i += parallel) rows.push(...(await Promise.all(jobs.slice(i, i + parallel).map(evaluate))));
 await writeFile(`${dir}/grading.md`, gradingMarkdown(stamp, models, cases, rows));

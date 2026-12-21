@@ -1,6 +1,7 @@
 import AiStatusSection from '@/features/settings/admin/AiStatusSection';
 import AiCoachingStyleSettings from '@/features/settings/preferences/AiCoachingStyleSettings';
 import AiLanguageSettings from '@/features/settings/preferences/AiLanguageSettings';
+import AiProviderSettings from '@/features/settings/preferences/AiProviderSettings';
 import { useAiStatus, useAiValidationReport, useRunAiBatch } from '@/hooks/useAi';
 import { SettingsStack } from '@/ui';
 
@@ -11,6 +12,7 @@ export default function AiTab() {
 
   return (
     <SettingsStack>
+      <AiProviderSettings />
       <AiLanguageSettings />
       <AiCoachingStyleSettings />
       <AiStatusSection

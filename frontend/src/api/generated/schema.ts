@@ -943,6 +943,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/ai/provider": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getProvider"];
+        put: operations["saveProvider"];
+        post?: never;
+        delete: operations["deleteProvider"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/ai/provider/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["checkProvider"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/ai/settings": {
         parameters: {
             query?: never;
@@ -2251,6 +2283,11 @@ export interface components {
             queueStatus?: string;
             summary?: string;
         };
+        AiConnectionCheckDto: {
+            message?: string;
+            /** @enum {string} */
+            status?: "OK" | "BAD_KEY" | "NOT_FOUND" | "REJECTED" | "UNREACHABLE";
+        };
         AiModuleStatusDto: {
             activeModel?: string;
             activeProvider?: string;
@@ -2277,6 +2314,16 @@ export interface components {
             answer?: string;
             modelId?: string;
             providerName?: string;
+        };
+        AiProviderDto: {
+            apiKeySaved?: boolean;
+            baseUrl?: string;
+            model?: string;
+        };
+        AiProviderUpdateDto: {
+            apiKey?: string;
+            baseUrl?: string;
+            model?: string;
         };
         AiSettingsDto: {
             availableCoachingStyles?: string[];
@@ -5723,6 +5770,88 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PendingFeedbackListDto"];
+                };
+            };
+        };
+    };
+    getProvider: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AiProviderDto"];
+                };
+            };
+        };
+    };
+    saveProvider: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiProviderUpdateDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AiProviderDto"];
+                };
+            };
+        };
+    };
+    deleteProvider: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    checkProvider: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AiConnectionCheckDto"];
                 };
             };
         };
