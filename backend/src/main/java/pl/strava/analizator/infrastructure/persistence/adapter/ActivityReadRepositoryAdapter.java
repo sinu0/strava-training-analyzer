@@ -1,6 +1,7 @@
 package pl.strava.analizator.infrastructure.persistence.adapter;
 
 import java.time.OffsetDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -33,7 +34,12 @@ public class ActivityReadRepositoryAdapter implements ActivityReadRepository {
 
     @Override
     public Optional<ActivityCoreView> findCoreById(UUID id) {
-        return jpaRepository.findV2CoreById(id).map(this::toDomain);
+        return findCoresByIds(List.of(id)).stream().findFirst();
+    }
+
+    @Override
+    public List<ActivityCoreView> findCoresByIds(Collection<UUID> ids) {
+        return ids.isEmpty() ? List.of() : jpaRepository.findV2CoresByIdIn(ids).stream().map(this::toDomain).toList();
     }
 
     @Override
@@ -68,6 +74,7 @@ public class ActivityReadRepositoryAdapter implements ActivityReadRepository {
                 .avgCadence(projection.getAvgCadence())
                 .maxCadence(projection.getMaxCadence())
                 .calories(projection.getCalories())
+                .relativeEffort(projection.getRelativeEffort())
                 .avgTempC(projection.getAvgTempC())
                 .summaryPolyline(projection.getSummaryPolyline())
                 .createdAt(projection.getCreatedAt())

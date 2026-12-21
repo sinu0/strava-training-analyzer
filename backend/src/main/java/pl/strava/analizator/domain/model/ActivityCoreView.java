@@ -37,6 +37,7 @@ public class ActivityCoreView {
     private Short avgCadence;
     private Short maxCadence;
     private Integer calories;
+    private Integer relativeEffort;
     private BigDecimal avgTempC;
     private String summaryPolyline;
     private Instant createdAt;

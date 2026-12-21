@@ -21,11 +21,12 @@ import pl.strava.analizator.routes.application.dto.MatchedRidePointDto;
 import pl.strava.analizator.routes.application.dto.MatchedRideSummaryDto;
 import pl.strava.analizator.routes.application.dto.RouteGroupDetailDto;
 import pl.strava.analizator.domain.model.Activity;
+import pl.strava.analizator.domain.model.ActivityCoreView;
 import pl.strava.analizator.routes.domain.MatchedRoute;
 import pl.strava.analizator.routes.domain.RouteFingerprint;
 import pl.strava.analizator.routes.domain.RouteGroup;
 import pl.strava.analizator.domain.port.ActivityMetricRepository;
-import pl.strava.analizator.domain.port.ActivityRepository;
+import pl.strava.analizator.domain.port.ActivityReadRepository;
 import pl.strava.analizator.routes.domain.port.RouteMatchRepository;
 
 @Service
@@ -36,7 +37,7 @@ public class RouteMatchingService {
     private static final int CANDIDATE_LIMIT = 40;
 
     private final RouteMatchRepository repository;
-    private final ActivityRepository activityRepository;
+    private final ActivityReadRepository activityReadRepository;
     private final ActivityMetricRepository metricRepository;
     private final RouteMatchingAlgorithm algorithm;
 
@@ -155,16 +156,16 @@ public class RouteMatchingService {
         Map<UUID, MatchedRoute> matchByActivity = new LinkedHashMap<>();
         matches.forEach(match -> matchByActivity.put(match.getActivityId(), match));
         // older matches hold runs, walks and trainer rides too (matched before the guard in matchActivity): outdoor rides only
-        List<Activity> activities = activityRepository.findByIds(new ArrayList<>(matchByActivity.keySet())).stream()
+        List<ActivityCoreView> activities = activityReadRepository.findCoresByIds(matchByActivity.keySet()).stream()
                 .filter(activity -> activity.isCycling() && !activity.isIndoor())
-                .sorted(Comparator.comparing(Activity::getStartedAt)).toList();
+                .sorted(Comparator.comparing(ActivityCoreView::getStartedAt)).toList();
         List<Double> speeds = activities.stream().map(this::speedKmh).toList();
-        List<UUID> ids = activities.stream().map(Activity::getId).toList();
+        List<UUID> ids = activities.stream().map(ActivityCoreView::getId).toList();
         Map<UUID, BigDecimal> normalizedPower = metricRepository.findNumericValues(ids, "normalized_power");
         Map<UUID, BigDecimal> intensity = metricRepository.findNumericValues(ids, "intensity_factor");
         List<MatchedRidePointDto> result = new ArrayList<>();
         for (int i = 0; i < activities.size(); i++) {
-            Activity activity = activities.get(i);
+            ActivityCoreView activity = activities.get(i);
             Double speed = speeds.get(i);
             // Strava's estimate for a ride without a meter is no measurement to compare rides by
             boolean measured = Boolean.TRUE.equals(activity.getDeviceWatts());
@@ -203,7 +204,7 @@ public class RouteMatchingService {
                 .newRecord(newRecord).directionVariant(current.getDirectionVariant()).trend(rides).build();
     }
 
-    private Double speedKmh(Activity activity) {
+    private Double speedKmh(ActivityCoreView activity) {
         if (activity.getAvgSpeedMs() != null) return activity.getAvgSpeedMs().doubleValue() * 3.6;
         if (activity.getDistanceM() == null || activity.getMovingTimeSec() == null || activity.getMovingTimeSec() <= 0) return null;
         return activity.getDistanceM().doubleValue() / activity.getMovingTimeSec() * 3.6;

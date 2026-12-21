@@ -22,17 +22,18 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import pl.strava.analizator.routes.application.dto.MatchedRidePointDto;
 import pl.strava.analizator.domain.model.Activity;
+import pl.strava.analizator.domain.model.ActivityCoreView;
 import pl.strava.analizator.routes.domain.MatchedRoute;
 import pl.strava.analizator.routes.domain.RouteFingerprint;
 import pl.strava.analizator.routes.domain.RouteGroup;
 import pl.strava.analizator.domain.port.ActivityMetricRepository;
-import pl.strava.analizator.domain.port.ActivityRepository;
+import pl.strava.analizator.domain.port.ActivityReadRepository;
 import pl.strava.analizator.routes.domain.port.RouteMatchRepository;
 
 @ExtendWith(MockitoExtension.class)
 class RouteMatchingServiceTest {
     @Mock RouteMatchRepository repository;
-    @Mock ActivityRepository activities;
+    @Mock ActivityReadRepository activities;
     @Mock ActivityMetricRepository metrics;
 
     @Test
@@ -88,10 +89,10 @@ class RouteMatchingServiceTest {
         when(repository.findMatchByActivity(current, RouteMatchingAlgorithm.VERSION)).thenReturn(Optional.of(currentMatch));
         when(repository.findGroup(groupId)).thenReturn(Optional.of(RouteGroup.builder().id(groupId).familyId(UUID.randomUUID()).build()));
         when(repository.findMatchesByGroup(groupId)).thenReturn(List.of(match(groupId, older), currentMatch, match(groupId, estimated)));
-        when(activities.findByIds(any())).thenReturn(List.of(
-                Activity.builder().id(older).sportType("cycling").deviceWatts(true).startedAt(OffsetDateTime.parse("2026-08-24T08:30:00Z")).build(),
-                Activity.builder().id(current).sportType("cycling").deviceWatts(true).startedAt(OffsetDateTime.parse("2026-09-06T08:49:00Z")).build(),
-                Activity.builder().id(estimated).sportType("cycling").deviceWatts(false).avgPowerW((short) 180).startedAt(OffsetDateTime.parse("2026-09-10T08:00:00Z")).build()));
+        when(activities.findCoresByIds(any())).thenReturn(List.of(
+                ActivityCoreView.builder().id(older).sportType("cycling").deviceWatts(true).startedAt(OffsetDateTime.parse("2026-08-24T08:30:00Z")).build(),
+                ActivityCoreView.builder().id(current).sportType("cycling").deviceWatts(true).startedAt(OffsetDateTime.parse("2026-09-06T08:49:00Z")).build(),
+                ActivityCoreView.builder().id(estimated).sportType("cycling").deviceWatts(false).avgPowerW((short) 180).startedAt(OffsetDateTime.parse("2026-09-10T08:00:00Z")).build()));
         when(metrics.findNumericValues(any(), org.mockito.ArgumentMatchers.eq("normalized_power")))
                 .thenReturn(Map.of(current, new BigDecimal("167.4"), older, new BigDecimal("162"), estimated, new BigDecimal("190")));
         when(metrics.findNumericValues(any(), org.mockito.ArgumentMatchers.eq("intensity_factor")))
