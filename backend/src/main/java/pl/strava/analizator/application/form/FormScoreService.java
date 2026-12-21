@@ -32,13 +32,13 @@ import pl.strava.analizator.domain.form.EffortForm;
 import pl.strava.analizator.domain.form.FormClass;
 import pl.strava.analizator.domain.form.FormModelRun;
 import pl.strava.analizator.domain.form.FormValidationReport;
-import pl.strava.analizator.domain.model.Segment;
-import pl.strava.analizator.domain.model.SegmentEffort;
+import pl.strava.analizator.segments.domain.Segment;
+import pl.strava.analizator.segments.domain.SegmentEffort;
 import pl.strava.analizator.domain.port.ActivityRepository;
 import pl.strava.analizator.domain.port.FormModelPort;
 import pl.strava.analizator.domain.port.FormScoreRepository;
 import pl.strava.analizator.domain.port.ProcessingJobRepository;
-import pl.strava.analizator.domain.port.SegmentRepository;
+import pl.strava.analizator.segments.domain.port.SegmentRepository;
 
 /** Read side of the day-form model: model card, form history and per-ride breakdown. */
 @Service

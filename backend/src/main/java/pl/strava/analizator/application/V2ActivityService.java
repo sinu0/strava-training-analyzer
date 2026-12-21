@@ -26,7 +26,7 @@ import pl.strava.analizator.domain.port.ActivityMetricRepository;
 import pl.strava.analizator.domain.port.ActivityReadRepository;
 import pl.strava.analizator.domain.port.ActivityRepository;
 import pl.strava.analizator.domain.port.ActivityTrainingEffectRepository;
-import pl.strava.analizator.domain.port.SegmentRepository;
+import pl.strava.analizator.segments.domain.port.SegmentRepository;
 
 @Service
 @RequiredArgsConstructor
@@ -175,7 +175,7 @@ public class V2ActivityService {
     }
 
     private ActivitySummaryDto toSummary(ActivityCoreView activity, ActivityTrainingEffect effect,
-                                         pl.strava.analizator.domain.model.ActivitySegmentStats segmentStats) {
+                                         pl.strava.analizator.segments.domain.ActivitySegmentStats segmentStats) {
         return ActivitySummaryDto.builder()
                 .id(activity.getId())
                 .externalId(activity.getExternalId())

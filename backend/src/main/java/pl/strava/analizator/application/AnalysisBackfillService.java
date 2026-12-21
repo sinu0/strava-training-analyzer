@@ -1,5 +1,6 @@
 package pl.strava.analizator.application;
 
+import pl.strava.analizator.segments.application.SegmentAnalysisService;
 import pl.strava.analizator.routes.application.RouteMatchingAlgorithm;
 import pl.strava.analizator.routes.application.RouteMatchingService;
 import java.io.InterruptedIOException;
@@ -27,7 +28,7 @@ import pl.strava.analizator.domain.port.ActivityRepository;
 import pl.strava.analizator.domain.port.AnalysisBackfillRepository;
 import pl.strava.analizator.domain.port.AthleteProfileRepository;
 import pl.strava.analizator.routes.domain.port.RouteMatchRepository;
-import pl.strava.analizator.domain.port.SegmentRepository;
+import pl.strava.analizator.segments.domain.port.SegmentRepository;
 import pl.strava.analizator.domain.port.SyncStateRepository;
 
 @Service

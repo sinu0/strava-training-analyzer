@@ -28,7 +28,7 @@ import pl.strava.analizator.domain.port.ActivityMetricRepository;
 import pl.strava.analizator.domain.port.ActivityReadRepository;
 import pl.strava.analizator.domain.port.ActivityRepository;
 import pl.strava.analizator.domain.port.ActivityTrainingEffectRepository;
-import pl.strava.analizator.domain.port.SegmentRepository;
+import pl.strava.analizator.segments.domain.port.SegmentRepository;
 
 @ExtendWith(MockitoExtension.class)
 class V2ActivityServiceTest {

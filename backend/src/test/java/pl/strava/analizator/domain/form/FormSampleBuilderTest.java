@@ -15,8 +15,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 import pl.strava.analizator.domain.model.Activity;
-import pl.strava.analizator.domain.model.Segment;
-import pl.strava.analizator.domain.model.SegmentEffort;
+import pl.strava.analizator.segments.domain.Segment;
+import pl.strava.analizator.segments.domain.SegmentEffort;
 
 class FormSampleBuilderTest {
 

@@ -26,14 +26,14 @@ import pl.strava.analizator.domain.form.HourlyWeather;
 import pl.strava.analizator.domain.model.Activity;
 import pl.strava.analizator.domain.model.ActivityCorePage;
 import pl.strava.analizator.domain.model.ActivityCoreView;
-import pl.strava.analizator.domain.model.ActivitySegmentStats;
-import pl.strava.analizator.domain.model.Segment;
-import pl.strava.analizator.domain.model.SegmentEffort;
+import pl.strava.analizator.segments.domain.ActivitySegmentStats;
+import pl.strava.analizator.segments.domain.Segment;
+import pl.strava.analizator.segments.domain.SegmentEffort;
 import pl.strava.analizator.domain.port.ActivityReadRepository;
 import pl.strava.analizator.domain.port.ActivityRepository;
 import pl.strava.analizator.domain.port.ActivityWeatherRepository;
 import pl.strava.analizator.domain.port.HistoricalWeatherPort;
-import pl.strava.analizator.domain.port.SegmentRepository;
+import pl.strava.analizator.segments.domain.port.SegmentRepository;
 import pl.strava.analizator.domain.quality.SensorType;
 
 /**

@@ -1,5 +1,6 @@
 package pl.strava.analizator.domain.model;
 
+import pl.strava.analizator.segments.domain.SegmentEffort;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.OffsetDateTime;
