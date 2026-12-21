@@ -498,6 +498,26 @@ class TrainingPlanServiceTest {
     }
 
     @Test
+    void getCalendarView_showsAPlanRiddenOnAnotherDayAndDoesNotLendItsRide() {
+        // Monday's plan ridden on Tuesday: Monday shows the ride, Tuesday's own plan does not take it by date
+        LocalDate monday = LocalDate.of(2025, 1, 6);
+        LocalDate tuesday = monday.plusDays(1);
+        UUID rideId = UUID.randomUUID();
+        TrainingPlan mondayPlan = buildPlan(monday, BigDecimal.valueOf(60)).toBuilder().actualActivityId(rideId).build();
+        TrainingPlan tuesdayPlan = buildPlan(tuesday, BigDecimal.valueOf(40)).toBuilder().id(UUID.randomUUID()).build();
+        Activity ride = Activity.builder().deviceWatts(true).id(rideId).name("Indoor").sportType("VirtualRide")
+                .startedAt(tuesday.atTime(18, 0).atOffset(ZoneOffset.UTC)).movingTimeSec(3600).build();
+        when(trainingPlanRepository.findByDateRange(monday, tuesday)).thenReturn(List.of(mondayPlan, tuesdayPlan));
+        when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(List.of(ride));
+        when(activityMetricRepository.findNumericValues(any(), eq("training_stress_score"))).thenReturn(Map.of(rideId, BigDecimal.valueOf(60)));
+
+        List<CalendarDayDto> days = service.getCalendarView(monday, tuesday);
+
+        assertThat(days.get(0).getSessions().getFirst().getActual().getId()).isEqualTo(rideId);
+        assertThat(days.get(1).getSessions().getFirst().getActual()).isNull();
+    }
+
+    @Test
     void getCalendarView_doesNotInferIntervalExecutionFromSimilarTotals() {
         LocalDate day = LocalDate.of(2025, 1, 6);
         TrainingPlan plan = TrainingPlan.builder()

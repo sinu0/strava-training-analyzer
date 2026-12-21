@@ -11,12 +11,14 @@ import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -235,6 +237,7 @@ public class TrainingPlanService {
         Map<LocalDate, ProjectionContext> projections = buildProjections(from, to, plans, coachMemory);
         List<UUID> ids = activities.stream().map(Activity::getId).toList();
         Map<UUID, BigDecimal> tss = new ActivityLoadService(activityMetricRepository).getLoads(activities);
+        Set<UUID> linkedIds = linkedActivityIds(plans);
         List<CalendarDayDto> result = new ArrayList<>();
         for (LocalDate date = from; !date.isAfter(to); date = date.plusDays(1)) {
             List<TrainingPlan> dailyPlans = plansByDate.getOrDefault(date, List.of());
@@ -243,7 +246,7 @@ public class TrainingPlanService {
             for (TrainingPlan plan : dailyPlans) {
                 // A date alone cannot match one recording to several scheduled sessions.
                 Activity actual = plan.getActualActivityId() != null || dailyPlans.size() == 1
-                        ? resolveCalendarActivity(plan, dailyActivities) : null;
+                        ? resolveCalendarActivity(plan, activitiesByDate, linkedIds) : null;
                 CalendarActivitySummaryDto summary = actual != null ? calendarSummary(actual, tss.get(actual.getId())) : null;
                 Double ratio = summary != null && summary.getTss() != null && plan.getPlannedTss() != null
                         && plan.getPlannedTss().signum() > 0
@@ -275,13 +278,26 @@ public class TrainingPlanService {
                 .tss(tss).build();
     }
 
-    private Activity resolveCalendarActivity(TrainingPlan plan, List<Activity> candidates) {
-        if (plan != null && plan.getActualActivityId() != null) {
-            return candidates.stream()
+    /**
+     * The ride of a plan: the linked one wherever it falls (a plan may be ridden on another day), else the one
+     * unlinked ride of the plan's day; a ride linked to another plan is never borrowed by the date fallback.
+     */
+    private Activity resolveCalendarActivity(TrainingPlan plan, Map<LocalDate, List<Activity>> activitiesByDate, Set<UUID> linkedIds) {
+        if (plan.getActualActivityId() != null) {
+            return activitiesByDate.values().stream().flatMap(List::stream)
                     .filter(activity -> plan.getActualActivityId().equals(activity.getId()))
-                    .findFirst().orElse(null);
+                    .findFirst()
+                    .or(() -> activityRepository.findById(plan.getActualActivityId()))
+                    .orElse(null);
         }
-        return candidates.size() == 1 ? candidates.getFirst() : null;
+        List<Activity> unlinked = activitiesByDate.getOrDefault(plan.getDate(), List.of()).stream()
+                .filter(activity -> !linkedIds.contains(activity.getId()))
+                .toList();
+        return unlinked.size() == 1 ? unlinked.getFirst() : null;
+    }
+
+    private static Set<UUID> linkedActivityIds(Collection<TrainingPlan> plans) {
+        return plans.stream().map(TrainingPlan::getActualActivityId).filter(Objects::nonNull).collect(Collectors.toSet());
     }
 
     public List<TrainingPlanProgramDto> getPrograms() {
@@ -650,6 +666,7 @@ public class TrainingPlanService {
         int goalScoreSum = 0;
         int goalScoredDays = 0;
 
+        Set<UUID> linkedIds = linkedActivityIds(weekPlans);
         for (TrainingPlan plan : weekPlans) {
             TrainingSessionRole sessionRole = resolveTrainingRole(plan);
             if (plan.getPlannedType() != null && isHardCategory(plan.getPlannedType())) {
@@ -661,7 +678,7 @@ public class TrainingPlanService {
 
             boolean singlePlan = weekPlans.stream().filter(p -> p.getDate().equals(plan.getDate())).count() == 1;
             Activity activity = plan.getActualActivityId() != null || singlePlan
-                    ? resolveCalendarActivity(plan, activitiesByDate.getOrDefault(plan.getDate(), List.of())) : null;
+                    ? resolveCalendarActivity(plan, activitiesByDate, linkedIds) : null;
             if (activity == null) {
                 continue;
             }
