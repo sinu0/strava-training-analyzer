@@ -23,7 +23,7 @@ class ProcessingJobRecoveryServiceTest {
     @Mock private ProcessingJobRepository jobRepository;
 
     @Test
-    void startupMarksInterruptedImportAsFailedSoItCannotBlockFutureSyncs() {
+    void startupMarksInterruptedImportRetryableSoItResumes() {
         ProcessingJob interrupted = ProcessingJob.builder()
                 .id(UUID.randomUUID()).jobType("IMPORT").mode("RECENT")
                 .stage("FETCH_DETAIL").status("RUNNING").attempt(1)
@@ -37,7 +37,8 @@ class ProcessingJobRecoveryServiceTest {
 
         ArgumentCaptor<ProcessingJob> recovered = ArgumentCaptor.forClass(ProcessingJob.class);
         verify(jobRepository).save(recovered.capture());
-        assertThat(recovered.getValue().getStatus()).isEqualTo("FAILED");
+        assertThat(recovered.getValue().getStatus()).isEqualTo("RETRYABLE");
+        assertThat(recovered.getValue().getRetryAt()).isNotNull();
         assertThat(recovered.getValue().getErrorMessage()).contains("restart");
         assertThat(recovered.getValue().getCompletedAt()).isNotNull();
     }

@@ -28,9 +28,12 @@ public class ProcessingJobRecoveryService {
 
     private void markInterrupted(ProcessingJob job) {
         Instant now = Instant.now();
+        // imports are idempotent (unique external_id + source): resume them instead of dropping a FULL run or backfill
+        boolean resume = "IMPORT".equals(job.getJobType());
         jobRepository.save(job.toBuilder()
-                .status("FAILED")
+                .status(resume ? "RETRYABLE" : "FAILED")
                 .errorMessage("Job interrupted by application restart; it can be safely retried")
+                .retryAt(resume ? now : null)
                 .completedAt(now)
                 .updatedAt(now)
                 .build());
