@@ -370,12 +370,15 @@ public class TrainingPlanService {
             atl = CtlAtlTsbCalculator.nextAtl(yesterdayAtl.get().doubleValue(), todayTss);
         }
         Map<UUID, TrainingPlanProgram> programs = new HashMap<>();
-        TrainingPlan previousPlanned = null;
+        // the day before the projection counts too: a hard day today followed by a hard plan tomorrow can SHIFT
+        TrainingPlan previousPlanned = activePlan(planByDate.getOrDefault(projectionStart.minusDays(1), List.of()))
+                .filter(p -> p.getPlannedTss() != null && p.getPlannedTss().signum() > 0).orElse(null);
         Map<LocalDate, ProjectionContext> result = new LinkedHashMap<>();
 
         for (LocalDate date = projectionStart; !date.isAfter(to); date = date.plusDays(1)) {
             List<TrainingPlan> dailyPlans = planByDate.getOrDefault(date, List.of());
-            TrainingPlan plan = dailyPlans.isEmpty() ? null : dailyPlans.getFirst();
+            // a SKIPPED plan gets no suggestion: it will not be ridden
+            TrainingPlan plan = activePlan(dailyPlans).orElse(null);
             if (dailyPlans.stream().anyMatch(p -> p.getStatus() != TrainingPlanStatus.SKIPPED && p.getPlannedTss() == null)) break;
             double plannedTss = dailyPlans.stream().filter(p -> p.getStatus() != TrainingPlanStatus.SKIPPED)
                     .map(TrainingPlan::getPlannedTss).filter(java.util.Objects::nonNull).mapToDouble(BigDecimal::doubleValue).sum();
@@ -410,6 +413,10 @@ public class TrainingPlanService {
             atl = projectedAtl;
         }
         return result;
+    }
+
+    private static Optional<TrainingPlan> activePlan(List<TrainingPlan> plans) {
+        return plans.stream().filter(p -> p.getStatus() != TrainingPlanStatus.SKIPPED).findFirst();
     }
 
     private TrainingAdjustmentSuggestionDto buildAdjustmentSuggestion(

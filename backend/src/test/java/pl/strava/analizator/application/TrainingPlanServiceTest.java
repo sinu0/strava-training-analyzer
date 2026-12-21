@@ -780,6 +780,40 @@ class TrainingPlanServiceTest {
     }
 
     @Test
+    void getCalendarView_aSkippedPlanGetsNoAdjustment() {
+        LocalDate today = LocalDate.now();
+        LocalDate tomorrow = today.plusDays(1);
+        LocalDate to = today.plusDays(2);
+        TrainingPlan skipped = buildPlan(tomorrow, BigDecimal.valueOf(95)).toBuilder().status(TrainingPlanStatus.SKIPPED).build();
+        when(trainingPlanRepository.findByDateRange(today, to)).thenReturn(List.of(skipped));
+        when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(List.of());
+        // TSB -40: a ridden 95 TSS day would get LIGHTEN
+        when(dailyMetricRepository.findNumericValue(today, "ctl")).thenReturn(Optional.of(BigDecimal.valueOf(50)));
+        when(dailyMetricRepository.findNumericValue(today, "atl")).thenReturn(Optional.of(BigDecimal.valueOf(90)));
+
+        CalendarDayDto day = service.getCalendarView(today, to).stream().filter(d -> d.getDate().equals(tomorrow)).findFirst().orElseThrow();
+
+        assertThat(day.getAdjustment()).isNull();
+    }
+
+    @Test
+    void getCalendarView_aHardPlanTodayMakesTomorrowsHardPlanAShiftCandidate() {
+        LocalDate today = LocalDate.now();
+        LocalDate tomorrow = today.plusDays(1);
+        LocalDate to = today.plusDays(2);
+        when(trainingPlanRepository.findByDateRange(today, to)).thenReturn(List.of(
+                buildPlan(today, BigDecimal.valueOf(90)), buildPlan(tomorrow, BigDecimal.valueOf(90))));
+        when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(List.of());
+        when(dailyMetricRepository.findNumericValue(today, "ctl")).thenReturn(Optional.of(BigDecimal.valueOf(70)));
+        when(dailyMetricRepository.findNumericValue(today, "atl")).thenReturn(Optional.of(BigDecimal.valueOf(75)));
+
+        CalendarDayDto day = service.getCalendarView(today, to).stream().filter(d -> d.getDate().equals(tomorrow)).findFirst().orElseThrow();
+
+        assertThat(day.getAdjustment()).isNotNull();
+        assertThat(day.getAdjustment().getType()).isEqualTo("SHIFT");
+    }
+
+    @Test
     void getCalendarView_includesProjectionForFuturePlannedDay() {
         LocalDate today = LocalDate.now();
         LocalDate tomorrow = today.plusDays(1);
