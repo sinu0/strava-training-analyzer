@@ -323,8 +323,9 @@ public class AnalyticsService {
         }
 
         double tsb = tsbValue.orElseThrow().doubleValue();
-        double ctl = ctlValue.orElseThrow().doubleValue();
-        double atl = atlValue.orElseThrow().doubleValue();
+        // the morning's load like TSB: yesterday's CTL/ATL, so syncing today's ride does not change today's readiness
+        double ctl = dailyMetricRepository.findNumericValue(today.minusDays(1), "ctl").orElse(ctlValue.orElseThrow()).doubleValue();
+        double atl = dailyMetricRepository.findNumericValue(today.minusDays(1), "atl").orElse(atlValue.orElseThrow()).doubleValue();
 
         int baseScore = ReadinessScore.rounded(ctl, atl, tsb);
         int score = clampReadinessScore(baseScore

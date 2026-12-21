@@ -380,8 +380,9 @@ public class TrainingPlanService {
             double projectedTsb = ctl - atl;
             double projectedCtl = CtlAtlTsbCalculator.nextCtl(ctl, plannedTss);
             double projectedAtl = CtlAtlTsbCalculator.nextAtl(atl, plannedTss);
-            int projectedReadiness = ReadinessScore.rounded(projectedCtl, projectedAtl, projectedTsb);
-            DayTypeClassifier.DayType projectedDayType = DayTypeClassifier.classify(projectedReadiness, projectedTsb, projectedCtl, projectedAtl);
+            // the morning of that day, like TSB
+            int projectedReadiness = ReadinessScore.rounded(ctl, atl, projectedTsb);
+            DayTypeClassifier.DayType projectedDayType = DayTypeClassifier.classify(projectedReadiness, projectedTsb, ctl, atl);
             boolean taperDay = isTaperDay(plan, date, programs);
 
             TrainingDayProjectionDto projection = TrainingDayProjectionDto.builder()

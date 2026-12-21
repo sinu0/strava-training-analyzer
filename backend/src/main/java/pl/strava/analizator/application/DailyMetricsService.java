@@ -379,7 +379,13 @@ public class DailyMetricsService {
 
     private void savePmc(List<DailyTrainingLoad> loads, LocalDate publishFrom) {
         List<CtlAtlTsbCalculator.PmcDataPoint> points = ctlAtlTsbCalculator.calculate(loads, null);
+        // readiness is the morning's: yesterday's CTL/ATL like TSB, so syncing today's ride does not change today's score
+        double morningCtl = 0;
+        double morningAtl = 0;
         for (CtlAtlTsbCalculator.PmcDataPoint point : points) {
+            double readiness = ReadinessScore.raw(morningCtl, morningAtl, point.getTsb());
+            morningCtl = point.getCtl();
+            morningAtl = point.getAtl();
             if (point.getDate().isBefore(publishFrom)) {
                 continue;
             }
@@ -387,7 +393,7 @@ public class DailyMetricsService {
                     MetricResult.numeric(MetricNames.CTL, point.getCtl()),
                     MetricResult.numeric(MetricNames.ATL, point.getAtl()),
                     MetricResult.numeric(MetricNames.TSB, point.getTsb()),
-                    MetricResult.numeric("readiness", ReadinessScore.raw(point.getCtl(), point.getAtl(), point.getTsb()))
+                    MetricResult.numeric("readiness", readiness)
             ));
         }
     }

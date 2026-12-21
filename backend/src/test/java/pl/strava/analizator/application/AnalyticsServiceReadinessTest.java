@@ -76,6 +76,18 @@ class AnalyticsServiceReadinessTest {
     }
 
     @Test
+    void getReadiness_isTheMorningsScore_todaysRideDoesNotLowerIt() {
+        // yesterday ended at CTL 50 / ATL 60; a 200 TSS ride today pushed today's row to 53.6 / 80
+        LocalDate today = stubReadiness(BigDecimal.valueOf(-10), BigDecimal.valueOf(53.6), BigDecimal.valueOf(80));
+        when(dailyMetricRepository.findNumericValue(eq(today.minusDays(1)), eq("ctl"))).thenReturn(Optional.of(BigDecimal.valueOf(50)));
+        when(dailyMetricRepository.findNumericValue(eq(today.minusDays(1)), eq("atl"))).thenReturn(Optional.of(BigDecimal.valueOf(60)));
+
+        ReadinessDto readiness = analyticsService.getReadiness();
+
+        assertThat(readiness.getScore()).isEqualTo(65); // 40 from TSB + 25 fitness, no fatigue penalty (was 52 with today's row)
+    }
+
+    @Test
     void getReadiness_freshState_returnsHighIntensityDayType() {
         stubReadiness(BigDecimal.valueOf(14), BigDecimal.valueOf(68), BigDecimal.valueOf(58));
 
