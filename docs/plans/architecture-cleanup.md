@@ -138,7 +138,7 @@ Fixed the same night: sensor checks without ML, rejected/confirmed proposals com
 - [ ] Store the strict-detector flag with each stream assessment and reassess when a period is created, rejected or confirmed (needs a migration; today a rejected proposal leaves strict verdicts behind)
 - [ ] Assess new rides after refreshing proposals, or reassess rides inside a new proposal (today the result depends on run order)
 - [x] Show "not checked" instead of TRUSTED for a ride with no stream verdict (ActivitySensorCard; the API already sends no verdict)
-- [ ] Refresh the HR model and training state after imports without the ML sidecar (today only inside the ML job)
+- [x] Refresh the training state without the ML sidecar (nightly 00:10; the HR model itself needs the sidecar)
 - [x] Exclude days covered by a confirmed non-trusted period from the calibration reference ratio
 - [ ] Decide (user): count trainer rides as activity for the day-form break, so a trainer-only winter is no detraining
 - [ ] Pick the walk-forward champion per fold from earlier months only (sidecar `walk_forward.py`)
