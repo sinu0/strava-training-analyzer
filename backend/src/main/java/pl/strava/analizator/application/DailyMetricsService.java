@@ -397,10 +397,11 @@ public class DailyMetricsService {
             int start = Math.max(0, index - 6);
             List<DailyTrainingLoad> window = loads.subList(start, index + 1);
             TrainingMonotonyCalculator.MonotonyStrain result = trainingMonotonyCalculator.calculate(window, profile);
+            // a short window at a chain start, or a week of equal days (all rest), has no monotony: unknown, not 0 + a warning
+            if (window.size() < 7 || !Double.isFinite(result.getMonotony())) continue;
             LocalDate date = loads.get(index).getDate();
-            double monotony = Double.isFinite(result.getMonotony()) ? result.getMonotony() : 0.0;
             dailyMetricRepository.saveAll(date, List.of(
-                    MetricResult.numeric("training_monotony", monotony),
+                    MetricResult.numeric("training_monotony", result.getMonotony()),
                     MetricResult.numeric("training_strain", result.getStrain()),
                     MetricResult.numeric("training_monotony_warning", result.isWarning() ? 1 : 0)
             ));

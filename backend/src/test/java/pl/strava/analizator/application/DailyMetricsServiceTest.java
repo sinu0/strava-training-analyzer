@@ -362,7 +362,7 @@ class DailyMetricsServiceTest {
         UUID knownId = UUID.randomUUID();
         UUID unknownId = UUID.randomUUID();
         ActivityCoreView known = ActivityCoreView.builder().deviceWatts(true).id(knownId)
-                .startedAt(OffsetDateTime.of(2026, 9, 1, 8, 0, 0, 0, ZoneOffset.UTC)).build();
+                .startedAt(OffsetDateTime.of(2026, 8, 30, 8, 0, 0, 0, ZoneOffset.UTC)).build();
         ActivityCoreView unknown = ActivityCoreView.builder().id(unknownId)
                 .startedAt(CLOCK.instant().atOffset(ZoneOffset.UTC)).build();
         List<UUID> ids = List.of(knownId, unknownId);
@@ -376,6 +376,19 @@ class DailyMetricsServiceTest {
                 .anyMatch(metric -> "ctl".equals(metric.getMetricName()) && metric.getNumericValue().signum() > 0)));
         verify(dailyMetricRepository).saveAll(eq(LocalDate.of(2026, 9, 5)), argThat(metrics -> metrics.stream()
                 .anyMatch(metric -> "training_monotony".equals(metric.getMetricName()))));
+    }
+
+    @Test
+    void aShortChainStoresNoMonotonyInsteadOfZeroWithAWarning() {
+        UUID id = UUID.randomUUID();
+        when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of(ActivityCoreView.builder().id(id)
+                .startedAt(CLOCK.instant().atOffset(ZoneOffset.UTC).minusDays(2)).build()));
+        when(activityMetricRepository.findNumericValues(List.of(id), "training_stress_score")).thenReturn(Map.of(id, BigDecimal.valueOf(60)));
+
+        service.recalculateAll();
+
+        verify(dailyMetricRepository, org.mockito.Mockito.never()).saveAll(any(), argThat(metrics -> metrics.stream()
+                .anyMatch(metric -> "training_monotony_warning".equals(metric.getMetricName()))));
     }
 
     @Test
