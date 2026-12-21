@@ -37,10 +37,10 @@ export function healthOverview(): HealthOverview {
   const days = healthTimeline();
   return {
     latest: days[days.length - 1] ?? null,
-    hrvTrend: { current: 66, periodAvg: 62, sevenDayAvg: 64, direction: 'rosnący' },
+    hrvTrend: { current: 66, periodAvg: 62, sevenDayAvg: 64, direction: 'rosnący', directionCode: 'RISING' },
     sleepTrend: { latestScore: 81, avgScore: 76, avgDurationSeconds: 25560 },
     stressTrend: { current: 24, avg: 29 },
-    restingHrTrend: { current: 47, avg: 49, direction: 'malejący' },
+    restingHrTrend: { current: 47, avg: 49, direction: 'malejący', directionCode: 'FALLING' },
   };
 }
 
@@ -54,10 +54,10 @@ export const recoveryStatus: RecoveryStatus = {
 
 export const emptyHealthOverview: HealthOverview = {
   latest: null,
-  hrvTrend: { current: null, periodAvg: null, sevenDayAvg: null, direction: 'stabilny' },
+  hrvTrend: { current: null, periodAvg: null, sevenDayAvg: null, direction: 'stabilny', directionCode: 'FLAT' },
   sleepTrend: { latestScore: null, avgScore: null, avgDurationSeconds: null },
   stressTrend: { current: null, avg: null },
-  restingHrTrend: { current: null, avg: null, direction: 'stabilny' },
+  restingHrTrend: { current: null, avg: null, direction: 'stabilny', directionCode: 'FLAT' },
 };
 
 export const unknownRecovery: RecoveryStatus = { score: null, availability: 'UNKNOWN', level: 'Brak danych', description: 'Zsynchronizuj dane zdrowotne, aby ocenić regenerację.', alerts: [] };

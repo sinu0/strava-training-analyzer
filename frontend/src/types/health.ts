@@ -3,6 +3,7 @@ export type HrvTrend = ApiShape<Schemas['HrvTrend'], {
   current: number | null;
   periodAvg: number | null;
   sevenDayAvg: number | null;
+  directionCode: string | null;
 }>;
 
 export type SleepTrend = ApiShape<Schemas['SleepTrend'], {

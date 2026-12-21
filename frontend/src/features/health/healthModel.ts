@@ -36,8 +36,8 @@ export interface HealthModelInput {
   locale: string;
 }
 
-/** Backend trend directions are Polish words. */
-const trend = (direction: string): HealthMetric['trend'] => (direction === 'rosnący' ? 'up' : direction === 'malejący' ? 'down' : 'flat');
+/** Backend sends the stable `directionCode` (RISING | FALLING | FLAT); the Polish `direction` text is display-only. */
+const trend = (code?: string | null): HealthMetric['trend'] => (code === 'RISING' ? 'up' : code === 'FALLING' ? 'down' : 'flat');
 const hours = (seconds: number | null) => (seconds != null ? +(seconds / 3600).toFixed(1) : null);
 
 function sleepLabel(seconds: number | null): string | null {
@@ -69,9 +69,9 @@ export function buildHealthModel({ overview, timeline, recovery, t, locale }: He
     ({ key, title, data: points, series: [{ key, label }], ...extra });
 
   const metrics: HealthMetric[] = overview ? [
-    { key: 'hrv', label: t('metrics.hrv'), description: t('metrics.hrvSecondary'), trend: trend(overview.hrvTrend.direction),
+    { key: 'hrv', label: t('metrics.hrv'), description: t('metrics.hrvSecondary'), trend: trend(overview.hrvTrend.directionCode),
       value: overview.hrvTrend.current != null ? `${Math.round(overview.hrvTrend.current)} ms` : null },
-    { key: 'rhr', label: t('metrics.restingHr'), description: t('metrics.restingHrSecondary'), trend: trend(overview.restingHrTrend.direction),
+    { key: 'rhr', label: t('metrics.restingHr'), description: t('metrics.restingHrSecondary'), trend: trend(overview.restingHrTrend.directionCode),
       value: overview.restingHrTrend.current != null ? `${overview.restingHrTrend.current} bpm` : null },
     { key: 'sleepScore', label: t('metrics.sleepScore'), description: t('metrics.sleepScoreSecondary'), trend: null,
       value: overview.sleepTrend.latestScore != null ? `${overview.sleepTrend.latestScore}` : null },

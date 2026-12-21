@@ -109,18 +109,18 @@ public class HealthService {
                 .toList();
 
         if (values.isEmpty()) {
-            return new HrvTrend(null, null, null, "brak danych");
+            return new HrvTrend(null, null, null, "brak danych", null);
         }
 
         BigDecimal current = values.getLast();
         BigDecimal avg = average(values);
         BigDecimal sevenDayAvg = average(
                 values.size() > 7 ? values.subList(values.size() - 7, values.size()) : values);
-        String direction = values.size() >= 3
+        Direction direction = values.size() >= 3
                 ? trendDirection(values.subList(Math.max(0, values.size() - 7), values.size()))
-                : "stabilny";
+                : Direction.FLAT;
 
-        return new HrvTrend(current, avg, sevenDayAvg, direction);
+        return new HrvTrend(current, avg, sevenDayAvg, direction.text, direction.name());
     }
 
     private SleepTrend calculateSleepTrend(List<DailySummary> data) {
@@ -172,12 +172,12 @@ public class HealthService {
         BigDecimal avg = values.isEmpty() ? null
                 : BigDecimal.valueOf(values.stream().mapToInt(Short::intValue).average().orElse(0))
                         .setScale(1, RoundingMode.HALF_UP);
-        String direction = values.size() >= 3
+        Direction direction = values.size() >= 3
                 ? trendDirection(values.stream().map(BigDecimal::valueOf).toList()
                         .subList(Math.max(0, values.size() - 7), values.size()))
-                : "stabilny";
+                : Direction.FLAT;
 
-        return new RestingHrTrend(current, avg, direction);
+        return new RestingHrTrend(current, avg, direction.text, direction.name());
     }
 
     // --- Recovery score ---
@@ -325,14 +325,14 @@ public class HealthService {
                 .divide(BigDecimal.valueOf(values.size()), 2, RoundingMode.HALF_UP);
     }
 
-    private String trendDirection(List<BigDecimal> values) {
-        if (values.size() < 3) return "stabilny";
+    private Direction trendDirection(List<BigDecimal> values) {
+        if (values.size() < 3) return Direction.FLAT;
         BigDecimal firstHalf = average(values.subList(0, values.size() / 2));
         BigDecimal secondHalf = average(values.subList(values.size() / 2, values.size()));
         double changePct = secondHalf.subtract(firstHalf).doubleValue() / firstHalf.doubleValue() * 100;
-        if (changePct > 5) return "rosnący";
-        if (changePct < -5) return "malejący";
-        return "stabilny";
+        if (changePct > 5) return Direction.RISING;
+        if (changePct < -5) return Direction.FALLING;
+        return Direction.FLAT;
     }
 
     // --- Records ---
@@ -344,13 +344,23 @@ public class HealthService {
             StressTrend stressTrend,
             RestingHrTrend restingHrTrend) {}
 
-    public record HrvTrend(BigDecimal current, BigDecimal periodAvg, BigDecimal sevenDayAvg, String direction) {}
+    /** Trend direction: the enum name is the stable code, {@code text} the Polish display text. */
+    private enum Direction {
+        RISING("rosnący"), FALLING("malejący"), FLAT("stabilny");
+
+        private final String text;
+
+        Direction(String text) { this.text = text; }
+    }
+
+    /** {@code directionCode}: RISING, FALLING or FLAT (null without data); {@code direction} is display text. */
+    public record HrvTrend(BigDecimal current, BigDecimal periodAvg, BigDecimal sevenDayAvg, String direction, String directionCode) {}
 
     public record SleepTrend(Short latestScore, BigDecimal avgScore, Integer avgDurationSeconds) {}
 
     public record StressTrend(Short current, BigDecimal avg) {}
 
-    public record RestingHrTrend(Short current, BigDecimal avg, String direction) {}
+    public record RestingHrTrend(Short current, BigDecimal avg, String direction, String directionCode) {}
 
     public record HealthDay(
             LocalDate date,

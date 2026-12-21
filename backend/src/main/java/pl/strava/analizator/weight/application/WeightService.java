@@ -76,7 +76,7 @@ public class WeightService {
         OffsetDateTime sevenDaysAgo = now.minusDays(7);
         List<ActivityCoreView> recentActivities = activityReadRepository.findCoresBetween(sevenDaysAgo, now);
         int weeklyTrainingCaloriesInt = recentActivities.stream().mapToInt(WeightService::rideKcal).sum();
-        boolean energyNeedPartial = recentActivities.stream().anyMatch(a -> a.getCalories() == null && kjFromPower(a) == null);
+        boolean energyNeedPartial = recentActivities.stream().anyMatch(a -> a.isCycling() && a.getCalories() == null && kjFromPower(a) == null);
         BigDecimal weeklyTrainingCalories = BigDecimal.valueOf(weeklyTrainingCaloriesInt);
 
         BigDecimal dailyCaloricNeed = null;
@@ -113,12 +113,16 @@ public class WeightService {
 
         // Data confidence
         String dataConfidence;
+        String dataConfidenceCode;
         if (history.size() >= 4) {
             dataConfidence = "wysoki";
+            dataConfidenceCode = "HIGH";
         } else if (history.size() >= 2) {
             dataConfidence = "średni";
+            dataConfidenceCode = "MEDIUM";
         } else {
             dataConfidence = "niski";
+            dataConfidenceCode = "LOW";
         }
 
         return WeightOverviewDto.builder()
@@ -133,6 +137,7 @@ public class WeightService {
                 .recommendedDailyCalories(recommendedDailyCalories)
                 .weeklyWeightChange(weeklyWeightChange)
                 .dataConfidence(dataConfidence)
+                .dataConfidenceCode(dataConfidenceCode)
                 .energyNeedPartial(energyNeedPartial)
                 .build();
     }

@@ -17,6 +17,7 @@ export type WeightOverview = ApiShape<Schemas['WeightOverviewDto'], {
   recommendedDailyCalories: number | null;
   weeklyWeightChange: number | null;
   dataConfidence: string | null;
+  dataConfidenceCode: string | null;
 }>;
 
 export type AddWeightRequest = ApiShape<Schemas['AddWeightRequest'], {

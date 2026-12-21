@@ -79,16 +79,20 @@ class WeightServiceCalibrationTest {
         when(weightRepository.findActiveGoal()).thenReturn(Optional.empty());
         when(profileRepository.findFirst()).thenReturn(Optional.of(maleProfile()));
         ActivityCoreView powered = ActivityCoreView.builder().id(UUID.randomUUID()).deviceWatts(true)
-                .avgPowerW((short) 200).movingTimeSec(3600).build(); // 720 kJ
+                .avgPowerW((short) 200).movingTimeSec(3600).sportType("Ride").build(); // 720 kJ
         when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of(powered));
 
         WeightOverviewDto ok = weightService.getOverview();
         assertThat(ok.getWeeklyTrainingCalories()).isEqualByComparingTo("720");
         assertThat(ok.isEnergyNeedPartial()).isFalse();
 
-        ActivityCoreView unknown = ActivityCoreView.builder().id(UUID.randomUUID()).movingTimeSec(3600).build();
+        ActivityCoreView unknown = ActivityCoreView.builder().id(UUID.randomUUID()).movingTimeSec(3600).sportType("Ride").build();
         when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of(powered, unknown));
         assertThat(weightService.getOverview().isEnergyNeedPartial()).isTrue();
+
+        ActivityCoreView walk = ActivityCoreView.builder().id(UUID.randomUUID()).movingTimeSec(3600).sportType("Walk").build();
+        when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of(powered, walk));
+        assertThat(weightService.getOverview().isEnergyNeedPartial()).isFalse();
     }
 
     private void stubNoActivities() {
@@ -168,6 +172,7 @@ class WeightServiceCalibrationTest {
         WeightOverviewDto result = weightService.getOverview();
 
         assertThat(result.getDataConfidence()).isEqualTo("wysoki");
+        assertThat(result.getDataConfidenceCode()).isEqualTo("HIGH");
     }
 
     @Test

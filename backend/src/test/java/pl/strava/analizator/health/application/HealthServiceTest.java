@@ -45,6 +45,7 @@ class HealthServiceTest {
 
         assertThat(overview.latest()).isNull();
         assertThat(overview.hrvTrend().direction()).isEqualTo("brak danych");
+        assertThat(overview.hrvTrend().directionCode()).isNull();
         assertThat(overview.hrvTrend().current()).isNull();
         assertThat(overview.sleepTrend().latestScore()).isNull();
         assertThat(overview.stressTrend().current()).isNull();
@@ -66,6 +67,7 @@ class HealthServiceTest {
         assertThat(overview.hrvTrend().periodAvg()).isNotNull();
         assertThat(overview.hrvTrend().sevenDayAvg()).isNotNull();
         assertThat(overview.hrvTrend().direction()).isIn("rosnący", "malejący", "stabilny");
+        assertThat(overview.hrvTrend().directionCode()).isIn("RISING", "FALLING", "FLAT");
 
         assertThat(overview.sleepTrend().latestScore()).isEqualTo((short) 84);
         assertThat(overview.sleepTrend().avgScore()).isNotNull();

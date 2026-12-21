@@ -31,8 +31,8 @@ export interface WeightViewModel {
   history: Array<{ id: string; date: string; notes?: string; value: string }>;
 }
 
-/** Backend sends Polish confidence levels; map them to message keys. */
-const CONFIDENCE_KEYS: Record<string, 'low' | 'medium' | 'high'> = { niski: 'low', 'średni': 'medium', wysoki: 'high' };
+/** Backend sends the stable `dataConfidenceCode`; map it to message keys. */
+const CONFIDENCE_KEYS: Record<string, 'low' | 'medium' | 'high'> = { LOW: 'low', MEDIUM: 'medium', HIGH: 'high' };
 
 function goalProgress(history: WeightRecord[], current: number | null, target: number): number | null {
   if (current == null || history.length === 0) return null;
@@ -74,7 +74,7 @@ export function buildWeightModel(overview: WeightOverview | undefined, t: Transl
   const need = overview?.dailyCaloricNeed != null ? Number(overview.dailyCaloricNeed) : null;
   const deficit = overview?.dailyDeficitOrSurplus != null ? Number(overview.dailyDeficitOrSurplus) : null;
   const intakeTarget = need != null && deficit != null ? need - deficit : null;
-  const confidenceKey = overview?.dataConfidence ? CONFIDENCE_KEYS[overview.dataConfidence] : undefined;
+  const confidenceKey = overview?.dataConfidenceCode ? CONFIDENCE_KEYS[overview.dataConfidenceCode] : undefined;
 
   const rows: WeightRow[] = [
     { key: 'weeklyChange', label: t('overview.weeklyWeightChange'), description: t('overview.kgPerWeek'), value: weeklyChange != null ? signed.format(weeklyChange) : null },

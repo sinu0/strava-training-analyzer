@@ -27,6 +27,8 @@ public class WeightOverviewDto {
     private BigDecimal recommendedDailyCalories;
     private BigDecimal weeklyWeightChange;
     private String dataConfidence;
+    /** Stable code for {@link #dataConfidence}: LOW, MEDIUM or HIGH. */
+    private String dataConfidenceCode;
     /** True when some ride of the last 7 days had neither calories nor measured power, so the need is underestimated. */
     private boolean energyNeedPartial;
 }
