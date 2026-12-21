@@ -121,10 +121,13 @@ public class FormScoreService {
         });
     }
 
-    private static EffortFormDto toDto(EffortForm form, SegmentEffort effort, Segment segment) {
-        Double actualSpeed = effort != null && effort.getDistanceM() != null && effort.getElapsedTimeSec() != null
-                && effort.getElapsedTimeSec() > 0
-                ? effort.getDistanceM().doubleValue() / effort.getElapsedTimeSec() * 3.6 : null;
+    static EffortFormDto toDto(EffortForm form, SegmentEffort effort, Segment segment) {
+        // the same duration the model's expectation uses (FormSampleBuilder): moving time, elapsed when it is missing
+        Integer duration = effort == null ? null
+                : effort.getMovingTimeSec() != null && effort.getMovingTimeSec() > 0 ? effort.getMovingTimeSec()
+                : effort.getElapsedTimeSec();
+        Double actualSpeed = effort != null && effort.getDistanceM() != null && duration != null && duration > 0
+                ? effort.getDistanceM().doubleValue() / duration * 3.6 : null;
         return EffortFormDto.builder()
                 .effortId(form.effortId())
                 .segmentId(form.segmentId())

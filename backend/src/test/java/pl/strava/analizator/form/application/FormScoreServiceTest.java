@@ -73,6 +73,18 @@ class FormScoreServiceTest {
     }
 
     @Test
+    void actualSpeedUsesTheMovingTimeLikeTheExpectation() {
+        SegmentEffort effort = SegmentEffort.builder().distanceM(java.math.BigDecimal.valueOf(1000))
+                .movingTimeSec(100).elapsedTimeSec(125).build();
+
+        var dto = FormScoreService.toDto(new EffortForm(UUID.randomUUID(), UUID.randomUUID(), 1L, 9.5, 0.05, null, null),
+                effort, null);
+
+        // 36 km/h over moving time (elapsed would give 28.8, below the 34.2 expected next to a +5 %)
+        assertThat(dto.getActualSpeedKmh()).isEqualTo(36.0);
+    }
+
+    @Test
     void aRunLeftRunningByARestartIsReportedFailed() {
         when(modelPort.isEnabled()).thenReturn(true);
         when(repository.findLatestRun(FormModelRun.KIND_DAY_FORM)).thenReturn(Optional.of(FormModelRun.builder()
