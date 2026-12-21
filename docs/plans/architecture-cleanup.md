@@ -141,7 +141,7 @@ Fixed the same night: sensor checks without ML, rejected/confirmed proposals com
 - [x] Refresh the training state without the ML sidecar (nightly 00:10; the HR model itself needs the sidecar)
 - [x] Exclude days covered by a confirmed non-trusted period from the calibration reference ratio
 - [ ] Decide (user): count trainer rides as activity for the day-form break, so a trainer-only winter is no detraining
-- [ ] Pick the walk-forward champion per fold from earlier months only (sidecar `walk_forward.py`)
+- [x] Pick the walk-forward champion per fold from earlier months only (sidecar `walk_forward.py`, day-form-2)
 - [ ] Query sensor details for one ride by its id (SensorSettingsService.activity reads ~9 whole tables)
 - [x] Skip the power stream in `kilojoulesBefore` when power is untrusted
 
