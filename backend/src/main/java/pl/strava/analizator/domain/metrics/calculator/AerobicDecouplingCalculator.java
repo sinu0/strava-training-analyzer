@@ -1,6 +1,7 @@
 package pl.strava.analizator.domain.metrics.calculator;
 
 import pl.strava.analizator.domain.metrics.ActivityMetricCalculator;
+import pl.strava.analizator.domain.metrics.MetricCalculationException;
 import pl.strava.analizator.domain.model.Activity;
 import pl.strava.analizator.domain.model.AthleteProfile;
 
@@ -27,6 +28,11 @@ public class AerobicDecouplingCalculator implements ActivityMetricCalculator<Dou
     }
 
     @Override
+    public String calculatorVersion() {
+        return "2"; // 2: no value instead of 0 for missing data
+    }
+
+    @Override
     public Double calculate(Activity activity, AthleteProfile profile) {
         int[] powerStream = activity.getPowerStream();
         int[] hrStream = activity.getHeartrateStream();
@@ -39,15 +45,16 @@ public class AerobicDecouplingCalculator implements ActivityMetricCalculator<Dou
         double secondHalfPower = average(powerStream, half, len);
         double secondHalfHr = average(hrStream, half, len);
 
+        // no heart rate or power in a half is missing data, not a perfect 0 % decoupling
         if (firstHalfHr == 0 || secondHalfHr == 0) {
-            return 0.0;
+            throw new MetricCalculationException("heart rate missing in one half of the ride");
         }
 
         double ratioFirst = firstHalfPower / firstHalfHr;
         double ratioSecond = secondHalfPower / secondHalfHr;
 
         if (ratioFirst == 0) {
-            return 0.0;
+            throw new MetricCalculationException("no power in the first half of the ride");
         }
 
         return ((ratioFirst - ratioSecond) / ratioFirst) * 100.0;

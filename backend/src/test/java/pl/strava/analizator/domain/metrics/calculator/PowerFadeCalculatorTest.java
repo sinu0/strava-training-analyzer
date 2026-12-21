@@ -56,4 +56,11 @@ class PowerFadeCalculatorTest {
 
         assertThat(fade).isGreaterThan(15.0);
     }
+
+    @Test
+    void noPowerInTheFirstQuarterIsMissingDataNotZeroFade() {
+        Activity activity = Activity.builder().powerStream(new int[]{0, 0, 200, 200, 200, 200, 200, 200}).build();
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> calculator.calculate(activity, null))
+                .isInstanceOf(pl.strava.analizator.domain.metrics.MetricCalculationException.class);
+    }
 }

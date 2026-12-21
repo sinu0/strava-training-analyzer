@@ -1,6 +1,7 @@
 package pl.strava.analizator.domain.metrics.calculator;
 
 import pl.strava.analizator.domain.metrics.ActivityMetricCalculator;
+import pl.strava.analizator.domain.metrics.MetricCalculationException;
 import pl.strava.analizator.domain.model.Activity;
 import pl.strava.analizator.domain.model.AthleteProfile;
 
@@ -25,17 +26,22 @@ public class PowerFadeCalculator implements ActivityMetricCalculator<Double> {
     }
 
     @Override
+    public String calculatorVersion() {
+        return "2"; // 2: no value instead of 0 for missing data
+    }
+
+    @Override
     public Double calculate(Activity activity, AthleteProfile profile) {
         int[] powerStream = activity.getPowerStream();
         if (powerStream == null || powerStream.length < 4) {
-            return 0.0;
+            throw new MetricCalculationException("power stream too short for power fade");
         }
 
         int quarter = powerStream.length / 4;
         double firstQuarter = average(powerStream, 0, quarter);
         double lastQuarter = average(powerStream, powerStream.length - quarter, powerStream.length);
         if (firstQuarter <= 0) {
-            return 0.0;
+            throw new MetricCalculationException("no power in the first quarter of the ride"); // missing data, not 0 % fade
         }
         return ((firstQuarter - lastQuarter) / firstQuarter) * 100.0;
     }

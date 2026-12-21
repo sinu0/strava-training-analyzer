@@ -75,4 +75,12 @@ class AerobicDecouplingCalculatorTest {
         double decoupling = calculator.calculate(activity, profile);
         assertThat(decoupling).isGreaterThan(5.0); // > 5% = poor aerobic endurance
     }
+
+    @Test
+    void noHeartRateInAHalfIsMissingDataNotZeroDecoupling() {
+        Activity activity = Activity.builder()
+                .powerStream(new int[]{200, 200, 200, 200}).heartrateStream(new int[]{140, 140, 0, 0}).build();
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> calculator.calculate(activity, null))
+                .isInstanceOf(pl.strava.analizator.domain.metrics.MetricCalculationException.class);
+    }
 }

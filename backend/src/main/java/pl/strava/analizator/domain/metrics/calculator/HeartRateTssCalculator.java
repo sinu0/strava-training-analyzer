@@ -18,9 +18,15 @@ public class HeartRateTssCalculator implements ActivityMetricCalculator<Double> 
     }
 
     @Override
+    public String calculatorVersion() {
+        return "2"; // 2: also for rides with a power stream
+    }
+
+    @Override
     public boolean supports(Activity activity) {
-        return !activity.hasPowerData() && activity.hasHeartrateData()
-                && activity.getAvgHeartrate() != null && activity.getAvgHeartrate() > 0;
+        // also with a power stream: load readers prefer measured power TSS and fall back to this one when the power
+        // is estimated, of unknown source or there is no FTP; skipping it left such rides with no load at all
+        return activity.hasHeartrateData() && activity.getAvgHeartrate() != null && activity.getAvgHeartrate() > 0;
     }
 
     @Override

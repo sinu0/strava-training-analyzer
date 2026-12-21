@@ -24,13 +24,14 @@ class HeartRateTssCalculatorTest {
     }
 
     @Test
-    void supports_falseWhenHasPower() {
+    void supports_trueWithPowerToo_soEstimatedPowerRidesStillHaveALoad() {
         Activity activity = Activity.builder()
                 .powerStream(new int[]{200})
                 .heartrateStream(new int[]{140})
                 .avgHeartrate((short) 140)
+                .movingTimeSec(3600)
                 .build();
-        assertThat(calculator.supports(activity)).isFalse();
+        assertThat(calculator.supports(activity)).isTrue();
     }
 
     @Test
