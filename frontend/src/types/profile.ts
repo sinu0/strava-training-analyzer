@@ -14,6 +14,8 @@ export type AthleteProfile = ApiShape<Schemas['AthleteProfileDto'], {
   restingHrBpm: number | null;
   weightKg: number | null;
   dateOfBirth: string | null;
+  heightCm: number | null;
+  sex: string | null;
   stravaAthleteId: number | null;
   currentZones: AthleteZone[];
 }>;

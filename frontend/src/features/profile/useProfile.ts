@@ -24,6 +24,8 @@ export interface UpdateProfileParams {
   maxHrBpm?: number | null;
   restingHrBpm?: number | null;
   dateOfBirth?: string | null;
+  heightCm?: number | null;
+  sex?: string | null;
 }
 
 export function useUpdateProfile() {

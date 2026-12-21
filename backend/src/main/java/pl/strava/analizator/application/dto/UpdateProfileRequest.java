@@ -41,4 +41,10 @@ public class UpdateProfileRequest {
     private BigDecimal weightKg;
 
     private LocalDate dateOfBirth;
+
+    @Min(100) @Max(250)
+    private Short heightCm;
+
+    @jakarta.validation.constraints.Pattern(regexp = "MALE|FEMALE")
+    private String sex;
 }

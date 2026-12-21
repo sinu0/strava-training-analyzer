@@ -1,5 +1,5 @@
 import MonitorWeightIcon from '@mui/icons-material/MonitorWeightOutlined';
-import { Box, Button, CircularProgress, Divider, Grid, Stack, TextField, Typography } from '@mui/material';
+import { Box, Button, CircularProgress, Divider, Grid, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { useEffect, useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 
@@ -116,6 +116,32 @@ export default function AthleteTab() {
               value={form.dateOfBirth}
               onChange={(dateOfBirth) => change({ dateOfBirth })}
             />
+          </Grid>
+          <Grid size={{ xs: 12, sm: 6 }}>
+            <TextField
+              label={t('athlete.fields.height')}
+              type="number"
+              fullWidth
+              size="small"
+              value={form.heightCm}
+              error={Boolean(errors.heightCm)}
+              helperText={errors.heightCm ? t('athlete.outOfRange', errors.heightCm) : t('athlete.fields.heightHelper')}
+              onChange={(event) => change({ heightCm: event.target.value })}
+              slotProps={{ htmlInput: { min: PROFILE_LIMITS.heightCm.min, max: PROFILE_LIMITS.heightCm.max, inputMode: 'numeric' } }}
+            />
+          </Grid>
+          <Grid size={{ xs: 12, sm: 6 }}>
+            <TextField
+              select
+              label={t('athlete.fields.sex')}
+              fullWidth
+              size="small"
+              value={form.sex}
+              onChange={(event) => change({ sex: event.target.value })}
+            >
+              <MenuItem value="MALE">{t('athlete.sex.male')}</MenuItem>
+              <MenuItem value="FEMALE">{t('athlete.sex.female')}</MenuItem>
+            </TextField>
           </Grid>
         </Grid>
         <Box sx={{ mt: 2 }}>
