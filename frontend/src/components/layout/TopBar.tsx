@@ -80,7 +80,7 @@ export default function TopBar({
                 <TopBarSyncButton />
               </Suspense>
               <Tooltip title={t('topBar.switchLanguage')}>
-                <RoundAction variant="bubble" size="md" aria-label={t('topBar.switchLanguage')} onClick={toggleLanguage}
+                <RoundAction variant="bubble" size="md" aria-label={`${language.toUpperCase()}: ${t('topBar.switchLanguage')}`} onClick={toggleLanguage}
                   icon={<Typography component="span" variant="caption">{language.toUpperCase()}</Typography>} />
               </Tooltip>
               <Tooltip title={themeToggleLabel}>

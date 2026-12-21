@@ -49,7 +49,7 @@ export function TopBarSection() {
           <>
             <StatusPill tone="success" variant="outline" label="LOCAL" />
             <RoundAction variant="bubble" size="md" aria-label="Synchronizuj" icon={<SwapHorizRoundedIcon />} />
-            <RoundAction variant="bubble" size="md" aria-label="Język: polski" icon={<Typography component="span" sx={{ fontWeight: 800, fontSize: '0.875rem' }}>PL</Typography>} />
+            <RoundAction variant="bubble" size="md" aria-label="PL, język polski" icon={<Typography component="span" sx={{ fontWeight: 800, fontSize: '0.875rem' }}>PL</Typography>} />
             <RoundAction variant="bubble" size="md" aria-label="Motyw" icon={<LightModeOutlinedIcon />} />
             <RoundAction variant="accentOutline" shape="circle" size="md" aria-label="Profil" icon={<PersonRoundedIcon />} />
           </>

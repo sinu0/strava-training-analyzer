@@ -88,6 +88,6 @@ export default function CalendarDay({ day, state, ariaLabel, onClick, selected =
     </>
   );
   return onClick
-    ? <ButtonBase aria-label={ariaLabel} aria-pressed={selected} onClick={onClick} sx={{ ...sx, '&:hover': { borderColor: ringed ? accent : tokens.surfaceStrongBorder }, '&.Mui-focusVisible': { boxShadow: tokens.focusRing } }}>{content}</ButtonBase>
+    ? <ButtonBase aria-label={cell ? ariaLabel : `${day}, ${ariaLabel}`} aria-pressed={selected} onClick={onClick} sx={{ ...sx, '&:hover': { borderColor: ringed ? accent : tokens.surfaceStrongBorder }, '&.Mui-focusVisible': { boxShadow: tokens.focusRing } }}>{content}</ButtonBase>
     : <Box role="img" aria-label={ariaLabel} sx={sx}>{content}</Box>;
 }

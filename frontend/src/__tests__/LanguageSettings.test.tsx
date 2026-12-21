@@ -21,11 +21,11 @@ describe('LanguageSettings', () => {
     renderSettings();
 
     expect(screen.getByRole('heading', { name: 'Język / Language' })).toBeDefined();
-    expect(screen.getByRole('button', { name: 'Polski' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('button', { name: /^Polski/ }).getAttribute('aria-pressed')).toBe('true');
 
-    fireEvent.click(screen.getByRole('button', { name: 'English' }));
+    fireEvent.click(screen.getByRole('button', { name: /^English/ }));
 
-    await waitFor(() => expect(screen.getByRole('button', { name: 'English' }).getAttribute('aria-pressed')).toBe('true'));
+    await waitFor(() => expect(screen.getByRole('button', { name: /^English/ }).getAttribute('aria-pressed')).toBe('true'));
     expect(window.localStorage.getItem('strava-analizator.language')).toBe('en');
     expect(await screen.findByText('Choose the app interface language.')).toBeDefined();
   });

@@ -46,23 +46,23 @@ describe('AiLanguageSettings', () => {
 
     expect(screen.getByRole('heading', { name: 'Język AI' })).toBeDefined();
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Polski' }).getAttribute('aria-pressed')).toBe('true'));
+      expect(screen.getByRole('button', { name: /^Polski/ }).getAttribute('aria-pressed')).toBe('true'));
     expect(mockedGet).toHaveBeenCalledWith('/v2/ai/settings');
 
-    fireEvent.click(screen.getByRole('button', { name: 'English' }));
+    fireEvent.click(screen.getByRole('button', { name: /^English/ }));
 
     await waitFor(() => expect(mockedPut).toHaveBeenCalledWith('/v2/ai/settings', { language: 'en' }));
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'English' }).getAttribute('aria-pressed')).toBe('true'));
+      expect(screen.getByRole('button', { name: /^English/ }).getAttribute('aria-pressed')).toBe('true'));
   });
 
   it('reports a failed save', async () => {
     mockedPut.mockRejectedValue(new Error('boom'));
     renderSettings();
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Polski' }).getAttribute('aria-pressed')).toBe('true'));
+      expect(screen.getByRole('button', { name: /^Polski/ }).getAttribute('aria-pressed')).toBe('true'));
 
-    fireEvent.click(screen.getByRole('button', { name: 'English' }));
+    fireEvent.click(screen.getByRole('button', { name: /^English/ }));
 
     expect(await screen.findByText('Nie udało się zapisać języka AI.')).toBeDefined();
   });

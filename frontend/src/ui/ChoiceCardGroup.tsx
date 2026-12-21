@@ -56,7 +56,6 @@ export default function ChoiceCardGroup<Value extends string>({
           <ToggleButton
             key={option.value}
             value={option.value}
-            aria-label={option.label}
             sx={{
               justifyContent: 'flex-start', textAlign: 'left', gap: 2, px: 1, py: 1.5, minHeight: 64,
               color: 'text.primary',

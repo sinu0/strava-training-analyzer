@@ -41,10 +41,10 @@ describe('TopBar', () => {
     renderTopBar('/');
 
     expect(screen.getByPlaceholderText('Szukaj aktywności…')).toBeDefined();
-    fireEvent.click(screen.getByRole('button', { name: 'Zmień język na angielski' }));
+    fireEvent.click(screen.getByRole('button', { name: /Zmień język na angielski/ }));
 
     expect(await screen.findByPlaceholderText('Search activities…')).toBeDefined();
-    expect(screen.getByRole('button', { name: 'Switch language to Polish' }).textContent).toBe('EN');
+    expect(screen.getByRole('button', { name: /Switch language to Polish/ }).textContent).toBe('EN');
     expect(screen.getByRole('button', { name: 'Switch to light theme' })).toBeDefined();
   });
 

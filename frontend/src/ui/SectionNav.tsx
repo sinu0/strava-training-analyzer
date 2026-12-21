@@ -58,7 +58,6 @@ export default function SectionNav<T extends string>({ items, value, onChange, a
           value={item.value}
           id={sectionTabId(idPrefix, item.value)}
           aria-controls={sectionPanelId(idPrefix, item.value)}
-          aria-label={item.label}
           icon={item.icon}
           iconPosition="start"
           label={desktop ? (

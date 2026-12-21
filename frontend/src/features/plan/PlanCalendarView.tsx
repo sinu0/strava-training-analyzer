@@ -99,7 +99,6 @@ export default function PlanCalendarView({ model, onSelect, onMonth, onComplete,
               id: row.date,
               highlight: row.selected,
               onClick: () => onSelect(row.date),
-              ariaLabel: row.ariaLabel,
               cells: {
                 weekday: <Typography variant="body2" color="text.secondary" component="span">{row.weekday}</Typography>,
                 date: <Typography variant="body2" color="text.secondary" component="span">{row.dateLabel}</Typography>,

@@ -344,7 +344,7 @@ describe('SettingsPage', () => {
   it('saves the AI coaching style', () => {
     renderSettings('ai');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Ostrożny naukowiec' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Ostrożny naukowiec/ }));
 
     expect(mutateAiSettings).toHaveBeenCalledWith({ coachingStyle: 'CONSERVATIVE_SCIENTIST' });
   });

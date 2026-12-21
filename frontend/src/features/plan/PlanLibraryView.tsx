@@ -137,7 +137,6 @@ export default function PlanLibraryView({ model, filters, onFilters, onSelect, o
               id: row.id,
               highlight: row.selected,
               onClick: () => onSelect(row.id),
-              ariaLabel: row.name,
               cells: {
                 name: (
                   <Box sx={{ minWidth: 0 }}>

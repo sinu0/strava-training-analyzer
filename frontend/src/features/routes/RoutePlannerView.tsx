@@ -78,7 +78,6 @@ export default function RoutePlannerView({ planner: p, map, elevation, pin }: Ro
                   id: row.id,
                   highlight: row.id === p.selectedRouteId,
                   onClick: () => { const route = byId.get(row.id); if (route) p.handleSelectRoute(route); },
-                  ariaLabel: row.name,
                   cells: {
                     name: <Box sx={{ whiteSpace: 'normal' }}>{row.name}<Typography variant="caption" component="div">{row.meta}</Typography></Box>,
                     actions: (
