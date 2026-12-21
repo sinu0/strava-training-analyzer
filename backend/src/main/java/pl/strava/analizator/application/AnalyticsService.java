@@ -756,7 +756,9 @@ public class AnalyticsService {
         }
 
         int durationMin = activity.getMovingTimeSec() / 60;
-        double intensity = intensityFactor != null ? intensityFactor.doubleValue() : 0.0;
+        // IF from Strava-estimated power is a guess: it made easy rides threshold sessions (as TrainingStateService)
+        double intensity = intensityFactor != null && Boolean.TRUE.equals(activity.getDeviceWatts())
+                ? intensityFactor.doubleValue() : 0.0;
         return switch (system) {
             case "THRESHOLD" -> isThresholdSession(durationMin, intensity)
                     ? BigDecimal.valueOf(durationMin * Math.max(0.8, Math.min(1.2, intensity / 0.95)))
