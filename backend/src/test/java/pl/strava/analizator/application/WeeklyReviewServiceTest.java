@@ -25,8 +25,9 @@ class WeeklyReviewServiceTest {
     private final TrainingPlanRepository plans = mock(TrainingPlanRepository.class);
     private final ActivityRepository activities = mock(ActivityRepository.class);
     private final CoachingFeedbackRepository feedback = mock(CoachingFeedbackRepository.class);
+    private final pl.strava.analizator.domain.port.WorkoutExecutionRepository executions = mock(pl.strava.analizator.domain.port.WorkoutExecutionRepository.class);
     private final WeeklyReviewService service = new WeeklyReviewService(
-            Clock.fixed(Instant.parse("2026-09-14T10:00:00Z"), ZoneId.of("Europe/Warsaw")), plans, activities, feedback);
+            Clock.fixed(Instant.parse("2026-09-14T10:00:00Z"), ZoneId.of("Europe/Warsaw")), plans, activities, feedback, executions);
 
     @Test
     void aPlanRiddenOutdoorsCountsAsDoneAndGymSessionsAreNotRides() {
@@ -46,5 +47,20 @@ class WeeklyReviewServiceTest {
         assertThat(review.getCompletedSessions()).isEqualTo(1);
         assertThat(review.getActivityCount()).isEqualTo(1);
         assertThat(review.getActualMinutes()).isEqualTo(60);
+    }
+
+    @Test
+    void aRideLinkedToOnePlanDoesNotAlsoCompleteAnotherOnItsDay() {
+        LocalDate monday = LocalDate.of(2026, 9, 7);
+        UUID ride = UUID.randomUUID();
+        when(plans.findByDateRange(monday, monday.plusDays(6))).thenReturn(List.of(
+                TrainingPlan.builder().id(UUID.randomUUID()).date(monday.plusDays(1)).status(TrainingPlanStatus.PLANNED).plannedDurationMin(60).build(),
+                TrainingPlan.builder().id(UUID.randomUUID()).date(monday.plusDays(2)).status(TrainingPlanStatus.PLANNED)
+                        .actualActivityId(ride).plannedDurationMin(60).build()));
+        when(activities.findByStartedAtBetween(any(), any())).thenReturn(List.of(
+                Activity.builder().id(ride).sportType("cycling").movingTimeSec(3600).startedAt(OffsetDateTime.parse("2026-09-08T16:00:00Z")).build()));
+        when(feedback.findBetween(any(), any())).thenReturn(List.of());
+
+        assertThat(service.review(monday).getCompletedSessions()).isEqualTo(1); // as the calendar shows it
     }
 }

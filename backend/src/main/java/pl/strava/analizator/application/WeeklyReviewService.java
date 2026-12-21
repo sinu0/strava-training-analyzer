@@ -21,6 +21,7 @@ public class WeeklyReviewService {
     private final TrainingPlanRepository plans;
     private final ActivityRepository activities;
     private final CoachingFeedbackRepository feedback;
+    private final pl.strava.analizator.domain.port.WorkoutExecutionRepository executions;
 
     public WeeklyReviewDto review(LocalDate from) {
         LocalDate to = from.plusDays(6);
@@ -30,7 +31,10 @@ public class WeeklyReviewService {
         var end = to.plusDays(1).atStartOfDay(clock.getZone()).toOffsetDateTime();
         // planned sessions are rides: gym sessions and walks are not compared with them
         var rides = activities.findByStartedAtBetween(start, end).stream().filter(pl.strava.analizator.domain.model.Activity::isCycling).toList();
-        var ridesByDay = rides.stream().filter(a -> a.getStartedAt() != null).collect(java.util.stream.Collectors.groupingBy(
+        // as the calendar: a ride linked to a plan or a player run is not the date fallback's to borrow
+        var linked = scheduled.stream().map(p -> p.getActualActivityId()).filter(Objects::nonNull).collect(java.util.stream.Collectors.toSet());
+        var ridesByDay = rides.stream().filter(a -> a.getStartedAt() != null)
+                .filter(a -> !linked.contains(a.getId()) && !executions.isActivityLinked(a.getId())).collect(java.util.stream.Collectors.groupingBy(
                 a -> a.getStartedAt().atZoneSameInstant(clock.getZone()).toLocalDate(), java.util.stream.Collectors.counting()));
         var plansByDay = scheduled.stream().collect(java.util.stream.Collectors.groupingBy(p -> p.getDate(), java.util.stream.Collectors.counting()));
         var responses = feedback.findBetween(start.toInstant(), end.toInstant().isAfter(clock.instant()) ? clock.instant() : end.toInstant());
