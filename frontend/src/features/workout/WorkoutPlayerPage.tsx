@@ -1,5 +1,5 @@
 import { Alert, Box, CircularProgress, Container } from '@mui/material';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 
 import type { ActualPowerPoint } from '@/features/workout/chart/WorkoutPowerChart';
@@ -9,6 +9,7 @@ import TrainerCockpit from './cockpit/TrainerCockpit';
 import { clampHrTarget, defaultHrTarget } from './devices/hrController';
 import { spinDownActive } from './devices/types';
 import { useTrainerSession } from './devices/useTrainerSession';
+import { hrModeSummary, type HrModeSample } from './hrModeSummary';
 import { workoutMessages } from './messages';
 import { clearActiveExecution } from './offlineStore';
 import { usePedalClock } from './pedalClock';
@@ -32,9 +33,13 @@ export default function WorkoutPlayerPage() {
   const [actualPower, setActualPower] = useState<ActualPowerPoint[]>([]);
   const ftpWatts = execution?.ftpWatts ?? null;
   const recordSample = recording.onSample;
+  // seconds ridden in heart-rate mode, for the summary; the ref is read when the summary renders
+  const hrTargetNow = useRef<number | null>(null);
+  const hrSamples = useRef<HrModeSample[]>([]);
 
   const onSample = useCallback((sample: RideSample) => {
     recordSample(sample);
+    if (hrTargetNow.current != null) hrSamples.current.push({ bpm: sample.heartRateBpm, watts: sample.powerWatts, targetBpm: hrTargetNow.current });
     if (sample.powerWatts != null && ftpWatts) {
       const point = { sec: sample.elapsedMs / 1000, pct: (sample.powerWatts / ftpWatts) * 100 };
       setActualPower((current) => [...current, point]);
@@ -44,6 +49,7 @@ export default function WorkoutPlayerPage() {
   const [storedHrTarget, setHrTarget] = useLocalStorage<number | null>('workout-hr-target', null);
   const hrTargetBpm = storedHrTarget ?? defaultHrTarget(execution?.lthrBpm);
   const trainer = useTrainerSession(execution, { onSample, onHeartbeat: player.reconcile, hrTargetBpm });
+  hrTargetNow.current = trainer.snapshot.mode === 'hr' ? trainer.snapshot.hr.targetBpm : null;
   const [autoPause, setAutoPause] = useLocalStorage('workout-auto-pause', true);
   const [cueVolume, setCueVolume] = useLocalStorage('workout-cue-volume', 0.6);
   useStepCues(execution, cueVolume);
@@ -71,6 +77,7 @@ export default function WorkoutPlayerPage() {
       <WorkoutSummary
         execution={execution}
         rampTest={isRampTest(execution.workoutNameSnapshot) ? { result: rampTestResult(actualPower, ftpWatts), currentFtp: ftpWatts } : undefined}
+        hrMode={hrModeSummary(hrSamples.current)}
         ride={ride.durationSec > 0 ? ride : null}
         fitDownloadUrl={recording.fitUrl}
         recordingState={recording.state}

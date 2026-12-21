@@ -46,3 +46,11 @@ export const RampTest: Story = {
     rampTest: { result: { bestMinuteWatts: 320, ftpWatts: 240 }, currentFtp: 230 },
   },
 };
+
+/** A free ride in heart-rate mode: time on the pulse target and the power drift between halves. */
+export const HeartRateRide: Story = {
+  args: {
+    execution: { ...completedExecution, workoutNameSnapshot: 'Jazda swobodna' },
+    hrMode: { minutes: 62, inTargetPct: 84, avgBpm: 131, firstHalfWatts: 158, secondHalfWatts: 150, driftPct: -5.1 },
+  },
+};

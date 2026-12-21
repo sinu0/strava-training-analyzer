@@ -9,6 +9,13 @@ export const workoutMessages = defineMessages({
       lockedByOther: 'Ten trening jest już otwarty w innej karcie lub oknie. Zamknij drugi odtwarzacz i odśwież stronę.',
       confirmAbort: 'Przerwać trening? Tego wykonania nie będzie można wznowić.',
     },
+    hrMode: {
+      title: 'Jazda według tętna · {minutes} min',
+      inTarget: 'Tętno w celu (±3)',
+      avgBpm: 'Śr. tętno',
+      power: 'Moc: 1. → 2. połowa',
+      explain: 'Liczone po 5 minutach rozjazdu. Spadek mocy przy tym samym tętnie to dryf: do ok. 5% świadczy o dobrej bazie tlenowej; więcej to zmęczenie, upał albo za mało picia.',
+    },
     rampTest: {
       suggested: 'FTP z testu rampowego',
       explain: 'Najlepsza minuta {best} W × 0,75. Obecne FTP w profilu: {current} W.',
@@ -76,6 +83,13 @@ export const workoutMessages = defineMessages({
       restoreFailed: 'Could not restore the active workout from the server or the device storage.',
       lockedByOther: 'This workout is already open in another tab or window. Close the other player and reload the page.',
       confirmAbort: 'Abort the workout? This execution cannot be resumed.',
+    },
+    hrMode: {
+      title: 'Heart-rate ride · {minutes} min',
+      inTarget: 'Pulse on target (±3)',
+      avgBpm: 'Avg heart rate',
+      power: 'Power: 1st → 2nd half',
+      explain: 'Counted after the first 5 minutes. Power falling at the same pulse is drift: up to about 5% means a good aerobic base; more points to fatigue, heat or too little to drink.',
     },
     rampTest: {
       suggested: 'FTP from the ramp test',
