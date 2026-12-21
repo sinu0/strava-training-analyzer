@@ -38,7 +38,6 @@ import pl.strava.analizator.domain.port.ActivityMetricRepository;
 import pl.strava.analizator.domain.port.ActivityRepository;
 import pl.strava.analizator.domain.port.ActivityTrainingEffectRepository;
 import pl.strava.analizator.domain.port.AthleteProfileRepository;
-import pl.strava.analizator.domain.port.DailySummaryRepository;
 import pl.strava.analizator.domain.port.SyncStateRepository;
 @ExtendWith(MockitoExtension.class)
 class StravaRepairServiceTest {
@@ -54,7 +53,6 @@ class StravaRepairServiceTest {
     @Mock private LapMetricsService lapMetricsService;
     @Mock private WorkoutEvaluationService workoutEvaluationService;
     @Mock private ActivityTrainingEffectRepository trainingEffectRepository;
-    @Mock private DailySummaryRepository dailySummaryRepository;
     @Mock private AiActivityNoteService aiActivityNoteService;
     @Mock private ActivityDataQualityService dataQualityService;
     @Mock private SegmentAnalysisService segmentAnalysisService;
@@ -70,7 +68,7 @@ class StravaRepairServiceTest {
         repairService = new StravaRepairService(profileRepository, activityRepository, syncDataSource,
                 lapMetricsService, dailyMetricsService, statusTracker,
                 new ActivityImportPipeline(metricRegistry, metricPersistenceService, workoutEvaluationService,
-                        trainingEffectRepository, dailySummaryRepository, heatmapService, aiActivityNoteService,
+                        trainingEffectRepository, heatmapService, aiActivityNoteService,
                         dataQualityService, segmentAnalysisService, routeMatchingService,
                         workoutActivityMatchingService));
         lenient().when(syncStateRepository.findFirst()).thenReturn(Optional.empty());
@@ -313,7 +311,7 @@ class StravaRepairServiceTest {
         SyncStatus status = repairService.resyncPowerProvenance(stage -> { });
 
         assertThat(status.getImported()).isEqualTo(1);
-        verify(workoutEvaluationService).calculateTrainingEffect(any(), any(), any());
+        verify(workoutEvaluationService).calculateTrainingEffect(any(), any());
         verify(dataQualityService, never()).assessAndSave(any());
         verify(aiActivityNoteService, never()).enqueueNoteGeneration(any());
     }

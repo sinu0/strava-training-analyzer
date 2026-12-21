@@ -31,7 +31,7 @@ class WorkoutEvaluationServiceTest {
     void powerRideWithFtpGetsScoresAndIfFromTheStoredNpAlgorithm() {
         AthleteProfile profile = AthleteProfile.builder().ftpWatts((short) 250).maxHrBpm((short) 190).build();
 
-        ActivityTrainingEffect effect = service.calculateTrainingEffect(ride(steady(3600, 250), steady(3600, 150)), profile, null);
+        ActivityTrainingEffect effect = service.calculateTrainingEffect(ride(steady(3600, 250), steady(3600, 150)), profile);
 
         assertThat(effect.getTrainingScore()).isNotNull();
         assertThat(effect.getRecoveryTimeHours()).isNotNull();
@@ -44,7 +44,7 @@ class WorkoutEvaluationServiceTest {
     void withoutFtpPowerDerivedValuesStayEmptyInsteadOfAssuming200W() {
         AthleteProfile noFtp = AthleteProfile.builder().maxHrBpm((short) 190).build();
 
-        ActivityTrainingEffect effect = service.calculateTrainingEffect(ride(steady(3600, 250), steady(3600, 150)), noFtp, null);
+        ActivityTrainingEffect effect = service.calculateTrainingEffect(ride(steady(3600, 250), steady(3600, 150)), noFtp);
 
         assertThat(effect.getTrainingScore()).isNull();
         assertThat(effect.getRecoveryTimeHours()).isNull();
@@ -57,7 +57,7 @@ class WorkoutEvaluationServiceTest {
 
     @Test
     void heartRateOnlyRideWithoutHrAnchorsInventsNothing() {
-        ActivityTrainingEffect effect = service.calculateTrainingEffect(ride(null, steady(3600, 150)), AthleteProfile.builder().build(), null);
+        ActivityTrainingEffect effect = service.calculateTrainingEffect(ride(null, steady(3600, 150)), AthleteProfile.builder().build());
 
         assertThat(effect.getTrainingScore()).isNull();
         assertThat(effect.getRecoveryTimeHours()).isNull();
@@ -70,7 +70,7 @@ class WorkoutEvaluationServiceTest {
     void heartRateOnlyRideWithMaxHrGetsAerobicEffect() {
         AthleteProfile profile = AthleteProfile.builder().maxHrBpm((short) 190).build();
 
-        ActivityTrainingEffect effect = service.calculateTrainingEffect(ride(null, steady(3600, 150)), profile, null);
+        ActivityTrainingEffect effect = service.calculateTrainingEffect(ride(null, steady(3600, 150)), profile);
 
         assertThat(effect.getAerobicTe()).isNotNull();
         assertThat(effect.getPrimaryBenefit()).isNotNull();
@@ -83,7 +83,7 @@ class WorkoutEvaluationServiceTest {
         Activity estimated = Activity.builder().id(UUID.randomUUID()).movingTimeSec(3600)
                 .avgPowerW((short) 97).deviceWatts(false).heartrateStream(steady(3600, 150)).build();
 
-        ActivityTrainingEffect effect = service.calculateTrainingEffect(estimated, profile, null);
+        ActivityTrainingEffect effect = service.calculateTrainingEffect(estimated, profile);
 
         assertThat(effect.getTrainingScore()).isNull();
         assertThat(effect.getRecoveryTimeHours()).isNull();
@@ -94,7 +94,7 @@ class WorkoutEvaluationServiceTest {
     void allZeroPowerGivesNoLoadInsteadOfTss30() {
         AthleteProfile profile = AthleteProfile.builder().ftpWatts((short) 250).maxHrBpm((short) 190).build();
 
-        ActivityTrainingEffect effect = service.calculateTrainingEffect(ride(steady(3600, 0), steady(3600, 150)), profile, null);
+        ActivityTrainingEffect effect = service.calculateTrainingEffect(ride(steady(3600, 0), steady(3600, 150)), profile);
 
         assertThat(effect.getTrainingScore()).isNull();
         assertThat(effect.getRecoveryTimeHours()).isNull();

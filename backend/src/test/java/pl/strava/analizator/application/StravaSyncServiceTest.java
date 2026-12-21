@@ -38,7 +38,6 @@ import pl.strava.analizator.domain.port.ActivityMetricRepository;
 import pl.strava.analizator.domain.port.ActivityRepository;
 import pl.strava.analizator.domain.port.ActivityTrainingEffectRepository;
 import pl.strava.analizator.domain.port.AthleteProfileRepository;
-import pl.strava.analizator.domain.port.DailySummaryRepository;
 import pl.strava.analizator.domain.port.SyncStateRepository;
 @ExtendWith(MockitoExtension.class)
 class StravaSyncServiceTest {
@@ -55,7 +54,6 @@ class StravaSyncServiceTest {
     @Mock private LapMetricsService lapMetricsService;
     @Mock private WorkoutEvaluationService workoutEvaluationService;
     @Mock private ActivityTrainingEffectRepository trainingEffectRepository;
-    @Mock private DailySummaryRepository dailySummaryRepository;
     @Mock private AiActivityNoteService aiActivityNoteService;
     @Mock private AutoSyncConfigPort autoSyncConfigPort;
     @Mock private ActivityDataQualityService dataQualityService;
@@ -71,7 +69,7 @@ class StravaSyncServiceTest {
     void setUp() {
         statusTracker = new SyncStatusTracker(syncStateRepository);
         syncService = newSyncService(new ActivityImportPipeline(metricRegistry, metricPersistenceService,
-                workoutEvaluationService, trainingEffectRepository, dailySummaryRepository, heatmapService,
+                workoutEvaluationService, trainingEffectRepository, heatmapService,
                 aiActivityNoteService, dataQualityService, segmentAnalysisService, routeMatchingService,
                 workoutActivityMatchingService));
         lenient().when(syncStateRepository.findFirst()).thenReturn(Optional.empty());
@@ -368,7 +366,7 @@ class StravaSyncServiceTest {
         stubNewActivityImport(saved);
         var effect = pl.strava.analizator.domain.model.ActivityTrainingEffect.builder().activityId(saved.getId()).build();
         when(metricRegistry.calculateAllActivityMetrics(any(), any())).thenReturn(Map.of("np", org.mockito.Mockito.mock(MetricResult.class)));
-        when(workoutEvaluationService.calculateTrainingEffect(any(), any(), any())).thenReturn(effect);
+        when(workoutEvaluationService.calculateTrainingEffect(any(), any())).thenReturn(effect);
         List<SyncStage> stages = new java.util.ArrayList<>();
 
         syncService.syncRecent(stages::add);
@@ -402,7 +400,7 @@ class StravaSyncServiceTest {
         when(segmentAnalysisService.importActivity(any(), any(), any())).thenThrow(new RuntimeException("segments"));
         when(routeMatchingService.matchActivity(any())).thenThrow(new RuntimeException("routes"));
         when(metricRegistry.calculateAllActivityMetrics(any(), any())).thenThrow(new RuntimeException("metrics"));
-        when(workoutEvaluationService.calculateTrainingEffect(any(), any(), any())).thenThrow(new RuntimeException("effect"));
+        when(workoutEvaluationService.calculateTrainingEffect(any(), any())).thenThrow(new RuntimeException("effect"));
         org.mockito.Mockito.doThrow(new RuntimeException("ai")).when(aiActivityNoteService).enqueueNoteGeneration(any());
 
         SyncStatus status = syncService.syncRecent();
@@ -418,7 +416,7 @@ class StravaSyncServiceTest {
     @Test
     void importWithoutOptionalServicesSkipsTheirSteps() {
         syncService = newSyncService(new ActivityImportPipeline(metricRegistry, metricPersistenceService,
-                workoutEvaluationService, trainingEffectRepository, dailySummaryRepository, heatmapService,
+                workoutEvaluationService, trainingEffectRepository, heatmapService,
                 null, null, null, null, null));
         Activity saved = savedRide();
         stubNewActivityImport(saved);
@@ -428,7 +426,7 @@ class StravaSyncServiceTest {
 
         assertThat(status.getImported()).isEqualTo(1);
         verify(aiActivityNoteService, never()).enqueueNoteGeneration(any());
-        verify(workoutEvaluationService).calculateTrainingEffect(any(), any(), any());
+        verify(workoutEvaluationService).calculateTrainingEffect(any(), any());
     }
 
     @Test
@@ -450,7 +448,7 @@ class StravaSyncServiceTest {
         verify(heatmapService, never()).invalidate(any());
         verify(routeMatchingService, never()).matchActivity(any());
         verify(metricRegistry).calculateAllActivityMetrics(existing, profile);
-        verify(workoutEvaluationService).calculateTrainingEffect(any(), any(), any());
+        verify(workoutEvaluationService).calculateTrainingEffect(any(), any());
         verify(workoutActivityMatchingService).matchImported(existing);
     }
 

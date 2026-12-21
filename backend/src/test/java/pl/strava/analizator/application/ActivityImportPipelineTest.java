@@ -15,8 +15,6 @@ import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
@@ -28,7 +26,6 @@ import pl.strava.analizator.domain.model.ActivityTrainingEffect;
 import pl.strava.analizator.domain.model.AthleteProfile;
 import pl.strava.analizator.domain.model.MetricResult;
 import pl.strava.analizator.domain.port.ActivityTrainingEffectRepository;
-import pl.strava.analizator.domain.port.DailySummaryRepository;
 
 class ActivityImportPipelineTest {
 
@@ -36,7 +33,6 @@ class ActivityImportPipelineTest {
     private final MetricPersistenceService metricPersistence = mock(MetricPersistenceService.class);
     private final WorkoutEvaluationService evaluation = mock(WorkoutEvaluationService.class);
     private final ActivityTrainingEffectRepository effects = mock(ActivityTrainingEffectRepository.class);
-    private final DailySummaryRepository summaries = mock(DailySummaryRepository.class);
     private final HeatmapService heatmap = mock(HeatmapService.class);
     private final AiActivityNoteService aiNotes = mock(AiActivityNoteService.class);
     private final ActivityDataQualityService quality = mock(ActivityDataQualityService.class);
@@ -44,7 +40,7 @@ class ActivityImportPipelineTest {
     private final RouteMatchingService routes = mock(RouteMatchingService.class);
     private final WorkoutActivityMatchingService workoutMatching = mock(WorkoutActivityMatchingService.class);
     private final ActivityImportPipeline pipeline = new ActivityImportPipeline(metricRegistry, metricPersistence,
-            evaluation, effects, summaries, heatmap, aiNotes, quality, segments, routes, workoutMatching);
+            evaluation, effects, heatmap, aiNotes, quality, segments, routes, workoutMatching);
 
     private final AthleteProfile profile = AthleteProfile.builder().id(UUID.randomUUID()).build();
     private final Activity activity = Activity.builder().id(UUID.randomUUID()).externalId("1")
@@ -54,8 +50,7 @@ class ActivityImportPipelineTest {
     @Test
     void runsEveryStepInOrderAndReportsTheirStages() {
         when(metricRegistry.calculateAllActivityMetrics(activity, profile)).thenReturn(Map.of("np", mock(MetricResult.class)));
-        when(summaries.findByDate(any())).thenReturn(Optional.empty());
-        when(evaluation.calculateTrainingEffect(activity, profile, null)).thenReturn(effect);
+        when(evaluation.calculateTrainingEffect(activity, profile)).thenReturn(effect);
         List<SyncStage> stages = new ArrayList<>();
 
         boolean ok = pipeline.run(activity, activity, profile, ActivityImportPipeline.AFTER_FETCH, stages::add);
@@ -84,7 +79,7 @@ class ActivityImportPipelineTest {
 
         assertThat(ok).isFalse();
         verify(routes).matchActivity(activity);
-        verify(evaluation).calculateTrainingEffect(any(), any(), any());
+        verify(evaluation).calculateTrainingEffect(any(), any());
         verify(aiNotes).enqueueNoteGeneration(activity.getId());
         verify(workoutMatching).matchImported(activity);
     }
@@ -96,31 +91,19 @@ class ActivityImportPipelineTest {
         pipeline.run(activity, null, profile, ActivityImportPipeline.METRICS_AND_EFFECT, stage -> { });
 
         verify(metricRegistry).calculateAllActivityMetrics(activity, profile);
-        verify(evaluation).calculateTrainingEffect(any(), any(), any());
+        verify(evaluation).calculateTrainingEffect(any(), any());
         verifyNoInteractions(heatmap, segments, routes, quality, aiNotes, workoutMatching);
     }
 
     @Test
     void optionalServicesThatAreOffAreSkipped() {
         ActivityImportPipeline minimal = new ActivityImportPipeline(metricRegistry, metricPersistence,
-                evaluation, effects, summaries, heatmap, null, null, null, null, null);
+                evaluation, effects, heatmap, null, null, null, null, null);
         when(metricRegistry.calculateAllActivityMetrics(any(), any())).thenReturn(Map.of());
 
         boolean ok = minimal.run(activity, activity, profile, ActivityImportPipeline.AFTER_FETCH, stage -> { });
 
         assertThat(ok).isTrue();
         verify(aiNotes, never()).enqueueNoteGeneration(any());
-    }
-
-    @Test
-    void trainingEffectWithoutAStartTimeHasNoDaySummary() {
-        Activity undated = activity.toBuilder().startedAt(null).build();
-        when(evaluation.calculateTrainingEffect(undated, null, null)).thenReturn(effect);
-
-        boolean ok = pipeline.run(undated, null, null, Set.of(ActivityImportPipeline.Step.TRAINING_EFFECT), stage -> { });
-
-        assertThat(ok).isTrue();
-        verify(effects).save(effect);
-        verifyNoInteractions(summaries);
     }
 }

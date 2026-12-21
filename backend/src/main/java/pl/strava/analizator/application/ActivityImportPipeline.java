@@ -14,10 +14,8 @@ import pl.strava.analizator.application.ai.AiActivityNoteService;
 import pl.strava.analizator.heatmap.application.HeatmapService;
 import pl.strava.analizator.domain.model.Activity;
 import pl.strava.analizator.domain.model.AthleteProfile;
-import pl.strava.analizator.domain.model.DailySummary;
 import pl.strava.analizator.domain.model.MetricResult;
 import pl.strava.analizator.domain.port.ActivityTrainingEffectRepository;
-import pl.strava.analizator.domain.port.DailySummaryRepository;
 
 /**
  * The derived-data steps that follow storing an activity, in one fixed order. Import, repairs and
@@ -58,7 +56,6 @@ public class ActivityImportPipeline {
     private final MetricPersistenceService metricPersistenceService;
     private final WorkoutEvaluationService workoutEvaluationService;
     private final ActivityTrainingEffectRepository trainingEffectRepository;
-    private final DailySummaryRepository dailySummaryRepository;
     private final HeatmapService heatmapService;
     private final AiActivityNoteService aiActivityNoteService;
     private final ActivityDataQualityService dataQualityService;
@@ -70,7 +67,6 @@ public class ActivityImportPipeline {
                                   MetricPersistenceService metricPersistenceService,
                                   WorkoutEvaluationService workoutEvaluationService,
                                   ActivityTrainingEffectRepository trainingEffectRepository,
-                                  DailySummaryRepository dailySummaryRepository,
                                   HeatmapService heatmapService,
                                   @Nullable AiActivityNoteService aiActivityNoteService,
                                   @Nullable ActivityDataQualityService dataQualityService,
@@ -81,7 +77,6 @@ public class ActivityImportPipeline {
         this.metricPersistenceService = metricPersistenceService;
         this.workoutEvaluationService = workoutEvaluationService;
         this.trainingEffectRepository = trainingEffectRepository;
-        this.dailySummaryRepository = dailySummaryRepository;
         this.heatmapService = heatmapService;
         this.aiActivityNoteService = aiActivityNoteService;
         this.dataQualityService = dataQualityService;
@@ -138,10 +133,7 @@ public class ActivityImportPipeline {
                 }
             }
             case TRAINING_EFFECT -> {
-                DailySummary daySummary = activity.getStartedAt() == null ? null
-                        : dailySummaryRepository.findByDate(activity.getStartedAt().toLocalDate()).orElse(null);
-                trainingEffectRepository.save(
-                        workoutEvaluationService.calculateTrainingEffect(activity, profile, daySummary));
+                trainingEffectRepository.save(workoutEvaluationService.calculateTrainingEffect(activity, profile));
             }
             case DATA_QUALITY -> {
                 if (dataQualityService != null) dataQualityService.assessAndSave(activity);

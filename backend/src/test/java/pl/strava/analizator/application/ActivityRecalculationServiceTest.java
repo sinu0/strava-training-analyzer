@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -26,19 +25,17 @@ import pl.strava.analizator.domain.model.MetricResult;
 import pl.strava.analizator.domain.port.ActivityRepository;
 import pl.strava.analizator.domain.port.ActivityTrainingEffectRepository;
 import pl.strava.analizator.domain.port.AthleteProfileRepository;
-import pl.strava.analizator.domain.port.DailySummaryRepository;
 
 class ActivityRecalculationServiceTest {
 
     private final AthleteProfileRepository profiles = mock(AthleteProfileRepository.class);
     private final ActivityRepository activities = mock(ActivityRepository.class);
-    private final DailySummaryRepository summaries = mock(DailySummaryRepository.class);
     private final ActivityTrainingEffectRepository effects = mock(ActivityTrainingEffectRepository.class);
     private final WorkoutEvaluationService evaluation = mock(WorkoutEvaluationService.class);
     private final MetricRegistry metricRegistry = mock(MetricRegistry.class);
     private final MetricPersistenceService metricPersistence = mock(MetricPersistenceService.class);
     private final ActivityImportPipeline pipeline = new ActivityImportPipeline(metricRegistry,
-            metricPersistence, evaluation, effects, summaries,
+            metricPersistence, evaluation, effects,
             mock(pl.strava.analizator.heatmap.application.HeatmapService.class), null, null, null, null, null);
     private final ActivityRecalculationService service =
             new ActivityRecalculationService(profiles, activities, pipeline);
@@ -53,8 +50,7 @@ class ActivityRecalculationServiceTest {
         when(profiles.findFirst()).thenReturn(Optional.of(profile));
         when(activities.findAll()).thenReturn(List.of(first, second));
         when(metricRegistry.calculateAllActivityMetrics(any(), any())).thenReturn(Map.of());
-        when(summaries.findByDate(any())).thenReturn(Optional.empty());
-        when(evaluation.calculateTrainingEffect(eq(first), eq(profile), isNull())).thenReturn(effect);
+        when(evaluation.calculateTrainingEffect(eq(first), eq(profile))).thenReturn(effect);
 
         service.recalculateAllActivityMetrics();
 
