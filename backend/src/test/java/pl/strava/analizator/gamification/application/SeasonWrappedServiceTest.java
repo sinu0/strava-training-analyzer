@@ -30,9 +30,6 @@ class SeasonWrappedServiceTest {
     @Mock
     private ActivityReadRepository activityReadRepository;
 
-    @Mock
-    private StreakService streakService;
-
     @Spy
     private java.time.Clock clock = java.time.Clock.fixed(java.time.Instant.parse("2025-01-01T00:00:00Z"), ZoneOffset.UTC);
 
@@ -45,8 +42,6 @@ class SeasonWrappedServiceTest {
     void pinLocale() {
         previous = Locale.getDefault();
         Locale.setDefault(Locale.ROOT); // String.format("%.1f") must print a dot
-        lenient().when(streakService.getStreakStats())
-                .thenReturn(Map.of("longestStreak", 2, "totalActiveDays", 3, "currentStreak", 0));
     }
 
     @AfterEach
@@ -78,7 +73,7 @@ class SeasonWrappedServiceTest {
 
     @Test
     void aggregatesTotalsAndFavourites() {
-        // 2024-01-06 is Saturday, 2024-01-07 Sunday, 2024-02-03 Saturday
+        // 2024-01-06 is Saturday, 2024-01-07 Sunday, 2024-02-03 Saturday: a 2-day streak, 3 active days in the year
         when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of(
                 ride("A", 1, 6, 8, 100, 1000, 3600),
                 ride("B", 1, 7, 8, 50, 500, 7200),

@@ -94,22 +94,22 @@ public class StreakService {
             }
         }
 
-        int longestStreak = 0;
-        int streak = sorted.isEmpty() ? 0 : 1;
-        for (int i = 1; i < sorted.size(); i++) {
-            if (sorted.get(i).equals(sorted.get(i - 1).plusDays(1))) {
-                streak++;
-            } else {
-                if (streak > longestStreak) longestStreak = streak;
-                streak = 1;
-            }
-        }
-        if (streak > longestStreak) longestStreak = streak;
-
         return Map.of(
                 "currentStreak", currentStreak,
-                "longestStreak", longestStreak,
+                "longestStreak", longestRun(sorted),
                 "totalActiveDays", activeDays.size()
         );
+    }
+
+    /** Longest run of consecutive days among the given distinct days. */
+    static int longestRun(java.util.Collection<LocalDate> days) {
+        List<LocalDate> sorted = days.stream().distinct().sorted().toList();
+        int longest = 0;
+        int streak = 0;
+        for (int i = 0; i < sorted.size(); i++) {
+            streak = i > 0 && sorted.get(i).equals(sorted.get(i - 1).plusDays(1)) ? streak + 1 : 1;
+            longest = Math.max(longest, streak);
+        }
+        return longest;
     }
 }

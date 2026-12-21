@@ -21,7 +21,6 @@ import pl.strava.analizator.domain.port.ActivityReadRepository;
 public class SeasonWrappedService {
 
     private final ActivityReadRepository activityReadRepository;
-    private final StreakService streakService;
     private final java.time.Clock clock;
 
     @Transactional(readOnly = true)
@@ -32,8 +31,8 @@ public class SeasonWrappedService {
 
         // summary rows only: loading full activities parsed every ride's streams (~285 kB each, 1.2 s a year)
         // rides only: gym, runs and walks are over half of all activities and are not "rides" in a cycling season
-        List<ActivityCoreView> activities = activityReadRepository.findCoresBetween(from, to).stream()
-                .filter(ActivityCoreView::isCycling).toList();
+        List<ActivityCoreView> all = activityReadRepository.findCoresBetween(from, to);
+        List<ActivityCoreView> activities = all.stream().filter(ActivityCoreView::isCycling).toList();
 
         double totalKm = activities.stream().mapToDouble(a -> toDouble(a.getDistanceM()) / 1000.0).sum();
         double totalElevation = activities.stream().mapToDouble(a -> toDouble(a.getElevationGainM())).sum();
@@ -87,10 +86,11 @@ public class SeasonWrappedService {
                 .map(Map.Entry::getKey)
                 .orElse("—");
 
-        // Streak stats
-        var streakStats = streakService.getStreakStats();
-        int longestStreak = ((Number) streakStats.get("longestStreak")).intValue();
-        int totalActiveDays = ((Number) streakStats.get("totalActiveDays")).intValue();
+        // the year's streak and active days (any activity, as the streak badges); the lifetime figures showed as the year's
+        java.util.Set<java.time.LocalDate> activeDays = all.stream().filter(a -> a.getStartedAt() != null)
+                .map(a -> a.getStartedAt().atZoneSameInstant(zone).toLocalDate()).collect(Collectors.toSet());
+        int longestStreak = StreakService.longestRun(activeDays);
+        int totalActiveDays = activeDays.size();
 
         // Fun facts
         String distanceFun = String.format("%s × Warszawa–Kraków (300 km)", roundStr(totalKm / 300.0));
