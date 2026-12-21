@@ -27,6 +27,17 @@ class ArchitectureTest {
     }
 
     @Test
+    void today_comes_from_the_app_clock() {
+        // the container runs in UTC: a zone-less now() puts 00:00–02:00 in Warsaw on the wrong day
+        noClasses().should().callMethod(java.time.LocalDate.class, "now")
+                .orShould().callMethod(java.time.LocalDateTime.class, "now")
+                .orShould().callMethod(java.time.OffsetDateTime.class, "now")
+                .orShould().callMethod(java.time.ZonedDateTime.class, "now")
+                .because("today is the athlete's day: use now(clock) with the injected Clock")
+                .check(classes);
+    }
+
+    @Test
     void domain_should_not_depend_on_infrastructure() {
         noClasses().that().resideInAPackage("..domain..")
                 .should().dependOnClassesThat().resideInAnyPackage(INFRA)

@@ -18,6 +18,7 @@ import pl.strava.analizator.records.adapters.persistence.PersonalRecordMapper;
 public class PersonalRecordRepositoryAdapter implements PersonalRecordRepository {
 
     private final PersonalRecordJpaRepository jpa;
+    private final java.time.Clock clock;
     private final PersonalRecordMapper mapper;
 
     @Override
@@ -32,7 +33,7 @@ public class PersonalRecordRepositoryAdapter implements PersonalRecordRepository
 
     @Override
     public List<PersonalRecord> findRecent(int days) {
-        return jpa.findRecent(LocalDate.now().minusDays(days)).stream().map(mapper::toDomain).toList();
+        return jpa.findRecent(LocalDate.now(clock).minusDays(days)).stream().map(mapper::toDomain).toList();
     }
 
     @Override

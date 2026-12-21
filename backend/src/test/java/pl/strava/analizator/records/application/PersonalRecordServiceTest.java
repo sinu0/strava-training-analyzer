@@ -76,6 +76,40 @@ class PersonalRecordServiceTest {
     }
 
     @Test
+    void aRecordStoredRoundedIsNotSetAgainByItsOwnRide() {
+        UUID id = UUID.randomUUID();
+        when(recordRepository.findAll()).thenReturn(List.of(PersonalRecord.builder()
+                .recordType(PersonalRecordType.BEST_5MIN_POWER).recordValue(312.3).activityId(id).build()));
+        when(activityReadRepository.findAllCores()).thenReturn(List.of(activity(id, 2024, 6, 1)));
+        when(metricRepository.findPowerCurves(any())).thenReturn(Map.of(
+                id, BestEfforts.fromJson(Map.of("efforts", Map.of("300", 312.34)))));
+
+        assertThat(service.detectNewRecords()).noneMatch(r -> r.getRecordType() == PersonalRecordType.BEST_5MIN_POWER);
+    }
+
+    @Test
+    void estimatedPowerSetsNoPowerRecord() {
+        UUID id = UUID.randomUUID();
+        when(recordRepository.findAll()).thenReturn(List.of());
+        when(activityReadRepository.findAllCores()).thenReturn(List.of(activity(id, 2024, 6, 1).toBuilder().deviceWatts(false).build()));
+        when(metricRepository.findPowerCurves(any())).thenReturn(Map.of(
+                id, BestEfforts.fromJson(Map.of("efforts", Map.of("5", 900.0)))));
+
+        assertThat(service.detectNewRecords()).noneMatch(r -> r.getRecordType() == PersonalRecordType.BEST_5S_POWER);
+    }
+
+    @Test
+    void aStreakIsDatedOnItsLastDayNotToday() {
+        when(recordRepository.findAll()).thenReturn(List.of());
+        when(activityReadRepository.findAllCores()).thenReturn(List.of(
+                activity(UUID.randomUUID(), 2023, 3, 1), activity(UUID.randomUUID(), 2023, 3, 2), activity(UUID.randomUUID(), 2023, 3, 3)));
+        when(metricRepository.findPowerCurves(any())).thenReturn(Map.of());
+
+        assertThat(service.detectNewRecords()).filteredOn(r -> r.getRecordType() == PersonalRecordType.LONGEST_STREAK_DAYS)
+                .extracting(PersonalRecord::getAchievedAt).containsExactly(java.time.LocalDate.of(2023, 3, 3));
+    }
+
+    @Test
     void detectNewRecords_failsWhenPowerCurvesCannotBeRead() {
         when(recordRepository.findAll()).thenReturn(List.of());
         when(activityReadRepository.findAllCores()).thenReturn(List.of(activity(UUID.randomUUID(), 2024, 6, 1)));
@@ -156,6 +190,7 @@ class PersonalRecordServiceTest {
         return ActivityCoreView.builder()
                 .id(id)
                 .sportType("cycling")
+                .deviceWatts(true)
                 .startedAt(OffsetDateTime.of(year, month, day, 8, 0, 0, 0, ZoneOffset.UTC))
                 .build();
     }

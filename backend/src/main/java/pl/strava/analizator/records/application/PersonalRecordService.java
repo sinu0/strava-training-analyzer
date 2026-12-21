@@ -104,8 +104,10 @@ public class PersonalRecordService {
                 .toList();
     }
 
-    private void checkPowerRecords(List<ActivityCoreView> activities, Map<PersonalRecordType, Double> bests,
+    private void checkPowerRecords(List<ActivityCoreView> rides, Map<PersonalRecordType, Double> bests,
                                    List<PersonalRecord> newRecords) {
+        // a best is measured power only (DECISIONS "Power provenance"): Strava's estimate is no record
+        List<ActivityCoreView> activities = measuredPower(rides);
         Map<UUID, BestEfforts> curves = loadPowerCurves(activities);
         checkSingleActivityRecord(activities, bests, newRecords, PersonalRecordType.BEST_5S_POWER,
                 a -> effort(curves, a, 5), "best 5s power");
@@ -168,7 +170,7 @@ public class PersonalRecordService {
                     .orElse(null);
 
             if (maxWeek != null) {
-                double current = maxWeek.getValue();
+                double current = Math.round(maxWeek.getValue() * 10.0) / 10.0; // compared as stored, or each sync re-adds it
                 double previous = bests.getOrDefault(PersonalRecordType.MOST_WEEKLY_HOURS, 0.0);
                 if (current > previous) {
                     newRecords.add(PersonalRecord.builder()
@@ -195,7 +197,7 @@ public class PersonalRecordService {
                     .orElse(null);
 
             if (maxWeek != null) {
-                double current = maxWeek.getValue();
+                double current = Math.round(maxWeek.getValue());
                 double previous = bests.getOrDefault(PersonalRecordType.MOST_ELEVATION_WEEK, 0.0);
                 if (current > previous) {
                     newRecords.add(PersonalRecord.builder()
@@ -221,16 +223,17 @@ public class PersonalRecordService {
         sorted.sort(null);
 
         int maxStreak = 0;
+        LocalDate streakEnd = null;
         int currentStreak = sorted.isEmpty() ? 0 : 1;
         for (int i = 1; i < sorted.size(); i++) {
             if (sorted.get(i).equals(sorted.get(i - 1).plusDays(1))) {
                 currentStreak++;
             } else {
-                if (currentStreak > maxStreak) maxStreak = currentStreak;
+                if (currentStreak > maxStreak) { maxStreak = currentStreak; streakEnd = sorted.get(i - 1); }
                 currentStreak = 1;
             }
         }
-        if (currentStreak > maxStreak) maxStreak = currentStreak;
+        if (currentStreak > maxStreak) { maxStreak = currentStreak; streakEnd = sorted.get(sorted.size() - 1); }
 
         if (maxStreak > 0) {
             double previous = bests.getOrDefault(PersonalRecordType.LONGEST_STREAK_DAYS, 0.0);
@@ -238,7 +241,7 @@ public class PersonalRecordService {
                 newRecords.add(PersonalRecord.builder()
                         .recordType(PersonalRecordType.LONGEST_STREAK_DAYS)
                         .recordValue(maxStreak)
-                        .achievedAt(LocalDate.now())
+                        .achievedAt(streakEnd)
                         .previousValue(previous > 0 ? previous : null)
                         .improvementPercent(previous > 0 ? Math.round((maxStreak - previous) / previous * 1000.0) / 10.0 : null)
                         .build());
@@ -255,16 +258,22 @@ public class PersonalRecordService {
         List<LocalDate> activeWeeks = new ArrayList<>(weeks.keySet());
         activeWeeks.sort(null);
         int maxWeekStreak = 0;
+        LocalDate lastWeek = null;
         int currentWeekStreak = activeWeeks.isEmpty() ? 0 : 1;
         for (int i = 1; i < activeWeeks.size(); i++) {
             if (activeWeeks.get(i).equals(activeWeeks.get(i - 1).plusWeeks(1))) {
                 currentWeekStreak++;
             } else {
-                if (currentWeekStreak > maxWeekStreak) maxWeekStreak = currentWeekStreak;
+                if (currentWeekStreak > maxWeekStreak) { maxWeekStreak = currentWeekStreak; lastWeek = activeWeeks.get(i - 1); }
                 currentWeekStreak = 1;
             }
         }
-        if (currentWeekStreak > maxWeekStreak) maxWeekStreak = currentWeekStreak;
+        if (currentWeekStreak > maxWeekStreak) { maxWeekStreak = currentWeekStreak; lastWeek = activeWeeks.get(activeWeeks.size() - 1); }
+        // the streak was set on its last active day
+        LocalDate weekStreakEnd = null;
+        for (LocalDate day : sorted) {
+            if (lastWeek != null && !day.isAfter(lastWeek.plusDays(6))) weekStreakEnd = day;
+        }
 
         if (maxWeekStreak > 0) {
             double previous = bests.getOrDefault(PersonalRecordType.LONGEST_STREAK_WEEKS, 0.0);
@@ -272,7 +281,7 @@ public class PersonalRecordService {
                 newRecords.add(PersonalRecord.builder()
                         .recordType(PersonalRecordType.LONGEST_STREAK_WEEKS)
                         .recordValue(maxWeekStreak)
-                        .achievedAt(LocalDate.now())
+                        .achievedAt(weekStreakEnd)
                         .previousValue(previous > 0 ? previous : null)
                         .improvementPercent(previous > 0 ? Math.round((maxWeekStreak - previous) / previous * 1000.0) / 10.0 : null)
                         .build());
@@ -280,15 +289,16 @@ public class PersonalRecordService {
         }
     }
 
-    private void checkTssRecords(List<ActivityCoreView> activities, Map<PersonalRecordType, Double> bests,
+    private void checkTssRecords(List<ActivityCoreView> rides, Map<PersonalRecordType, Double> bests,
                                  List<PersonalRecord> newRecords) {
+        List<ActivityCoreView> activities = measuredPower(rides);
         var activityIds = activities.stream().map(ActivityCoreView::getId).toList();
         var tssMap = metricRepository.findNumericValues(activityIds, MetricNames.TSS);
 
         for (var a : activities) {
             var tss = tssMap.get(a.getId());
             if (tss != null) {
-                double current = tss.doubleValue();
+                double current = Math.round(tss.doubleValue());
                 double previous = bests.getOrDefault(PersonalRecordType.HIGHEST_TSS_SESSION, 0.0);
                 if (current > previous) {
                     newRecords.add(PersonalRecord.builder()
@@ -305,14 +315,20 @@ public class PersonalRecordService {
         }
     }
 
+    private static List<ActivityCoreView> measuredPower(List<ActivityCoreView> rides) {
+        return rides.stream().filter(a -> Boolean.TRUE.equals(a.getDeviceWatts())).toList();
+    }
+
     private void checkSingleActivityRecord(List<ActivityCoreView> activities, Map<PersonalRecordType, Double> bests,
                                            List<PersonalRecord> newRecords, PersonalRecordType type,
                                            java.util.function.Function<ActivityCoreView, Double> extractor, String label) {
         double previous = bests.getOrDefault(type, 0.0);
 
         for (var a : activities) {
-            Double val = extractor.apply(a);
-            if (val == null || val <= previous || !isPlausible(type, val)) continue;
+            Double raw = extractor.apply(a);
+            if (raw == null) continue;
+            double val = Math.round(raw * 10.0) / 10.0; // compared as stored, or each sync re-adds the same record
+            if (val <= previous || !isPlausible(type, val)) continue;
             newRecords.add(PersonalRecord.builder()
                     .recordType(type)
                     .recordValue(Math.round(val * 10.0) / 10.0)
