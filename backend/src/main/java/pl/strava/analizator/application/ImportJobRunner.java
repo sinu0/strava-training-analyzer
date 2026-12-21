@@ -24,12 +24,16 @@ public class ImportJobRunner {
     private final StravaSyncService syncService;
     private final StravaRepairService repairService;
     private final FormModelJobService formModelJobService;
+    private final DailyMetricsService dailyMetricsService;
 
     @Async
     public void start(UUID jobId) {
         ProcessingJob job = jobRepository.findById(jobId)
                 .orElseThrow(() -> new ProcessingJobNotFoundException("Processing job not found: " + jobId));
         Instant now = Instant.now();
+        // the daily rebuild deletes the derived rows first: a run that broke off there left the PMC empty, and the
+        // retry, finding every ride already stored, imported nothing and so never rebuilt it
+        boolean dailyRebuildBrokeOff = SyncStage.UPDATE_DAILY.name().equals(job.getStage());
         job = jobRepository.save(job.toBuilder()
                 .status("RUNNING")
                 .attempt(job.getAttempt() + 1)
@@ -52,6 +56,10 @@ public class ImportJobRunner {
                         case "ACTIVITY_METADATA" -> repairService.resyncActivityMetadata(progress);
                         default -> syncService.syncRecent(progress);
                     };
+            if (dailyRebuildBrokeOff && result.getImported() == 0 && (recent == null || recent.getImported() == 0)) {
+                updateStage(jobId, SyncStage.UPDATE_DAILY);
+                dailyMetricsService.recalculateAll();
+            }
             boolean retryable = "rate_limited".equals(result.getStatus());
             Instant retryAt = retryable && result.getRateLimitResetsAt() != null
                     ? result.getRateLimitResetsAt()

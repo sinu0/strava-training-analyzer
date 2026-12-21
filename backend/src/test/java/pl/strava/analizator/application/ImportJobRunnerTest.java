@@ -30,6 +30,7 @@ class ImportJobRunnerTest {
     @Mock private StravaSyncService syncService;
     @Mock private StravaRepairService repairService;
     @Mock private FormModelJobService formModelJobService;
+    @Mock private DailyMetricsService dailyMetricsService;
 
     private ImportJobRunner runner;
     private ProcessingJob current;
@@ -37,7 +38,7 @@ class ImportJobRunnerTest {
 
     @BeforeEach
     void setUp() {
-        runner = new ImportJobRunner(jobRepository, syncService, repairService, formModelJobService);
+        runner = new ImportJobRunner(jobRepository, syncService, repairService, formModelJobService, dailyMetricsService);
         current = ProcessingJob.builder()
                 .id(UUID.randomUUID())
                 .jobType("IMPORT")
@@ -171,4 +172,25 @@ class ImportJobRunnerTest {
         assertThat(current.getStatus()).isEqualTo("FAILED");
         assertThat(current.getErrorMessage()).contains("Daily metrics rebuild failed").contains("db down");
     }
+
+    @Test
+    void aRetryAfterABrokenDailyRebuildRebuildsTheDailyMetrics() {
+        current = current.toBuilder().stage("UPDATE_DAILY").status("RETRYABLE").attempt(1).build();
+        when(syncService.syncRecent(any())).thenReturn(new SyncStatus("completed", Instant.now(), 0, 120, null));
+
+        runner.start(current.getId());
+
+        org.mockito.Mockito.verify(dailyMetricsService).recalculateAll();
+        assertThat(current.getStatus()).isEqualTo("COMPLETED");
+    }
+
+    @Test
+    void anOrdinaryRunWithNothingNewDoesNotRebuild() {
+        when(syncService.syncRecent(any())).thenReturn(new SyncStatus("completed", Instant.now(), 0, 120, null));
+
+        runner.start(current.getId());
+
+        org.mockito.Mockito.verify(dailyMetricsService, org.mockito.Mockito.never()).recalculateAll();
+    }
 }
+
