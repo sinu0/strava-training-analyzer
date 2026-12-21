@@ -234,6 +234,61 @@ class StravaSyncServiceTest {
         assertThat(saved.getAllValues().get(0).getHeartrateStream()).containsExactly(120, 121);
     }
 
+    @Test
+    void aRideRenamedOnStravaIsUpdatedWithoutAFetchOrRecalculation() {
+        Activity stored = processed(Activity.builder().externalId("A").source("strava").sportType("cycling").name("Morning Ride")
+                .stravaSportType("Ride").trainer(false).commute(false));
+        when(syncDataSource.fetchActivitiesPage(any(), anyInt(), any())).thenReturn(List.of(stored.toBuilder().id(null).name("Hill repeats").build()));
+        when(activityRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        SyncStatus status = syncService.syncRecent();
+
+        var saved = org.mockito.ArgumentCaptor.forClass(Activity.class);
+        verify(activityRepository).save(saved.capture());
+        assertThat(saved.getValue().getName()).isEqualTo("Hill repeats");
+        assertThat(saved.getValue().getId()).isEqualTo(stored.getId());
+        assertThat(status.getImported()).isEqualTo(1);
+        verify(syncDataSource, org.mockito.Mockito.never()).fetchActivityWithStreams(any(), anyString());
+        verify(metricRegistry, org.mockito.Mockito.never()).calculateAllActivityMetrics(any(), any());
+    }
+
+    @Test
+    void aRideMarkedAsTrainerOnStravaLeavesTheMapAndGetsItsMetricsAgain() {
+        Activity stored = processed(Activity.builder().externalId("A").source("strava").sportType("cycling").name("Ride")
+                .stravaSportType("Ride").trainer(false).commute(false));
+        when(syncDataSource.fetchActivitiesPage(any(), anyInt(), any())).thenReturn(List.of(stored.toBuilder().id(null).trainer(true).build()));
+        when(activityRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(metricRegistry.calculateAllActivityMetrics(any(), any())).thenReturn(Map.of());
+
+        syncService.syncRecent();
+
+        verify(heatmapService).invalidate(stored.getId());
+        verify(metricRegistry).calculateAllActivityMetrics(org.mockito.ArgumentMatchers.argThat(Activity::isIndoor), any());
+    }
+
+    @Test
+    void anUnchangedProcessedRideIsSkipped() {
+        Activity stored = processed(Activity.builder().externalId("A").source("strava").sportType("cycling").name("Ride")
+                .stravaSportType("Ride").trainer(false).commute(false));
+        when(syncDataSource.fetchActivitiesPage(any(), anyInt(), any())).thenReturn(List.of(stored.toBuilder().id(null).build()));
+
+        SyncStatus status = syncService.syncRecent();
+
+        assertThat(status.getSkipped()).isEqualTo(1);
+        verify(activityRepository, org.mockito.Mockito.never()).save(any());
+    }
+
+    private Activity processed(Activity.ActivityBuilder builder) {
+        Activity stored = builder.id(UUID.randomUUID()).build();
+        AthleteProfile profile = AthleteProfile.builder().id(UUID.randomUUID()).stravaAthleteId(123L).build();
+        when(profileRepository.findFirst()).thenReturn(Optional.of(profile));
+        when(activityRepository.existsByExternalIdAndSource(stored.getExternalId(), "strava")).thenReturn(true);
+        when(activityRepository.findByExternalIdAndSource(stored.getExternalId(), "strava")).thenReturn(Optional.of(stored));
+        when(activityMetricRepository.findAllByActivityId(stored.getId())).thenReturn(List.of(org.mockito.Mockito.mock(pl.strava.analizator.domain.model.MetricResult.class)));
+        when(trainingEffectRepository.findByActivityId(stored.getId())).thenReturn(Optional.of(org.mockito.Mockito.mock(pl.strava.analizator.domain.model.ActivityTrainingEffect.class)));
+        return stored;
+    }
+
     private static Activity summary(String externalId) {
         return Activity.builder().externalId(externalId).source("strava").sportType("cycling").build();
     }

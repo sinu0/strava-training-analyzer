@@ -7,6 +7,7 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Set;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -224,8 +225,7 @@ public class StravaSyncService {
         // a processed ride is not fetched again, even without streams (manual entry, 4xx on /streams): those cost
         // 3 calls on every run and kept a FULL sync from finishing; stream repair is resyncStreams' job
         if (existing != null && hasDerivedData(existing)) {
-            log.debug("Activity {} is processed, skipping", summaryActivity.getExternalId());
-            return false;
+            return applyStravaEdits(profile, existing, summaryActivity, progress);
         }
 
         if (existing == null || !ActivityImportPipeline.hasFullData(existing)) {
@@ -250,6 +250,39 @@ public class StravaSyncService {
 
         requirePipelineSuccess(pipeline.run(existing, null, profile, ActivityImportPipeline.DERIVED_ONLY, progress),
                 summaryActivity);
+        return true;
+    }
+
+    /**
+     * A processed ride edited on Strava (renamed, sport changed, marked as trainer or commute) takes the list
+     * summary's values without extra API calls; a change of sport or indoor status also redoes what depends on it.
+     * Returns whether the ride changed.
+     */
+    private boolean applyStravaEdits(AthleteProfile profile, Activity existing, Activity summary,
+                                     SyncProgressListener progress) {
+        Activity edited = existing.toBuilder()
+                .name(summary.getName() != null ? summary.getName() : existing.getName())
+                .sportType(summary.getSportType() != null ? summary.getSportType() : existing.getSportType())
+                .stravaSportType(summary.getStravaSportType() != null ? summary.getStravaSportType() : existing.getStravaSportType())
+                .trainer(summary.getTrainer() != null ? summary.getTrainer() : existing.getTrainer())
+                .commute(summary.getCommute() != null ? summary.getCommute() : existing.getCommute())
+                .build();
+        boolean kindChanged = !java.util.Objects.equals(edited.getSportType(), existing.getSportType())
+                || edited.isIndoor() != existing.isIndoor();
+        if (!kindChanged && java.util.Objects.equals(edited.getName(), existing.getName())
+                && java.util.Objects.equals(edited.getStravaSportType(), existing.getStravaSportType())
+                && java.util.Objects.equals(edited.getTrainer(), existing.getTrainer())
+                && java.util.Objects.equals(edited.getCommute(), existing.getCommute())) {
+            log.debug("Activity {} is processed, skipping", summary.getExternalId());
+            return false;
+        }
+        log.info("Activity {} was edited on Strava, updating it", summary.getExternalId());
+        Activity saved = activityRepository.save(edited.toBuilder().updatedAt(Instant.now()).build());
+        if (kindChanged) {
+            // shortcut: elevation gain stays as imported (a ride turned trainer keeps its barometric gain) until a stream resync
+            requirePipelineSuccess(pipeline.run(saved, null, profile, Set.of(ActivityImportPipeline.Step.HEATMAP,
+                    ActivityImportPipeline.Step.METRICS, ActivityImportPipeline.Step.TRAINING_EFFECT), progress), summary);
+        }
         return true;
     }
 
