@@ -179,6 +179,22 @@ class FormAggregatorTest {
     }
 
     @Test
+    void theSpreadAlsoRestartsAfterALongBreak() {
+        List<EffortResidual> residuals = new ArrayList<>(noisyHistory(20));
+        LocalDate back = START.plusDays(40 + FormAggregator.BREAK_DAYS + 5);
+        for (int day = 0; day < 4; day++) {
+            residuals.add(residual(UUID.randomUUID(), back.plusDays(day), null, day == 3 ? -0.10 : 0.0, 5));
+        }
+
+        FormScores scores = aggregator.aggregate(residuals);
+
+        // the fourth day back has a new trend, but too few new days for a spread: no z-score from before the break
+        DailyFormScore fourth = scores.days().get(scores.days().size() - 1);
+        assertThat(fourth.trend()).isNotNull();
+        assertThat(fourth.zScore()).isNull();
+    }
+
+    @Test
     void smallDeviationsBelowSmallestWorthwhileChangeStayNormal() {
         List<EffortResidual> residuals = new ArrayList<>(noisyHistory(20));
         UUID ride = UUID.randomUUID();

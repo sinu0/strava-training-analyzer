@@ -66,7 +66,9 @@ public class FormAggregator {
             LocalDate date = entry.getKey();
             boolean afterBreak = lastScored != null && ChronoUnit.DAYS.between(lastScored, date) > BREAK_DAYS;
             if (afterBreak) {
+                // the whole norm restarts (Mujika & Padilla): the pre-break spread and centre judged new days too
                 history.clear();
+                priorDeviations.clear();
             }
             Baseline baseline = new Baseline(trend(history, date), spread(priorDeviations), centre(priorDeviations),
                     smallestWorthwhileChange(history), afterBreak);
