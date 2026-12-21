@@ -34,7 +34,7 @@ Approved by the user 2026-12-20 (plan by Fable; full assessment below). Branch `
 - [x] Skip trainer rides (not only VirtualRide) in heatmap and route matching
 - [x] Heart-rate mode rides are scored against power targets: send the control mode with `/complete` and store compliance UNKNOWN (or an HR score) for HR runs
 - [ ] A second device on the same execution can complete it early from its own timer: re-GET before an automatic complete (`useWorkoutExecution.ts` ~110)
-- [ ] Send player actions one at a time (a slow PAUSE then RESUME → 409 → dropped; `useWorkoutExecution.ts` ~164)
+- [x] Send player actions one at a time (a slow PAUSE then RESUME → 409 → dropped; `useWorkoutExecution.ts` ~164)
 - [ ] Manual ride link for a plan done without the player (FIT export on the head unit): `finishedFor` needs a run today
 - [ ] Later: F6 floating HUD (desktop), F7 own route in slope mode
 

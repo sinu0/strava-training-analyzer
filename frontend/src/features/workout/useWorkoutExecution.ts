@@ -28,6 +28,20 @@ export function useWorkoutExecution(executionId: string, controlMode?: () => 'hr
   const [wakeMode, setWakeMode] = useState<WakeMode>('OFF');
   const persistedBucket = useRef(-1);
   const finalized = useRef(false);
+  // one mutation at a time: a slow PAUSE overtaken by RESUME was rejected (409) and dropped, the server stayed paused
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  const queued = useRef(0);
+  const enqueue = useCallback((send: () => Promise<WorkoutExecution | null | undefined>) => {
+    queued.current += 1;
+    const next = queue.current.then(send).then((server) => {
+      // only the newest answer may replace the local state; an older one would undo the actions sent after it
+      if (server && queued.current === 1) setExecution(server);
+    }).finally(() => {
+      queued.current -= 1;
+    });
+    queue.current = next.catch(() => undefined);
+    return next;
+  }, []);
   const controlModeRef = useRef(controlMode);
   controlModeRef.current = controlMode;
   const activeExecutionId = execution?.id;
@@ -118,10 +132,10 @@ export function useWorkoutExecution(executionId: string, controlMode?: () => 'hr
       ?? (globalThis.crypto?.randomUUID?.() ?? `finish-${Date.now()}`);
     localStorage.setItem(`workout-finish-key:${execution.id}`, key);
     setSaving(true);
-    void sendExecutionMutation(execution.id, execution.status === 'ABORTED' ? 'abort' : 'complete', {
+    void enqueue(() => sendExecutionMutation(execution.id, execution.status === 'ABORTED' ? 'abort' : 'complete', {
       idempotencyKey: key, occurredAt: execution.finishedAt ?? new Date().toISOString(), controlMode: controlModeRef.current?.(),
-    }).then((server) => server && setExecution(server)).finally(() => setSaving(false));
-  }, [execution]);
+    })).finally(() => setSaving(false));
+  }, [execution, enqueue]);
 
   // paused counts too: rides start paused until the pedals turn, and pairing or a spin-down must not let the screen sleep
   const holdWake = executionStatus === 'RUNNING' || executionStatus === 'PAUSED';
@@ -164,11 +178,11 @@ export function useWorkoutExecution(executionId: string, controlMode?: () => 'hr
     setExecution(local);
     const key = globalThis.crypto?.randomUUID?.() ?? `event-${Date.now()}-${type}`;
     setSaving(true);
-    void sendExecutionMutation(execution.id, 'events', {
+    void enqueue(() => sendExecutionMutation(execution.id, 'events', {
       type, idempotencyKey: key, occurredAt: new Date(nowMs).toISOString(),
       ...(delta != null ? { intensityDeltaPct: delta } : {}),
-    }).then((server) => server && setExecution(server)).finally(() => setSaving(false));
-  }, [execution, monotonicNow]);
+    })).finally(() => setSaving(false));
+  }, [execution, monotonicNow, enqueue]);
 
   const abort = useCallback(() => {
     setExecution((current) => (current ? workoutReducer(current, { type: 'ABORT', nowMs: monotonicNow() }) : current));
