@@ -182,12 +182,12 @@ Fixed the same night: a run and a FIT export use today's thresholds (not the pla
 - [ ] Implement: equipment km: sum cycling ride distance since the part was added
 - [ ] Implement: period comparison of different lengths: show per-week figures
 - [ ] Implement: late uploads: periodic (weekly) FULL list walk, no webhook
-- [ ] Implement: records: fastest average speed from 20 km; e-bike rides excluded from speed and distance records
+- [x] Implement: records: fastest average speed from 20 km; e-bike rides excluded from speed and distance records
 - [ ] Implement: remove the program read path
 - [ ] Implement: equipment km: sum ride distance since the purchase date
 - [ ] Implement: rides without calories: estimate from kJ or mark the energy need partial
 - [ ] Implement: nightly route suggestions off when there is no routing engine
-- [ ] Implement: badges: unlockedAt = the ride's date; evaluate after each sync
+- [x] Implement: badges: unlockedAt = the ride's date; evaluate after each sync
 - [ ] Implement: Today REST hero keeps the start button with a short rest warning
 - [ ] Implement: trainer rides count as activity for the day-form break
 - [ ] Implement: fill ftp_history and compute TSS/IF with the FTP valid on the ride's date
