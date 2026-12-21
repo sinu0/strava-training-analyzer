@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import lombok.RequiredArgsConstructor;
@@ -56,6 +57,20 @@ public class TrainingStateService {
     private final AthleteProfileRepository profileRepository;
     private final TrainingStateRepository repository;
     private final Clock clock;
+
+    /**
+     * Nightly, with or without the ML sidecar: the state was refreshed only inside the ML job, so on a server without
+     * ML new RPE ratings, check-ins and assessor versions never reached it.
+     */
+    @Scheduled(cron = "0 10 0 * * *", zone = "${app.timezone}")
+    public void nightlyRefresh() {
+        try {
+            refresh();
+        } catch (RuntimeException exception) {
+            org.slf4j.LoggerFactory.getLogger(TrainingStateService.class)
+                    .warn("Nightly training state refresh failed: {}", exception.getMessage());
+        }
+    }
 
     public List<DailyTrainingState> refresh() {
         Map<UUID, ActivityCoreView> activities = activities();
