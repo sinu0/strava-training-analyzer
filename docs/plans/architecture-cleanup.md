@@ -128,5 +128,5 @@ Do these only once both integration branches are in master — they move many fi
 - [x] Forecast card: hide or mark a `nextDate` already in the past
 - [ ] Segment backfill: skip a ride Strava answers 404 for (needs a not-found domain exception from the Strava adapter; a revoked token must still stop it)
 - [ ] Rebuild the daily metrics after a RECALCULATION job that broke off in UPDATE_DAILY (today the PMC stays empty until a rerun or the 00:05 rollup)
-- [ ] `/jobs/latest`: filter by job type, so a FORM_MODEL job does not hide the import's result
+- [x] `/jobs/latest`: filter by job type — checked: intended, the data page draws FORM_MODEL stages for the follow-up job; the import's result stays in the job history
 
