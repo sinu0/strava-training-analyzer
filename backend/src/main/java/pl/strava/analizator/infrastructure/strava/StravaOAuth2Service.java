@@ -128,6 +128,10 @@ public class StravaOAuth2Service {
                 throw new StravaApiException("Empty token response from Strava");
             }
             return parseTokenResponse(rawResponse);
+        } catch (org.springframework.web.client.ResourceAccessException
+                 | org.springframework.web.client.HttpServerErrorException e) {
+            // network error or 5xx: the job should be retried, not failed
+            throw new StravaTransientException("Strava token endpoint temporarily unavailable: " + e.getMessage(), e);
         } catch (RestClientException e) {
             throw new StravaApiException("Failed to exchange token with Strava: " + e.getMessage(), e);
         }

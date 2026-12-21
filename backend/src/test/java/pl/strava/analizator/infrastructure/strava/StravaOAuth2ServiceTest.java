@@ -167,6 +167,29 @@ class StravaOAuth2ServiceTest {
     }
 
     @Test
+    void tokenRefreshNetworkAndServerErrorsAreTransientButClientErrorsAreNot() {
+        AthleteProfile profile = AthleteProfile.builder()
+                .id(java.util.UUID.randomUUID()).stravaAthleteId(99L)
+                .stravaAccessToken(encryptionUtil.encrypt("old-token"))
+                .stravaRefreshToken(encryptionUtil.encrypt("refresh-token"))
+                .stravaTokenExpires(Instant.now().minusSeconds(100))
+                .build();
+        when(restTemplate.postForObject(anyString(), any(), same(String.class)))
+                .thenThrow(new org.springframework.web.client.ResourceAccessException("timeout"))
+                .thenThrow(org.springframework.web.client.HttpServerErrorException.create(
+                        org.springframework.http.HttpStatus.BAD_GATEWAY, "bad gateway",
+                        org.springframework.http.HttpHeaders.EMPTY, new byte[0], null))
+                .thenThrow(org.springframework.web.client.HttpClientErrorException.create(
+                        org.springframework.http.HttpStatus.BAD_REQUEST, "bad request",
+                        org.springframework.http.HttpHeaders.EMPTY, new byte[0], null));
+
+        assertThatThrownBy(() -> service.getValidAccessToken(profile)).isInstanceOf(StravaTransientException.class);
+        assertThatThrownBy(() -> service.getValidAccessToken(profile)).isInstanceOf(StravaTransientException.class);
+        assertThatThrownBy(() -> service.getValidAccessToken(profile))
+                .isInstanceOf(StravaApiException.class).isNotInstanceOf(StravaTransientException.class);
+    }
+
+    @Test
     void getValidAccessTokenRefreshesWhenExpired() {
         String encryptedRefresh = encryptionUtil.encrypt("refresh-token");
         AthleteProfile profile = AthleteProfile.builder()
