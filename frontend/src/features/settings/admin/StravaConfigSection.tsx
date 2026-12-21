@@ -5,6 +5,7 @@ import WebhookIcon from '@mui/icons-material/WebhookOutlined';
 import { Box, Button, CircularProgress, Stack, TextField, Tooltip, Typography } from '@mui/material';
 
 import { adminMessages } from '@/features/settings/admin/messages';
+import { storedRedirectUri } from '@/features/settings/stravaRedirectUri';
 import { SettingsSection, SettingsStack, EmptyValue, StatusList, StatusPill, StatusRow } from '@/ui';
 
 export interface StravaConfig {
@@ -69,8 +70,7 @@ export default function StravaConfigSection({
     ? <Typography variant="body2"><strong>{t('stravaConfig.valueSet')}</strong></Typography>
     : <EmptyValue label={t('stravaConfig.valueMissing')} showLabel />);
 
-  const storedRedirectUri = stravaConfig?.redirectUriSource === 'db' ? stravaConfig.redirectUri : '';
-  const redirectUriDirty = redirectUri.trim() !== storedRedirectUri;
+  const redirectUriDirty = redirectUri.trim() !== storedRedirectUri(stravaConfig);
 
   return (
     <SettingsStack>
