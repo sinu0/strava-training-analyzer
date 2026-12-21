@@ -205,6 +205,9 @@ public class SensorQualityService {
                 .filter(calibration -> calibration.ratio() != null)
                 .filter(calibration -> periods.stream().anyMatch(period -> period.status() == PeriodStatus.ACTIVE
                         && period.trust() == SensorTrust.TRUSTED && period.covers(SensorType.POWER, calibration.date())))
+                // a confirmed failure window inside an open trusted period would bias the reference
+                .filter(calibration -> periods.stream().noneMatch(period -> period.status() == PeriodStatus.ACTIVE
+                        && period.trust() != SensorTrust.TRUSTED && period.covers(SensorType.POWER, calibration.date())))
                 .map(ActivityCalibration::ratio).sorted().toList();
         if (trusted.size() < MIN_REFERENCE_RIDES) {
             return 1.0;

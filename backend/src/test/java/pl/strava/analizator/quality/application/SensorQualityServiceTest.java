@@ -194,5 +194,15 @@ class SensorQualityServiceTest {
 
         assertThat(SensorQualityService.referenceRatio(calibrations, periods)).isEqualTo(1.05);
         assertThat(SensorQualityService.referenceRatio(calibrations, List.of())).isEqualTo(1.0);
+
+        // a confirmed failure window inside the open trusted period does not shift the reference
+        for (int i = 0; i < 12; i++) {
+            calibrations.add(new ActivityCalibration(UUID.randomUUID(), LocalDate.of(2025, 9, 1).plusDays(i), 1.4,
+                    10, CalibrationVerdict.OUT_OF_BAND, 127.0));
+        }
+        List<SensorPeriod> withFailure = List.of(periods.getFirst(), new SensorPeriod(UUID.randomUUID(), SensorType.POWER,
+                LocalDate.of(2025, 9, 1), LocalDate.of(2025, 9, 30), SensorTrust.UNTRUSTED, false, PeriodStatus.ACTIVE,
+                "DETECTED", null));
+        assertThat(SensorQualityService.referenceRatio(calibrations, withFailure)).isEqualTo(1.05);
     }
 }
