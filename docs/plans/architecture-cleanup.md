@@ -144,3 +144,10 @@ Fixed the same night: sensor checks without ML, rejected/confirmed proposals com
 - [ ] Pick the walk-forward champion per fold from earlier months only (sidecar `walk_forward.py`)
 - [ ] Query sensor details for one ride by its id (SensorSettingsService.activity reads ~9 whole tables)
 - [x] Skip the power stream in `kilojoulesBefore` when power is untrusted
+
+## Backup on the home server (checked 2026-12-21)
+
+The server's database is covered only by the nightly Proxmox vzdump of VM103 (02:00, crash-consistent copy of `/srv/appdata/strava/pgdata`). `scripts/backup.sh` targets the local compose (`docker compose exec db`) and does not run against the `strava` stack.
+
+- [ ] Decide (user): add a nightly logical dump on VM103 (`docker exec strava-db pg_dump --format=custom` to a rotated folder), so a restore does not need a whole VM restore
+- [ ] Let `scripts/backup.sh` take the container name from an env var (e.g. `BACKUP_DB_CONTAINER=strava-db`) so it also runs on the server
