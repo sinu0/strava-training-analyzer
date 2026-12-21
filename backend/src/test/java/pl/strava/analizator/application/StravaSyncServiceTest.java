@@ -214,6 +214,26 @@ class StravaSyncServiceTest {
         verify(dailyMetricsService).recalculateAll();
     }
 
+    @Test
+    void anEmptyStreamsFetchKeepsTheStreamsAlreadyStored() {
+        AthleteProfile profile = AthleteProfile.builder().id(UUID.randomUUID()).stravaAthleteId(123L).build();
+        Activity stored = Activity.builder().id(UUID.randomUUID()).externalId("A").source("strava").sportType("cycling")
+                .heartrateStream(new int[] {120, 121}).build(); // no time or GPS stream: incomplete, so fetched again
+        when(profileRepository.findFirst()).thenReturn(Optional.of(profile));
+        when(syncDataSource.fetchActivitiesPage(any(), anyInt(), any())).thenReturn(List.of(summary("A")));
+        when(activityRepository.existsByExternalIdAndSource("A", "strava")).thenReturn(true);
+        when(activityRepository.findByExternalIdAndSource("A", "strava")).thenReturn(Optional.of(stored));
+        when(syncDataSource.fetchActivityWithStreams(any(), eq("A"))).thenReturn(summary("A")); // /streams answered 4xx: none
+        when(activityRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(metricRegistry.calculateAllActivityMetrics(any(), any())).thenReturn(Map.of());
+
+        syncService.syncRecent();
+
+        var saved = org.mockito.ArgumentCaptor.forClass(Activity.class);
+        verify(activityRepository, org.mockito.Mockito.atLeastOnce()).save(saved.capture());
+        assertThat(saved.getAllValues().get(0).getHeartrateStream()).containsExactly(120, 121);
+    }
+
     private static Activity summary(String externalId) {
         return Activity.builder().externalId(externalId).source("strava").sportType("cycling").build();
     }

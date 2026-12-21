@@ -231,7 +231,7 @@ public class StravaSyncService {
         if (existing == null || !ActivityImportPipeline.hasFullData(existing)) {
             progress.onStage(SyncStage.FETCH_DETAIL);
             Activity fullActivity = syncDataSource.fetchActivityWithStreams(
-                    profile, summaryActivity.getExternalId());
+                    profile, summaryActivity.getExternalId()).keepingStreamsOf(existing);
             List<Lap> enrichedLaps = lapMetricsService.enrichLaps(fullActivity, profile.getFtpWatts());
             Instant now = Instant.now();
             progress.onStage(SyncStage.STORE_ACTIVITY);
