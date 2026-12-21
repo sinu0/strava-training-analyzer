@@ -13,6 +13,7 @@ const profile: AthleteProfile = {
   restingHrBpm: null,
   weightKg: 74.2,
   dateOfBirth: '1990-05-01',
+  heightCm: 178, sex: 'MALE',
   stravaConnected: true,
   stravaAthleteId: 1,
   currentZones: [],
@@ -24,7 +25,14 @@ describe('athlete profile form', () => {
   it('starts from the saved profile with empty strings for missing values', () => {
     expect(profileFormFrom(profile)).toEqual({
       name: 'Jan Testowy', dateOfBirth: '1990-05-01', ftpWatts: '280', lthrBpm: '168', maxHrBpm: '', restingHrBpm: '',
+      heightCm: '178', sex: 'MALE',
     });
+  });
+
+  it('sends a changed sex and height, rejects height out of range', () => {
+    const form = { ...profileFormFrom(profile), sex: 'FEMALE', heightCm: '165' };
+    expect(buildProfileUpdate(profile, form)).toEqual({ sex: 'FEMALE', heightCm: 165 });
+    expect(validateProfileForm({ ...form, heightCm: '90' }).heightCm).toEqual({ min: 100, max: 250 });
   });
 
   it('sends only changed fields', () => {

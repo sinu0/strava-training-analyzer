@@ -23,6 +23,9 @@ public class AthleteProfile {
     private Short restingHrBpm;
     private BigDecimal weightKg;
     private LocalDate dateOfBirth;
+    private Short heightCm;
+    /** MALE or FEMALE; needed for the resting-energy formula. */
+    private String sex;
 
     private Long stravaAthleteId;
     private String stravaAccessToken;

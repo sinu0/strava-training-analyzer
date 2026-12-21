@@ -75,9 +75,8 @@ public class WeightService {
         OffsetDateTime now = OffsetDateTime.now(clock);
         OffsetDateTime sevenDaysAgo = now.minusDays(7);
         List<ActivityCoreView> recentActivities = activityReadRepository.findCoresBetween(sevenDaysAgo, now);
-        int weeklyTrainingCaloriesInt = recentActivities.stream()
-                .mapToInt(a -> a.getCalories() != null ? a.getCalories() : 0)
-                .sum();
+        int weeklyTrainingCaloriesInt = recentActivities.stream().mapToInt(WeightService::rideKcal).sum();
+        boolean energyNeedPartial = recentActivities.stream().anyMatch(a -> a.getCalories() == null && kjFromPower(a) == null);
         BigDecimal weeklyTrainingCalories = BigDecimal.valueOf(weeklyTrainingCaloriesInt);
 
         BigDecimal dailyCaloricNeed = null;
@@ -86,9 +85,10 @@ public class WeightService {
         BigDecimal weeksRemaining = null;
         BigDecimal recommendedDailyCalories = null;
 
-        if (currentWeight != null) {
+        Double bmrOrNull = currentWeight != null ? calculateBmr(currentWeight) : null;
+        if (bmrOrNull != null) {
             // BMR only (no activity factor)
-            double bmr = calculateBmr(currentWeight);
+            double bmr = bmrOrNull;
             // TDEE = BMR * 1.2 (sedentary base) + weekly training calories / 7
             double dailyFromTraining = weeklyTrainingCaloriesInt / 7.0;
             double tdee = bmr * 1.2 + dailyFromTraining;
@@ -133,6 +133,7 @@ public class WeightService {
                 .recommendedDailyCalories(recommendedDailyCalories)
                 .weeklyWeightChange(weeklyWeightChange)
                 .dataConfidence(dataConfidence)
+                .energyNeedPartial(energyNeedPartial)
                 .build();
     }
 
@@ -184,14 +185,27 @@ public class WeightService {
         weightRepository.deleteGoal(id);
     }
 
-    private double calculateBmr(BigDecimal weightKg) {
-        AthleteProfile profile = profileRepository.findFirst().orElse(null);
-        int age = 30;
-        if (profile != null && profile.getDateOfBirth() != null) {
-            age = (int) ChronoUnit.YEARS.between(profile.getDateOfBirth(), LocalDate.now(clock));
-        }
-        int heightCm = 178;
-        return 10.0 * weightKg.doubleValue() + 6.25 * heightCm - 5.0 * age + 5;
+    /** Mifflin-St Jeor resting energy; null unless height, sex and birth date are all known (no defaults). */
+    Double calculateBmr(BigDecimal weightKg) {
+        AthleteProfile p = profileRepository.findFirst().orElse(null);
+        if (p == null || p.getHeightCm() == null || p.getSex() == null || p.getDateOfBirth() == null) return null;
+        int age = (int) ChronoUnit.YEARS.between(p.getDateOfBirth(), LocalDate.now(clock));
+        return 10.0 * weightKg.doubleValue() + 6.25 * p.getHeightCm() - 5.0 * age + ("FEMALE".equals(p.getSex()) ? -161 : 5);
+    }
+
+    private static int rideKcal(ActivityCoreView a) {
+        if (a.getCalories() != null) return a.getCalories();
+        Double kj = kjFromPower(a);
+        return kj != null ? (int) Math.round(kj) : 0;
+    }
+
+    /**
+     * Mechanical work in kJ from measured power. For cycling kJ is approximately kcal (gross efficiency ~22-25 %
+     * cancels the 4.184 kJ/kcal factor, a standard rule of thumb), so no conversion is applied.
+     */
+    private static Double kjFromPower(ActivityCoreView a) {
+        if (!Boolean.TRUE.equals(a.getDeviceWatts()) || a.getAvgPowerW() == null || a.getMovingTimeSec() == null) return null;
+        return a.getAvgPowerW() * a.getMovingTimeSec() / 1000.0;
     }
 
     private void updateProfileWeight(BigDecimal weightKg) {

@@ -50,6 +50,47 @@ class WeightServiceCalibrationTest {
                 .build();
     }
 
+    private static AthleteProfile maleProfile() {
+        return AthleteProfile.builder().heightCm((short) 178).sex("MALE")
+                .dateOfBirth(LocalDate.now().minusYears(30).minusDays(1)).build();
+    }
+
+    @Test
+    void bmrNeedsHeightSexAndBirthDate() {
+        when(profileRepository.findFirst()).thenReturn(Optional.of(
+                AthleteProfile.builder().heightCm((short) 178).sex("MALE").build()));
+        assertThat(weightService.calculateBmr(BigDecimal.valueOf(80))).isNull();
+        when(profileRepository.findFirst()).thenReturn(Optional.empty());
+        assertThat(weightService.calculateBmr(BigDecimal.valueOf(80))).isNull();
+    }
+
+    @Test
+    void femaleBmrUsesMinus161() {
+        when(profileRepository.findFirst()).thenReturn(Optional.of(maleProfile().toBuilder().sex("FEMALE").build()));
+        // 10*60 + 6.25*178 - 5*30 - 161
+        assertThat(weightService.calculateBmr(BigDecimal.valueOf(60))).isEqualTo(1401.5);
+    }
+
+    @Test
+    void ridesWithoutCaloriesUseKjFromPowerOrMarkTheNeedPartial() {
+        WeightRecord latest = makeRecord(LocalDate.now(), 80.0);
+        when(weightRepository.findLatest()).thenReturn(Optional.of(latest));
+        when(weightRepository.findAllOrderByDate()).thenReturn(List.of(latest));
+        when(weightRepository.findActiveGoal()).thenReturn(Optional.empty());
+        when(profileRepository.findFirst()).thenReturn(Optional.of(maleProfile()));
+        ActivityCoreView powered = ActivityCoreView.builder().id(UUID.randomUUID()).deviceWatts(true)
+                .avgPowerW((short) 200).movingTimeSec(3600).build(); // 720 kJ
+        when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of(powered));
+
+        WeightOverviewDto ok = weightService.getOverview();
+        assertThat(ok.getWeeklyTrainingCalories()).isEqualByComparingTo("720");
+        assertThat(ok.isEnergyNeedPartial()).isFalse();
+
+        ActivityCoreView unknown = ActivityCoreView.builder().id(UUID.randomUUID()).movingTimeSec(3600).build();
+        when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of(powered, unknown));
+        assertThat(weightService.getOverview().isEnergyNeedPartial()).isTrue();
+    }
+
     private void stubNoActivities() {
         when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of());
     }
@@ -78,7 +119,7 @@ class WeightServiceCalibrationTest {
         when(weightRepository.findLatest()).thenReturn(Optional.of(latest));
         when(weightRepository.findAllOrderByDate()).thenReturn(List.of(latest));
         when(weightRepository.findActiveGoal()).thenReturn(Optional.empty());
-        when(profileRepository.findFirst()).thenReturn(Optional.empty());
+        when(profileRepository.findFirst()).thenReturn(Optional.of(maleProfile()));
         stubNoActivities();
 
         WeightOverviewDto result = weightService.getOverview();
@@ -95,7 +136,7 @@ class WeightServiceCalibrationTest {
         when(weightRepository.findLatest()).thenReturn(Optional.of(latest));
         when(weightRepository.findAllOrderByDate()).thenReturn(List.of(latest));
         when(weightRepository.findActiveGoal()).thenReturn(Optional.empty());
-        when(profileRepository.findFirst()).thenReturn(Optional.empty());
+        when(profileRepository.findFirst()).thenReturn(Optional.of(maleProfile()));
 
         // 2100 kcal from training in last 7 days → +300 kcal/day
         ActivityCoreView a1 = ActivityCoreView.builder().id(UUID.randomUUID()).calories(1050).build();
@@ -121,7 +162,7 @@ class WeightServiceCalibrationTest {
         when(weightRepository.findLatest()).thenReturn(Optional.of(records.get(3)));
         when(weightRepository.findAllOrderByDate()).thenReturn(records);
         when(weightRepository.findActiveGoal()).thenReturn(Optional.empty());
-        when(profileRepository.findFirst()).thenReturn(Optional.empty());
+        when(profileRepository.findFirst()).thenReturn(Optional.of(maleProfile()));
         stubNoActivities();
 
         WeightOverviewDto result = weightService.getOverview();
@@ -135,7 +176,7 @@ class WeightServiceCalibrationTest {
         when(weightRepository.findLatest()).thenReturn(Optional.of(latest));
         when(weightRepository.findAllOrderByDate()).thenReturn(List.of(latest));
         when(weightRepository.findActiveGoal()).thenReturn(Optional.empty());
-        when(profileRepository.findFirst()).thenReturn(Optional.empty());
+        when(profileRepository.findFirst()).thenReturn(Optional.of(maleProfile()));
         stubNoActivities();
 
         WeightOverviewDto result = weightService.getOverview();
@@ -151,7 +192,7 @@ class WeightServiceCalibrationTest {
         when(weightRepository.findLatest()).thenReturn(Optional.of(newer));
         when(weightRepository.findAllOrderByDate()).thenReturn(List.of(older, newer));
         when(weightRepository.findActiveGoal()).thenReturn(Optional.empty());
-        when(profileRepository.findFirst()).thenReturn(Optional.empty());
+        when(profileRepository.findFirst()).thenReturn(Optional.of(maleProfile()));
         stubNoActivities();
 
         WeightOverviewDto result = weightService.getOverview();

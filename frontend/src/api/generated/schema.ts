@@ -2346,6 +2346,8 @@ export interface components {
             email?: string;
             /** Format: int32 */
             ftpWatts?: number;
+            /** Format: int32 */
+            heightCm?: number;
             /** Format: uuid */
             id?: string;
             /** Format: int32 */
@@ -2355,6 +2357,7 @@ export interface components {
             name?: string;
             /** Format: int32 */
             restingHrBpm?: number;
+            sex?: string;
             /** Format: int64 */
             stravaAthleteId?: number;
             stravaConnected?: boolean;
@@ -3937,12 +3940,15 @@ export interface components {
             /** Format: int32 */
             ftpWatts?: number;
             /** Format: int32 */
+            heightCm?: number;
+            /** Format: int32 */
             lthrBpm?: number;
             /** Format: int32 */
             maxHrBpm?: number;
             name?: string;
             /** Format: int32 */
             restingHrBpm?: number;
+            sex?: string;
             weightKg?: number;
         };
         UpdateSegmentFavoriteRequest: {
@@ -4039,6 +4045,7 @@ export interface components {
             dailyCaloricNeed?: number;
             dailyDeficitOrSurplus?: number;
             dataConfidence?: string;
+            energyNeedPartial?: boolean;
             goal?: components["schemas"]["WeightGoalDto"];
             history?: components["schemas"]["WeightRecordDto"][];
             recommendedDailyCalories?: number;

@@ -28,6 +28,8 @@ public class AthleteProfileDto {
     private Short restingHrBpm;
     private BigDecimal weightKg;
     private LocalDate dateOfBirth;
+    private Short heightCm;
+    private String sex;
     private boolean stravaConnected;
     private Long stravaAthleteId;
     private List<TrainingZoneDto> currentZones;

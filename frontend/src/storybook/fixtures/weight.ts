@@ -18,7 +18,7 @@ export const weightGoal: WeightGoal = {
 
 export const weightOverview: WeightOverview = {
   currentWeightKg: 75.1, goal: weightGoal, history: weightHistory,
-  dailyCaloricNeed: 2650, dailyDeficitOrSurplus: 350, weeksRemaining: 16,
+  energyNeedPartial: false, dailyCaloricNeed: 2650, dailyDeficitOrSurplus: 350, weeksRemaining: 16,
   weeklyTrainingCalories: 4200, adjustedDailyTdee: 3250, recommendedDailyCalories: 2900,
   weeklyWeightChange: -0.3, dataConfidence: 'wysoki',
 };
@@ -26,7 +26,7 @@ export const weightOverview: WeightOverview = {
 /** One weigh-in, no goal, no calorie estimates: every derived value is "no data". */
 export const weightOverviewSparse: WeightOverview = {
   currentWeightKg: 75.1, goal: null, history: weightHistory.slice(-1),
-  dailyCaloricNeed: null, dailyDeficitOrSurplus: null, weeksRemaining: null,
+  energyNeedPartial: false, dailyCaloricNeed: null, dailyDeficitOrSurplus: null, weeksRemaining: null,
   weeklyTrainingCalories: null, adjustedDailyTdee: null, recommendedDailyCalories: null,
   weeklyWeightChange: null, dataConfidence: 'niski',
 };

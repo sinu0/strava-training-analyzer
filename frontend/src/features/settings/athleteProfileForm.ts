@@ -7,6 +7,7 @@ export const PROFILE_LIMITS = {
   lthrBpm: { min: 100, max: 220 },
   maxHrBpm: { min: 120, max: 250 },
   restingHrBpm: { min: 30, max: 100 },
+  heightCm: { min: 100, max: 250 },
 } as const;
 
 export type NumericProfileField = keyof typeof PROFILE_LIMITS;
@@ -14,6 +15,7 @@ export type NumericProfileField = keyof typeof PROFILE_LIMITS;
 export interface ProfileForm extends Record<NumericProfileField, string> {
   name: string;
   dateOfBirth: string;
+  sex: string;
 }
 
 export type ProfileFormErrors = Partial<Record<NumericProfileField, { min: number; max: number }>>;
@@ -28,6 +30,8 @@ export function profileFormFrom(profile: AthleteProfile): ProfileForm {
     lthrBpm: profile.lthrBpm?.toString() ?? '',
     maxHrBpm: profile.maxHrBpm?.toString() ?? '',
     restingHrBpm: profile.restingHrBpm?.toString() ?? '',
+    heightCm: profile.heightCm?.toString() ?? '',
+    sex: profile.sex ?? '',
   };
 }
 
@@ -50,6 +54,7 @@ export function buildProfileUpdate(profile: AthleteProfile, form: ProfileForm): 
   const name = form.name.trim();
   if (name && name !== profile.name) update.name = name;
   if (form.dateOfBirth && form.dateOfBirth !== (profile.dateOfBirth ?? '')) update.dateOfBirth = form.dateOfBirth;
+  if (form.sex && form.sex !== (profile.sex ?? '')) update.sex = form.sex;
   for (const field of NUMERIC_FIELDS) {
     const raw = form[field].trim();
     if (raw && Number(raw) !== profile[field]) update[field] = Number(raw);
