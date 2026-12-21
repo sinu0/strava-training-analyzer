@@ -113,7 +113,7 @@ test.describe('Tryb mediów w kokpicie', () => {
     await page.getByRole('button', { name: 'Odtwórz' }).click();
     await expect(page.getByRole('heading', { name: 'Jazda w strefie 2' })).toBeVisible();
     await expect(page.getByText('Spokojna jazda buduje bazę tlenową.')).toBeVisible();
-    await page.getByRole('button', { name: 'Pokaż oryginalną stronę' }).click();
+    await page.getByRole('button', { name: 'Tryb czytania', pressed: true }).click();
     await expect(page.locator('iframe[title="Odtwarzacz mediów"]')).toHaveAttribute('src', 'https://example.com/article');
     await expect(page.getByText(/odmawia|nie pozwala na osadzenie/)).toBeVisible();
     await expect(page.getByRole('button', { name: 'Otwórz w nowym oknie' })).toBeVisible();
