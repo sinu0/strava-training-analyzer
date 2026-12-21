@@ -13,7 +13,12 @@ import org.springframework.stereotype.Component;
 @Component
 public class PublicAddressGuard {
 
-    /** True when the host resolves and none of its addresses is local, private, link-local, CGNAT or multicast. */
+    /**
+     * True when the host resolves and none of its addresses is local, private, link-local, CGNAT or multicast.
+     * shortcut: HttpClient resolves the host again (DNS rebinding); both lookups share the JVM's 30 s positive DNS
+     * cache, which closes the gap in practice. java.net.http cannot pin the checked IP while keeping Host/SNI, so
+     * pinning needs another HTTP client (custom DnsResolver) — do it if the reader is ever exposed beyond one user.
+     */
     public boolean isPublic(String host) {
         try {
             InetAddress[] addresses = InetAddress.getAllByName(host);

@@ -115,7 +115,8 @@ public class DailyMetricsService {
                 saveTrainingMonotony(segment.loads(), profile);
             }
         }
-        // The profile FTP is undated, so it is logged for today only; the log becomes the FTP history.
+        // The profile FTP is undated, so it is logged for today only; this daily log is the FTP trend shown in
+        // analytics and the AI context. Ride metrics use the dated ftp_history (FtpHistoryService) instead.
         saveToday(MetricNames.FTP, profileFtp);
         saveToday(MetricNames.ESTIMATED_FTP, estimateFtpFromPowerCurves(activities));
         saveDailyActivityMetrics(activities);
