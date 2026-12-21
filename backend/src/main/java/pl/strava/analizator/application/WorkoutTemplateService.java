@@ -92,6 +92,14 @@ public class WorkoutTemplateService {
     }
 
     /** Target power (% FTP) for each second of the workout; ramps are linear. */
+    /** TSS of the steps ridden as planned (normalized intensity over their seconds); null without a duration. */
+    public static BigDecimal stepsTss(List<WorkoutStep> steps) {
+        int[] profile = secondsProfile(steps);
+        if (profile.length == 0) return null;
+        double intensity = Math.pow(java.util.Arrays.stream(profile).mapToDouble(p -> Math.pow(p / 100.0, 4)).average().orElse(0), 0.25);
+        return BigDecimal.valueOf(profile.length / 3600.0 * intensity * intensity * 100).setScale(1, RoundingMode.HALF_UP);
+    }
+
     private static int[] secondsProfile(List<WorkoutStep> steps) {
         java.util.ArrayList<Integer> out = new java.util.ArrayList<>();
         for (WorkoutStep s : steps) {

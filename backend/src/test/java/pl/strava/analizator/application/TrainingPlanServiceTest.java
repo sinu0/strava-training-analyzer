@@ -310,6 +310,9 @@ class TrainingPlanServiceTest {
         assertThat(scheduled.getWorkoutNameSnapshot()).isEqualTo("Sweet Spot snapshot");
         assertThat(scheduled.getWorkoutStepsSnapshot()).containsExactlyElementsOf(scaledSteps);
         assertThat(scheduled.getWorkoutStepsSnapshot()).isNotSameAs(scaledSteps);
+        // 15 min at sweet spot, not the template's 10 min load
+        assertThat(scheduled.getPlannedTss()).isEqualByComparingTo(WorkoutTemplateService.stepsTss(scaledSteps));
+        assertThat(scheduled.getPlannedTss()).isGreaterThan(java.math.BigDecimal.valueOf(15));
         assertThat(scheduled.getFtpWatts()).isEqualTo(286);
         assertThat(scheduled.getLthrBpm()).isEqualTo(171);
         assertThat(scheduled.getMaxHrBpm()).isEqualTo(188);

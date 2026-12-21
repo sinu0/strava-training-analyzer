@@ -58,17 +58,30 @@ function scaleSteps(steps: WorkoutStep[], factor: number, mode: ScaleMode): Work
         return { ...step, repeat: newRepeat };
       }
     }
+    // the interval modes change only the intervals: warmup and cooldown stay as written
+    if (mode !== 'PROPORTIONAL') return step;
     return { ...step, durationSec: Math.round((step.durationSec ?? 0) * factor) };
   });
 }
 
-function calcTotalSec(steps: WorkoutStep[]): number {
+export function calcTotalSec(steps: WorkoutStep[]): number {
   return steps.reduce((sum, s) => {
     if (s.type === 'interval') {
       return sum + ((s.onDurationSec ?? 0) + (s.offDurationSec ?? 0)) * (s.repeat ?? 1);
     }
     return sum + (s.durationSec ?? 0);
   }, 0);
+}
+
+/** The template's steps scaled towards `targetMin`; the interval modes change only the intervals. */
+export function scaleToTarget(steps: WorkoutStep[], targetMin: number, mode: ScaleMode): WorkoutStep[] {
+  const originalSec = calcTotalSec(steps);
+  if (originalSec === 0) return steps;
+  if (mode === 'PROPORTIONAL') return scaleSteps(steps, (targetMin * 60) / originalSec, mode);
+  // the intervals take the target time left after the fixed steps
+  const intervalSec = calcTotalSec(steps.filter((s) => s.type === 'interval'));
+  if (intervalSec === 0) return steps;
+  return scaleSteps(steps, Math.max(0, targetMin * 60 - (originalSec - intervalSec)) / intervalSec, mode);
 }
 
 function tomorrow(): string {
@@ -85,13 +98,7 @@ export default function AddToCalendarDialog({ template, open, onClose }: Props) 
   const [scaleMode, setScaleMode] = useState<ScaleMode>('PROPORTIONAL');
   const createEntry = useCreateWorkoutEntry();
 
-  const scaledSteps = useMemo(() => {
-    if (!template?.steps) return [];
-    const originalSec = calcTotalSec(template.steps);
-    if (originalSec === 0) return template.steps;
-    const factor = (targetMin * 60) / originalSec;
-    return scaleSteps(template.steps, factor, scaleMode);
-  }, [template, targetMin, scaleMode]);
+  const scaledSteps = useMemo(() => (template?.steps ? scaleToTarget(template.steps, targetMin, scaleMode) : []), [template, targetMin, scaleMode]);
 
   const scaledTotalMin = Math.round(calcTotalSec(scaledSteps) / 60);
 
@@ -103,7 +110,7 @@ export default function AddToCalendarDialog({ template, open, onClose }: Props) 
       {
         workoutTemplateId: template.id,
         date,
-        durationMin: targetMin,
+        durationMin: scaledTotalMin, // what the scaled steps last, not the slider (TSS follows on the server)
         scaledSteps,
         notes: `${t('addToCalendar.notesPrefix')}: ${scaleMode}`,
       },

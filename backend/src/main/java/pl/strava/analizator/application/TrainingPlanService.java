@@ -141,6 +141,12 @@ public class TrainingPlanService {
                 : template != null && template.getSteps() != null
                         ? List.copyOf(new ArrayList<>(template.getSteps())) : List.of();
 
+        if (request.getScaledSteps() != null && request.getPlannedTss() == null) {
+            // a scaled workout's load is its own, not the template's
+            BigDecimal scaledTss = WorkoutTemplateService.stepsTss(snapshotSteps);
+            if (scaledTss != null) plannedTss = scaledTss;
+        }
+
         TrainingPlan plan = TrainingPlan.builder()
                 .date(request.getDate())
                 .plannedType(plannedType)
