@@ -151,7 +151,7 @@ export default function PlanLibraryView({ model, filters, onFilters, onSelect, o
                 intensity: row.intensity,
               },
             }))} />
-          ) : <Typography variant="body2" color="text.secondary" sx={{ py: 2 }}>{t('noMatch')}</Typography>}
+          ) : <Typography variant="body2" color="text.secondary" sx={{ py: 2 }}>{model.filtered ? t('noMatch') : t('libraryEmptyDescription')}</Typography>}
         </Stack>
 
         {selected ? (

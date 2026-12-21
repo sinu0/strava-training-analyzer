@@ -139,3 +139,34 @@ test('Pełny widok pogody pozostaje dostępny', async ({ page }) => {
   await openApp(page, '/weather');
   await expect(page.locator('main:visible').getByText(/Pogoda|Studio pogody/i).first()).toBeVisible();
 });
+
+test('Plan importuje trening ZWO do biblioteki', async ({ page }) => {
+  const imported = {
+    id: '22222222-2222-2222-2222-222222222222', name: 'Sweet spot 3×10', description: 'Z pliku Zwift', category: 'SWEET_SPOT',
+    targetDurationMin: 50, targetTss: 62, relativeEffort: 4, source: 'IMPORT',
+    steps: [
+      { type: 'warmup', durationType: 'TIME', durationSec: 600, powerPctFtpLow: 45, powerPctFtpHigh: 75 },
+      { type: 'interval', durationType: 'TIME', repeat: 3, onDurationSec: 600, onPowerPctFtpLow: 90, onPowerPctFtpHigh: 90, offDurationSec: 300, offPowerPctFtpLow: 55, offPowerPctFtpHigh: 55 },
+      { type: 'cooldown', durationType: 'TIME', durationSec: 300, powerPctFtpLow: 40, powerPctFtpHigh: 60 },
+    ],
+  };
+  let templates: unknown[] = [];
+  let uploaded = '';
+  await page.route('**/api/training/templates**', (route) => route.fulfill({ json: templates }));
+  await page.route('**/api/v2/workouts/templates/import', async (route) => {
+    uploaded = route.request().postData() ?? '';
+    templates = [imported];
+    await route.fulfill({ json: imported });
+  });
+
+  await openApp(page, '/training');
+  await page.locator('main:visible').getByRole('tab', { name: 'Biblioteka' }).click();
+  // an empty library still offers the import
+  await page.getByTestId('zwo-input').setInputFiles({
+    name: 'sweet-spot.zwo', mimeType: 'application/xml',
+    buffer: Buffer.from('<workout_file><name>Sweet spot 3×10</name><workout><SteadyState Duration="600" Power="0.9"/></workout></workout_file>'),
+  });
+
+  await expect(page.locator('main:visible').getByText('Sweet spot 3×10').first()).toBeVisible();
+  expect(uploaded).toContain('sweet-spot.zwo');
+});

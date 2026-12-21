@@ -17,7 +17,7 @@ import { useSaveTrainingContext, useTrainingContext, useWeeklyReview } from '@/h
 import { useCalendarView, useCreateWorkoutEntry, useDeleteWorkoutTemplate, useImportZwo, useUpdatePlanStatus, useWorkoutTemplates } from '@/hooks/useTrainingPlan';
 import { getLanguage, getLocale } from '@/i18n';
 import type { CalendarDay, WorkoutTemplate } from '@/types/training';
-import { EmptyState, LoadingState, Page, SegmentedTabs } from '@/ui';
+import { LoadingState, Page, SegmentedTabs } from '@/ui';
 import { localDate } from '@/utils/localDate';
 
 import { buildCalendarModel, loadWindow, monthRange } from './calendarModel';
@@ -134,7 +134,7 @@ function LibraryTab() {
   const model = useMemo(() => buildLibraryModel({ templates: all, filters, selectedId, t, locale }), [all, filters, selectedId, t, locale]);
 
   if (isLoading) return <LoadingState message={t('loadingLibrary')} />;
-  if (!all.length) return <EmptyState title={t('libraryEmptyTitle')} description={t('libraryEmptyDescription')} />;
+  // an empty library still renders the view: free ride, ramp test and ZWO import are how it gets its first sessions
 
   const picked = all.find((template) => template.id === model.selected?.id) ?? null;
   const start = () => {
