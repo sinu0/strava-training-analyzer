@@ -32,7 +32,8 @@ export default function WorkoutPlayerPage() {
   const t = workoutMessages.useT();
   const { executionId = '' } = useParams();
   const navigate = useNavigate();
-  const player = useWorkoutExecution(executionId);
+  // HR samples are recorded only while the trainer follows a heart-rate target
+  const player = useWorkoutExecution(executionId, () => (hrSamples.current.length > 0 ? 'hr' : undefined));
   const { execution } = player;
   const recording = useRideRecording(execution);
   const [restored] = useState(() => loadTrace(executionId));

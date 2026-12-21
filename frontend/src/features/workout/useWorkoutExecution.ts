@@ -16,7 +16,8 @@ export type WakeMode = 'ACTIVE' | 'FALLBACK' | 'OFF';
  * Durable workout execution: restores from device or server, reconciles the
  * clock, persists offline, keeps the screen awake and syncs rider actions.
  */
-export function useWorkoutExecution(executionId: string) {
+/** `controlMode` is read when the ride ends: 'hr' when the trainer followed a heart-rate target (no power compliance). */
+export function useWorkoutExecution(executionId: string, controlMode?: () => 'hr' | undefined) {
   const monotonicNow = useMemo(() => createMonotonicClock(), []);
   const [execution, setExecution] = useState<WorkoutExecution | null>(null);
   const [loading, setLoading] = useState(true);
@@ -27,6 +28,8 @@ export function useWorkoutExecution(executionId: string) {
   const [wakeMode, setWakeMode] = useState<WakeMode>('OFF');
   const persistedBucket = useRef(-1);
   const finalized = useRef(false);
+  const controlModeRef = useRef(controlMode);
+  controlModeRef.current = controlMode;
   const activeExecutionId = execution?.id;
   const executionStatus = execution?.status;
 
@@ -116,7 +119,7 @@ export function useWorkoutExecution(executionId: string) {
     localStorage.setItem(`workout-finish-key:${execution.id}`, key);
     setSaving(true);
     void sendExecutionMutation(execution.id, execution.status === 'ABORTED' ? 'abort' : 'complete', {
-      idempotencyKey: key, occurredAt: execution.finishedAt ?? new Date().toISOString(),
+      idempotencyKey: key, occurredAt: execution.finishedAt ?? new Date().toISOString(), controlMode: controlModeRef.current?.(),
     }).then((server) => server && setExecution(server)).finally(() => setSaving(false));
   }, [execution]);
 

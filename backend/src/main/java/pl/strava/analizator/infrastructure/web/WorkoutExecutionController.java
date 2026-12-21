@@ -99,13 +99,13 @@ public class WorkoutExecutionController {
     @PostMapping("/executions/{id}/complete")
     public WorkoutExecutionDto complete(@PathVariable UUID id, @RequestBody FinishWorkoutExecutionRequest request) {
         return WorkoutExecutionDto.fromDomain(executionService.finish(id, request.getIdempotencyKey(),
-                request.getOccurredAt(), false));
+                request.getOccurredAt(), false, request.getControlMode()));
     }
 
     @PostMapping("/executions/{id}/abort")
     public WorkoutExecutionDto abort(@PathVariable UUID id, @RequestBody FinishWorkoutExecutionRequest request) {
         return WorkoutExecutionDto.fromDomain(executionService.finish(id, request.getIdempotencyKey(),
-                request.getOccurredAt(), true));
+                request.getOccurredAt(), true, request.getControlMode()));
     }
 
     @PutMapping("/executions/{id}/feedback")

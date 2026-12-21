@@ -2661,6 +2661,7 @@ export interface components {
             source?: string;
         };
         FinishWorkoutExecutionRequest: {
+            controlMode?: string;
             idempotencyKey?: string;
             /** Format: date-time */
             occurredAt?: string;

@@ -118,6 +118,10 @@ public class WorkoutExecutionService {
 
     @Transactional
     public WorkoutExecution finish(UUID id, String idempotencyKey, Instant requestedAt, boolean abort) {
+        return finish(id, idempotencyKey, requestedAt, abort, null);
+    }
+
+    public WorkoutExecution finish(UUID id, String idempotencyKey, Instant requestedAt, boolean abort, String controlMode) {
         requireKey(idempotencyKey);
         var existing = executionRepository.findByFinishIdempotencyKey(idempotencyKey);
         if (existing.isPresent()) {
@@ -137,7 +141,8 @@ public class WorkoutExecutionService {
             finished = abort ? WorkoutRunner.abort(execution, at) : WorkoutRunner.complete(execution, at);
         }
         finished = executionRepository.save(finished.toBuilder().finishIdempotencyKey(idempotencyKey).build());
-        appendEvent(finished, abort ? "ABORT" : "COMPLETE", idempotencyKey, at, "{}");
+        appendEvent(finished, abort ? "ABORT" : "COMPLETE", idempotencyKey, at,
+                HR_CONTROL_MODE.equals(controlMode) ? "{\"controlMode\":\"hr\"}" : "{}");
         updatePlanStatus(finished, abort);
         saveCoachingFeedback(finished);
         matchRideAfterCommit();
@@ -159,6 +164,7 @@ public class WorkoutExecutionService {
     }
 
     static final long PARTIAL_AFTER_MS = 5 * 60_000L;
+    public static final String HR_CONTROL_MODE = "hr";
 
     /**
      * The ride may already be imported (the Garmin synced before Finish was tapped, or the offline queue sent it

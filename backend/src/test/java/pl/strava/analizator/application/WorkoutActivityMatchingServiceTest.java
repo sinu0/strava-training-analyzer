@@ -118,6 +118,24 @@ class WorkoutActivityMatchingServiceTest {
     }
 
     @Test
+    void aHeartRateModeRideIsNotScoredAgainstPowerTargets() {
+        WorkoutExecution run = execution(WorkoutExecutionStatus.COMPLETED, 3000);
+        Activity ride = activity("VirtualRide", -60, 3200, null, null);
+        when(executionRepository.findFinishedWithoutActivity()).thenReturn(List.of(run));
+        when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(List.of(ride));
+        when(events.findByExecutionIdOrderBySequenceNo(run.getId())).thenReturn(List.of(
+                event(run.getId(), 1, "START", 0, 0, 0),
+                WorkoutExecutionEvent.builder().id(UUID.randomUUID()).executionId(run.getId()).sequenceNo(2).eventType("COMPLETE")
+                        .occurredAt(START.plusSeconds(3000)).workoutElapsedMs(3_000_000).stepIndex(0)
+                        .payload("{\"controlMode\":\"hr\"}").idempotencyKey("finish").createdAt(START.plusSeconds(3000)).build()));
+
+        service.matchImported(ride);
+
+        org.mockito.Mockito.verify(executionRepository).save(org.mockito.ArgumentMatchers.argThat(saved ->
+                ride.getId().equals(saved.getActivityId()) && "UNKNOWN".equals(saved.getComplianceStatus()) && saved.getComplianceScore() == null));
+    }
+
+    @Test
     void aSecondRunDoesNotReplaceTheRideAlreadyLinkedToThePlan() {
         WorkoutExecution second = execution(WorkoutExecutionStatus.ABORTED, 3000);
         Activity ride = activity("VirtualRide", -60, 3200, null, null);

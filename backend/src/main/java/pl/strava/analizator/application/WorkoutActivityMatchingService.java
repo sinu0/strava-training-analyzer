@@ -233,7 +233,12 @@ public class WorkoutActivityMatchingService {
         List<pl.strava.analizator.domain.model.WorkoutExecutionEvent> timelineEvents =
                 events.findByExecutionIdOrderBySequenceNo(execution.getId());
         pl.strava.analizator.domain.workout.WorkoutCompliance result;
-        if (!timelineEvents.isEmpty()) {
+        boolean heartRateMode = !timelineEvents.isEmpty() && timelineEvents.getLast().getPayload() != null
+                && timelineEvents.getLast().getPayload().contains("\"controlMode\":\"hr\"");
+        if (heartRateMode) {
+            // the trainer followed a heart-rate target: power below the plan's targets was the point, not a miss
+            result = evaluator.unknown("Jazda w trybie tętna: cele mocy nie są oceniane.");
+        } else if (!timelineEvents.isEmpty()) {
             var timeline = new pl.strava.analizator.domain.workout.WorkoutTimelineReconstructor()
                     .reconstruct(execution, timelineEvents);
             result = evaluator.evaluate(timeline, execution.getFtpWatts(), activity);
