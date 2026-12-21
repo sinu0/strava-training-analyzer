@@ -1,11 +1,11 @@
-package pl.strava.analizator.application;
+package pl.strava.analizator.elevation.application;
 
 import java.util.List;
 
 import org.springframework.stereotype.Service;
 
 import lombok.RequiredArgsConstructor;
-import pl.strava.analizator.domain.port.ElevationLookupPort;
+import pl.strava.analizator.elevation.domain.port.ElevationLookupPort;
 
 @Service
 @RequiredArgsConstructor

@@ -125,6 +125,14 @@ class ArchitectureTest {
     }
 
     @Test
+    void elevation_adapters_should_only_be_used_inside_elevation() {
+        noClasses().that().resideOutsideOfPackage("..elevation..")
+                .should().dependOnClassesThat().resideInAPackage("..elevation.adapters..")
+                .allowEmptyShould(true)
+                .check(classes);
+    }
+
+    @Test
     void segments_adapters_should_only_be_used_inside_segments() {
         noClasses().that().resideOutsideOfPackage("..segments..")
                 .should().dependOnClassesThat().resideInAPackage("..segments.adapters..")

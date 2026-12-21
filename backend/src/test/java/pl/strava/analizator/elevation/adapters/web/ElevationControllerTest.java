@@ -1,4 +1,4 @@
-package pl.strava.analizator.infrastructure.web;
+package pl.strava.analizator.elevation.adapters.web;
 
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.when;
@@ -21,7 +21,8 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import pl.strava.analizator.application.ElevationService;
+import pl.strava.analizator.infrastructure.web.GlobalExceptionHandler;
+import pl.strava.analizator.elevation.application.ElevationService;
 
 @WebMvcTest(ElevationController.class)
 @Import({GlobalExceptionHandler.class, ElevationControllerTest.TestSecurityConfig.class})

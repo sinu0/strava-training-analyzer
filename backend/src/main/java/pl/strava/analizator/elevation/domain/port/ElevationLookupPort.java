@@ -1,4 +1,4 @@
-package pl.strava.analizator.domain.port;
+package pl.strava.analizator.elevation.domain.port;
 
 import java.util.List;
 

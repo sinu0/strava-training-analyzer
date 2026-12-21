@@ -1,4 +1,4 @@
-package pl.strava.analizator.application;
+package pl.strava.analizator.elevation.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -13,7 +13,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import pl.strava.analizator.domain.port.ElevationLookupPort;
+import pl.strava.analizator.elevation.domain.port.ElevationLookupPort;
 
 class ElevationServiceTest {
 

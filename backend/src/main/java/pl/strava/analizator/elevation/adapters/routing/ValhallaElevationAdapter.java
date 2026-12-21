@@ -1,4 +1,4 @@
-package pl.strava.analizator.infrastructure.routing;
+package pl.strava.analizator.elevation.adapters.routing;
 
 import java.time.Duration;
 import java.util.ArrayList;
@@ -22,7 +22,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import lombok.extern.slf4j.Slf4j;
-import pl.strava.analizator.domain.port.ElevationLookupPort;
+import pl.strava.analizator.elevation.domain.port.ElevationLookupPort;
 
 /** Valhalla {@code /height}; any failure means "no data" (nulls) so the planner just hides the profile. */
 @Slf4j
