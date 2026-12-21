@@ -35,7 +35,7 @@ class AnalyticsServiceWeeklySummaryTest {
     void weeklyLoadIsThePmcDailyLoadAndWeeksFollowTheRidersDate() {
         LocalDate monday = LocalDate.of(2026, 9, 7);
         // Monday 00:30 in Warsaw is still Sunday in UTC
-        ActivityCoreView earlyMondayRide = ActivityCoreView.builder().id(UUID.randomUUID())
+        ActivityCoreView earlyMondayRide = ActivityCoreView.builder().id(UUID.randomUUID()).sportType("cycling")
                 .startedAt(OffsetDateTime.parse("2026-09-06T22:30:00Z")).movingTimeSec(3600).build();
         when(activities.findCoresBetween(any(), any())).thenReturn(List.of(earlyMondayRide));
         when(dailyMetrics.findNumericSeries(eq("daily_tss"), any())).thenReturn(Map.of(

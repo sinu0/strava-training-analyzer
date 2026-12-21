@@ -156,9 +156,10 @@ public class AnalyticsService {
         LocalDate now = LocalDate.now(clock);
         LocalDate start = now.minusWeeks(weeks).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
 
+        // ride count, km and hours are cycling figures (DECISIONS); the week's load below is every activity's
         List<ActivityCoreView> activities = activityReadRepository.findCoresBetween(
                 startOfDay(start),
-                startOfNextDay(now));
+                startOfNextDay(now)).stream().filter(ActivityCoreView::isCycling).toList();
 
         // the same load as the PMC (power TSS if measured, else HR TSS; walks without a load skipped)
         Map<LocalDate, BigDecimal> dailyTss = dailyMetricRepository.findNumericSeries("daily_tss", DateRange.of(start, now));
