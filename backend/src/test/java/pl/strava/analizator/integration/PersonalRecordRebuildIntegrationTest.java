@@ -29,7 +29,7 @@ import pl.strava.analizator.records.adapters.persistence.PersonalRecordMapperImp
 @Testcontainers
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@Import({PersonalRecordRepositoryAdapter.class, PersonalRecordMapperImpl.class})
+@Import({PersonalRecordRepositoryAdapter.class, PersonalRecordMapperImpl.class, pl.strava.analizator.infrastructure.config.ClockConfig.class})
 class PersonalRecordRebuildIntegrationTest {
 
     @Container
