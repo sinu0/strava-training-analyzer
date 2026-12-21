@@ -16,19 +16,43 @@ public final class PowerTimeline {
     /** Each sample holds until the next one (≤ {@link #MAX_HOLD_SEC}); without a usable time stream returns the input. */
     public static int[] oneHz(int[] time, int[] power) {
         if (power == null) return new int[0];
-        if (time == null || time.length != power.length || power.length == 0) return power;
-        int start = time[0];
-        int span = time[time.length - 1] - start;
-        if (span < 0 || span > MAX_SPAN_SEC) return power; // broken clock: better raw than a huge array
-        int[] seconds = new int[span + 1];
-        for (int i = 0; i < power.length; i++) {
-            int from = time[i] - start;
-            int to = i + 1 < power.length ? time[i + 1] - start : from + 1;
-            if (to - from > MAX_HOLD_SEC) to = from + 1;
-            for (int second = Math.max(from, 0); second < Math.min(to, seconds.length); second++) {
-                seconds[second] = power[i];
-            }
+        int[] sample = sampleBySecond(time, power.length);
+        if (sample == null) return power;
+        int[] seconds = new int[sample.length];
+        for (int second = 0; second < sample.length; second++) {
+            seconds[second] = sample[second] < 0 ? 0 : power[sample[second]];
         }
         return seconds;
+    }
+
+    /** The same 1 Hz hold for a decimal stream (speed). */
+    public static double[] oneHz(int[] time, double[] values) {
+        if (values == null) return new double[0];
+        int[] sample = sampleBySecond(time, values.length);
+        if (sample == null) return values;
+        double[] seconds = new double[sample.length];
+        for (int second = 0; second < sample.length; second++) {
+            seconds[second] = sample[second] < 0 ? 0 : values[sample[second]];
+        }
+        return seconds;
+    }
+
+    /** For each second, the index of the sample that holds it (−1 inside a stop); null when the time stream is unusable. */
+    private static int[] sampleBySecond(int[] time, int length) {
+        if (time == null || time.length != length || length == 0) return null;
+        int start = time[0];
+        int span = time[length - 1] - start;
+        if (span < 0 || span > MAX_SPAN_SEC) return null; // broken clock: better raw than a huge array
+        int[] sample = new int[span + 1];
+        java.util.Arrays.fill(sample, -1);
+        for (int i = 0; i < length; i++) {
+            int from = time[i] - start;
+            int to = i + 1 < length ? time[i + 1] - start : from + 1;
+            if (to - from > MAX_HOLD_SEC) to = from + 1;
+            for (int second = Math.max(from, 0); second < Math.min(to, sample.length); second++) {
+                sample[second] = i;
+            }
+        }
+        return sample;
     }
 }

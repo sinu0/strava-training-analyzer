@@ -101,4 +101,23 @@ class PeakEffortCalculatorTest {
 
         assertThat(peaks.get("5s")).isEqualTo(((600 * 3 + 100 * 2) / 5.0));
     }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void heartRateAndSpeedPeaksCountSecondsToo() {
+        int[] hr = new int[60]; // 2 s apart = 120 s: the first minute at 150 bpm and 10 m/s, the second at 100 bpm and 5 m/s
+        double[] speed = new double[60];
+        int[] time = new int[60];
+        for (int i = 0; i < 60; i++) {
+            hr[i] = i < 30 ? 150 : 100;
+            speed[i] = i < 30 ? 10 : 5;
+            time[i] = i * 2;
+        }
+        Activity activity = Activity.builder().heartrateStream(hr).velocityStream(speed).timeStream(time).build();
+
+        var result = calculator.calculate(activity, AthleteProfile.builder().build());
+
+        assertThat(((Map<String, Double>) result.get("heartrate")).get("1min")).isEqualTo(150.0);
+        assertThat(((Map<String, Double>) result.get("speed")).get("1min")).isEqualTo(10.0);
+    }
 }

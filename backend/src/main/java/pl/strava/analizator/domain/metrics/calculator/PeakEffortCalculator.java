@@ -25,7 +25,7 @@ public class PeakEffortCalculator implements ActivityMetricCalculator<Map<String
 
     @Override
     public String calculatorVersion() {
-        return "2"; // 2: power windows on a 1 Hz time base (HR and speed still per sample)
+        return "3"; // 2: power windows on a 1 Hz time base; 3: HR and speed too
     }
 
     @Override
@@ -41,10 +41,10 @@ public class PeakEffortCalculator implements ActivityMetricCalculator<Map<String
             result.put("power", computePeaks(toDoubleArray(PowerTimeline.oneHz(activity.getTimeStream(), activity.getPowerStream()))));
         }
         if (activity.hasHeartrateData()) {
-            result.put("heartrate", computePeaks(toDoubleArray(activity.getHeartrateStream())));
+            result.put("heartrate", computePeaks(toDoubleArray(PowerTimeline.oneHz(activity.getTimeStream(), activity.getHeartrateStream()))));
         }
         if (activity.hasVelocityData()) {
-            result.put("speed", computePeaks(activity.getVelocityStream()));
+            result.put("speed", computePeaks(PowerTimeline.oneHz(activity.getTimeStream(), activity.getVelocityStream())));
         }
 
         return result;
