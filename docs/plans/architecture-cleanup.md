@@ -60,7 +60,7 @@ Integration branch: `integration/backend-cleanup` (master + all backend fix/refa
 - [x] (`fix/ui-unknown-values`, phase 2) Laps "0 W", form card "0%", Plan week/day TSS and km ("≥N" lower bound, '—'), decision simulator readiness 50, cardiac-cost "+0 bpm", Season Wrapped "undefined km", AI accuracy "0%", sleep stages as 0 h, Today "0 → 0 TSS", weather "score 0"
 - [x] (`7dbebbb`) Plan day row "N min · 0 TSS" for a ride without TSS
 - [x] Plan header load: a week holding a ride without TSS reads "≥N" (value + aria), its bar gets a dashed cap (`@/ui` `LoadBars` `partial`), no week-on-week trend
-- [ ] Plan rhythm band still counts a ride without TSS as 0 (`calendarModel.ts` `dayLoad`) — needs a visual for a partial area
+- [x] Plan rhythm band: days whose 7-day window holds a ride without TSS are hatched (`ProfileBand` `partial`) and the caption says the load may be higher
 
 ## After the merge to master (saved 2026-12-20 at the user's request)
 

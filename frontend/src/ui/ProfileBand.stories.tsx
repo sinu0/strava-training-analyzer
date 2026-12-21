@@ -32,3 +32,8 @@ export const WithMarker: Story = { args: { markerIndex: 9 } };
 export const Decorative: Story = { args: { ariaLabel: undefined, height: 48 } };
 
 export const NoData: Story = { args: { values: [], ariaLabel: 'Brak danych o formie' } };
+
+/** Points 4–8 are lower bounds (rides without TSS): hatched above the line. */
+export const PartialData: Story = {
+  args: { markerIndex: 9, partial: FORM.map((_, index) => index >= 4 && index <= 8), ariaLabel: 'Forma; dni 5–9 mogą mieć większe obciążenie' },
+};

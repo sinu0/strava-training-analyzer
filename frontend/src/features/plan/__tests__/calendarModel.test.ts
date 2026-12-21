@@ -136,6 +136,14 @@ describe('unknown ride values in the week summary', () => {
     expect(w.done).toBeNull();
   });
 
+  it('hatches the rhythm days whose 7-day window holds a ride without TSS', () => {
+    // band starts 12.10; a ride without TSS on 9.11 (index 28) affects 9.11–15.11 (indexes 28–34)
+    const rhythm = buildCalendarModel({ ...base, selected: '2026-11-09', days: [day('2026-11-09', null, noTss('2026-11-09'))] }).rhythm;
+    expect(rhythm.partial.flatMap((value, index) => (value ? [index] : []))).toEqual([28, 29, 30, 31, 32, 33, 34]);
+    expect(rhythm.ariaLabel).toContain('zakreskowane');
+    expect(buildCalendarModel({ ...base, selected: '2026-11-09', days: [day('2026-11-09', null, ride('2026-11-09', 90))] }).rhythm.partial.some(Boolean)).toBe(false);
+  });
+
   it('says only the time on a day whose ride has no TSS, not "0 TSS"', () => {
     const w = week([day('2026-11-09', null, noTss('2026-11-09'))]);
     const row = w.rows.find((r) => r.date === '2026-11-09');

@@ -63,7 +63,8 @@ export interface CalendarViewModel {
   season: { title: string; detail: string } | null;
   week: { title: string; range: string; tss: string; time: string; km: string; done: number | null; rows: CalendarWeekRow[] };
   day: CalendarDayDetail;
-  rhythm: { values: number[]; marker: number; ticks: ProfileTick[]; current: number; ariaLabel: string };
+  /** `partial`: the 7-day window holds a ride without TSS, so the value is a lower bound. */
+  rhythm: { values: number[]; partial: boolean[]; marker: number; ticks: ProfileTick[]; current: number; ariaLabel: string };
   ahead: Array<{ key: 'load' | 'quality' | 'rest'; title: string; detail: string }>;
 }
 
@@ -220,6 +221,8 @@ export function buildCalendarModel({ month, selected, today, days, season, t, lo
     const date = addDays(bandFrom, index);
     return Math.round(sum(Array.from({ length: 7 }, (_, back) => load(addDays(date, -back)))));
   });
+  const partial = Array.from({ length: 42 }, (_, index) => Array.from({ length: 7 }, (_, back) => addDays(bandFrom, index - back))
+    .some((date) => rides(get(date)).some((ride) => ride.tss == null)));
 
   // the next 14 days
   const next = Array.from({ length: 14 }, (_, index) => addDays(today, index));
@@ -262,10 +265,11 @@ export function buildCalendarModel({ month, selected, today, days, season, t, lo
     day: dayDetail(get(selected), selected, state(selected), t, locale),
     rhythm: {
       values,
+      partial,
       marker: Math.round((at(today).getTime() - at(bandFrom).getTime()) / 86_400_000),
       ticks: Array.from({ length: 6 }, (_, index) => ({ label: short(addDays(bandFrom, index * 7)), sub: t('weekTick', { index: index + 1 }) })),
       current: 4,
-      ariaLabel: t('rhythmAria', { from: short(bandFrom), to: short(addDays(bandFrom, 41)) }),
+      ariaLabel: t('rhythmAria', { from: short(bandFrom), to: short(addDays(bandFrom, 41)) }) + (partial.some(Boolean) ? ` ${t('rhythmPartial')}` : ''),
     },
     ahead: [
       { key: 'load', title: t('ahead.load', { tss: Math.round(sum(nextPlans.map((plan) => plan.plannedTss ?? 0))) }), detail: t('ahead.sessions', { count: nextPlans.length }) },

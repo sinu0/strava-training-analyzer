@@ -53,6 +53,7 @@ export const planMessages = defineMessages({
     rhythmTitle: 'Rytm treningu',
     rhythmDescription: 'Obciążenie (TSS z 7 dni) wykonane i zaplanowane',
     rhythmAria: 'Obciążenie z 7 dni od {from} do {to}, dziś zaznaczone.',
+    rhythmPartial: 'Część jazd nie ma TSS (brak mocy i tętna): zakreskowane dni mogą mieć większe obciążenie.',
     weekTick: 'Tydz. {index}',
     aheadTitle: 'Najbliższe 2 tygodnie',
     ahead: {
@@ -198,6 +199,7 @@ export const planMessages = defineMessages({
     rhythmTitle: 'Training rhythm',
     rhythmDescription: 'Load (7-day TSS), done and planned',
     rhythmAria: '7-day load from {from} to {to}, today marked.',
+    rhythmPartial: 'Some rides have no TSS (no power or heart rate): hatched days may carry more load.',
     weekTick: 'Wk {index}',
     aheadTitle: 'Next 2 weeks',
     ahead: {
