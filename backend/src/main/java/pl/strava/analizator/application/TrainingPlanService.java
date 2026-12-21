@@ -187,7 +187,13 @@ public class TrainingPlanService {
             throw new IllegalArgumentException("Adjustment feedback requires date, suggestionType, and feedback.");
         }
 
+        // one answer per suggestion: a second click changes it instead of counting twice in the coach memory
+        UUID existing = trainingAdjustmentFeedbackRepository.findByDateBetween(request.getDate(), request.getDate()).stream()
+                .filter(f -> f.getSuggestionType().equals(request.getSuggestionType())
+                        && java.util.Objects.equals(f.getPlanId(), request.getPlanId()))
+                .map(TrainingAdjustmentFeedback::getId).findFirst().orElse(null);
         trainingAdjustmentFeedbackRepository.save(TrainingAdjustmentFeedback.builder()
+                .id(existing)
                 .date(request.getDate())
                 .planId(request.getPlanId())
                 .suggestionType(request.getSuggestionType())
@@ -235,6 +241,9 @@ public class TrainingPlanService {
         Map<LocalDate, List<Activity>> activitiesByDate = activities.stream()
                 .collect(Collectors.groupingBy(a -> a.getStartedAt().atZoneSameInstant(clock.getZone()).toLocalDate()));
         Map<LocalDate, ProjectionContext> projections = buildProjections(from, to, plans, coachMemory);
+        // a suggestion the rider already answered is not shown again
+        Set<String> answered = trainingAdjustmentFeedbackRepository.findByDateBetween(from, to).stream()
+                .map(f -> f.getDate() + "|" + f.getSuggestionType()).collect(Collectors.toSet());
         List<UUID> ids = activities.stream().map(Activity::getId).toList();
         Map<UUID, BigDecimal> tss = new HashMap<>(new ActivityLoadService(activityMetricRepository).getLoads(activities));
         Set<UUID> linkedIds = linkedActivityIds(plans);
@@ -270,7 +279,8 @@ public class TrainingPlanService {
                     .compliance(first != null ? first.getCompliance() : null)
                     .execution(first != null ? first.getExecution() : null)
                     .projection(projection != null ? projection.projection() : null)
-                    .adjustment(projection != null ? projection.adjustment() : null).build());
+                    .adjustment(projection != null && projection.adjustment() != null
+                            && !answered.contains(date + "|" + projection.adjustment().getType()) ? projection.adjustment() : null).build());
         }
         return result;
     }

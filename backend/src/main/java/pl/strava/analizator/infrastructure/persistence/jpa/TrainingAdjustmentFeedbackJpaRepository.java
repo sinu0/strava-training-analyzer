@@ -10,4 +10,6 @@ import pl.strava.analizator.infrastructure.persistence.entity.TrainingAdjustment
 
 public interface TrainingAdjustmentFeedbackJpaRepository extends JpaRepository<TrainingAdjustmentFeedbackEntity, UUID> {
     List<TrainingAdjustmentFeedbackEntity> findByCreatedAtAfterOrderByCreatedAtDesc(OffsetDateTime createdAt);
+
+    List<TrainingAdjustmentFeedbackEntity> findByDateBetween(java.time.LocalDate from, java.time.LocalDate to);
 }

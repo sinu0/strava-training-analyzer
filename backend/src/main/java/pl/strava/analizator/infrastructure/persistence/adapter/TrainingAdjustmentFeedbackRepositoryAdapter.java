@@ -29,4 +29,9 @@ public class TrainingAdjustmentFeedbackRepositoryAdapter implements TrainingAdju
                 .map(mapper::toDomain)
                 .toList();
     }
+
+    @Override
+    public List<TrainingAdjustmentFeedback> findByDateBetween(java.time.LocalDate from, java.time.LocalDate to) {
+        return jpaRepository.findByDateBetween(from, to).stream().map(mapper::toDomain).toList();
+    }
 }

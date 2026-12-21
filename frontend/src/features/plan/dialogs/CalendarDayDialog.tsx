@@ -58,7 +58,7 @@ export default function CalendarDayDialog({ day: originalDay, open, onClose }: C
       suggestionType: day.adjustment.type,
       suggestionTitle: day.adjustment.title,
       feedback,
-    });
+    }, { onSuccess: onClose }); // the answered suggestion is gone from the refreshed calendar
   };
 
   return (

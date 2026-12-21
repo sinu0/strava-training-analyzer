@@ -357,6 +357,22 @@ class TrainingPlanServiceTest {
     }
 
     @Test
+    void recordAdjustmentFeedback_aSecondAnswerReplacesTheFirst() {
+        UUID planId = UUID.randomUUID();
+        LocalDate date = LocalDate.of(2025, 1, 7);
+        TrainingAdjustmentFeedback first = feedback("LIGHTEN", AdjustmentFeedbackDecision.ACCEPTED).toBuilder().date(date).planId(planId).build();
+        when(trainingAdjustmentFeedbackRepository.findByDateBetween(date, date)).thenReturn(List.of(first));
+
+        service.recordAdjustmentFeedback(RecordAdjustmentFeedbackRequest.builder().date(date).planId(planId)
+                .suggestionType("LIGHTEN").feedback("REJECTED").build());
+
+        ArgumentCaptor<TrainingAdjustmentFeedback> captor = ArgumentCaptor.forClass(TrainingAdjustmentFeedback.class);
+        verify(trainingAdjustmentFeedbackRepository).save(captor.capture());
+        assertThat(captor.getValue().getId()).isEqualTo(first.getId());
+        assertThat(captor.getValue().getDecision()).isEqualTo(AdjustmentFeedbackDecision.REJECTED);
+    }
+
+    @Test
     void recordAdjustmentFeedback_savesFeedbackEntry() {
         UUID planId = UUID.randomUUID();
         RecordAdjustmentFeedbackRequest request = RecordAdjustmentFeedbackRequest.builder()
@@ -811,6 +827,24 @@ class TrainingPlanServiceTest {
 
         assertThat(day.getAdjustment()).isNotNull();
         assertThat(day.getAdjustment().getType()).isEqualTo("SHIFT");
+    }
+
+    @Test
+    void getCalendarView_anAnsweredSuggestionIsNotShownAgain() {
+        LocalDate today = LocalDate.now();
+        LocalDate tomorrow = today.plusDays(1);
+        LocalDate to = today.plusDays(2);
+        when(trainingPlanRepository.findByDateRange(today, to)).thenReturn(List.of(
+                buildPlan(today, BigDecimal.valueOf(90)), buildPlan(tomorrow, BigDecimal.valueOf(90))));
+        when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(List.of());
+        when(dailyMetricRepository.findNumericValue(today, "ctl")).thenReturn(Optional.of(BigDecimal.valueOf(70)));
+        when(dailyMetricRepository.findNumericValue(today, "atl")).thenReturn(Optional.of(BigDecimal.valueOf(75)));
+        when(trainingAdjustmentFeedbackRepository.findByDateBetween(today, to)).thenReturn(List.of(
+                feedback("SHIFT", AdjustmentFeedbackDecision.ACCEPTED).toBuilder().date(tomorrow).build()));
+
+        CalendarDayDto day = service.getCalendarView(today, to).stream().filter(d -> d.getDate().equals(tomorrow)).findFirst().orElseThrow();
+
+        assertThat(day.getAdjustment()).isNull();
     }
 
     @Test
