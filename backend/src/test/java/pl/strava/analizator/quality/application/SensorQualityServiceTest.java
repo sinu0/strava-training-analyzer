@@ -131,6 +131,30 @@ class SensorQualityServiceTest {
                 day.plusDays(20), day.plusDays(44), SensorTrust.UNTRUSTED, false, PeriodStatus.REJECTED, "DETECTED", null)));
 
         assertThat(service.refreshProposals()).isEmpty();
+
+        // a rejected window a day off the new proposal, and a confirmed one, still settle it
+        when(repository.findPeriods()).thenReturn(List.of(new SensorPeriod(UUID.randomUUID(), SensorType.POWER,
+                day.plusDays(24), day.plusDays(44), SensorTrust.UNTRUSTED, false, PeriodStatus.REJECTED, "DETECTED", null)));
+        assertThat(service.refreshProposals()).isEmpty();
+        when(repository.findPeriods()).thenReturn(List.of(new SensorPeriod(UUID.randomUUID(), SensorType.POWER,
+                day.plusDays(20), day.plusDays(44), SensorTrust.UNTRUSTED, false, PeriodStatus.ACTIVE, "DETECTED", null)));
+        assertThat(service.refreshProposals()).isEmpty();
+    }
+
+    @Test
+    void anOpenTrustedReferencePeriodDoesNotSilenceAProposal() {
+        List<ActivityCalibration> calibrations = new ArrayList<>();
+        LocalDate day = LocalDate.of(2023, 3, 1);
+        for (int i = 0; i < 20; i++) {
+            double ratio = i >= 5 && i < 12 ? 1.2 : 1.0;
+            calibrations.add(new ActivityCalibration(UUID.randomUUID(), day.plusDays(i * 4L), ratio, 8,
+                    ratio > 1.1 ? CalibrationVerdict.OUT_OF_BAND : CalibrationVerdict.OK, 127.0));
+        }
+        when(repository.findCalibrations()).thenReturn(calibrations);
+        when(repository.findPeriods()).thenReturn(List.of(new SensorPeriod(UUID.randomUUID(), SensorType.POWER,
+                day, null, SensorTrust.TRUSTED, false, PeriodStatus.ACTIVE, "USER", null)));
+
+        assertThat(service.refreshProposals()).hasSize(1);
     }
 
     private static WeightRecord weight(LocalDate date, String kg) {

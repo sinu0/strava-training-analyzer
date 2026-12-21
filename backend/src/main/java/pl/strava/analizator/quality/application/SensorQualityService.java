@@ -155,13 +155,16 @@ public class SensorQualityService {
                 .filter(calibration -> calibration.ratio() != null && calibration.verdict() != CalibrationVerdict.UNKNOWN)
                 .map(calibration -> new RideCalibration(calibration.date(), calibration.ratio() / reference))
                 .toList();
-        List<SensorPeriod> rejected = periods.stream()
-                .filter(period -> period.status() == PeriodStatus.REJECTED).toList();
+        // the user has decided on these days: a rejected proposal, or a failure window already confirmed. Matching only
+        // the exact dates of a rejected one let it come back as soon as a new ride moved a boundary by a day, and a
+        // confirmed one was proposed again on every run
+        List<SensorPeriod> decided = periods.stream().filter(period -> period.sensor() == SensorType.POWER
+                && (period.status() == PeriodStatus.REJECTED
+                || (period.status() == PeriodStatus.ACTIVE && period.trust() != SensorTrust.TRUSTED))).toList();
         List<SensorPeriod> proposals = new ArrayList<>();
         for (SuspectPeriod suspect : new CalibrationDriftDetector().proposePeriods(rides)) {
-            boolean alreadyRejected = rejected.stream().anyMatch(period -> period.sensor() == SensorType.POWER
-                    && period.from().equals(suspect.from()) && suspect.to().equals(period.to()));
-            if (!alreadyRejected) {
+            boolean alreadyDecided = decided.stream().anyMatch(period -> period.overlaps(suspect.from(), suspect.to()));
+            if (!alreadyDecided) {
                 proposals.add(new SensorPeriod(null, SensorType.POWER, suspect.from(), suspect.to(), SensorTrust.UNTRUSTED,
                         false, PeriodStatus.PROPOSED, "DETECTED", String.format(Locale.ROOT,
                         "median ratio %.2f over %d rides", suspect.medianRatio(), suspect.rides())));
