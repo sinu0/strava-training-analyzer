@@ -8,6 +8,8 @@ export const workoutMessages = defineMessages({
       restoreFailed: 'Nie udało się odtworzyć aktywnego treningu z serwera ani pamięci urządzenia.',
       lockedByOther: 'Ten trening jest już otwarty w innej karcie lub oknie. Zamknij drugi odtwarzacz i odśwież stronę.',
       confirmAbort: 'Przerwać trening? Tego wykonania nie będzie można wznowić.',
+      confirmAbortTitle: 'Przerwać trening?',
+      confirmAbortAction: 'Przerwij',
     },
     hrMode: {
       title: 'Jazda według tętna · {minutes} min',
@@ -84,6 +86,8 @@ export const workoutMessages = defineMessages({
       restoreFailed: 'Could not restore the active workout from the server or the device storage.',
       lockedByOther: 'This workout is already open in another tab or window. Close the other player and reload the page.',
       confirmAbort: 'Abort the workout? This execution cannot be resumed.',
+      confirmAbortTitle: 'Abort the workout?',
+      confirmAbortAction: 'Abort',
     },
     hrMode: {
       title: 'Heart-rate ride · {minutes} min',

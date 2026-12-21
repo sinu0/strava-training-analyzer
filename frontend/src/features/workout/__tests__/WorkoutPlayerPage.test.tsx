@@ -163,23 +163,21 @@ describe('WorkoutPlayerPage', () => {
   });
 
   it('finishes an open-ended step as completed without asking, and asks before aborting a step in progress', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     store.load.mockResolvedValue(execution());
     const { unmount } = renderPlayer();
     await screen.findByRole('heading', { name: 'Próg' });
     fireEvent.click(screen.getByRole('button', { name: 'Zakończ' }));
-    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(await screen.findByRole('dialog', { name: 'Przerwać trening?' })).toBeInTheDocument();
+    expect(api.send).not.toHaveBeenCalledWith('execution-1', 'abort', expect.anything());
     unmount();
 
-    confirm.mockClear();
     store.load.mockResolvedValue({ ...execution(), currentStepIndex: 1, workoutElapsedMs: 620_000, stepElapsedMs: 20_000 });
     renderPlayer();
     await screen.findByRole('heading', { name: 'Swobodnie' });
     fireEvent.click(screen.getByRole('button', { name: 'Zakończ' }));
-    expect(confirm).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(await screen.findByText('Trening ukończony')).toBeInTheDocument();
     await waitFor(() => expect(api.send).toHaveBeenCalledWith('execution-1', 'complete', expect.anything()));
-    confirm.mockRestore();
   });
 
   it('blocks a second active player', async () => {

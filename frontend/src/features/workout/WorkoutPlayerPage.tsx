@@ -2,6 +2,7 @@ import { Alert, Box, CircularProgress, Container } from '@mui/material';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 
+import ConfirmDialog from '@/components/common/ConfirmDialog';
 import type { ActualPowerPoint } from '@/features/workout/chart/WorkoutPowerChart';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 
@@ -45,6 +46,7 @@ export default function WorkoutPlayerPage() {
 
   // counts every recorded second, so the trace is saved even without FTP (no power points then)
   const [samplesSeen, setSamplesSeen] = useState(0);
+  const [confirmAbort, setConfirmAbort] = useState(false);
   const onSample = useCallback((sample: RideSample) => {
     recordSample(sample);
     setSamplesSeen((count) => count + 1);
@@ -127,6 +129,7 @@ export default function WorkoutPlayerPage() {
   }
 
   return (
+    <>
     <TrainerCockpit
       execution={execution}
       api={trainer}
@@ -147,9 +150,19 @@ export default function WorkoutPlayerPage() {
       onAbort={() => {
         // a ramp test always ends early: stopping is how it finishes
         if (finishCompletes(execution) || isRampTest(execution.workoutNameSnapshot)) player.complete();
-        else if (window.confirm(t('player.confirmAbort'))) player.abort();
+        // not window.confirm: it blocks the page, so trainer and heart-rate samples stop while it is open
+        else setConfirmAbort(true);
       }}
       onBack={() => navigate(`/training/workouts/${execution.scheduledWorkoutId}`)}
     />
+    <ConfirmDialog
+      open={confirmAbort}
+      title={t('player.confirmAbortTitle')}
+      message={t('player.confirmAbort')}
+      confirmLabel={t('player.confirmAbortAction')}
+      onConfirm={() => { setConfirmAbort(false); player.abort(); }}
+      onClose={() => setConfirmAbort(false)}
+    />
+    </>
   );
 }
