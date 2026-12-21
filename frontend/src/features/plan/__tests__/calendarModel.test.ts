@@ -136,6 +136,18 @@ describe('unknown ride values in the week summary', () => {
     expect(w.done).toBeNull();
   });
 
+  it('counts a plan ridden on the next day once, on the day it was ridden', () => {
+    // Monday's plan ridden on Tuesday: the backend sends Monday an empty ride list and the Tuesday ride as its actual
+    const tuesdayRide = ride('2026-11-10', 60);
+    const days = [
+      day('2026-11-09', { ...plan('2026-11-09'), status: 'COMPLETED' }, tuesdayRide, { activities: [] }),
+      day('2026-11-10', null, tuesdayRide, { activities: [tuesdayRide] }),
+    ];
+    const model = buildCalendarModel({ ...base, selected: '2026-11-09', days });
+    expect(model.week.tss).toBe('60');
+    expect(model.day.rows.some((row) => row.value === '60 TSS')).toBe(true);
+  });
+
   it('hatches the rhythm days whose 7-day window holds a ride without TSS', () => {
     // band starts 12.10; a ride without TSS on 9.11 (index 28) affects 9.11–15.11 (indexes 28–34)
     const rhythm = buildCalendarModel({ ...base, selected: '2026-11-09', days: [day('2026-11-09', null, noTss('2026-11-09'))] }).rhythm;

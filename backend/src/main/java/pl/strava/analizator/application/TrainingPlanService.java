@@ -236,7 +236,7 @@ public class TrainingPlanService {
                 .collect(Collectors.groupingBy(a -> a.getStartedAt().atZoneSameInstant(clock.getZone()).toLocalDate()));
         Map<LocalDate, ProjectionContext> projections = buildProjections(from, to, plans, coachMemory);
         List<UUID> ids = activities.stream().map(Activity::getId).toList();
-        Map<UUID, BigDecimal> tss = new ActivityLoadService(activityMetricRepository).getLoads(activities);
+        Map<UUID, BigDecimal> tss = new HashMap<>(new ActivityLoadService(activityMetricRepository).getLoads(activities));
         Set<UUID> linkedIds = linkedActivityIds(plans);
         List<CalendarDayDto> result = new ArrayList<>();
         for (LocalDate date = from; !date.isAfter(to); date = date.plusDays(1)) {
@@ -247,6 +247,10 @@ public class TrainingPlanService {
                 // A date alone cannot match one recording to several scheduled sessions.
                 Activity actual = plan.getActualActivityId() != null || dailyPlans.size() == 1
                         ? resolveCalendarActivity(plan, activitiesByDate, linkedIds) : null;
+                // a linked ride outside the range (ridden after the last fetched day) has no load in the batch yet
+                if (actual != null && !tss.containsKey(actual.getId())) {
+                    tss.putAll(new ActivityLoadService(activityMetricRepository).getLoads(List.of(actual)));
+                }
                 CalendarActivitySummaryDto summary = actual != null ? calendarSummary(actual, tss.get(actual.getId())) : null;
                 Double ratio = summary != null && summary.getTss() != null && plan.getPlannedTss() != null
                         && plan.getPlannedTss().signum() > 0
@@ -280,7 +284,8 @@ public class TrainingPlanService {
 
     /**
      * The ride of a plan: the linked one wherever it falls (a plan may be ridden on another day), else the one
-     * unlinked ride of the plan's day; a ride linked to another plan is never borrowed by the date fallback.
+     * unlinked bike ride of the plan's day; a ride linked to another plan, also one outside the fetched range
+     * (plans are linked only together with their run), is never borrowed by the date fallback, nor is a walk or a run.
      */
     private Activity resolveCalendarActivity(TrainingPlan plan, Map<LocalDate, List<Activity>> activitiesByDate, Set<UUID> linkedIds) {
         if (plan.getActualActivityId() != null) {
@@ -291,7 +296,8 @@ public class TrainingPlanService {
                     .orElse(null);
         }
         List<Activity> unlinked = activitiesByDate.getOrDefault(plan.getDate(), List.of()).stream()
-                .filter(activity -> !linkedIds.contains(activity.getId()))
+                .filter(Activity::isCycling)
+                .filter(activity -> !linkedIds.contains(activity.getId()) && !executionRepository.isActivityLinked(activity.getId()))
                 .toList();
         return unlinked.size() == 1 ? unlinked.getFirst() : null;
     }

@@ -108,9 +108,12 @@ export function planName(plan: TrainingPlan): string {
   return plan.workoutTemplateName ?? categoryLabel(plan.plannedType) ?? plan.plannedType ?? '';
 }
 
-/** Rides of a day: the activity list when present, otherwise the single matched ride. */
+/**
+ * Rides of a day: the activity list (an empty list means none that day); the single matched ride only when there is
+ * no list. A plan's `actual` may be a ride from another day, so it must not count here again.
+ */
 function rides(day: CalendarDay | undefined): CalendarActivity[] {
-  return day?.activities?.length ? day.activities : day?.actual ? [day.actual] : [];
+  return day?.activities ?? (day?.actual ? [day.actual] : []);
 }
 
 /**
@@ -282,7 +285,8 @@ export function buildCalendarModel({ month, selected, today, days, season, t, lo
 function dayDetail(day: CalendarDay | undefined, date: string, state: PlanDayState, t: PlanT, locale: string): CalendarDayDetail {
   const plans = dayPlans(day);
   const first = plans[0];
-  const ridden = rides(day);
+  // the plan's ride may fall on another day: the detail still names it
+  const ridden = first && !rides(day).length && day?.actual ? [day.actual] : rides(day);
   const minutes = first ? plannedMinutes(day) : sum(ridden.map((ride) => ride.durationMin ?? 0));
   const dayTss = first ? plannedTss(day) : sumKnown(ridden.map((ride) => ride.tss));
   const dayKm = sumKnown(ridden.map((ride) => ride.distanceKm));

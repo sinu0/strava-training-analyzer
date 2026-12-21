@@ -19,7 +19,8 @@ export default function RideLinkPanel({ planId, onLinked }: { planId: string; on
       {!open && <Button size="small" variant="outlined" onClick={() => setOpen(true)}>{t('calendarDayDialog.linkRide')}</Button>}
       {!!open && !!candidates.isLoading && <Typography variant="body2" color="text.secondary">{t('calendarDayDialog.linkRideLoading')}</Typography>}
       {!!open && !candidates.isLoading && rides.length === 0 && (
-        <Typography variant="body2" color="text.secondary">{t('calendarDayDialog.linkRideNone')}</Typography>
+        // 404: no finished run of this plan (marked done by hand), so nothing to link
+        <Typography variant="body2" color="text.secondary">{t(candidates.isError ? 'calendarDayDialog.linkRideNoRun' : 'calendarDayDialog.linkRideNone')}</Typography>
       )}
       {!!link.isError && <Alert severity="error" sx={{ mb: 1 }}>{t('calendarDayDialog.linkRideFailed')}</Alert>}
       {rides.length > 0 && (

@@ -518,6 +518,44 @@ class TrainingPlanServiceTest {
     }
 
     @Test
+    void getCalendarView_aLinkedRideAfterTheRangeStillCarriesItsTss() {
+        LocalDate sunday = LocalDate.of(2025, 1, 5);
+        UUID rideId = UUID.randomUUID();
+        TrainingPlan plan = buildPlan(sunday, BigDecimal.valueOf(60)).toBuilder().actualActivityId(rideId).build();
+        Activity ride = Activity.builder().deviceWatts(true).id(rideId).name("Poniedziałek").sportType("Ride")
+                .startedAt(sunday.plusDays(1).atTime(18, 0).atOffset(ZoneOffset.UTC)).movingTimeSec(3600).build();
+        when(trainingPlanRepository.findByDateRange(sunday, sunday)).thenReturn(List.of(plan));
+        when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(List.of());
+        when(activityRepository.findById(rideId)).thenReturn(Optional.of(ride));
+        when(activityMetricRepository.findNumericValues(any(), eq("training_stress_score"))).thenReturn(Map.of(rideId, BigDecimal.valueOf(60)));
+
+        CalendarDayDto day = service.getCalendarView(sunday, sunday).getFirst();
+
+        assertThat(day.getSessions().getFirst().getActual().getTss()).isEqualByComparingTo("60");
+        assertThat(day.getCompliance()).isEqualTo(100.0);
+    }
+
+    @Test
+    void getCalendarView_dateFallbackSkipsWalksAndRidesLinkedOutsideTheRange() {
+        LocalDate day = LocalDate.of(2025, 1, 6);
+        TrainingPlan plan = buildPlan(day, BigDecimal.valueOf(60));
+        Activity walk = Activity.builder().id(UUID.randomUUID()).name("Spacer").sportType("Walk")
+                .startedAt(day.atTime(9, 0).atOffset(ZoneOffset.UTC)).movingTimeSec(1800).build();
+        Activity ride = Activity.builder().deviceWatts(true).id(UUID.randomUUID()).name("Jazda").sportType("Ride")
+                .startedAt(day.atTime(17, 0).atOffset(ZoneOffset.UTC)).movingTimeSec(3600).build();
+        when(trainingPlanRepository.findByDateRange(day, day)).thenReturn(List.of(plan));
+        when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(List.of(walk, ride));
+        when(activityMetricRepository.findNumericValues(any(), eq("training_stress_score"))).thenReturn(Map.of());
+
+        // the walk is not a candidate: the one ride is the plan's
+        assertThat(service.getCalendarView(day, day).getFirst().getSessions().getFirst().getActual().getId()).isEqualTo(ride.getId());
+
+        // the ride belongs to a plan of the day before (outside the fetched range): not lent
+        when(executionRepository.isActivityLinked(ride.getId())).thenReturn(true);
+        assertThat(service.getCalendarView(day, day).getFirst().getSessions().getFirst().getActual()).isNull();
+    }
+
+    @Test
     void getCalendarView_doesNotInferIntervalExecutionFromSimilarTotals() {
         LocalDate day = LocalDate.of(2025, 1, 6);
         TrainingPlan plan = TrainingPlan.builder()
