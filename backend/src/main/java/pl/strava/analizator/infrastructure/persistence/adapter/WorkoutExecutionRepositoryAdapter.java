@@ -25,5 +25,6 @@ public class WorkoutExecutionRepositoryAdapter implements WorkoutExecutionReposi
     public Optional<WorkoutExecution> findLatestByScheduledWorkoutId(UUID id) { return repository.findFirstByTrainingPlanIdOrderByStartedAtDesc(id).map(mapper::toDomain); }
     public List<WorkoutExecution> findFinishedWithoutActivity() { return repository.findFinishedWithoutActivity().stream().map(mapper::toDomain).toList(); }
     public boolean isActivityLinked(UUID activityId) { return repository.existsByActivityId(activityId); }
+    public Optional<WorkoutExecution> findByActivityId(UUID activityId) { return repository.findByActivityId(activityId).map(mapper::toDomain); }
     public WorkoutExecution save(WorkoutExecution execution) { return mapper.toDomain(repository.save(mapper.toEntity(execution))); }
 }

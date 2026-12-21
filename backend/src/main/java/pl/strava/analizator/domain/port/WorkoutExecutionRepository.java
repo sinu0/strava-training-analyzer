@@ -15,5 +15,6 @@ public interface WorkoutExecutionRepository {
     /** Completed or aborted runs not linked to a ride yet (an aborted run still was a ride). */
     List<WorkoutExecution> findFinishedWithoutActivity();
     boolean isActivityLinked(UUID activityId);
+    Optional<WorkoutExecution> findByActivityId(UUID activityId);
     WorkoutExecution save(WorkoutExecution execution);
 }

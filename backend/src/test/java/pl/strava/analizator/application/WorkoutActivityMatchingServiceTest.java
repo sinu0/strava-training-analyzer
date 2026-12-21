@@ -152,6 +152,23 @@ class WorkoutActivityMatchingServiceTest {
         assertThat(captor.getValue().getActivityId()).isEqualTo(ride.getId());
     }
 
+    @Test
+    void scoresALinkedRunOnceItsRideArrivesWithStreams() {
+        int[] power = new int[61];
+        java.util.Arrays.fill(power, 200);
+        Activity refetched = activity("Ride", 0, 60, power, java.util.stream.IntStream.rangeClosed(0, 60).toArray())
+                .toBuilder().deviceWatts(true).build();
+        WorkoutExecution linked = execution().toBuilder().activityId(refetched.getId()).activityMatchStatus("AUTO").build();
+        when(executionRepository.findFinishedWithoutActivity()).thenReturn(List.of());
+        when(executionRepository.findByActivityId(refetched.getId())).thenReturn(Optional.of(linked));
+        when(planRepository.findById(linked.getScheduledWorkoutId())).thenReturn(Optional.empty());
+
+        service.matchImported(refetched);
+
+        org.mockito.Mockito.verify(executionRepository).save(org.mockito.ArgumentMatchers.argThat(saved ->
+                "COMPLETE".equals(saved.getComplianceStatus()) && Integer.valueOf(100).equals(saved.getComplianceScore())));
+    }
+
     private WorkoutExecution execution(WorkoutExecutionStatus status, int seconds) {
         return execution().toBuilder().id(UUID.randomUUID()).scheduledWorkoutId(UUID.randomUUID()).status(status)
                 .finishedAt(START.plusSeconds(seconds)).workoutElapsedMs(seconds * 1000L).build();

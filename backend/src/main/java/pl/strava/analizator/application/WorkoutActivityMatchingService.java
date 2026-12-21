@@ -47,6 +47,29 @@ public class WorkoutActivityMatchingService {
             return;
         }
         matchPending();
+        refreshCompliance(imported);
+    }
+
+    /**
+     * A ride first stored without streams (a Strava error) leaves the score UNKNOWN; when it is imported again with
+     * them, score the linked run now instead of never.
+     */
+    private void refreshCompliance(Activity imported) {
+        executionRepository.findByActivityId(imported.getId())
+                .filter(execution -> "UNKNOWN".equals(execution.getComplianceStatus()))
+                .ifPresent(execution -> {
+                    Compliance compliance = evaluate(execution, imported);
+                    if ("UNKNOWN".equals(compliance.status())) {
+                        return;
+                    }
+                    executionRepository.save(execution.toBuilder()
+                            .complianceStatus(compliance.status()).complianceScore(compliance.score())
+                            .complianceAlgorithmVersion(pl.strava.analizator.domain.workout.WorkoutComplianceEvaluator.VERSION)
+                            .stateVersion(execution.getStateVersion() + 1).updatedAt(clock.instant()).build());
+                    trainingPlanRepository.findById(execution.getScheduledWorkoutId()).ifPresent(plan ->
+                            trainingPlanRepository.save(plan.toBuilder().compliancePct(compliance.score() != null
+                                    ? java.math.BigDecimal.valueOf(compliance.score()) : null).build()));
+                });
     }
 
     /**

@@ -21,4 +21,6 @@ public interface WorkoutExecutionJpaRepository extends JpaRepository<WorkoutExec
     List<WorkoutExecutionEntity> findFinishedWithoutActivity();
 
     boolean existsByActivityId(UUID activityId);
+
+    Optional<WorkoutExecutionEntity> findByActivityId(UUID activityId);
 }

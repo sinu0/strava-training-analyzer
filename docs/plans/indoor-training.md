@@ -30,8 +30,8 @@ Approved by the user 2026-12-20 (plan by Fable; full assessment below). Branch `
 - [x] F5 ZWO import: Plan → Library button, `POST /api/v2/workouts/templates/import`, `ZwoDecoder`; IF/TSS/category computed from steps
 - [ ] Try a real Zwift/TrainerRoad `.zwo` file through the import
 - [ ] Add a manual link (endpoint + UI) for a run left AMBIGUOUS or unlinked (`WorkoutActivityMatchingService.candidates` exists, unused)
-- [ ] Recompute compliance of linked runs when streams arrive later or the algorithm version changes
-- [ ] Skip trainer rides (not only VirtualRide) in heatmap and route matching
+- [x] Recompute compliance of a linked run left UNKNOWN when its ride is imported again with streams (an algorithm version bump still needs a backfill)
+- [x] Skip trainer rides (not only VirtualRide) in heatmap and route matching
 - [ ] Later: F6 floating HUD (desktop), F7 own route in slope mode
 
 ---
