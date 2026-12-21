@@ -78,6 +78,7 @@ describe('buildCalendarModel', () => {
     expect(gappy.load.value).toBe('203');
     expect(gappy.load.delta).toBeNull();
     expect(gappy.load.ariaLabel).toContain('2 lis ≥140');
+    expect(gappy.load.bars.map((bar) => bar.partial)).toEqual([false, false, false, false, true, false]);
   });
 
   it('lists the selected week day by day', () => {

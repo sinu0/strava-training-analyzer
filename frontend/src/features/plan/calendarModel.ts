@@ -186,8 +186,8 @@ export function buildCalendarModel({ month, selected, today, days, season, t, lo
   // header: this week's load against the five before it
   const thisMonday = weekOf(today)[0]!;
   const mondays = Array.from({ length: 6 }, (_, index) => addDays(thisMonday, (index - 5) * 7));
-  const bars = mondays.map((monday) => ({ label: short(monday), value: weekLoad(monday), current: monday === thisMonday }));
   const barGaps = mondays.map(weekGaps);
+  const bars = mondays.map((monday, index) => ({ label: short(monday), value: weekLoad(monday), current: monday === thisMonday, partial: barGaps[index] }));
   const current = bars[5]!.value;
   const previous = bars[4]!.value;
   const change = previous ? (current - previous) / previous : null;
