@@ -1,13 +1,14 @@
 package pl.strava.analizator.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
@@ -16,6 +17,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -34,6 +36,7 @@ import pl.strava.analizator.domain.vo.BestEfforts;
 import pl.strava.analizator.domain.metrics.calculator.TrainingMonotonyCalculator;
 import pl.strava.analizator.domain.model.ActivityCoreView;
 import pl.strava.analizator.domain.model.AthleteProfile;
+import pl.strava.analizator.domain.model.DailyMetric;
 import pl.strava.analizator.domain.model.MetricResult;
 import pl.strava.analizator.domain.port.ActivityMetricRepository;
 import pl.strava.analizator.domain.port.ActivityReadRepository;
@@ -80,12 +83,12 @@ class DailyMetricsServiceTest {
 
         service.recalculateAll();
 
-        verify(dailyMetricRepository, atLeastOnce()).save(any(), any());
-        verify(dailyMetricRepository, atLeastOnce()).saveAll(any(), any());
+        assertThat(rebuilt(LocalDate.of(2024, 6, 1), "daily_tss")).contains(75.0);
+        assertThat(rebuilt(LocalDate.of(2024, 6, 1), "ctl")).isPresent();
     }
 
     @Test
-    void recalculateAll_dropsStaleDerivedRowsBeforeWritingThemAgain() {
+    void recalculateAll_replacesTheDerivedRowsAndKeepsTheFtpLogAndSessionLoad() {
         // a day that became incomplete is skipped by the rebuild; its old tsb must not survive
         UUID activityId = UUID.randomUUID();
         ActivityCoreView activity = ActivityCoreView.builder().deviceWatts(true).id(activityId)
@@ -96,15 +99,22 @@ class DailyMetricsServiceTest {
 
         service.recalculateAll();
 
-        org.mockito.InOrder order = org.mockito.Mockito.inOrder(dailyMetricRepository);
-        @SuppressWarnings("unchecked")
-        org.mockito.ArgumentCaptor<java.util.Collection<String>> names = org.mockito.ArgumentCaptor.forClass(java.util.Collection.class);
-        order.verify(dailyMetricRepository).deleteByNames(names.capture());
-        order.verify(dailyMetricRepository, atLeastOnce()).save(any(), any());
-        org.assertj.core.api.Assertions.assertThat(names.getValue())
+        ArgumentCaptor<Collection<String>> names = ArgumentCaptor.captor();
+        verify(dailyMetricRepository).replaceAll(names.capture(), any());
+        assertThat(names.getValue())
                 .contains("daily_tss", "ctl", "atl", "tsb", "readiness", "training_monotony", "training_load_coverage")
                 .contains(MetricNames.ESTIMATED_FTP)
                 .doesNotContain(MetricNames.FTP, "srpe_load");
+    }
+
+    @Test
+    void recalculateAll_keepsTheStoredRowsWhenTheCalculationFails() {
+        when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of(powerRide(UUID.randomUUID(), TODAY)));
+        when(activityMetricRepository.findPowerCurves(any())).thenThrow(new IllegalStateException("db down"));
+
+        assertThatThrownBy(() -> service.recalculateAll()).hasMessage("db down");
+
+        verifyNoInteractions(dailyMetricRepository);
     }
 
     private static final LocalDate TODAY = LocalDate.of(2026, 9, 9);
@@ -114,15 +124,21 @@ class DailyMetricsServiceTest {
                 .startedAt(date.atTime(8, 0).atOffset(ZoneOffset.UTC)).build();
     }
 
-    private List<MetricResult> savedOn(LocalDate date) {
-        ArgumentCaptor<MetricResult> captor = ArgumentCaptor.forClass(MetricResult.class);
-        verify(dailyMetricRepository, atLeastOnce()).save(eq(date), captor.capture());
-        return captor.getAllValues();
+    private Optional<MetricResult> rebuiltResult(LocalDate date, String name) {
+        ArgumentCaptor<List<DailyMetric>> rows = ArgumentCaptor.captor();
+        verify(dailyMetricRepository).replaceAll(any(), rows.capture());
+        return rows.getValue().stream()
+                .filter(row -> row.date().equals(date) && row.result().getMetricName().equals(name))
+                .map(DailyMetric::result).findFirst();
     }
 
-    private Optional<Double> saved(List<MetricResult> metrics, String name) {
-        return metrics.stream().filter(m -> name.equals(m.getMetricName()))
-                .map(m -> m.getNumericValue().doubleValue()).findFirst();
+    private Optional<Double> rebuilt(LocalDate date, String name) {
+        return rebuiltResult(date, name).map(result -> result.getNumericValue().doubleValue());
+    }
+
+    private void verifyFtpLogged(double watts) {
+        verify(dailyMetricRepository).save(eq(TODAY), argThat(metric -> MetricNames.FTP.equals(metric.getMetricName())
+                && metric.getNumericValue().doubleValue() == watts));
     }
 
     /** DECISIONS "FTP over time": the FTP series is the profile FTP; a power-curve estimate never replaces it. */
@@ -139,9 +155,8 @@ class DailyMetricsServiceTest {
 
         service.recalculateAll();
 
-        List<MetricResult> today = savedOn(TODAY);
-        assertThat(saved(today, MetricNames.FTP)).contains(200.0);
-        assertThat(saved(today, MetricNames.ESTIMATED_FTP)).hasValueSatisfying(v -> assertThat(v).isEqualTo(261.0, org.assertj.core.data.Offset.offset(0.5)));
+        verifyFtpLogged(200);
+        assertThat(rebuilt(TODAY, MetricNames.ESTIMATED_FTP)).hasValueSatisfying(v -> assertThat(v).isEqualTo(261.0, org.assertj.core.data.Offset.offset(0.5)));
     }
 
     @Test
@@ -156,7 +171,7 @@ class DailyMetricsServiceTest {
 
         service.recalculateAll();
 
-        assertThat(saved(savedOn(TODAY), MetricNames.FTP)).contains(320.0);
+        verifyFtpLogged(320);
     }
 
     @Test
@@ -170,8 +185,8 @@ class DailyMetricsServiceTest {
 
         service.recalculateAll();
 
-        verify(dailyMetricRepository, never()).save(any(), argThat(m -> MetricNames.FTP.equals(m.getMetricName())));
-        assertThat(saved(savedOn(TODAY), MetricNames.ESTIMATED_FTP)).isPresent();
+        verify(dailyMetricRepository, never()).save(any(), any());
+        assertThat(rebuilt(TODAY, MetricNames.ESTIMATED_FTP)).isPresent();
     }
 
     @Test
@@ -187,7 +202,7 @@ class DailyMetricsServiceTest {
 
         service.recalculateAll();
 
-        verify(dailyMetricRepository, never()).save(any(), argThat(m -> MetricNames.ESTIMATED_FTP.equals(m.getMetricName())));
+        assertThat(rebuilt(TODAY, MetricNames.ESTIMATED_FTP)).isEmpty();
     }
 
     @Test
@@ -206,7 +221,7 @@ class DailyMetricsServiceTest {
         service.recalculateAll();
 
         // 1 h at IF 270/300 = 0.9 → TSS 81
-        assertThat(saved(savedOn(TODAY), "daily_tss")).contains(81.0);
+        assertThat(rebuilt(TODAY, "daily_tss")).contains(81.0);
     }
 
     @Test
@@ -222,7 +237,7 @@ class DailyMetricsServiceTest {
 
         service.recalculateAll();
 
-        verify(dailyMetricRepository, never()).save(eq(TODAY), argThat(m -> "daily_tss".equals(m.getMetricName())));
+        assertThat(rebuilt(TODAY, "daily_tss")).isEmpty();
     }
 
     @Test
@@ -247,19 +262,13 @@ class DailyMetricsServiceTest {
 
         service.recalculateAll();
 
-        ArgumentCaptor<MetricResult> metricCaptor = ArgumentCaptor.forClass(MetricResult.class);
-        verify(dailyMetricRepository, atLeastOnce()).save(any(), metricCaptor.capture());
-        assertThat(metricCaptor.getAllValues()).anySatisfy(metric -> {
-            assertThat(metric.getMetricName()).isEqualTo("training_load_coverage");
-            assertThat(metric.getNumericValue()).isZero();
-        });
-        verify(dailyMetricRepository, never()).save(eq(LocalDate.of(2024, 6, 1)),
-                argThat(metric -> "daily_tss".equals(metric.getMetricName())));
+        LocalDate unknownDay = LocalDate.of(2024, 6, 1);
+        assertThat(rebuilt(unknownDay, "training_load_coverage")).contains(0.0);
+        assertThat(rebuilt(unknownDay, "daily_tss")).isEmpty();
         // the unknown day itself gets no CTL/ATL/TSB (later days do, after the warm-up)
-        verify(dailyMetricRepository, never()).saveAll(eq(LocalDate.of(2024, 6, 1)), any());
+        assertThat(rebuilt(unknownDay, "ctl")).isEmpty();
         // the undated profile FTP is written for today only, never back-dated
-        verify(dailyMetricRepository, never()).save(eq(LocalDate.of(2024, 6, 1)),
-                argThat(metric -> MetricNames.FTP.equals(metric.getMetricName())));
+        verify(dailyMetricRepository, never()).save(eq(unknownDay), any());
     }
 
     @Test
@@ -281,9 +290,8 @@ class DailyMetricsServiceTest {
 
         service.recalculateAll();
 
-        verify(dailyMetricRepository, never()).save(eq(date), argThat(metric ->
-                "normalized_power".equals(metric.getMetricName())
-                        || "efficiency_factor".equals(metric.getMetricName())));
+        assertThat(rebuilt(date, "normalized_power")).isEmpty();
+        assertThat(rebuilt(date, "efficiency_factor")).isEmpty();
     }
 
     @Test
@@ -303,11 +311,9 @@ class DailyMetricsServiceTest {
         service.recalculateAll();
 
         // a full chain since 2023-06-22: today has values
-        verify(dailyMetricRepository).saveAll(eq(LocalDate.of(2026, 9, 9)), argThat(metrics -> metrics.stream()
-                .anyMatch(metric -> "ctl".equals(metric.getMetricName()) && metric.getNumericValue().signum() > 0)));
+        assertThat(rebuilt(LocalDate.of(2026, 9, 9), "ctl")).hasValueSatisfying(value -> assertThat(value).isPositive());
         // the warm-up right after the unknown day stays empty: CTL there would be biased by the unknown seed
-        verify(dailyMetricRepository, never()).saveAll(eq(LocalDate.of(2023, 7, 1)), argThat(metrics -> metrics.stream()
-                .anyMatch(metric -> "ctl".equals(metric.getMetricName()))));
+        assertThat(rebuilt(LocalDate.of(2023, 7, 1), "ctl")).isEmpty();
     }
 
     @Test
@@ -329,13 +335,10 @@ class DailyMetricsServiceTest {
         service.recalculateAll();
 
         // the segment before the unknown day keeps its values
-        verify(dailyMetricRepository).saveAll(eq(LocalDate.of(2023, 6, 10)), argThat(metrics -> metrics.stream()
-                .anyMatch(metric -> "ctl".equals(metric.getMetricName()) && metric.getNumericValue().signum() > 0)));
+        assertThat(rebuilt(LocalDate.of(2023, 6, 10), "ctl")).hasValueSatisfying(value -> assertThat(value).isPositive());
         // warm-up: 84 days after the unknown day stay empty, the 85th is published
-        verify(dailyMetricRepository, never()).saveAll(eq(LocalDate.of(2023, 9, 13)), argThat(metrics -> metrics.stream()
-                .anyMatch(metric -> "ctl".equals(metric.getMetricName()))));
-        verify(dailyMetricRepository).saveAll(eq(LocalDate.of(2023, 9, 14)), argThat(metrics -> metrics.stream()
-                .anyMatch(metric -> "ctl".equals(metric.getMetricName()))));
+        assertThat(rebuilt(LocalDate.of(2023, 9, 13), "ctl")).isEmpty();
+        assertThat(rebuilt(LocalDate.of(2023, 9, 14), "ctl")).isPresent();
     }
 
     @Test
@@ -353,8 +356,7 @@ class DailyMetricsServiceTest {
         service.recalculateAll();
 
         // the day after the walk still has CTL: no 84-day warm-up was started by it
-        verify(dailyMetricRepository).saveAll(eq(LocalDate.of(2026, 9, 4)), argThat(metrics -> metrics.stream()
-                .anyMatch(metric -> "ctl".equals(metric.getMetricName()) && metric.getNumericValue().signum() > 0)));
+        assertThat(rebuilt(LocalDate.of(2026, 9, 4), "ctl")).hasValueSatisfying(value -> assertThat(value).isPositive());
     }
 
     @Test
@@ -372,10 +374,8 @@ class DailyMetricsServiceTest {
 
         service.recalculateAll();
 
-        verify(dailyMetricRepository).saveAll(eq(LocalDate.of(2026, 9, 5)), argThat(metrics -> metrics.stream()
-                .anyMatch(metric -> "ctl".equals(metric.getMetricName()) && metric.getNumericValue().signum() > 0)));
-        verify(dailyMetricRepository).saveAll(eq(LocalDate.of(2026, 9, 5)), argThat(metrics -> metrics.stream()
-                .anyMatch(metric -> "training_monotony".equals(metric.getMetricName()))));
+        assertThat(rebuilt(LocalDate.of(2026, 9, 5), "ctl")).hasValueSatisfying(value -> assertThat(value).isPositive());
+        assertThat(rebuilt(LocalDate.of(2026, 9, 5), "training_monotony")).isPresent();
     }
 
     @Test
@@ -387,8 +387,7 @@ class DailyMetricsServiceTest {
 
         service.recalculateAll();
 
-        verify(dailyMetricRepository, org.mockito.Mockito.never()).saveAll(any(), argThat(metrics -> metrics.stream()
-                .anyMatch(metric -> "training_monotony_warning".equals(metric.getMetricName()))));
+        assertThat(rebuilt(TODAY, "training_monotony_warning")).isEmpty();
     }
 
     @Test
@@ -408,12 +407,8 @@ class DailyMetricsServiceTest {
 
         service.recalculateAll();
 
-        verify(dailyMetricRepository).save(eq(date), argThat(metric ->
-                "training_load_coverage".equals(metric.getMetricName())
-                        && metric.getNumericValue().compareTo(BigDecimal.valueOf(0.5)) == 0));
-        verify(dailyMetricRepository).save(eq(date), argThat(metric ->
-                "training_load_provenance".equals(metric.getMetricName())
-                        && Integer.valueOf(1).equals(metric.getJsonValue().get("POWER_TSS"))
-                        && Integer.valueOf(1).equals(metric.getJsonValue().get("UNKNOWN"))));
+        assertThat(rebuilt(date, "training_load_coverage")).contains(0.5);
+        assertThat(rebuiltResult(date, "training_load_provenance").orElseThrow().getJsonValue())
+                .containsEntry("POWER_TSS", 1).containsEntry("UNKNOWN", 1);
     }
 }
