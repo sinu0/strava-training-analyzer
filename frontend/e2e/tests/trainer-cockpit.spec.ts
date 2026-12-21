@@ -153,8 +153,8 @@ test.describe('Tryb trenażera', () => {
     await expect(page.getByText('REC', { exact: true })).toBeVisible();
     await page.waitForTimeout(4_000);
 
-    page.once('dialog', (dialog) => void dialog.accept());
     await page.getByRole('button', { name: 'Zakończ' }).click();
+    await page.getByRole('dialog', { name: 'Przerwać trening?' }).getByRole('button', { name: 'Przerwij' }).click();
     await expect(page.getByText('Trening przerwany')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Pobierz plik FIT' })).toHaveAttribute('href', '/api/v2/workouts/executions/exec-e2e/export/activity.fit');
     await expect(page.getByLabel('Dane z trenażera')).toBeVisible();
