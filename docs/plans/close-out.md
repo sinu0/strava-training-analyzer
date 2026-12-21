@@ -77,6 +77,10 @@ Each screen: `*View.tsx` (props only) + `*Model.ts` with a test + story in `stor
 - [ ] 8.1: 3 local models that fit in 8 GB on 20 real cases; **user grades** — threshold ≥ 80 % good/acceptable
   - prompt v2 (`794ef1f` on `feat/ai-explain`): judgements computed in code (TSB band, load vs usual, decoupling words), unreliable values dropped, Polish labels, example answers, validator flags leaked keys / non-Latin letters / TSB contradictions. qwen2.5:7b: directions now right in the 3 problem cases, 0 % leaks, 0 % contradictions, 3 % unsupported numbers, 3.4 s median; still garbled Polish words and 1 Cyrillic answer. **Grade:** `.claude/worktrees/ai-eval/ai-eval-out/2026-12-20T02-58-25/grading.md` (ignore `02-56-56`). A bigger model (needs disk) is the likely fix for the language
   - progress: harness on `feat/ai-explain` (`scripts/ai-eval/`), run with qwen2.5:7b on 20 cases → grading form `.claude/worktrees/ai-eval/ai-eval-out/2026-12-20T02-37-24/grading.md`; only 1 of 3 models (disk full). Agent's read: wrong judgement directions and poor Polish — likely below 80 %. Before 8.2: pre-computed judgement labels in facts, drop stale/low-confidence values, Polish labels + example answer, key-leak and non-Latin checks in the validator
+  - **user's verdict 2026-12-21: qwen2.5:7b is too weak for these analyses** (not graded case by case)
+  - 2026-12-22: no local model on the home server (no GPU) → hosted model or removal. The user does not want to depend on one vendor: the harness talks to any OpenAI-compatible API (address + key + model), 8.2 must do the same and the app must stay complete with AI off
+  - prompt v3: says when nothing is planned (qwen invented a plan in 5 of 10 day texts, now 0; the rest is as weak as before)
+- [ ] Run the same 20 cases on Claude Haiku 5.5 and Sonnet 5.6 (`scripts/ai-eval/README.md`, `--saved`; waits for the user's key in Settings → AI), Claude grades first, the user confirms a sample
 - [ ] If the threshold is met — 8.2: day explanation + ride comment (facts → prompt → JSON schema → number validator)
 - [ ] 8.3 (always): remove predictions, both RAG services, the duplicate `OllamaAdapter`, `McpToolService`, `ToolCallingLoop`, `CustomPromptService`, unused prompts, `BlockHealthService` (AI-only), `useAi.ts`; one migration `V74` dropping unused `ai_*` tables (after a backup); `AI_KNOWLEDGE_*` from yml
 - [ ] If the threshold is not met: remove the whole module incl. the AI tab, compose profile `ai`, env vars and README mentions
@@ -116,7 +120,7 @@ Deliberately skipped: moving 20 controllers under `/api/v2`, splitting `Analytic
 
 - [ ] `git branch -d` for ~44 merged branches (`-d` refuses unmerged ones)
 - [ ] `git push origin --delete` for 6 remote branches: `chore/agent-docs`, `feat/application-coherence`, `feat/cycling-editorial-v4`, `feat/design-system-reference`, `feat/ui-redesign-v2`, `feature/centrum-danych-v2`
-- [ ] `git stash drop` + `git branch -D archive/all-changes-temp` (dump from 2026-05-01)
+- [x] `git stash drop` + `git branch -D archive/all-changes-temp` (dump from 2026-05-01) — done 2026-12-21
 - [ ] `rm -rf do_usuniecia/` (91 MB) and `artifacts/` (2 old PNGs outside git)
 - [x] `tools/` is gitignored but `tools/setup-lan-https.sh` is tracked and documented — narrow the rule to `tools/llm-svg-studio/`
 - [ ] `graphify update .`; delete `docs/plans/close-out.md`, final STATUS entry

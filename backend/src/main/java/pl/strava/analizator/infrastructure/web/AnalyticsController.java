@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.application.AnalyticsService;
+import pl.strava.analizator.application.ReadinessService;
 import pl.strava.analizator.application.dto.FtpProgressDto;
 import pl.strava.analizator.application.dto.ReadinessDto;
 import pl.strava.analizator.application.dto.SaveReadinessCheckInRequest;
@@ -27,6 +28,7 @@ import pl.strava.analizator.application.dto.WeeklySummaryDto;
 public class AnalyticsController {
 
     private final AnalyticsService analyticsService;
+    private final ReadinessService readinessService;
 
     @GetMapping("/weekly-mmp")
     public ResponseEntity<List<WeeklyMmpDto>> getWeeklyMmp(
@@ -53,13 +55,13 @@ public class AnalyticsController {
 
     @GetMapping("/readiness")
     public ResponseEntity<ReadinessDto> getReadiness() {
-        return ResponseEntity.ok(analyticsService.getReadiness());
+        return ResponseEntity.ok(readinessService.getReadiness());
     }
 
     @PostMapping("/readiness/check-in")
     public ResponseEntity<ReadinessDto> saveReadinessCheckIn(
             @Validated @RequestBody SaveReadinessCheckInRequest request) {
-        return ResponseEntity.ok(analyticsService.saveReadinessCheckIn(request));
+        return ResponseEntity.ok(readinessService.saveReadinessCheckIn(request));
     }
 
 }

@@ -1,4 +1,5 @@
 import type { WeightOverview, WeightRecord } from '@/types/weight';
+import { formatDay } from '@/utils/formatters';
 
 import type { weightMessages } from './messages';
 
@@ -48,7 +49,7 @@ export function buildWeightModel(overview: WeightOverview | undefined, t: Transl
   const kg = (value: number) => kgFormat.format(value);
   const signed = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 2, signDisplay: 'exceptZero' });
   const kcal = (value: number) => `${Math.round(value).toLocaleString(locale)} kcal`;
-  const date = (value: string, options?: Intl.DateTimeFormatOptions) => new Date(value).toLocaleDateString(locale, options);
+  const date = (value: string, options?: Intl.DateTimeFormatOptions) => formatDay(value, options, locale);
 
   const history = overview?.history ?? [];
   const goal = overview?.goal ?? null;

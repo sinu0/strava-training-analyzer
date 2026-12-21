@@ -24,11 +24,11 @@ import pl.strava.analizator.domain.port.AthleteProfileRepository;
 import pl.strava.analizator.domain.port.DailyMetricRepository;
 import pl.strava.analizator.domain.port.DailySummaryRepository;
 
-class AnalyticsServiceProgressionLevelsTest {
+class ProgressionLevelServiceTest {
 
     private ActivityReadRepository activityReadRepository;
     private ActivityMetricRepository activityMetricRepository;
-    private AnalyticsService analyticsService;
+    private ProgressionLevelService progressionLevelService;
 
     @BeforeEach
     void setUp() {
@@ -37,12 +37,8 @@ class AnalyticsServiceProgressionLevelsTest {
         activityMetricRepository = mock(ActivityMetricRepository.class);
         AthleteProfileRepository athleteProfileRepository = mock(AthleteProfileRepository.class);
         DailySummaryRepository dailySummaryRepository = mock(DailySummaryRepository.class);
-        analyticsService = new AnalyticsService(java.time.Clock.systemDefaultZone(),
-                dailyMetricRepository,
-                activityReadRepository,
-                activityMetricRepository,
-                athleteProfileRepository,
-                dailySummaryRepository);
+        progressionLevelService = new ProgressionLevelService(java.time.Clock.systemDefaultZone(),
+                activityReadRepository, activityMetricRepository);
 
         when(activityReadRepository.findCoresBetween(any(), any())).thenReturn(List.of());
         when(activityMetricRepository.findNumericValues(any(), any())).thenReturn(Map.of());
@@ -92,7 +88,7 @@ class AnalyticsServiceProgressionLevelsTest {
                 longEnduranceId, BigDecimal.valueOf(4.2)
         ));
 
-        List<ProgressionLevelDto> progressionLevels = analyticsService.getProgressionLevels();
+        List<ProgressionLevelDto> progressionLevels = progressionLevelService.getProgressionLevels();
 
         assertThat(progressionLevels).hasSize(3);
         ProgressionLevelDto threshold = progressionLevels.stream()
@@ -124,7 +120,7 @@ class AnalyticsServiceProgressionLevelsTest {
         when(activityMetricRepository.findNumericValues(any(), eq("intensity_factor")))
                 .thenReturn(Map.of(estimated, BigDecimal.valueOf(0.96)));
 
-        ProgressionLevelDto threshold = analyticsService.getProgressionLevels().stream()
+        ProgressionLevelDto threshold = progressionLevelService.getProgressionLevels().stream()
                 .filter(level -> "THRESHOLD".equals(level.getSystem())).findFirst().orElseThrow();
 
         assertThat(threshold.getCurrentLoad()).isEqualByComparingTo(BigDecimal.ZERO);

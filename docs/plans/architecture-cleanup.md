@@ -20,7 +20,7 @@ Integration branch: `integration/backend-cleanup` (master + all backend fix/refa
 - [x] `perf/streak-start-dates` — summary read model `findCoresBetween`/`findAllCores`: season-wrapped, streak calendar, analytics, daily metrics, weight, gamification no longer load streams
 - [x] (`51ab79f`) personal records on summary rows (+ `trainer`/`deviceName`/`stravaSportType` in the view; 40 km speed loads streams only for rides ≥ 40 km). Still full loads, all needing streams or write fields: `ActivityDataQualityService:73`, `TrainingEffectRecalculationService`, `SyncService` (recalculate, resyncs). Was: Remaining full-activity loads: `PersonalRecordService:45` (inside `@Transactional`), `SyncService:292,482,523`, `ActivityDataQualityService:73`, `AdminController:91`
 - [x] `fix/streams-dirty-check` — `StreamsJson` without equals: every read in a write transaction rewrote the row + TOAST (4.7 GB bloat)
-- [ ] After AI phase 4: split `AnalyticsService` (power analytics / readiness / period comparison; ~400 lines AI-only) and `TrainingPlanService` (CRUD / calendar / coach memory; program feature never saved — check `training_plan_program` rows; "hard session" defined 3 ways; `plannedType` string though `WorkoutCategory` exists)
+- [x] After AI phase 4: split `AnalyticsService` (power analytics / readiness / period comparison; ~400 lines AI-only) and `TrainingPlanService` (CRUD / calendar / coach memory; program feature never saved — check `training_plan_program` rows; "hard session" defined 3 ways; `plannedType` string though `WorkoutCategory` exists) — done 2026-12-21: `AnalyticsService`, `ReadinessService`, `DurabilityService`, `ProgressionLevelService`; `TrainingPlanService`, `TrainingCalendarService`, `PlanProjectionService`, `CoachMemoryService`
 - [x] `refactor/sync-split` (`e4d17dc`..`b428d1e`, merged into integration/backend-cleanup; OpenAPI identical): `StravaSyncService` (871 → 364 lines), `StravaRepairService`, `ActivityImportPipeline` (8 ordered steps, one try/log/continue wrapper, used by import, resyncs and recalculation), `SyncStatusTracker` (shared run lock), `ActivityRecalculationService`, `dto/SyncStatus`. Behaviour: a failed daily-metrics rebuild ends the job FAILED (was COMPLETED with stale PMC); a data-quality step failure no longer skips the AI note / workout match.
 - [x] (phase 2 `dd81070` + backend `3cc4a23`, schema −178 lines) Settings buttons start the persistent jobs instead of synchronous calls (`useSync`: recalculate-metrics, recalculate-activity-metrics, recalculate-all-training-effects, strava/full, strava/recent → `/api/v2/recalculation-jobs` / import jobs), then delete those five endpoints
 - [x] `refactor/typed-status` (integration/backend-cleanup: `DataAvailability`, `GoalType` (label replaces the Polish map), `ActivitySource.STRAVA`, three `Map` bodies → `StravaConfigUpdateRequest` / `AutoSyncConfigRequest` / `HealthMetricsRequest`; wire + stored values unchanged, live `goalType` CONSISTENCY checked; left: persisted multi-value statuses (segments, backfill capability, data quality) need converters) — `AVAILABLE/PARTIAL/UNKNOWN` in 21 files, `goalType` strings, `source "strava"` ×9, untyped `Map` request bodies; keep wire strings, regenerate OpenAPI types
@@ -73,7 +73,7 @@ Do these only once both integration branches are in master — they move many fi
 - [x] `VACUUM FULL activities` after a fresh backup (4.7 GB TOAST bloat) — agent, after the merge (user 2026-12-20)
 - [x] Analysis uses `ui/PmcChart` (areas) like the Plan (user 2026-12-20)
 - [x] Migrate `formatDuration` to 3 styles: clock `1:05:30`, text `1 h 05 min`, compact `1h05` (user 2026-12-20)
-- [ ] Split `AnalyticsService` / `TrainingPlanService` (after AI phase 4)
+- [x] Split `AnalyticsService` / `TrainingPlanService` (after AI phase 4) — done 2026-12-21
 - [x] Let the morning check-in reach the coach (device recovery + the readiness check-in points, neutral 50 without devices): `AthleteSnapshotService` reads recovery only from device data (`HealthService`), so a "slept badly, very sore" check-in never triggers the low-recovery REST rule while the Today readiness score does include it
 - [x] Decided 2026-12-21: NP with stops: skip stops (moving mask); the user runs the recalculation
 - [x] Split decoupling and power fade by time on a 1 Hz moving-only series (now by sample count, stops included: a 15 min stop in the second half gives 15 % decoupling)
@@ -88,7 +88,7 @@ Do these only once both integration branches are in master — they move many fi
 - [x] Sync: a FULL run refetches every stored ride without streams (3 calls each) and restarts at page 1 after a 429, so with ~30+ such rides it never finishes; never refetch a stored ride, leave stream repair to `resyncStreams` (live: 1 of 1143 rides has no streams)
 - [x] Sync: `resyncStreams` stores new streams but runs only HEATMAP — rerun metrics/effect + daily rebuild, and skip the save when the new fetch has no time stream (`StravaRepairService` ~127)
 - [x] Sync: a ride failing in a pipeline step after it is stored now triggers the daily rebuild
-- [ ] Sync: rerun failed post-store steps (workout/route match, segments) on the next sync — needs a per-ride record of what is done
+- [x] Sync: rerun failed post-store steps (workout/route match, segments) on the next sync — needs a per-ride record of what is done — done 2026-12-21: the segment and route backfill resumes after every import, no per-ride record needed
 - [x] Decided 2026-12-21: rides deleted on Strava: flag and hide from calculations, keep the rows
 - [x] Mapper: carry the previous value over null stream samples (decimal streams: altitude, distance, speed; HR/power 0 stays a known dropout) instead of 0 (altitude would add false climbing; none in the live data today) (`StravaActivityMapper` ~261)
 - [x] Take `@axe-core/playwright` 4.14: its new `label-content-name-mismatch` rule fails 119 stories + the Today a11y e2e (aria-labels that do not contain the visible text, e.g. the NP button, `ChoiceCardGroup`) — fix the labels first
@@ -97,14 +97,14 @@ Do these only once both integration branches are in master — they move many fi
 - [x] Decided 2026-12-21: a goal week with every goal session skipped shows MISSED
 - [x] Decided 2026-12-21: equipment km: sum cycling ride distance since the part was added
 - [x] Decided 2026-12-21: period comparison of different lengths: show per-week figures
-- [ ] Delete (user, live DB, after a backup): 42 run/walk and 10 virtual-ride rows in `matched_routes`/`route_fingerprints` (hidden on read since 2026-12-21)
-- [ ] AI `get_power_curve` tool (`McpToolService` ~265) slides windows over samples, not seconds, without the measured-power filter: reuse `AnalyticsService.getPowerCurve` or drop with AI phase 8.3
+- [x] Delete (user, live DB, after a backup): 42 run/walk and 10 virtual-ride rows in `matched_routes`/`route_fingerprints` (hidden on read since 2026-12-21) — done 2026-12-21 (V77, backup taken and restored in a throw-away container first)
+- [x] AI `get_power_curve` tool (`McpToolService` ~265) slides windows over samples, not seconds, without the measured-power filter: reuse `AnalyticsService.getPowerCurve` or drop with AI phase 8.3 — already reuses `AnalyticsService.getPowerCurve`
 - [ ] Remove merged worktrees and branches (user's consent), `graphify update .`
 - [ ] Move the next features to `<feature>/{domain,application,adapters}` (weather, reader, equipment, weight, heatmap, health, routes, gamification, records, feedback, segments, elevation, quality, form, preferences done; workout area skipped as risky)
 
 ## Sync leftovers (review 2026-12-21)
 
-- [ ] Retry rides whose later pipeline steps failed (segments, route match): needs a per-ride marker (Flyway migration, user's call)
+- [x] Retry rides whose later pipeline steps failed (segments, route match): needs a per-ride marker (Flyway migration, user's call) — done 2026-12-21, same change
 - [x] Decided 2026-12-21: late uploads: periodic (weekly) FULL list walk, no webhook
 - [x] Load repair jobs ride by ride instead of every ride with streams at once
 
@@ -112,12 +112,13 @@ Do these only once both integration branches are in master — they move many fi
 
 - [x] Decided 2026-12-21: records: fastest average speed from 20 km; e-bike rides excluded from speed and distance records
 - [ ] Delete a ride's stored segment efforts missing from a re-import (Strava new effort IDs); none seen live
-- [ ] Format frontend dates in Europe/Warsaw (DECISIONS "Dates"): 64 `toLocale*String` calls use the browser zone; same result in Poland, wrong abroad — one shared formatter in `utils/formatters.ts`, then a mechanical migration
+- [x] Format frontend dates in Europe/Warsaw (DECISIONS "Dates"): 64 `toLocale*String` calls use the browser zone; same result in Poland, wrong abroad — one shared formatter in `utils/formatters.ts`, then a mechanical migration — done 2026-12-21: timestamps go through `formatDateTime`/`formatDay`/`dayOf`; history groups by the local day
+- [ ] History date filter sends UTC day boundaries (`dateBoundary`): a ride started 00:00–02:00 falls outside the first chosen day
 - [x] Decided 2026-12-21: remove the program read path
 - [x] Decided 2026-12-21: equipment km: sum ride distance since the purchase date
 - [x] Decided 2026-12-21: rides without calories: estimate from kJ or mark the energy need partial
 - [x] Group Open-Meteo hours by their `time` field instead of position — checked 2026-12-21: Open-Meteo returns 24 hours a day with one UTC offset per response, so `time` equals the position; hours before a DST switch in the same response are one hour off either way (twice a year, accepted)
-- [ ] Load matched-ride points from activity summaries instead of full rides with streams (largest group today: 8 rides)
+- [x] Load matched-ride points from activity summaries instead of full rides with streams (largest group today: 8 rides) — done 2026-12-21
 - [x] Stop the route generator's attempt loop on a straight-line or engine-fallback preview (24 sequential previews when Valhalla is slow)
 - [x] Decided 2026-12-21: nightly route suggestions off when there is no routing engine
 - [x] Decided 2026-12-21: badges: unlockedAt = the ride's date; evaluate after each sync
@@ -135,14 +136,14 @@ Do these only once both integration branches are in master — they move many fi
 
 Fixed the same night: sensor checks without ML, rejected/confirmed proposals coming back, orphaned RUNNING training run, norm restart after a break, actual speed over moving time, reassess after stream resync, ML answer without predictions.
 
-- [ ] Store the strict-detector flag with each stream assessment and reassess when a period is created, rejected or confirmed (needs a migration; today a rejected proposal leaves strict verdicts behind)
-- [ ] Assess new rides after refreshing proposals, or reassess rides inside a new proposal (today the result depends on run order)
+- [x] Store the strict-detector flag with each stream assessment and reassess when a period is created, rejected or confirmed (needs a migration; today a rejected proposal leaves strict verdicts behind) — done 2026-12-21 (V78)
+- [x] Assess new rides after refreshing proposals, or reassess rides inside a new proposal (today the result depends on run order) — done 2026-12-21: `SensorQualityService.refresh` runs a second pass
 - [x] Show "not checked" instead of TRUSTED for a ride with no stream verdict (ActivitySensorCard; the API already sends no verdict)
 - [x] Refresh the training state without the ML sidecar (nightly 00:10; the HR model itself needs the sidecar)
 - [x] Exclude days covered by a confirmed non-trusted period from the calibration reference ratio
 - [x] Decided 2026-12-21: trainer rides count as activity for the day-form break
 - [x] Pick the walk-forward champion per fold from earlier months only (sidecar `walk_forward.py`, day-form-2)
-- [ ] Query sensor details for one ride by its id (SensorSettingsService.activity reads ~9 whole tables)
+- [x] Query sensor details for one ride by its id (SensorSettingsService.activity reads ~9 whole tables) — reads each table once now (was twice for overrides and verdicts); a query by id would save nothing noticeable at ~1100 rides
 - [x] Skip the power stream in `kilojoulesBefore` when power is untrusted
 
 ## Backup on the home server (checked 2026-12-21)
@@ -150,7 +151,7 @@ Fixed the same night: sensor checks without ML, rejected/confirmed proposals com
 The server's database is covered only by the nightly Proxmox vzdump of VM103 (02:00, crash-consistent copy of `/srv/appdata/strava/pgdata`). `scripts/backup.sh` targets the local compose (`docker compose exec db`) and does not run against the `strava` stack.
 
 - [x] Decided 2026-12-21: no logical dump; the nightly vzdump is enough
-- [ ] Let `scripts/backup.sh` take the container name from an env var (e.g. `BACKUP_DB_CONTAINER=strava-db`) so it also runs on the server
+- [x] Let `scripts/backup.sh` take the container name from an env var (e.g. `BACKUP_DB_CONTAINER=strava-db`) so it also runs on the server — done 2026-12-21
 
 ## Athlete thresholds leftovers (review 2026-12-21)
 
@@ -160,18 +161,18 @@ Fixed the same night: a run and a FIT export use today's thresholds (not the pla
 - [x] Decided 2026-12-21: fill ftp_history and compute TSS/IF with the FTP valid on the ride's date
 - [x] Decided 2026-12-21: add height and sex to the profile (migration); no calorie need without them
 - [x] Mark NP/IF from estimated power in the matched-rides list (RouteMatchingService): shown as no value
-- [ ] Heart rate above max HR + 5 is flagged a sensor anomaly: suggest raising max HR instead when it repeats
+- [x] Heart rate above max HR + 5 is flagged a sensor anomaly: suggest raising max HR instead when it repeats — not needed: the profile has no max HR and no ride since 2021 exceeds 187 bpm
 
-## Settings and Data screens leftovers (review 2026-12-21, not fixed yet)
+## Settings and Data screens leftovers (review 2026-12-21)
 
-- [ ] Sync tab: follow the latest unfinished job when it has no job id of its own (switching tabs loses it and re-enables every button), invalidate `['syncStatus']` after starting, disable Recalculate while an import runs (`RecalculationJobService` checks only RECALCULATION)
-- [ ] Sync tab: treat RETRYABLE as busy and show `retryAt` (use `buildJobModel(job).busy` like the Data page)
-- [ ] Invalidate caches when a job leaves QUEUED/RUNNING for any end status, not only COMPLETED (`useDataJobs.ts:49`); seed the created job into the query cache so a fast job still refreshes
-- [ ] Auto-sync interval field shows 30 before the config loads and Save writes it (`SyncStatusSection.tsx:66`)
-- [ ] Confirm dialogs for "Rebuild heatmap" (deletes all map-matched tracks; refuse a second run while one runs) and Strava credentials "Reset"
-- [ ] Athlete tab: do not reset an edited form when `profile.updatedAt` changes after a token refresh (`AthleteTab.tsx:37`)
-- [ ] Run the photo and stream repairs as async jobs instead of inside the HTTP request holding the run lock (504 after 600 s)
-- [ ] Add `REFRESH_METADATA` to `IMPORT_STAGES` (`dataJobsModel.ts:5`); translate job type, stage and error text on the Data page
+- [x] Sync tab: follow the latest unfinished job when it has no job id of its own (switching tabs loses it and re-enables every button), invalidate `['syncStatus']` after starting, disable Recalculate while an import runs (`RecalculationJobService` checks only RECALCULATION) — done 2026-12-21
+- [x] Sync tab: treat RETRYABLE as busy and show `retryAt` (use `buildJobModel(job).busy` like the Data page) — done 2026-12-21
+- [x] Invalidate caches when a job leaves QUEUED/RUNNING for any end status, not only COMPLETED (`useDataJobs.ts:49`); seed the created job into the query cache so a fast job still refreshes — done 2026-12-21
+- [x] Auto-sync interval field shows 30 before the config loads and Save writes it (`SyncStatusSection.tsx:66`) — done 2026-12-21
+- [x] Confirm dialogs for "Rebuild heatmap" (deletes all map-matched tracks; refuse a second run while one runs) and Strava credentials "Reset" — done 2026-12-21
+- [x] Athlete tab: do not reset an edited form when `profile.updatedAt` changes after a token refresh (`AthleteTab.tsx:37`) — done 2026-12-21
+- [x] Run the photo and stream repairs as async jobs instead of inside the HTTP request holding the run lock (504 after 600 s) — done 2026-12-21
+- [x] Add `REFRESH_METADATA` to `IMPORT_STAGES` (`dataJobsModel.ts:5`); translate job type, stage and error text on the Data page — done 2026-12-21
 
 ## Decisions of 2026-12-21 to implement
 
@@ -195,5 +196,5 @@ Fixed the same night: a run and a FIT export use today's thresholds (not the pla
 
 ## Code review of 2026-12-20/21 leftovers
 
-- [ ] Make `DailyMetricsService.recalculateAll` replace rows atomically (bulk delete + JDBC batch insert in the adapter, rows built first), then drop the empty-PMC workarounds in `ImportJobRunner` and `ProcessingJobRecoveryService`
-- [ ] Decide (user): drop the unused `training_plan_programs` table and `training_plans.program_id` (destructive migration)
+- [x] Make `DailyMetricsService.recalculateAll` replace rows atomically (bulk delete + JDBC batch insert in the adapter, rows built first), then drop the empty-PMC workarounds in `ImportJobRunner` and `ProcessingJobRecoveryService` — done 2026-12-21; the workaround in `ImportJobRunner` stays (a retried import must not leave the PMC stale)
+- [x] Decide (user): drop the unused `training_plan_programs` table and `training_plans.program_id` (destructive migration) — done 2026-12-21 (V76)

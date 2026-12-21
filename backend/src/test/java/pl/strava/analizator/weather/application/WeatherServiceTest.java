@@ -37,7 +37,7 @@ class WeatherServiceTest {
     @Mock private WeatherForecastPort forecast;
     @Mock private WeatherCacheRepository cache;
     @Mock private WeatherLocationRepository locations;
-    @org.mockito.Spy private java.time.Clock clock = java.time.Clock.system(java.time.ZoneId.of("Europe/Warsaw"));
+    @org.mockito.Spy private java.time.Clock clock = java.time.Clock.fixed(java.time.Instant.parse("2026-06-15T08:00:00Z"), java.time.ZoneId.of("Europe/Warsaw"));
     @InjectMocks private WeatherService service;
 
     private static final WeatherObservation PLEASANT = new WeatherObservation(18.2, 16.0, 0.0, 1);
@@ -71,7 +71,7 @@ class WeatherServiceTest {
 
     @Test
     void cachedDayWithoutBestWindowScoreStaysUnknown() {
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(clock);
         when(locations.findByName("Kraków")).thenReturn(Optional.of(
                 new WeatherLocation(UUID.randomUUID(), "Kraków", 50.0614, 19.9366, true)));
         when(forecast.fetchCurrent(50.0614, 19.9366)).thenReturn(Optional.of(PLEASANT));
@@ -86,7 +86,7 @@ class WeatherServiceTest {
 
     @Test
     void gradientEnrichesCachedHoursWithSunTimes() {
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(clock);
         when(locations.findByName("Kraków")).thenReturn(Optional.of(
                 new WeatherLocation(UUID.randomUUID(), "Kraków", 50.0614, 19.9366, true)));
         when(forecast.fetchCurrent(50.0614, 19.9366)).thenReturn(Optional.of(PLEASANT));
@@ -109,7 +109,7 @@ class WeatherServiceTest {
 
     @Test
     void gradientKeepsMissingCachedValuesNull() {
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(clock);
         when(locations.findByName("Kraków")).thenReturn(Optional.of(
                 new WeatherLocation(UUID.randomUUID(), "Kraków", 50.0, 19.0, true)));
         when(forecast.fetchCurrent(anyDouble(), anyDouble())).thenReturn(Optional.empty());
@@ -129,7 +129,7 @@ class WeatherServiceTest {
 
     @Test
     void pointGradientScoresTheLiveForecast() {
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(clock);
         List<WeatherObservation> hours = new ArrayList<>();
         for (int hour = 0; hour < 24; hour++) {
             hours.add(new WeatherObservation(15 + hour % 4, 8, 0, 1));

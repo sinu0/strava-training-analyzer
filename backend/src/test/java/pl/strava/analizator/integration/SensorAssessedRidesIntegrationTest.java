@@ -19,6 +19,9 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
 
 import pl.strava.analizator.quality.adapters.persistence.SensorQualityRepositoryAdapter;
+import pl.strava.analizator.quality.domain.SensorType;
+import pl.strava.analizator.quality.domain.StreamQuality;
+import pl.strava.analizator.quality.domain.StreamVerdict;
 
 /** A ride changed after its sensor check (streams fetched by a repair) counts as not assessed. */
 @Tag("integration")
@@ -52,10 +55,20 @@ class SensorAssessedRidesIntegrationTest {
         UUID resynced = ride("2026-11-11T00:00:00Z", "2026-09-26T00:00:00Z");
         UUID neverStamped = ride(null, "2026-09-26T00:00:00Z");
 
-        assertThat(repository.findAssessedActivityIds("v1")).containsExactlyInAnyOrder(unchanged, neverStamped)
-                .doesNotContain(resynced);
+        assertThat(repository.findAssessedStrictness("v1")).containsOnlyKeys(unchanged, neverStamped).doesNotContainKey(resynced);
         // another detector version: nothing counts as assessed
-        assertThat(repository.findAssessedActivityIds("v2")).isEmpty();
+        assertThat(repository.findAssessedStrictness("v2")).isEmpty();
+    }
+
+    @Test
+    void theStrictDetectorIsRememberedAndAnUnknownOneIsCheckedAgain() {
+        UUID ride = ride("2026-09-01T00:00:00Z", "2026-09-26T00:00:00Z");
+        jdbc.update("UPDATE activity_stream_quality SET strict = NULL WHERE activity_id = ?", ride);
+        assertThat(repository.findAssessedStrictness("v1")).doesNotContainKey(ride);
+
+        repository.saveStreamQuality(ride, new StreamQuality(SensorType.POWER, 10, 0, StreamVerdict.OK, null), 10, 0, "v1", true);
+
+        assertThat(repository.findAssessedStrictness("v1")).containsEntry(ride, true);
     }
 
     private UUID ride(String updatedAt, String assessedAt) {
@@ -64,8 +77,8 @@ class SensorAssessedRidesIntegrationTest {
                 id, updatedAt);
         jdbc.update("""
                 INSERT INTO activity_stream_quality (activity_id, sensor, checked_samples, flagged_samples, verdict,
-                    moving_seconds, break_count, detector_version, assessed_at)
-                VALUES (?, 'POWER', 0, 0, 'MISSING', 0, 0, 'v1', ?::timestamptz)
+                    moving_seconds, break_count, detector_version, strict, assessed_at)
+                VALUES (?, 'POWER', 0, 0, 'MISSING', 0, 0, 'v1', FALSE, ?::timestamptz)
                 """, id, assessedAt);
         return id;
     }

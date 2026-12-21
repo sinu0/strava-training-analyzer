@@ -2,6 +2,7 @@ import { ThemeProvider } from '@mui/material/styles';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { AxiosError } from 'axios';
+import { cloneElement } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -11,10 +12,13 @@ import type { AiModuleStatus } from '@/types/ai';
 
 const mutateConnect = vi.fn();
 const mutateSyncRecent = vi.fn();
-const mutateSyncPhotos = vi.fn();
 const mutateRecalculate = vi.fn();
 const mutateUpdateProfile = vi.fn();
-const rebuildHeatmapState = { mutate: vi.fn(), isPending: false, isSuccess: false };
+const rebuildHeatmapState = { mutate: vi.fn(), isPending: false, isSuccess: false, isError: false };
+let mockAutoSyncMinutes: number | undefined = 30;
+const mutateAutoSync = vi.fn();
+const mutateResetStrava = vi.fn();
+let mockProfileOverrides: Record<string, unknown> = {};
 const mutateAiSettings = vi.fn();
 let syncRecentState: { isPending: boolean; isError: boolean; error: unknown };
 let mockProfileConnected = true;
@@ -56,9 +60,14 @@ beforeAll(() => {
 beforeEach(() => {
   mutateConnect.mockReset();
   mutateSyncRecent.mockReset();
-  mutateSyncPhotos.mockReset();
   mutateUpdateProfile.mockReset();
   rebuildHeatmapState.isSuccess = false;
+  rebuildHeatmapState.isError = false;
+  rebuildHeatmapState.mutate.mockReset();
+  mockAutoSyncMinutes = 30;
+  mutateAutoSync.mockReset();
+  mutateResetStrava.mockReset();
+  mockProfileOverrides = {};
   mutateAiSettings.mockReset();
   syncRecentState = { isPending: false, isError: false, error: null };
   mockProfileConnected = true;
@@ -129,27 +138,26 @@ vi.mock('@/hooks/useAi', () => ({
   useRunAiBatch: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
+vi.mock('@/features/settings/useAiProvider', () => ({
+  useAiProvider: () => ({ data: { apiKeySaved: false }, isLoading: false, isError: false }),
+  useSaveAiProvider: () => ({ mutate: vi.fn(), reset: vi.fn(), isPending: false, isError: false }),
+  useCheckAiProvider: () => ({ mutate: vi.fn(), reset: vi.fn(), isPending: false, isError: false }),
+  useDeleteAiProvider: () => ({ mutate: vi.fn(), isPending: false, isError: false }),
+}));
+
 vi.mock('@/features/data/useDataJobs', () => ({
-  // The same mock serves both create hooks: `useCreateImportJob` is the one the Sync tab's recent button uses.
   useCreateImportJob: () => ({ mutate: mutateSyncRecent, ...syncRecentState }),
   useCreateRecalculationJob: () => ({ mutate: mutateRecalculate, isPending: false, isError: false, error: null }),
-  useProcessingJob: () => ({ data: undefined }),
+  useTrackedJob: () => ({ job: undefined, follow: vi.fn() }),
 }));
 vi.mock('@/features/settings/useSync', () => ({
   useSyncStatus: () => ({
     data: { status: 'idle', timestamp: null, imported: 0, skipped: 0 },
     isLoading: false,
   }),
-  useSyncActivityPhotos: () => ({
-    mutate: mutateSyncPhotos,
-    isPending: false,
-    isError: false,
-    error: null,
-  }),
-  useResyncStreams: () => ({ mutate: vi.fn(), isPending: false, isError: false, error: null }),
   useRebuildHeatmap: () => rebuildHeatmapState,
-  useAutoSyncConfig: () => ({ data: { intervalMinutes: 30 }, isLoading: false }),
-  useUpdateAutoSyncConfig: () => ({ mutate: vi.fn(), isPending: false }),
+  useAutoSyncConfig: () => ({ data: mockAutoSyncMinutes ? { intervalMinutes: mockAutoSyncMinutes } : undefined }),
+  useUpdateAutoSyncConfig: () => ({ mutate: mutateAutoSync, isPending: false }),
 }));
 vi.mock('@/features/weather/useWeather', () => ({
   useWeatherLocations: () => ({ data: [], isLoading: false }),
@@ -182,6 +190,7 @@ vi.mock('@/features/profile/useProfile', () => ({
       currentZones: [],
       createdAt: '2026-03-27T20:00:00Z',
       updatedAt: '2026-03-27T20:00:00Z',
+      ...mockProfileOverrides,
     },
     isLoading: false,
   }),
@@ -194,7 +203,7 @@ vi.mock('@/features/settings/useStravaConfig', () => ({
   }),
   useStravaConnect: () => ({ mutate: mutateConnect, isPending: false }),
   useUpdateStravaConfig: () => ({ mutate: vi.fn(), isPending: false }),
-  useResetStravaConfig: () => ({ mutate: vi.fn(), isPending: false }),
+  useResetStravaConfig: () => ({ mutate: mutateResetStrava, isPending: false }),
 }));
 
 vi.mock('@/hooks/useUiPreferences', () => ({
@@ -212,14 +221,16 @@ function renderWithProviders(ui: React.ReactElement, path = '/settings') {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-
-  return render(
+  const tree = () => (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider theme={theme}>
-        <MemoryRouter initialEntries={[path]}>{ui}</MemoryRouter>
+        <MemoryRouter initialEntries={[path]}>{cloneElement(ui)}</MemoryRouter>
       </ThemeProvider>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
+
+  const view = render(tree());
+  return { ...view, refresh: () => view.rerender(tree()) };
 }
 
 describe('SettingsPage', () => {
@@ -318,7 +329,34 @@ describe('SettingsPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Pobierz zdjęcia/i }));
 
-    expect(mutateSyncPhotos).toHaveBeenCalled();
+    expect(mutateSyncRecent).toHaveBeenCalledWith('PHOTOS', expect.anything());
+  });
+
+  it('never offers to save an auto-sync interval before the stored one has loaded', () => {
+    mockAutoSyncMinutes = undefined;
+    const { refresh } = renderSettings('sync');
+    const field = screen.getByLabelText<HTMLInputElement>('Interwał auto-sync w minutach');
+    expect(field.value).toBe('');
+    expect(field.disabled).toBe(true);
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Zapisz' }).disabled).toBe(true);
+
+    mockAutoSyncMinutes = 60;
+    refresh();
+    expect(field.value).toBe('60');
+    fireEvent.change(field, { target: { value: '15' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Zapisz' }));
+
+    expect(mutateAutoSync).toHaveBeenCalledWith(15);
+  });
+
+  it('deletes the stored Strava credentials only after a confirmation', () => {
+    renderSettings('integrations');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+    expect(mutateResetStrava).not.toHaveBeenCalled();
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Reset' }));
+
+    expect(mutateResetStrava).toHaveBeenCalled();
   });
 
   it('explains unavailable AI capabilities and blocks batch actions', () => {
@@ -365,6 +403,17 @@ describe('SettingsPage', () => {
     expect(mutateUpdateProfile).toHaveBeenCalledWith({ ftpWatts: 295, restingHrBpm: 48 }, expect.anything());
   });
 
+  it('keeps an unsaved edit when the profile is refetched, and takes over the fields left alone', () => {
+    const { refresh } = renderSettings('athlete');
+    fireEvent.change(screen.getByLabelText('FTP (W)'), { target: { value: '295' } });
+
+    mockProfileOverrides = { updatedAt: '2026-03-28T06:00:00Z', maxHrBpm: 190 };
+    refresh();
+
+    expect(screen.getByLabelText<HTMLInputElement>('FTP (W)').value).toBe('295');
+    expect(screen.getByLabelText<HTMLInputElement>('HRmax (bpm)').value).toBe('190');
+  });
+
   it('blocks saving an out-of-range threshold', () => {
     renderSettings('athlete');
 
@@ -379,6 +428,23 @@ describe('SettingsPage', () => {
 
     expect(screen.getByRole('button', { name: 'Przebuduj heatmapę' })).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Odbuduj historię FTP' })).toBeNull();
+  });
+
+  it('rebuilds the heatmap only after a confirmation', () => {
+    renderSettings('maintenance');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Przebuduj heatmapę' }));
+    expect(rebuildHeatmapState.mutate).not.toHaveBeenCalled();
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Przebuduj heatmapę' }));
+
+    expect(rebuildHeatmapState.mutate).toHaveBeenCalled();
+  });
+
+  it('says a refused heatmap rebuild did not start', () => {
+    rebuildHeatmapState.isError = true;
+    renderSettings('maintenance');
+
+    expect(screen.getByRole('alert').textContent).toContain('Nie uruchomiono');
   });
 
   it('says the asynchronous heatmap rebuild was started, not finished', () => {

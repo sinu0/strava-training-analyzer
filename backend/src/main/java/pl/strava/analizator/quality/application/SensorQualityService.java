@@ -9,7 +9,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -17,6 +17,7 @@ import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
@@ -93,26 +94,49 @@ public class SensorQualityService {
     @Scheduled(cron = "0 7 0 * * *", zone = "${app.timezone}")
     public void nightlyAssessment() {
         try {
-            assessPending();
-            refreshProposals();
+            refresh();
         } catch (RuntimeException exception) {
             log.warn("Nightly sensor assessment failed: {}", exception.getMessage());
         }
     }
 
-    /** Assesses every ride not yet checked with the current detector version; returns how many were assessed. */
+    /**
+     * Brings verdicts and proposals up to date. The second pass checks the rides whose detector the new proposals
+     * changed: a proposed failure period is checked strictly, a withdrawn one no longer is.
+     */
+    public void refresh() {
+        assessPending();
+        refreshProposals();
+        assessPending();
+    }
+
+    /** In the background after a reliability period changed: an open period can cover hundreds of rides. */
+    @Async
+    public void reassessAfterPeriodChange() {
+        try {
+            assessPending();
+        } catch (RuntimeException exception) {
+            log.warn("Sensor quality not reassessed after a period change: {}", exception.getMessage());
+        }
+    }
+
+    /**
+     * Assesses every ride not yet checked with the current detector version, or checked with the other strictness
+     * than its day needs now; returns how many were assessed.
+     */
     public int assessPending() {
         SensorTrustResolver resolver = new SensorTrustResolver(repository.findPeriods());
-        Set<UUID> assessed = repository.findAssessedActivityIds(ASSESSMENT_VERSION);
+        Map<UUID, Boolean> assessed = repository.findAssessedStrictness(ASSESSMENT_VERSION);
         AthleteProfile profile = profileRepository.findFirst().orElse(null);
         Integer maxHr = profile != null && profile.getMaxHrBpm() != null ? (int) profile.getMaxHrBpm() : null;
         List<WeightRecord> weights = weightRepository.findAllOrderByDate();
         int count = 0;
-        for (UUID id : activityIds()) {
-            if (assessed.contains(id)) {
+        for (ActivityCoreView ride : rides()) {
+            boolean strict = resolver.isStrict(SensorType.POWER, localDate(ride.getStartedAt()));
+            if (Objects.equals(assessed.get(ride.getId()), strict)) {
                 continue;
             }
-            Activity activity = activityRepository.findById(id).orElse(null);
+            Activity activity = activityRepository.findById(ride.getId()).orElse(null);
             if (activity == null) {
                 continue;
             }
@@ -137,16 +161,17 @@ public class SensorQualityService {
 
     void assess(Activity activity, SensorTrustResolver resolver, Integer maxHr, List<WeightRecord> weights,
                 AthleteProfile profile) {
-        LocalDate date = localDate(activity);
+        LocalDate date = localDate(activity.getStartedAt());
+        boolean strict = resolver.isStrict(SensorType.POWER, date);
         MovingMask mask = MovingMask.of(activity.getTimeStream(), activity.getVelocityStream(),
                 activity.getPowerStream(), activity.getCadenceStream());
-        StreamAnomalyDetector active = resolver.isStrict(SensorType.POWER, date) ? detector.strict() : detector;
+        StreamAnomalyDetector active = strict ? detector.strict() : detector;
         StreamQuality power = active.power(activity.getTimeStream(), activity.getPowerStream(),
                 activity.getCadenceStream(), mask);
         StreamQuality heartRate = detector.heartRate(activity.getTimeStream(), activity.getHeartrateStream(),
                 activity.getCadenceStream(), mask, maxHr);
-        repository.saveStreamQuality(activity.getId(), power, mask.movingSeconds(), mask.breakCount(), ASSESSMENT_VERSION);
-        repository.saveStreamQuality(activity.getId(), heartRate, mask.movingSeconds(), mask.breakCount(), ASSESSMENT_VERSION);
+        repository.saveStreamQuality(activity.getId(), power, mask.movingSeconds(), mask.breakCount(), ASSESSMENT_VERSION, strict);
+        repository.saveStreamQuality(activity.getId(), heartRate, mask.movingSeconds(), mask.breakCount(), ASSESSMENT_VERSION, false);
 
         if (Boolean.TRUE.equals(activity.getDeviceWatts()) && power.verdict() == StreamVerdict.OK
                 && activity.isOutdoorCycling()) {
@@ -159,7 +184,7 @@ public class SensorQualityService {
 
     /** Anomaly check of a ride's power and heart-rate streams (strict inside strict/proposed periods). */
     public StreamQuality[] check(Activity activity, MovingMask mask, SensorTrustResolver resolver, Integer maxHr) {
-        LocalDate date = localDate(activity);
+        LocalDate date = localDate(activity.getStartedAt());
         StreamAnomalyDetector active = resolver.isStrict(SensorType.POWER, date) ? detector.strict() : detector;
         return new StreamQuality[] {
                 active.power(activity.getTimeStream(), activity.getPowerStream(), activity.getCadenceStream(), mask),
@@ -243,7 +268,7 @@ public class SensorQualityService {
                 calibration.systemMassKg());
     }
 
-    private List<UUID> activityIds() {
+    private List<ActivityCoreView> rides() {
         List<ActivityCoreView> all = new ArrayList<>();
         OffsetDateTime to = OffsetDateTime.now(clock).plusDays(1);
         int page = 0;
@@ -253,14 +278,11 @@ public class SensorQualityService {
             all.addAll(result.items());
         } while (page < result.totalPages());
         return all.stream().filter(item -> item.getStartedAt() != null)
-                .sorted(Comparator.comparing(ActivityCoreView::getStartedAt))
-                .map(ActivityCoreView::getId).toList();
+                .sorted(Comparator.comparing(ActivityCoreView::getStartedAt)).toList();
     }
 
-    private LocalDate localDate(Activity activity) {
-        return activity.getStartedAt() != null
-                ? activity.getStartedAt().atZoneSameInstant(clock.getZone()).toLocalDate()
-                : LocalDate.now(clock);
+    private LocalDate localDate(OffsetDateTime startedAt) {
+        return startedAt != null ? startedAt.atZoneSameInstant(clock.getZone()).toLocalDate() : LocalDate.now(clock);
     }
 
     /** Weight on the ride date: latest record on or before it, else the earliest record, profile, or a default. */

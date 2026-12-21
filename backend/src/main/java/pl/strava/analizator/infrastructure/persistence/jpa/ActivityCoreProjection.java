@@ -32,6 +32,7 @@ public interface ActivityCoreProjection {
     Short getAvgCadence();
     Short getMaxCadence();
     Integer getCalories();
+    Integer getRelativeEffort();
     BigDecimal getAvgTempC();
     String getSummaryPolyline();
     Instant getCreatedAt();

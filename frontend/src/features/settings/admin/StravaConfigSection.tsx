@@ -3,7 +3,9 @@ import LinkIcon from '@mui/icons-material/Link';
 import PersonIcon from '@mui/icons-material/PersonOutlineOutlined';
 import WebhookIcon from '@mui/icons-material/WebhookOutlined';
 import { Box, Button, CircularProgress, Stack, TextField, Tooltip, Typography } from '@mui/material';
+import { useState } from 'react';
 
+import ConfirmDialog from '@/components/common/ConfirmDialog';
 import { adminMessages } from '@/features/settings/admin/messages';
 import { storedRedirectUri } from '@/features/settings/stravaRedirectUri';
 import { SettingsSection, SettingsStack, EmptyValue, StatusList, StatusPill, StatusRow } from '@/ui';
@@ -70,6 +72,7 @@ export default function StravaConfigSection({
     ? <Typography variant="body2"><strong>{t('stravaConfig.valueSet')}</strong></Typography>
     : <EmptyValue label={t('stravaConfig.valueMissing')} showLabel />);
 
+  const [confirmingReset, setConfirmingReset] = useState(false);
   const redirectUriDirty = redirectUri.trim() !== storedRedirectUri(stravaConfig);
 
   return (
@@ -169,7 +172,7 @@ export default function StravaConfigSection({
             <Tooltip describeChild title={t('stravaConfig.resetTooltip')}>
               <Button
                 startIcon={resetPending ? <CircularProgress size={16} color="inherit" /> : null}
-                onClick={onResetConfig}
+                onClick={() => setConfirmingReset(true)}
                 disabled={resetPending}
               >
                 {t('stravaConfig.reset')}
@@ -178,6 +181,14 @@ export default function StravaConfigSection({
           </Stack>
         </SettingsSection>
       )}
+      <ConfirmDialog
+        open={confirmingReset}
+        title={t('stravaConfig.resetConfirmTitle')}
+        message={t('stravaConfig.resetConfirmMessage')}
+        confirmLabel={t('stravaConfig.reset')}
+        onConfirm={() => { setConfirmingReset(false); onResetConfig(); }}
+        onClose={() => setConfirmingReset(false)}
+      />
     </SettingsStack>
   );
 }

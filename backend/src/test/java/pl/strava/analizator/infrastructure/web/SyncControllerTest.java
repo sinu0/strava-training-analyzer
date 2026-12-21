@@ -2,7 +2,6 @@ package pl.strava.analizator.infrastructure.web;
 
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -21,7 +20,6 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import pl.strava.analizator.application.dto.SyncStatus;
-import pl.strava.analizator.application.StravaRepairService;
 import pl.strava.analizator.application.StravaSyncService;
 
 @WebMvcTest(SyncController.class)
@@ -34,9 +32,6 @@ class SyncControllerTest {
     @MockitoBean
     private StravaSyncService syncService;
 
-    @MockitoBean
-    private StravaRepairService repairService;
-
     @TestConfiguration
     static class TestSecurityConfig {
         @Bean
@@ -45,19 +40,6 @@ class SyncControllerTest {
                     .authorizeHttpRequests(auth -> auth.anyRequest().permitAll());
             return http.build();
         }
-    }
-
-    @Test
-    void photoSyncReturns202() throws Exception {
-        SyncStatus status = new SyncStatus(
-                "completed", Instant.now(), 12, 4, null);
-        when(repairService.syncActivityPhotos()).thenReturn(status);
-
-        mockMvc.perform(post("/api/sync/strava/photos"))
-                .andExpect(status().isAccepted())
-                .andExpect(jsonPath("$.status").value("completed"))
-                .andExpect(jsonPath("$.imported").value(12))
-                .andExpect(jsonPath("$.skipped").value(4));
     }
 
     @Test

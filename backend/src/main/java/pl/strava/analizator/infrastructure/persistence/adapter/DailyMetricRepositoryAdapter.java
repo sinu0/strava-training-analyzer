@@ -2,15 +2,23 @@ package pl.strava.analizator.infrastructure.persistence.adapter;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 import lombok.RequiredArgsConstructor;
+import pl.strava.analizator.domain.model.DailyMetric;
 import pl.strava.analizator.domain.model.MetricResult;
 import pl.strava.analizator.domain.port.DailyMetricRepository;
 import pl.strava.analizator.domain.vo.DateRange;
@@ -22,8 +30,12 @@ import pl.strava.analizator.infrastructure.persistence.mapper.DailyMetricValueEn
 @RequiredArgsConstructor
 public class DailyMetricRepositoryAdapter implements DailyMetricRepository {
 
+    private static final int BATCH_SIZE = 1000;
+
     private final DailyMetricValueJpaRepository jpaRepository;
     private final DailyMetricValueEntityMapper mapper;
+    private final JdbcTemplate jdbc;
+    private final ObjectMapper objectMapper;
 
     @Override
     @Transactional
@@ -46,12 +58,6 @@ public class DailyMetricRepositoryAdapter implements DailyMetricRepository {
             if (entity.getAsOf() == null) entity.setAsOf(date);
         }
         jpaRepository.save(entity);
-    }
-
-    @Override
-    @Transactional
-    public void saveAll(LocalDate date, List<MetricResult> results) {
-        results.forEach(result -> save(date, result));
     }
 
     @Override
@@ -81,15 +87,37 @@ public class DailyMetricRepositoryAdapter implements DailyMetricRepository {
         return result;
     }
 
+    /** Plain JDBC: a rebuild writes tens of thousands of rows, too many to hold as managed entities. */
     @Override
     @Transactional
-    public void deleteAll() {
-        jpaRepository.deleteAllInBatch();
+    public void replaceAll(Collection<String> metricNames, List<DailyMetric> rows) {
+        jdbc.update("DELETE FROM daily_metric_values WHERE metric_name = ANY (?)",
+                (Object) metricNames.toArray(String[]::new));
+        jdbc.batchUpdate("""
+                INSERT INTO daily_metric_values (date, metric_name, value_numeric, value_json, calculator_version,
+                    input_fingerprint, as_of, calculated_at)
+                VALUES (?, ?, ?, CAST(? AS jsonb), ?, ?, ?, ?)
+                """, rows, BATCH_SIZE, (statement, row) -> {
+            MetricResult result = row.result();
+            statement.setObject(1, row.date());
+            statement.setString(2, result.getMetricName());
+            statement.setBigDecimal(3, result.getNumericValue());
+            statement.setString(4, toJson(result.getJsonValue()));
+            statement.setString(5, result.getCalculatorVersion());
+            statement.setString(6, result.getInputFingerprint());
+            statement.setObject(7, result.getAsOf() != null ? result.getAsOf() : row.date());
+            statement.setObject(8, LocalDateTime.ofInstant(result.getCalculatedAt(), ZoneOffset.UTC));
+        });
     }
 
-    @Override
-    @Transactional
-    public void deleteByNames(java.util.Collection<String> metricNames) {
-        if (!metricNames.isEmpty()) jpaRepository.deleteByMetricNameIn(metricNames);
+    private String toJson(Map<String, Object> value) {
+        if (value == null) {
+            return null;
+        }
+        try {
+            return objectMapper.writeValueAsString(value);
+        } catch (JsonProcessingException exception) {
+            throw new IllegalStateException("Cannot serialize a daily metric", exception);
+        }
     }
 }

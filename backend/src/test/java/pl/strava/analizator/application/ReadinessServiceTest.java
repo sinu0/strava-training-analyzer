@@ -8,56 +8,39 @@ import static org.mockito.Mockito.when;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
-import java.util.List;
-import java.util.Map;
 import java.util.Optional;
-import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import pl.strava.analizator.application.dto.DurabilityInsightDto;
 import pl.strava.analizator.application.dto.ReadinessDto;
-import pl.strava.analizator.domain.model.ActivityCoreView;
 import pl.strava.analizator.domain.model.AthleteProfile;
 import pl.strava.analizator.domain.model.DailySummary;
-import pl.strava.analizator.domain.port.ActivityMetricRepository;
-import pl.strava.analizator.domain.port.ActivityReadRepository;
 import pl.strava.analizator.domain.port.AthleteProfileRepository;
 import pl.strava.analizator.domain.port.DailyMetricRepository;
 import pl.strava.analizator.domain.port.DailySummaryRepository;
 
-class AnalyticsServiceReadinessTest {
+class ReadinessServiceTest {
 
     private DailyMetricRepository dailyMetricRepository;
     private DailySummaryRepository dailySummaryRepository;
     private AthleteProfileRepository athleteProfileRepository;
-    private ActivityReadRepository activityReadRepository;
-    private ActivityMetricRepository activityMetricRepository;
-    private AnalyticsService analyticsService;
+    private ReadinessService readinessService;
 
     @BeforeEach
     void setUp() {
         dailyMetricRepository = mock(DailyMetricRepository.class);
         dailySummaryRepository = mock(DailySummaryRepository.class);
-        activityReadRepository = mock(ActivityReadRepository.class);
-        activityMetricRepository = mock(ActivityMetricRepository.class);
         athleteProfileRepository = mock(AthleteProfileRepository.class);
-        analyticsService = new AnalyticsService(java.time.Clock.systemDefaultZone(),
-                dailyMetricRepository,
-                activityReadRepository,
-                activityMetricRepository,
-                athleteProfileRepository,
-                dailySummaryRepository);
+        readinessService = new ReadinessService(java.time.Clock.systemDefaultZone(),
+                dailyMetricRepository, athleteProfileRepository, dailySummaryRepository);
     }
 
     @Test
     void getReadiness_productiveFatigue_returnsEnduranceDayType() {
         stubReadiness(BigDecimal.valueOf(-18), BigDecimal.valueOf(70), BigDecimal.valueOf(84));
 
-        ReadinessDto readiness = analyticsService.getReadiness();
+        ReadinessDto readiness = readinessService.getReadiness();
 
         assertThat(readiness.getScore()).isEqualTo(49);
         assertThat(readiness.getDayType()).isEqualTo("ENDURANCE");
@@ -82,7 +65,7 @@ class AnalyticsServiceReadinessTest {
         when(dailyMetricRepository.findNumericValue(eq(today.minusDays(1)), eq("ctl"))).thenReturn(Optional.of(BigDecimal.valueOf(50)));
         when(dailyMetricRepository.findNumericValue(eq(today.minusDays(1)), eq("atl"))).thenReturn(Optional.of(BigDecimal.valueOf(60)));
 
-        ReadinessDto readiness = analyticsService.getReadiness();
+        ReadinessDto readiness = readinessService.getReadiness();
 
         assertThat(readiness.getScore()).isEqualTo(65); // 40 from TSB + 25 fitness, no fatigue penalty (was 52 with today's row)
     }
@@ -94,7 +77,7 @@ class AnalyticsServiceReadinessTest {
         when(dailyMetricRepository.findNumericValue(eq(today.minusDays(1)), org.mockito.ArgumentMatchers.anyString()))
                 .thenReturn(Optional.of(BigDecimal.valueOf(50)));
 
-        ReadinessDto readiness = analyticsService.getReadiness();
+        ReadinessDto readiness = readinessService.getReadiness();
 
         assertThat(readiness.getAvailability()).isEqualTo(pl.strava.analizator.domain.model.DataAvailability.UNKNOWN);
     }
@@ -103,7 +86,7 @@ class AnalyticsServiceReadinessTest {
     void getReadiness_freshState_returnsHighIntensityDayType() {
         stubReadiness(BigDecimal.valueOf(14), BigDecimal.valueOf(68), BigDecimal.valueOf(58));
 
-        ReadinessDto readiness = analyticsService.getReadiness();
+        ReadinessDto readiness = readinessService.getReadiness();
 
         assertThat(readiness.getScore()).isEqualTo(85);
         assertThat(readiness.getDayType()).isEqualTo("HIGH_INTENSITY");
@@ -132,7 +115,7 @@ class AnalyticsServiceReadinessTest {
                 .restingHrBpm((short) 50)
                 .build()));
 
-        ReadinessDto readiness = analyticsService.getReadiness();
+        ReadinessDto readiness = readinessService.getReadiness();
 
         assertThat(readiness.getScore()).isEqualTo(53);
         assertThat(readiness.getDayType()).isEqualTo("ENDURANCE");
@@ -152,7 +135,7 @@ class AnalyticsServiceReadinessTest {
                 .date(today.minusDays(1)).sleepScore((short) 52).bodyBattery((short) 30).build()));
         when(athleteProfileRepository.findFirst()).thenReturn(Optional.empty());
 
-        ReadinessDto readiness = analyticsService.getReadiness();
+        ReadinessDto readiness = readinessService.getReadiness();
 
         assertThat(readiness.getHealthSignals()).isNotNull();
         assertThat(readiness.getHealthSignals().getBodyBattery()).isEqualTo((short) 30);
@@ -172,7 +155,7 @@ class AnalyticsServiceReadinessTest {
                 .build()));
         when(athleteProfileRepository.findFirst()).thenReturn(Optional.empty());
 
-        ReadinessDto readiness = analyticsService.getReadiness();
+        ReadinessDto readiness = readinessService.getReadiness();
 
         assertThat(readiness.getScore()).isEqualTo(69);
         assertThat(readiness.getDayType()).isEqualTo("ENDURANCE");
@@ -194,7 +177,7 @@ class AnalyticsServiceReadinessTest {
         when(dailySummaryRepository.findByDate(today.minusDays(1))).thenReturn(Optional.empty());
         when(athleteProfileRepository.findFirst()).thenReturn(Optional.empty());
 
-        ReadinessDto readiness = analyticsService.getReadiness();
+        ReadinessDto readiness = readinessService.getReadiness();
 
         assertThat(readiness.getAvailability()).isEqualTo(pl.strava.analizator.domain.model.DataAvailability.UNKNOWN);
         assertThat(readiness.getScore()).isNull();
@@ -204,61 +187,6 @@ class AnalyticsServiceReadinessTest {
         assertThat(readiness.getDayType()).isNull();
         assertThat(readiness.getSessionVariants()).isEmpty();
         assertThat(readiness.getDescription()).contains("Brak wiarygodnych danych obciążenia");
-    }
-
-    @Test
-    void getDurabilityInsights_buildsStableSummaryFromRecentLongRides() {
-        UUID activityId = UUID.randomUUID();
-        ActivityCoreView activity = ActivityCoreView.builder().sportType("cycling").deviceWatts(true)
-                .id(activityId)
-                .name("Long endurance")
-                .sportType("Ride")
-                .startedAt(OffsetDateTime.now(ZoneOffset.UTC).minusDays(3))
-                .movingTimeSec(2 * 60 * 60)
-                .build();
-        when(activityReadRepository.findCoresBetween(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
-                .thenReturn(List.of(activity));
-        when(activityMetricRepository.findNumericValues(List.of(activityId), "tss"))
-                .thenReturn(Map.of(activityId, BigDecimal.valueOf(120)));
-        when(activityMetricRepository.findNumericValues(List.of(activityId), "aerobic_decoupling"))
-                .thenReturn(Map.of(activityId, BigDecimal.valueOf(3.2)));
-        when(activityMetricRepository.findNumericValues(List.of(activityId), "power_fade"))
-                .thenReturn(Map.of(activityId, BigDecimal.valueOf(2.4)));
-
-        DurabilityInsightDto durability = analyticsService.getDurabilityInsights();
-
-        assertThat(durability.getTrend()).isEqualTo("STABLE");
-        assertThat(durability.getLabel()).isEqualTo("Trzymasz końcówkę");
-        assertThat(durability.getAvgAerobicDecoupling()).isEqualByComparingTo(BigDecimal.valueOf(3.20));
-        assertThat(durability.getAvgPowerFade()).isEqualByComparingTo(BigDecimal.valueOf(2.40));
-        assertThat(durability.getAvgDurabilityScore()).isEqualTo(80);
-        assertThat(durability.getWorkouts()).singleElement()
-                .extracting("durationMin", "durabilityScore")
-                .containsExactly(120, 80);
-    }
-
-    @Test
-    void getDurabilityInsights_withoutDecouplingAndFadeLeavesScoreUnknown() {
-        UUID activityId = UUID.randomUUID();
-        ActivityCoreView activity = ActivityCoreView.builder().sportType("cycling").deviceWatts(true)
-                .id(activityId)
-                .name("No power ride")
-                .sportType("Ride")
-                .startedAt(OffsetDateTime.now(ZoneOffset.UTC).minusDays(3))
-                .movingTimeSec(2 * 60 * 60)
-                .build();
-        when(activityReadRepository.findCoresBetween(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
-                .thenReturn(List.of(activity));
-        when(activityMetricRepository.findNumericValues(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyString()))
-                .thenReturn(Map.of());
-
-        DurabilityInsightDto durability = analyticsService.getDurabilityInsights();
-
-        assertThat(durability.getTrend()).isEqualTo("NO_DATA");
-        assertThat(durability.getAvgAerobicDecoupling()).isNull();
-        assertThat(durability.getAvgPowerFade()).isNull();
-        assertThat(durability.getAvgDurabilityScore()).isNull();
-        assertThat(durability.getWorkouts()).singleElement().extracting("durabilityScore").isNull();
     }
 
     private LocalDate stubReadiness(BigDecimal tsb, BigDecimal ctl, BigDecimal atl) {

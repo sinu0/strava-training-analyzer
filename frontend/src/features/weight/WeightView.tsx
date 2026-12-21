@@ -9,9 +9,9 @@ import ShowChartIcon from '@mui/icons-material/ShowChartOutlined';
 import { Box, Button, IconButton, Pagination, Stack, Tooltip, Typography } from '@mui/material';
 import { useState } from 'react';
 
-import { getLocale } from '@/i18n';
 import { EmptyState, EmptyValue, Metric, PageHeader, Panel, ProgressTrack, StatusList, StatusPill, StatusRow, TrendChart } from '@/ui';
 import { getPolishPaginationAriaLabel } from '@/utils/accessibility';
+import { formatDay } from '@/utils/formatters';
 
 import { weightMessages } from './messages';
 
@@ -31,7 +31,7 @@ const ROW_ICON: Record<WeightRowKey, SvgIconComponent> = {
   trainingCalories: FitnessCenterIcon, recommendedIntake: RestaurantIcon, confidence: InsightsIcon,
 };
 const PAGE_SIZE = 10;
-const shortDate = (value: string) => new Date(value).toLocaleDateString(getLocale(), { month: 'short', day: 'numeric' });
+const shortDate = (value: string) => formatDay(value, { month: 'short', day: 'numeric' });
 
 /**
  * The weight screen on the analysis chart-panel pattern: title with the verdict and the two actions, today's weight with

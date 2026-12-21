@@ -35,7 +35,8 @@ export function useUpdateProfile() {
       const { data } = await apiClient.put<AthleteProfile>('/profile', params);
       return data;
     },
-    onSuccess: () => {
+    onSuccess: (saved) => {
+      queryClient.setQueryData(['profile'], saved);
       queryClient.invalidateQueries({ queryKey: ['profile'] });
     },
   });

@@ -25,7 +25,6 @@ import pl.strava.analizator.domain.port.ActivityMetricRepository;
 import pl.strava.analizator.domain.port.ActivityReadRepository;
 import pl.strava.analizator.domain.port.AthleteProfileRepository;
 import pl.strava.analizator.domain.port.DailyMetricRepository;
-import pl.strava.analizator.domain.port.DailySummaryRepository;
 
 class AnalyticsServiceFtpProgressTest {
 
@@ -43,8 +42,7 @@ class AnalyticsServiceFtpProgressTest {
                 dailyMetricRepository,
                 mock(ActivityReadRepository.class),
                 mock(ActivityMetricRepository.class),
-                athleteProfileRepository,
-                mock(DailySummaryRepository.class));
+                athleteProfileRepository);
         when(dailyMetricRepository.findNumericSeries(eq(MetricNames.FTP), any())).thenReturn(new TreeMap<>(Map.of(
                 TODAY.minusDays(30), BigDecimal.valueOf(250), TODAY, BigDecimal.valueOf(260))));
         when(dailyMetricRepository.findNumericSeries(eq(MetricNames.ESTIMATED_FTP), any())).thenReturn(new TreeMap<>(Map.of(

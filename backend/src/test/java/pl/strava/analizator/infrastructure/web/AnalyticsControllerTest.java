@@ -16,6 +16,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import pl.strava.analizator.application.AnalyticsService;
+import pl.strava.analizator.application.ReadinessService;
 import pl.strava.analizator.application.dto.PmcDataDto;
 import pl.strava.analizator.application.dto.DurabilityInsightDto;
 import pl.strava.analizator.application.dto.DurabilityWorkoutDto;
@@ -28,7 +29,6 @@ import pl.strava.analizator.application.dto.ReadinessSessionVariantDto;
 import pl.strava.analizator.application.dto.ReadinessWindowDto;
 import pl.strava.analizator.application.dto.WeeklyMmpDto;
 import pl.strava.analizator.application.dto.WeeklySummaryDto;
-import pl.strava.analizator.application.dto.ZoneDistributionDto;
 import pl.strava.analizator.infrastructure.config.SecurityConfig;
 
 import static org.hamcrest.Matchers.hasSize;
@@ -50,6 +50,9 @@ class AnalyticsControllerTest {
 
     @MockitoBean
     private AnalyticsService analyticsService;
+
+    @MockitoBean
+    private ReadinessService readinessService;
 
     @Test
     void weeklyMmp_returnsSeries() throws Exception {
@@ -90,7 +93,7 @@ class AnalyticsControllerTest {
 
     @Test
     void readiness_returnsDayTypeFields() throws Exception {
-        when(analyticsService.getReadiness()).thenReturn(ReadinessDto.builder()
+        when(readinessService.getReadiness()).thenReturn(ReadinessDto.builder()
                 .score(38)
                 .level("zmęczenie")
                 .tsb(-18.0)
@@ -160,7 +163,7 @@ class AnalyticsControllerTest {
 
     @Test
     void readinessCheckIn_updatesReadiness() throws Exception {
-        when(analyticsService.saveReadinessCheckIn(any())).thenReturn(ReadinessDto.builder()
+        when(readinessService.saveReadinessCheckIn(any())).thenReturn(ReadinessDto.builder()
                 .score(61)
                 .level("dobra")
                 .tsb(-6.0)

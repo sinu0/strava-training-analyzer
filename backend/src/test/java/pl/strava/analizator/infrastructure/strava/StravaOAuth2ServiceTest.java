@@ -25,6 +25,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import pl.strava.analizator.domain.model.AthleteProfile;
 import pl.strava.analizator.domain.port.AthleteProfileRepository;
+import pl.strava.analizator.infrastructure.config.AppConfigStore;
 import pl.strava.analizator.infrastructure.config.EncryptionUtil;
 import pl.strava.analizator.infrastructure.persistence.jpa.AppConfigJpaRepository;
 
@@ -48,7 +49,7 @@ class StravaOAuth2ServiceTest {
         StravaProperties stravaProperties = new StravaProperties(
                 "test-client-id", "test-client-secret",
                 "http://localhost:8080/api/auth/strava/callback", "verify-token");
-        stravaConfigProvider = new StravaConfigProvider(stravaProperties, appConfigJpaRepository, encryptionUtil);
+        stravaConfigProvider = new StravaConfigProvider(stravaProperties, new AppConfigStore(appConfigJpaRepository, encryptionUtil));
         service = new StravaOAuth2Service(stravaConfigProvider, profileRepository, encryptionUtil, restTemplate, objectMapper);
     }
 

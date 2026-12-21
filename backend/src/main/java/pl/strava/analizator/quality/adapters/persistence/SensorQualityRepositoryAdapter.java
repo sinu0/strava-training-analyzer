@@ -5,11 +5,9 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -107,16 +105,18 @@ public class SensorQualityRepositoryAdapter implements SensorQualityRepository {
 
     @Override
     public void saveStreamQuality(UUID activityId, StreamQuality quality, int movingSeconds, int breakCount,
-                                  String detectorVersion) {
+                                  String detectorVersion, boolean strict) {
         jdbc.update("""
                 INSERT INTO activity_stream_quality (activity_id, sensor, checked_samples, flagged_samples, verdict,
-                    moving_seconds, break_count, detector_version, assessed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())
+                    moving_seconds, break_count, detector_version, strict, assessed_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())
                 ON CONFLICT (activity_id, sensor) DO UPDATE SET checked_samples = EXCLUDED.checked_samples,
                     flagged_samples = EXCLUDED.flagged_samples, verdict = EXCLUDED.verdict,
                     moving_seconds = EXCLUDED.moving_seconds, break_count = EXCLUDED.break_count,
-                    detector_version = EXCLUDED.detector_version, assessed_at = EXCLUDED.assessed_at
+                    detector_version = EXCLUDED.detector_version, strict = EXCLUDED.strict,
+                    assessed_at = EXCLUDED.assessed_at
                 """, activityId, quality.sensor().name(), quality.checkedSamples(), quality.flaggedSamples(),
-                quality.verdict().name(), movingSeconds, breakCount, detectorVersion);
+                quality.verdict().name(), movingSeconds, breakCount, detectorVersion, strict);
     }
 
     @Override
@@ -131,14 +131,18 @@ public class SensorQualityRepositoryAdapter implements SensorQualityRepository {
     }
 
     @Override
-    public Set<UUID> findAssessedActivityIds(String detectorVersion) {
+    public Map<UUID, Boolean> findAssessedStrictness(String detectorVersion) {
         // a ride changed since its check (streams fetched by a repair, a Strava edit) is checked again: 111 rides
         // whose streams came after the check kept a MISSING verdict, so their heart rate read as untrusted
-        return new HashSet<>(jdbc.queryForList("""
-                SELECT q.activity_id FROM activity_stream_quality q JOIN activities a ON a.id = q.activity_id
-                WHERE q.sensor = 'POWER' AND q.detector_version = ?
+        Map<UUID, Boolean> result = new HashMap<>();
+        jdbc.query("""
+                SELECT q.activity_id, q.strict FROM activity_stream_quality q JOIN activities a ON a.id = q.activity_id
+                WHERE q.sensor = 'POWER' AND q.detector_version = ? AND q.strict IS NOT NULL
                   AND (a.updated_at IS NULL OR a.updated_at <= q.assessed_at)
-                """, UUID.class, detectorVersion));
+                """, rs -> {
+            result.put(rs.getObject("activity_id", UUID.class), rs.getBoolean("strict"));
+        }, detectorVersion);
+        return result;
     }
 
     @Override

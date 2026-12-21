@@ -1,5 +1,5 @@
 import type { SegmentDetail } from '@/types/segments';
-import { formatDuration } from '@/utils/formatters';
+import { formatDateTime, formatDuration } from '@/utils/formatters';
 
 import type { segmentsMessages } from './messages';
 
@@ -61,7 +61,7 @@ export function buildSegmentDetailModel({ detail, t, locale }: { detail: Segment
       return {
         id: effort.id,
         to: `/activities/${effort.activityId}?tab=segments`,
-        date: new Date(effort.startedAt).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' }),
+        date: formatDateTime(effort.startedAt, { dateStyle: 'medium', timeStyle: 'short' }, locale),
         activity: effort.activityName ?? null,
         power: opt(effort.averagePowerW, 'W'),
         hr: opt(effort.averageHeartrate, 'bpm'),

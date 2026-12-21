@@ -66,7 +66,7 @@ export function calendarDays(from: string, to: string, today: string): CalendarD
     const planned: TrainingPlan | null = session ? {
       id: `plan-${date}`, date, plannedType: session[1], plannedTss: session[2], plannedDurationMin: session[3],
       plannedDescription: session[1] === 'RECOVERY' ? 'Bardzo spokojna jazda, niska intensywność. Celem jest pobudzenie regeneracji i utrzymanie rytmu.' : null,
-      actualActivityId: rode ? `ride-${date}` : null, compliancePct: rode ? 96 : null, programId: null, workoutTemplateId: null,
+      actualActivityId: rode ? `ride-${date}` : null, compliancePct: rode ? 96 : null, workoutTemplateId: null,
       workoutTemplateName: session[0], workoutStepsSnapshot: date === today ? [steady(10, 50), steady(30, 55), steady(5, 45)] : undefined,
       targetPowerLowW: null, targetPowerHighW: null, status: rode ? 'COMPLETED' : 'PLANNED', notes: null,
     } : null;

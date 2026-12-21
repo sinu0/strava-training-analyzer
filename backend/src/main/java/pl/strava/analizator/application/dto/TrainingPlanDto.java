@@ -27,7 +27,6 @@ public class TrainingPlanDto {
     private String plannedDescription;
     private UUID actualActivityId;
     private BigDecimal compliancePct;
-    private UUID programId;
     private UUID workoutTemplateId;
     private UUID workoutTemplateRevisionId;
     private Integer workoutTemplateRevision;
@@ -57,7 +56,6 @@ public class TrainingPlanDto {
                 .plannedDescription(plan.getPlannedDescription())
                 .actualActivityId(plan.getActualActivityId())
                 .compliancePct(plan.getCompliancePct())
-                .programId(plan.getProgramId())
                 .workoutTemplateId(plan.getWorkoutTemplateId())
                 .workoutTemplateRevisionId(plan.getWorkoutTemplateRevisionId())
                 .workoutTemplateRevision(plan.getWorkoutTemplateRevision())

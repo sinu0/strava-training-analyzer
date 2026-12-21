@@ -55,6 +55,9 @@ public class AdminController {
 
     @PostMapping("/heatmap/rebuild")
     public ResponseEntity<Map<String, String>> rebuildHeatmap() {
+        if (heatmapService.isRunning()) {
+            throw new IllegalStateException("The heatmap is already being rebuilt");
+        }
         heatmapService.rebuildAll(); // async
         return ResponseEntity.ok(Map.of("status", "ok", "message", "Heatmap rebuild started"));
     }

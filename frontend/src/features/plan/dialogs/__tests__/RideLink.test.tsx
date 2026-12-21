@@ -21,7 +21,7 @@ vi.mock('@/hooks/useTrainingPlan', () => ({
 
 const plan: TrainingPlan = {
   id: 'p1', date: '2026-09-05', plannedType: 'ENDURANCE', plannedTss: 30, plannedDurationMin: 30,
-  plannedDescription: 'Poranek', actualActivityId: null, compliancePct: null, programId: null,
+  plannedDescription: 'Poranek', actualActivityId: null, compliancePct: null,
   workoutTemplateId: null, workoutTemplateName: null, targetPowerLowW: null, targetPowerHighW: null,
   status: 'COMPLETED', notes: null,
 };

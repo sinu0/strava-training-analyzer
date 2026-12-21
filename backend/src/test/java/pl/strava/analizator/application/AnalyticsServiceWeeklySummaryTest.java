@@ -21,7 +21,6 @@ import pl.strava.analizator.domain.port.ActivityMetricRepository;
 import pl.strava.analizator.domain.port.ActivityReadRepository;
 import pl.strava.analizator.domain.port.AthleteProfileRepository;
 import pl.strava.analizator.domain.port.DailyMetricRepository;
-import pl.strava.analizator.domain.port.DailySummaryRepository;
 
 class AnalyticsServiceWeeklySummaryTest {
 
@@ -29,7 +28,7 @@ class AnalyticsServiceWeeklySummaryTest {
     private final ActivityReadRepository activities = mock(ActivityReadRepository.class);
     // Wednesday 2026-09-09 in Warsaw
     private final AnalyticsService service = new AnalyticsService(Clock.fixed(Instant.parse("2026-09-09T10:00:00Z"), ZoneId.of("Europe/Warsaw")),
-            dailyMetrics, activities, mock(ActivityMetricRepository.class), mock(AthleteProfileRepository.class), mock(DailySummaryRepository.class));
+            dailyMetrics, activities, mock(ActivityMetricRepository.class), mock(AthleteProfileRepository.class));
 
     @Test
     void weeklyLoadIsThePmcDailyLoadAndWeeksFollowTheRidersDate() {

@@ -26,6 +26,8 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import pl.strava.analizator.application.CoachMemoryService;
+import pl.strava.analizator.application.TrainingCalendarService;
 import pl.strava.analizator.application.TrainingPlanService;
 import pl.strava.analizator.application.dto.CalendarActivitySummaryDto;
 import pl.strava.analizator.application.dto.TrainingAdjustmentSuggestionDto;
@@ -46,6 +48,12 @@ class TrainingPlanControllerTest {
 
     @MockitoBean
     private TrainingPlanService trainingPlanService;
+
+    @MockitoBean
+    private TrainingCalendarService trainingCalendarService;
+
+    @MockitoBean
+    private CoachMemoryService coachMemoryService;
 
     @Test
     void getPlans_returns200() throws Exception {
@@ -180,7 +188,7 @@ class TrainingPlanControllerTest {
                 .date(to)
                 .build();
 
-        when(trainingPlanService.getCalendarView(from, to)).thenReturn(List.of(day1, day2));
+        when(trainingCalendarService.getCalendarView(from, to)).thenReturn(List.of(day1, day2));
 
         mockMvc.perform(get("/api/training/calendar")
                         .param("from", "2025-01-06")
@@ -211,6 +219,6 @@ class TrainingPlanControllerTest {
                             """))
                 .andExpect(status().isNoContent());
 
-        verify(trainingPlanService).recordAdjustmentFeedback(any(RecordAdjustmentFeedbackRequest.class));
+        verify(coachMemoryService).recordAdjustmentFeedback(any(RecordAdjustmentFeedbackRequest.class));
     }
 }

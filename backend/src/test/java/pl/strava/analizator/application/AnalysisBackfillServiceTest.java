@@ -98,6 +98,18 @@ class AnalysisBackfillServiceTest {
         assertThat(resumed.getTotal()).isEqualTo(10);
     }
 
+    @Test
+    void resumeMissingStartsOnlyTheAnalysisSomeRideLacks() {
+        when(segments.countActivitiesNeedingSegmentScan()).thenReturn(2L);
+
+        service.resumeMissing();
+
+        ArgumentCaptor<AnalysisBackfillState> saved = ArgumentCaptor.forClass(AnalysisBackfillState.class);
+        verify(states).save(saved.capture());
+        assertThat(saved.getValue().getJobType()).isEqualTo("SEGMENTS");
+        assertThat(saved.getValue().getStatus()).isEqualTo("RUNNING");
+    }
+
     private AnalysisBackfillState running() {
         return AnalysisBackfillState.builder().jobType("SEGMENTS").status("RUNNING")
                 .capability("UNKNOWN").total(10).updatedAt(NOW).build();

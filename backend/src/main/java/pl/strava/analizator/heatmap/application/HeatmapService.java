@@ -79,6 +79,11 @@ public class HeatmapService {
         refresh();
     }
 
+    /** Whether a background run (refresh, reload or rebuild) is working right now. */
+    public boolean isRunning() {
+        return running.get();
+    }
+
     /** Clears the cache and recomputes every track. */
     @Async
     public void rebuildAll() {
@@ -111,7 +116,7 @@ public class HeatmapService {
                 : List.of();
         return new ActivityHeatmapDto(segments, aggregate.segmentCount(), aggregate.routeCount(),
                 b == null ? null : new ActivityHeatmapBoundsDto(b.minLat(), b.minLng(), b.maxLat(), b.maxLng()),
-                current.totalKm(), aggregate.maxCount(), running.get() ? "rebuilding" : "ready",
+                current.totalKm(), aggregate.maxCount(), isRunning() ? "rebuilding" : "ready",
                 aggregate.uniqueKm(), current.version(), pendingCount);
     }
 

@@ -9,15 +9,14 @@ import RefreshOutlinedIcon from '@mui/icons-material/RefreshOutlined';
 import SyncOutlinedIcon from '@mui/icons-material/SyncOutlined';
 import { Box, Button, Divider, Stack, Typography } from '@mui/material';
 
-import { EmptyValue, ErrorState, LoadingState, Metric, PageHeader, Panel, ProgressTrack, StatusList, StatusPill, StatusRow } from '@/ui';
+import { EmptyValue, ErrorState, LoadingState, Metric, PageHeader, Panel, StatusList, StatusRow } from '@/ui';
 
+import JobStatus from './JobStatus';
 import { dataJobsMessages } from './messages';
 
 import type { JobModel } from './dataJobsModel';
-import type { DataQualitySummary, ProcessingJob } from './useDataJobs';
+import type { DataQualitySummary, ImportMode, ProcessingJob } from './useDataJobs';
 import type { ReactNode } from 'react';
-
-export type ImportMode = 'RECENT' | 'FULL' | 'POWER_PROVENANCE';
 
 export interface DataJobsViewProps {
   quality: { status: 'loading' | 'error' | 'ready'; data?: DataQualitySummary; onRetry: () => void };
@@ -93,22 +92,13 @@ export default function DataJobsView({ quality, format, job, model, retryTime, o
 
       <Box data-section="job">
         <Panel title={t('job.title')} icon={<DataObjectOutlinedIcon />}>
-          <StatusList ariaLabel={t('job.title')}>
-            {job ? (
-              <StatusRow icon={<DataObjectOutlinedIcon />} label={t('job.attempt', { jobType: job.jobType, attempt: job.attempt })} description={t('job.stage', { stage: job.stage })}>
-                <StatusPill label={t(`job.status.${job.status}`)} tone={model.tone} variant="outline" size="sm" dot />
-              </StatusRow>
-            ) : (
+          {job ? <JobStatus job={job} model={model} retryTime={retryTime} /> : (
+            <StatusList ariaLabel={t('job.title')}>
               <StatusRow icon={<DataObjectOutlinedIcon />} label={t('empty.title')} description={t('empty.description')}>
                 <EmptyValue label={t('empty.title')} />
               </StatusRow>
-            )}
-          </StatusList>
-          {job && model.progress !== null ? (
-            <Box sx={{ mt: 1.5 }}><ProgressTrack value={model.progress} size="xs" tone={model.tone} ariaLabel={job.stage} /></Box>
-          ) : null}
-          {retryTime ? <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>{t('job.retryInfo', { time: retryTime })}</Typography> : null}
-          {job?.errorMessage ? <Typography role="alert" variant="body2" color="error" sx={{ mt: 1.5 }}>{job.errorMessage}</Typography> : null}
+            </StatusList>
+          )}
           {model.retry ? <Button variant="outlined" sx={{ mt: 1.5 }} disabled={model.retry.disabled} onClick={onRetry}>{t('job.retry')}</Button> : null}
         </Panel>
       </Box>

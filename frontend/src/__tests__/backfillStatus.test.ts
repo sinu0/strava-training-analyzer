@@ -9,12 +9,12 @@ const base: BackfillStatus = {
 
 describe('backfill status', () => {
   it('describes an automatic retry with local time and attempt', () => {
-    const label = describeBackfillStatus({ ...base, status: 'RETRYING', retryAt: '2026-09-24T10:08:00Z', attemptCount: 3 }, 'Europe/Warsaw');
+    const label = describeBackfillStatus({ ...base, status: 'RETRYING', retryAt: '2026-09-24T10:08:00Z', attemptCount: 3 });
     expect(label).toBe('ponawianie automatyczne o 12:08 (próba 3/8)');
   });
 
   it('describes rate limit and failure', () => {
-    expect(describeBackfillStatus({ ...base, status: 'RATE_LIMITED', rateLimitResetsAt: '2026-09-24T10:15:00Z' }, 'Europe/Warsaw'))
+    expect(describeBackfillStatus({ ...base, status: 'RATE_LIMITED', rateLimitResetsAt: '2026-09-24T10:15:00Z' }))
       .toBe('limit Stravy — wznowienie o 12:15');
     expect(describeBackfillStatus({ ...base, status: 'FAILED', errorMessage: 'bad payload' })).toBe('błąd: bad payload');
     expect(describeBackfillStatus(base)).toBe('w toku');

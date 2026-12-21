@@ -3,7 +3,6 @@ package pl.strava.analizator.infrastructure.strava;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.time.Instant;
 
 import org.springframework.stereotype.Component;
 import org.springframework.http.HttpStatus;
@@ -14,9 +13,7 @@ import org.springframework.web.server.ResponseStatusException;
 import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.application.StravaConfigPort;
 import pl.strava.analizator.application.dto.StravaConfigDto;
-import pl.strava.analizator.infrastructure.config.EncryptionUtil;
-import pl.strava.analizator.infrastructure.persistence.entity.AppConfigEntity;
-import pl.strava.analizator.infrastructure.persistence.jpa.AppConfigJpaRepository;
+import pl.strava.analizator.infrastructure.config.AppConfigStore;
 import pl.strava.analizator.infrastructure.strava.StravaProperties;
 
 /**
@@ -34,23 +31,22 @@ public class StravaConfigProvider implements StravaConfigPort {
     private static final int MAX_REDIRECT_URI_LENGTH = 500;
 
     private final StravaProperties stravaProperties;
-    private final AppConfigJpaRepository configRepository;
-    private final EncryptionUtil encryptionUtil;
+    private final AppConfigStore store;
 
     public String clientId() {
-        return dbValueOrDefault(KEY_CLIENT_ID, false, stravaProperties.clientId());
+        return dbValueOrDefault(KEY_CLIENT_ID, stravaProperties.clientId());
     }
 
     public String clientSecret() {
-        return dbValueOrDefault(KEY_CLIENT_SECRET, true, stravaProperties.clientSecret());
+        return dbValueOrDefault(KEY_CLIENT_SECRET, stravaProperties.clientSecret());
     }
 
     public String webhookVerifyToken() {
-        return dbValueOrDefault(KEY_WEBHOOK_TOKEN, true, stravaProperties.webhookVerifyToken());
+        return dbValueOrDefault(KEY_WEBHOOK_TOKEN, stravaProperties.webhookVerifyToken());
     }
 
     public String redirectUri() {
-        return dbValueOrDefault(KEY_REDIRECT_URI, false, stravaProperties.redirectUri());
+        return dbValueOrDefault(KEY_REDIRECT_URI, stravaProperties.redirectUri());
     }
 
     public String authorizationUrl() {
@@ -74,22 +70,18 @@ public class StravaConfigProvider implements StravaConfigPort {
      */
     @Override
     public StravaConfigDto getCurrentConfig() {
-        String clientIdVal = resolveValue(KEY_CLIENT_ID, false);
-        String clientSecretVal = resolveValue(KEY_CLIENT_SECRET, true);
-        String webhookTokenVal = resolveValue(KEY_WEBHOOK_TOKEN, true);
+        String clientIdVal = store.find(KEY_CLIENT_ID).orElse(null);
 
         boolean clientIdFromDb = clientIdVal != null;
-        boolean clientSecretFromDb = clientSecretVal != null;
-        boolean webhookTokenFromDb = webhookTokenVal != null;
-        String redirectUriVal = resolveValue(KEY_REDIRECT_URI, false);
+        boolean clientSecretFromDb = store.find(KEY_CLIENT_SECRET).isPresent();
+        boolean webhookTokenFromDb = store.find(KEY_WEBHOOK_TOKEN).isPresent();
+        String redirectUriVal = store.find(KEY_REDIRECT_URI).orElse(null);
 
         String effectiveClientId = clientIdFromDb ? clientIdVal : stravaProperties.clientId();
         boolean hasClientSecret = clientSecretFromDb
-                ? clientSecretVal != null && !clientSecretVal.isBlank()
-                : stravaProperties.clientSecret() != null && !stravaProperties.clientSecret().isBlank();
+                || stravaProperties.clientSecret() != null && !stravaProperties.clientSecret().isBlank();
         boolean hasWebhookToken = webhookTokenFromDb
-                ? webhookTokenVal != null && !webhookTokenVal.isBlank()
-                : stravaProperties.webhookVerifyToken() != null && !stravaProperties.webhookVerifyToken().isBlank();
+                || stravaProperties.webhookVerifyToken() != null && !stravaProperties.webhookVerifyToken().isBlank();
 
         return new StravaConfigDto(
                 effectiveClientId != null ? effectiveClientId : "",
@@ -109,19 +101,19 @@ public class StravaConfigProvider implements StravaConfigPort {
         String uri = redirectUri == null ? null : redirectUri.trim();
         if (uri != null && !uri.isEmpty()) validateRedirectUri(uri);
         if (clientId != null) {
-            upsert(KEY_CLIENT_ID, clientId, false);
+            store.save(KEY_CLIENT_ID, clientId);
         }
         if (clientSecret != null && !clientSecret.isBlank()) {
-            upsert(KEY_CLIENT_SECRET, clientSecret, true);
+            store.saveSecret(KEY_CLIENT_SECRET, clientSecret);
         }
         if (webhookToken != null && !webhookToken.isBlank()) {
-            upsert(KEY_WEBHOOK_TOKEN, webhookToken, true);
+            store.saveSecret(KEY_WEBHOOK_TOKEN, webhookToken);
         }
         if (uri != null) {
             if (uri.isEmpty()) {
-                configRepository.findByConfigKey(KEY_REDIRECT_URI).ifPresent(configRepository::delete);
+                store.delete(KEY_REDIRECT_URI);
             } else {
-                upsert(KEY_REDIRECT_URI, uri, false);
+                store.save(KEY_REDIRECT_URI, uri);
             }
         }
     }
@@ -145,39 +137,13 @@ public class StravaConfigProvider implements StravaConfigPort {
     @Transactional
     @Override
     public void clearConfig() {
-        configRepository.findByConfigKey(KEY_CLIENT_ID).ifPresent(configRepository::delete);
-        configRepository.findByConfigKey(KEY_CLIENT_SECRET).ifPresent(configRepository::delete);
-        configRepository.findByConfigKey(KEY_WEBHOOK_TOKEN).ifPresent(configRepository::delete);
-        configRepository.findByConfigKey(KEY_REDIRECT_URI).ifPresent(configRepository::delete);
+        store.delete(KEY_CLIENT_ID);
+        store.delete(KEY_CLIENT_SECRET);
+        store.delete(KEY_WEBHOOK_TOKEN);
+        store.delete(KEY_REDIRECT_URI);
     }
 
-    private String dbValueOrDefault(String key, boolean encrypted, String defaultValue) {
-        String dbVal = resolveValue(key, encrypted);
-        if (dbVal != null && !dbVal.isBlank()) {
-            return dbVal;
-        }
-        return defaultValue;
-    }
-
-    private String resolveValue(String key, boolean encrypted) {
-        return configRepository.findByConfigKey(key)
-                .map(entity -> {
-                    String raw = entity.getConfigValue();
-                    if (raw == null || raw.isBlank()) return null;
-                    return entity.isEncrypted() ? encryptionUtil.decrypt(raw) : raw;
-                })
-                .orElse(null);
-    }
-
-    private void upsert(String key, String value, boolean encrypted) {
-        AppConfigEntity entity = configRepository.findByConfigKey(key)
-                .orElse(AppConfigEntity.builder()
-                        .configKey(key)
-                        .encrypted(encrypted)
-                        .build());
-        entity.setConfigValue(encrypted ? encryptionUtil.encrypt(value) : value);
-        entity.setEncrypted(encrypted);
-        entity.setUpdatedAt(Instant.now());
-        configRepository.save(entity);
+    private String dbValueOrDefault(String key, String defaultValue) {
+        return store.find(key).orElse(defaultValue);
     }
 }

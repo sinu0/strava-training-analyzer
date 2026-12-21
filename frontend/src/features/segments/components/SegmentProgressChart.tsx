@@ -3,9 +3,9 @@ import { useMemo } from 'react';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
 import { segmentComponentsMessages } from '@/features/segments/components/messages';
-import { getLocale } from '@/i18n';
 import type { SegmentEffort } from '@/types/segments';
 import { useChartVisuals, useTokens } from '@/ui';
+import { formatDateTime, formatDay } from '@/utils/formatters';
 
 
 function clock(seconds: number) { return `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, '0')}`; }
@@ -21,7 +21,7 @@ export default function SegmentProgressChart({ efforts, height = 230 }: { effort
     .map(effort => ({
       date: effort.startedAt,
       elapsedTimeSec: effort.elapsedTimeSec,
-      label: new Date(effort.startedAt).toLocaleDateString(getLocale()),
+      label: formatDay(effort.startedAt),
     })), [efforts]);
 
   if (data.length === 0) return null;
@@ -30,9 +30,9 @@ export default function SegmentProgressChart({ efforts, height = 230 }: { effort
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
           <CartesianGrid {...visuals.grid} />
-          <XAxis {...visuals.axis} dataKey="date" minTickGap={28} tickFormatter={value => new Date(String(value)).toLocaleDateString(getLocale())} />
+          <XAxis {...visuals.axis} dataKey="date" minTickGap={28} tickFormatter={value => formatDay(String(value))} />
           <YAxis {...visuals.axis} width={44} reversed domain={['dataMin - 3', 'dataMax + 3']} tickFormatter={value => clock(Number(value))} />
-          <Tooltip {...visuals.tooltip} labelFormatter={value => new Date(String(value)).toLocaleString(getLocale())} formatter={value => [clock(Number(value)), t('progress.time')]} />
+          <Tooltip {...visuals.tooltip} labelFormatter={value => formatDateTime(String(value))} formatter={value => [clock(Number(value)), t('progress.time')]} />
           <Line type="monotone" dataKey="elapsedTimeSec" name={t('progress.time')} stroke={tokens.chart.primary} strokeWidth={2.5} dot={{ r: 3, fill: tokens.chart.primary }} activeDot={{ r: 6 }} />
         </LineChart>
       </ResponsiveContainer>

@@ -9,7 +9,7 @@ const TODAY = '2026-11-11'; // a Wednesday
 
 const plan = (date: string, overrides: Partial<TrainingPlan> = {}): TrainingPlan => ({
   id: `plan-${date}`, date, plannedType: 'ENDURANCE', plannedTss: 60, plannedDurationMin: 90, plannedDescription: null,
-  actualActivityId: null, compliancePct: null, programId: null, workoutTemplateId: null, workoutTemplateName: 'Endurance',
+  actualActivityId: null, compliancePct: null, workoutTemplateId: null, workoutTemplateName: 'Endurance',
   targetPowerLowW: null, targetPowerHighW: null, status: 'PLANNED', notes: null, ...overrides,
 });
 const ride = (date: string, tss = 50): CalendarActivity => ({ id: `ride-${date}`, name: 'Poranna jazda', sportType: 'Ride', durationMin: 60, distanceKm: 30, tss });

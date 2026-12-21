@@ -40,14 +40,15 @@ public class StravaRepairService {
     private final pl.strava.analizator.quality.application.SensorQualityService sensorQualityService;
     private final FtpHistoryService ftpHistory;
 
-    public SyncStatus syncActivityPhotos() {
+    public SyncStatus syncActivityPhotos(SyncProgressListener progress) {
         synchronized (statusTracker.runLock()) {
-            return doSyncActivityPhotos();
+            return doSyncActivityPhotos(progress);
         }
     }
 
-    private SyncStatus doSyncActivityPhotos() {
+    private SyncStatus doSyncActivityPhotos(SyncProgressListener progress) {
         AthleteProfile profile = getProfile();
+        progress.onStage(SyncStage.REFRESH_PHOTOS);
         log.info("Starting Strava photo sync for athlete {}", profile.getStravaAthleteId());
 
         statusTracker.update(new SyncStatus("in_progress", Instant.now(), 0, 0, null));
@@ -83,6 +84,7 @@ public class StravaRepairService {
             throw e;
         }
 
+        progress.onStage(SyncStage.COMPLETE);
         SyncStatus completed = statusTracker.update(new SyncStatus("completed", Instant.now(), totalUpdated, totalSkipped, null));
         log.info("Photo sync completed: {} updated, {} skipped", totalUpdated, totalSkipped);
         return completed;
@@ -99,14 +101,15 @@ public class StravaRepairService {
      * Re-sync streams (GPS, distance, velocity), laps, and elevation for existing activities.
      * Respects Strava rate limits.
      */
-    public SyncStatus resyncStreams() {
+    public SyncStatus resyncStreams(SyncProgressListener progress) {
         synchronized (statusTracker.runLock()) {
-            return doResyncStreams();
+            return doResyncStreams(progress);
         }
     }
 
-    private SyncStatus doResyncStreams() {
+    private SyncStatus doResyncStreams(SyncProgressListener progress) {
         AthleteProfile profile = getProfile();
+        progress.onStage(SyncStage.REFRESH_STREAMS);
         log.info("Starting stream re-sync for athlete {}", profile.getStravaAthleteId());
 
         statusTracker.update(new SyncStatus("in_progress", Instant.now(), 0, 0, null));
@@ -171,6 +174,7 @@ public class StravaRepairService {
         } catch (RateLimitException e) {
             log.warn("Stream re-sync paused due to rate limit ({} updated, {} skipped). Resets at {}",
                     totalUpdated, totalSkipped, e.getResetsAt());
+            recalculateDailyMetricsIfChanged(totalUpdated, totalSkipped);
             return statusTracker.update(new SyncStatus("rate_limited", Instant.now(), totalUpdated, totalSkipped, e.getResetsAt(), totalFailed));
         } catch (Exception e) {
             log.error("Stream re-sync failed: {}", e.getMessage());
@@ -178,7 +182,11 @@ public class StravaRepairService {
             throw e;
         }
 
-        recalculateDailyMetricsIfChanged(totalUpdated, totalSkipped);
+        if (totalUpdated > 0) {
+            progress.onStage(SyncStage.UPDATE_DAILY);
+            recalculateDailyMetrics(totalUpdated, totalSkipped);
+        }
+        progress.onStage(SyncStage.COMPLETE);
         SyncStatus completed = statusTracker.update(new SyncStatus("completed", Instant.now(), totalUpdated, totalSkipped, null, totalFailed));
         log.info("Stream re-sync completed: {} updated, {} skipped", totalUpdated, totalSkipped);
         return completed;

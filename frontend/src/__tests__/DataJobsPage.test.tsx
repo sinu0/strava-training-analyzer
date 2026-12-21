@@ -7,7 +7,6 @@ import DataJobsPage from '@/features/data/DataJobsPage';
 import theme from '@/theme/theme';
 
 const createImport = vi.fn();
-let processingJob: Record<string, unknown> | undefined;
 let latestJob: Record<string, unknown> | undefined;
 
 vi.mock('@/features/form/FormModelCard', () => ({ default: () => <div data-testid="form-model-section" /> }));
@@ -28,8 +27,7 @@ vi.mock('@/features/data/useDataJobs', () => ({
     isError: false,
     refetch: vi.fn(),
   }),
-  useProcessingJob: () => ({ data: processingJob }),
-  useLatestProcessingJob: () => ({ data: latestJob }),
+  useTrackedJob: () => ({ job: latestJob, follow: vi.fn() }),
   useCreateImportJob: () => ({ mutate: createImport, isPending: false }),
   useCreateRecalculationJob: () => ({ mutate: vi.fn(), isPending: false }),
   useRetryJob: () => ({ mutate: vi.fn(), isPending: false }),
@@ -38,7 +36,6 @@ vi.mock('@/features/data/useDataJobs', () => ({
 describe('DataJobsPage', () => {
   beforeEach(() => {
     createImport.mockReset();
-    processingJob = undefined;
     latestJob = undefined;
   });
 

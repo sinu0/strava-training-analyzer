@@ -20,7 +20,7 @@ describe('calendar sessions', () => {
     const plan: TrainingPlan = {
       id: 'first', date: '2026-09-05', plannedType: 'ENDURANCE', plannedTss: 30,
       plannedDurationMin: 30, plannedDescription: 'Poranek', actualActivityId: null, compliancePct: null,
-      programId: null, workoutTemplateId: null, workoutTemplateName: null, targetPowerLowW: null,
+      workoutTemplateId: null, workoutTemplateName: null, targetPowerLowW: null,
       targetPowerHighW: null, status: 'PLANNED', notes: null,
     };
     const day: CalendarDay = {

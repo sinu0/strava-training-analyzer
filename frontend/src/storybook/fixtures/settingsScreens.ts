@@ -1,11 +1,14 @@
 
 import type { Equipment } from '@/hooks/useEquipment';
+import { completedImportJob, latestJobKey } from '@/storybook/fixtures/data';
 import { sensorQueries } from '@/storybook/fixtures/sensors';
 import type { AutoSyncConfig, StravaConfig, SyncStatus, WeatherJobStatus } from '@/types/admin';
 import type { AiModuleStatus, AiSettings, AiValidationReport } from '@/types/ai';
 import type { WeatherLocation } from '@/types/analytics';
 import type { AthleteProfile } from '@/types/profile';
 import { DEFAULT_UI_PREFERENCES } from '@/utils/uiPreferences';
+
+import { aiProvider } from './settings';
 
 /** Demo data for Settings tabs (`features/settings/tabs/*`, sections in `features/settings/{admin,preferences}`). */
 export const athleteProfile: AthleteProfile = {
@@ -118,11 +121,13 @@ export const settingsQueries = (): Array<[readonly unknown[], unknown]> => [
   [['stravaConfig'], stravaConfig],
   [['syncStatus'], syncStatus],
   [['autoSyncConfig'], autoSyncConfig],
+  [latestJobKey, completedImportJob],
   [['weatherJobStatus'], weatherJobStatus],
   [['weatherLocations'], weatherLocations],
   [['aiStatus'], aiStatus],
   [['aiValidationReport'], aiValidationReport],
   [['v2', 'ai-settings'], aiSettings],
+  [['v2', 'ai-provider'], aiProvider],
   [['equipment'], equipment],
   ...sensorQueries(),
 ];

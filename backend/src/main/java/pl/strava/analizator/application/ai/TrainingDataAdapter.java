@@ -23,7 +23,11 @@ import org.springframework.stereotype.Component;
 
 import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.application.AnalyticsService;
-import pl.strava.analizator.application.TrainingPlanService;
+import pl.strava.analizator.application.CoachMemoryService;
+import pl.strava.analizator.application.DurabilityService;
+import pl.strava.analizator.application.ProgressionLevelService;
+import pl.strava.analizator.application.ReadinessService;
+import pl.strava.analizator.application.TrainingCalendarService;
 import pl.strava.analizator.application.dto.CalendarDayDto;
 import pl.strava.analizator.application.dto.DurabilityInsightDto;
 import pl.strava.analizator.application.dto.ProgressionLevelDto;
@@ -57,7 +61,11 @@ public class TrainingDataAdapter implements TrainingDataPort {
     private final DailyMetricRepository dailyMetricRepository;
     private final AiPredictionRepository aiPredictionRepository;
     private final AnalyticsService analyticsService;
-    private final TrainingPlanService trainingPlanService;
+    private final ReadinessService readinessService;
+    private final DurabilityService durabilityService;
+    private final ProgressionLevelService progressionLevelService;
+    private final TrainingCalendarService trainingCalendarService;
+    private final CoachMemoryService coachMemoryService;
     private final Clock clock;
 
     @Override
@@ -260,7 +268,7 @@ public class TrainingDataAdapter implements TrainingDataPort {
     }
 
     private Map<String, Object> buildDurability() {
-        DurabilityInsightDto durability = analyticsService.getDurabilityInsights();
+        DurabilityInsightDto durability = durabilityService.getDurabilityInsights();
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("trend", durability.getTrend());
         result.put("label", durability.getLabel());
@@ -283,7 +291,7 @@ public class TrainingDataAdapter implements TrainingDataPort {
     }
 
     private Map<String, Object> buildProgressionLevels() {
-        List<ProgressionLevelDto> progressionLevels = analyticsService.getProgressionLevels();
+        List<ProgressionLevelDto> progressionLevels = progressionLevelService.getProgressionLevels();
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("systems", progressionLevels.stream().map(level -> {
             Map<String, Object> row = new LinkedHashMap<>();
@@ -309,11 +317,11 @@ public class TrainingDataAdapter implements TrainingDataPort {
     }
 
     private Map<String, Object> buildCoachSummary() {
-        ReadinessDto readiness = analyticsService.getReadiness();
-        DurabilityInsightDto durability = analyticsService.getDurabilityInsights();
-        List<ProgressionLevelDto> progressionLevels = analyticsService.getProgressionLevels();
+        ReadinessDto readiness = readinessService.getReadiness();
+        DurabilityInsightDto durability = durabilityService.getDurabilityInsights();
+        List<ProgressionLevelDto> progressionLevels = progressionLevelService.getProgressionLevels();
         LocalDate today = LocalDate.now(clock);
-        List<CalendarDayDto> nextDays = trainingPlanService.getCalendarView(today, today.plusDays(6));
+        List<CalendarDayDto> nextDays = trainingCalendarService.getCalendarView(today, today.plusDays(6));
 
         List<String> keyWins = progressionLevels.stream()
                 .filter(level -> "UP".equals(level.getTrend()))
@@ -348,7 +356,7 @@ public class TrainingDataAdapter implements TrainingDataPort {
     }
 
     private Map<String, Object> buildCoachMemory() {
-        var summary = trainingPlanService.getCoachMemory();
+        var summary = coachMemoryService.getCoachMemory();
         return Map.of(
                 "headline", summary.getHeadline(),
                 "coachNote", summary.getCoachNote(),
@@ -440,7 +448,7 @@ public class TrainingDataAdapter implements TrainingDataPort {
     }
 
     private void enrichWithStructuredReadiness(Map<String, Object> readiness) {
-        ReadinessDto structuredReadiness = analyticsService.getReadiness();
+        ReadinessDto structuredReadiness = readinessService.getReadiness();
         if (structuredReadiness == null) {
             return;
         }

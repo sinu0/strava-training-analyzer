@@ -2,7 +2,7 @@ import type { MatchedRidePoint, MatchedRideSummary } from '@/types/matchedRides'
 import type { ActivitySegments, SegmentEffort } from '@/types/segments';
 import type { PowerZone, Tone, ZoneShare } from '@/ui';
 import { formatActivityMetric, getActivityMetricMetadata } from '@/utils/activityMetricMetadata';
-import { formatDuration } from '@/utils/formatters';
+import { formatDateTime, formatDay, formatDuration } from '@/utils/formatters';
 import { CATEGORY_LABELS } from '@/utils/workoutCategory';
 
 import type { historyMessages } from './messages';
@@ -102,20 +102,18 @@ export function buckets(values: Array<number | null | undefined>, n: number): nu
 }
 
 /** One athlete day = Europe/Warsaw (DECISIONS). */
-const TIME_ZONE = 'Europe/Warsaw';
 
 export function buildActivityDetailModel({ activity: a, streams, matched, segments, t, locale }: DetailInput): ActivityDetailModel {
   const num = (value: number, digits = 0, signed = false) => new Intl.NumberFormat(locale, {
     minimumFractionDigits: digits, maximumFractionDigits: digits, signDisplay: signed ? 'exceptZero' : 'auto',
   }).format(value);
   const opt = (value: number | null | undefined, unit = '', digits = 0) => (value == null ? null : `${num(value, digits)}${unit}`);
-  const date = (iso: string) => new Date(iso).toLocaleDateString(locale, { timeZone: TIME_ZONE, day: 'numeric', month: '2-digit', year: 'numeric' });
+  const date = (iso: string) => formatDay(iso, { day: 'numeric', month: '2-digit', year: 'numeric' }, locale);
   const metric = (name: string) => a.metrics.find((m) => m.name === name)?.numericValue ?? null;
   const max = (values?: Array<number | null> | null) => (values?.some((v) => v != null) ? Math.max(...values.filter((v): v is number => v != null)) : null);
 
-  const started = new Date(a.startedAt);
   const virtual = !!a.indoor || a.sportType.toLowerCase().includes('virtual');
-  const when = `${date(a.startedAt)}, ${started.toLocaleTimeString(locale, { timeZone: TIME_ZONE, hour: '2-digit', minute: '2-digit' })}`;
+  const when = `${date(a.startedAt)}, ${formatDateTime(a.startedAt, { hour: '2-digit', minute: '2-digit' }, locale)}`;
   const benefit = a.trainingEffect?.primaryBenefit;
   const if_ = metric('intensity_factor');
   const np = metric('normalized_power');

@@ -34,11 +34,20 @@ public class SensorTrustSnapshot {
     }
 
     public SensorTrust trust(UUID activityId, LocalDate date, SensorType sensor) {
-        Map<UUID, SensorTrust> overrides = sensor == SensorType.POWER ? powerOverrides : hrOverrides;
-        ActivityStreamQuality quality = (sensor == SensorType.POWER ? powerQuality : hrQuality).get(activityId);
+        ActivityStreamQuality quality = quality(activityId, sensor);
         StreamVerdict verdict = quality != null ? quality.verdict() : null;
         ActivityCalibration calibration = calibrations.get(activityId);
         CalibrationVerdict calibrationVerdict = calibration != null ? calibration.verdict() : CalibrationVerdict.UNKNOWN;
-        return resolver.resolve(sensor, date, overrides.get(activityId), verdict, calibrationVerdict);
+        return resolver.resolve(sensor, date, override(activityId, sensor), verdict, calibrationVerdict);
+    }
+
+    /** The rider's own verdict on this ride's sensor, or null. */
+    SensorTrust override(UUID activityId, SensorType sensor) {
+        return (sensor == SensorType.POWER ? powerOverrides : hrOverrides).get(activityId);
+    }
+
+    /** The stored stream check, or null when the ride has not been checked. */
+    ActivityStreamQuality quality(UUID activityId, SensorType sensor) {
+        return (sensor == SensorType.POWER ? powerQuality : hrQuality).get(activityId);
     }
 }

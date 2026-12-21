@@ -1,54 +1,51 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 
 import FormModelSection from '@/features/form/FormModelCard';
 import { getLocale } from '@/i18n';
 import { Page } from '@/ui';
+import { formatDateTime } from '@/utils/formatters';
 
 import { buildJobModel } from './dataJobsModel';
-import DataJobsView, { type ImportMode } from './DataJobsView';
+import DataJobsView from './DataJobsView';
 import {
   useCreateImportJob,
   useCreateRecalculationJob,
   useDataQualitySummary,
-  useLatestProcessingJob,
-  useProcessingJob,
   useRetryJob,
+  useTrackedJob,
 } from './useDataJobs';
 
 /** Adapter of `/data`: quality, job hooks and mutations in, `DataJobsView` props out (`buildJobModel`). */
 export default function DataJobsPage() {
   const quality = useDataQualitySummary();
   const refetchQuality = quality.refetch;
-  const [jobId, setJobId] = useState<string>();
-  const job = useProcessingJob(jobId);
-  const latestJob = useLatestProcessingJob();
+  const { job, follow } = useTrackedJob();
   const importJob = useCreateImportJob();
   const recalculation = useCreateRecalculationJob();
   const retry = useRetryJob();
 
-  const activeJob = jobId ? job.data : latestJob.data ?? undefined;
-  const model = buildJobModel(activeJob, {
+  const model = buildJobModel(job, {
     pending: importJob.isPending || recalculation.isPending || retry.isPending, retryPending: retry.isPending, now: Date.now(),
   });
   const locale = getLocale();
 
   useEffect(() => {
-    if (activeJob?.status === 'RETRYABLE' || activeJob?.status === 'COMPLETED') {
+    if (job?.status === 'RETRYABLE' || job?.status === 'COMPLETED') {
       void refetchQuality();
     }
-  }, [activeJob?.status, activeJob?.updatedAt, refetchQuality]);
+  }, [job?.status, job?.updatedAt, refetchQuality]);
 
   return (
     <Page maxWidth={1080}>
       <DataJobsView
         quality={{ status: quality.isLoading ? 'loading' : quality.isError ? 'error' : 'ready', data: quality.data, onRetry: () => void quality.refetch() }}
         format={(value) => value.toLocaleString(locale)}
-        job={activeJob}
+        job={job}
         model={model}
-        retryTime={model.retryAt ? new Date(model.retryAt).toLocaleString(locale) : null}
-        onImport={(mode: ImportMode) => importJob.mutate(mode, { onSuccess: (created) => setJobId(created.id) })}
-        onRecalculate={() => recalculation.mutate(undefined, { onSuccess: (created) => setJobId(created.id) })}
-        onRetry={() => { if (activeJob) retry.mutate(activeJob.id, { onSuccess: (updated) => setJobId(updated.id) }); }}
+        retryTime={model.retryAt ? formatDateTime(model.retryAt) : null}
+        onImport={(mode) => importJob.mutate(mode, { onSuccess: follow })}
+        onRecalculate={() => recalculation.mutate(undefined, { onSuccess: follow })}
+        onRetry={() => { if (job) retry.mutate(job.id, { onSuccess: follow }); }}
         formModel={<FormModelSection />}
       />
     </Page>

@@ -36,11 +36,16 @@ export const dataJobsMessages = defineMessages({
     },
     job: {
       title: 'Ostatnie zadanie',
-      attempt: '{jobType} · próba {attempt}',
+      attempt: '{job} · próba {attempt}',
       stage: 'Etap: {stage}',
       status: { QUEUED: 'W kolejce', RUNNING: 'W toku', RETRYABLE: 'Czeka na wznowienie', FAILED: 'Błąd', COMPLETED: 'Zakończone' },
       retryInfo: 'Limit API. Zadanie wznowi się automatycznie {time}.',
       retry: 'Wznów od niezakończonego etapu',
+      errors: {
+        interrupted: 'Zadanie przerwał restart aplikacji; można je bezpiecznie uruchomić ponownie.',
+        activitiesFailed: 'Nieudane aktywności: {count} (szczegóły w logu).',
+        dailyRebuild: 'Nie udało się przeliczyć metryk dziennych: {cause}',
+      },
     },
     empty: {
       title: 'Brak aktywnego zadania',
@@ -82,11 +87,16 @@ export const dataJobsMessages = defineMessages({
     },
     job: {
       title: 'Latest job',
-      attempt: '{jobType} · attempt {attempt}',
+      attempt: '{job} · attempt {attempt}',
       stage: 'Stage: {stage}',
       status: { QUEUED: 'Queued', RUNNING: 'Running', RETRYABLE: 'Waiting to resume', FAILED: 'Failed', COMPLETED: 'Completed' },
       retryInfo: 'API limit reached. The job will resume automatically {time}.',
       retry: 'Resume from the unfinished stage',
+      errors: {
+        interrupted: 'The application restarted during the job; it is safe to run it again.',
+        activitiesFailed: 'Failed activities: {count} (see the log).',
+        dailyRebuild: 'Could not rebuild the daily metrics: {cause}',
+      },
     },
     empty: {
       title: 'No active job',

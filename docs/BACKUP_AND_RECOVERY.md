@@ -11,6 +11,8 @@ BACKUP_GPG_RECIPIENT=key-id bash scripts/backup.sh
 bash scripts/verify-backup.sh /full/path/backups/strava-....tar.gpg
 ```
 
+On a host where the database is not in this directory's compose project (the home server), name its container: `BACKUP_DB_CONTAINER=strava-db bash scripts/backup.sh`.
+
 The verifier checks the checksums and restores the dump into a separate container without ports or network. It never overwrites the app database; the temporary container and decrypted files are removed afterwards. It needs the local database image (`docker compose build db`) and, for encrypted backups, the GPG private key. A backup taken before a migration stays valid: Flyway applies newer migrations after restore.
 
 Recommended schedule for a private installation: daily backup, weekly restore test, a backup before migrations. Keep at least 7 daily and 4 weekly backups, plus one encrypted off-host copy. The scripts intentionally never delete old backups; verify that the newest one restores before rotating manually.

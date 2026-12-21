@@ -26,7 +26,6 @@ import pl.strava.analizator.domain.port.ActivityMetricRepository;
 import pl.strava.analizator.domain.port.ActivityReadRepository;
 import pl.strava.analizator.domain.port.AthleteProfileRepository;
 import pl.strava.analizator.domain.port.DailyMetricRepository;
-import pl.strava.analizator.domain.port.DailySummaryRepository;
 
 class AnalyticsServiceWeeklyMmpTest {
 
@@ -34,7 +33,6 @@ class AnalyticsServiceWeeklyMmpTest {
     private ActivityReadRepository activityReadRepository;
     private ActivityMetricRepository activityMetricRepository;
     private AthleteProfileRepository athleteProfileRepository;
-    private DailySummaryRepository dailySummaryRepository;
     private AnalyticsService analyticsService;
     private TimeZone originalTimeZone;
 
@@ -47,10 +45,9 @@ class AnalyticsServiceWeeklyMmpTest {
         activityReadRepository = mock(ActivityReadRepository.class);
         activityMetricRepository = mock(ActivityMetricRepository.class);
         athleteProfileRepository = mock(AthleteProfileRepository.class);
-        dailySummaryRepository = mock(DailySummaryRepository.class);
         analyticsService = new AnalyticsService(java.time.Clock.systemDefaultZone(),
                 dailyMetricRepository, activityReadRepository,
-                activityMetricRepository, athleteProfileRepository, dailySummaryRepository);
+                activityMetricRepository, athleteProfileRepository);
     }
 
     @AfterEach

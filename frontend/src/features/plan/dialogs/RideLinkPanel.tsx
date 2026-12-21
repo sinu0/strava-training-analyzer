@@ -3,8 +3,8 @@ import { isAxiosError } from 'axios';
 import { useState } from 'react';
 
 import { useLinkRide, useRideCandidates } from '@/hooks/useTrainingPlan';
-import { getLocale } from '@/i18n';
 import { EmptyValue } from '@/ui';
+import { formatDateTime } from '@/utils/formatters';
 
 import { trainingMessages } from './messages';
 
@@ -36,7 +36,7 @@ export default function RideLinkPanel({ planId, onLinked }: { planId: string; on
             <ListItemButton key={ride.id} disabled={link.isPending}
               onClick={() => link.mutate({ planId, activityId: ride.id }, { onSuccess: onLinked })}>
               <ListItemText primary={ride.name ?? ride.sportType}
-                secondary={`${new Date(ride.startedAt).toLocaleString(getLocale(), { dateStyle: 'medium', timeStyle: 'short' })}${ride.elapsedTimeSec != null ? ` · ${Math.round(ride.elapsedTimeSec / 60)} min` : ''}`} />
+                secondary={`${formatDateTime(ride.startedAt, { dateStyle: 'medium', timeStyle: 'short' })}${ride.elapsedTimeSec != null ? ` · ${Math.round(ride.elapsedTimeSec / 60)} min` : ''}`} />
             </ListItemButton>
           ))}
         </List>

@@ -9,6 +9,9 @@ import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
 import java.time.DayOfWeek;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -28,7 +31,11 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import pl.strava.analizator.application.AnalyticsService;
-import pl.strava.analizator.application.TrainingPlanService;
+import pl.strava.analizator.application.CoachMemoryService;
+import pl.strava.analizator.application.DurabilityService;
+import pl.strava.analizator.application.ProgressionLevelService;
+import pl.strava.analizator.application.ReadinessService;
+import pl.strava.analizator.application.TrainingCalendarService;
 import pl.strava.analizator.application.dto.CoachMemoryPreferenceDto;
 import pl.strava.analizator.application.dto.CoachMemorySummaryDto;
 import pl.strava.analizator.application.dto.DurabilityInsightDto;
@@ -50,13 +57,20 @@ import pl.strava.analizator.domain.port.DailyMetricRepository;
 @ExtendWith(MockitoExtension.class)
 class TrainingDataAdapterTest {
 
+    /** Just after midnight in Warsaw, still yesterday in UTC: a test that mixes the two zones fails at any hour. */
+    private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-05-19T22:30:00Z"), ZoneId.of("Europe/Warsaw"));
+
     @Mock private ActivityRepository activityRepository;
     @Mock private ActivityMetricRepository activityMetricRepository;
     @Mock private AthleteProfileRepository athleteProfileRepository;
     @Mock private DailyMetricRepository dailyMetricRepository;
     @Mock private AiPredictionRepository aiPredictionRepository;
     @Mock private AnalyticsService analyticsService;
-    @Mock private TrainingPlanService trainingPlanService;
+    @Mock private ReadinessService readinessService;
+    @Mock private DurabilityService durabilityService;
+    @Mock private ProgressionLevelService progressionLevelService;
+    @Mock private TrainingCalendarService trainingCalendarService;
+    @Mock private CoachMemoryService coachMemoryService;
 
     private TrainingDataAdapter adapter;
 
@@ -65,16 +79,17 @@ class TrainingDataAdapterTest {
         adapter = new TrainingDataAdapter(
                 activityRepository, activityMetricRepository,
                 athleteProfileRepository, dailyMetricRepository,
-                aiPredictionRepository, analyticsService, trainingPlanService, java.time.Clock.systemDefaultZone());
+                aiPredictionRepository, analyticsService, readinessService, durabilityService,
+                progressionLevelService, trainingCalendarService, coachMemoryService, CLOCK);
         lenient().when(analyticsService.getPowerCurve(any(), any()))
                 .thenReturn(pl.strava.analizator.application.dto.PowerCurveDto.builder().efforts(Map.of()).build());
-        lenient().when(analyticsService.getDurabilityInsights()).thenReturn(DurabilityInsightDto.builder()
+        lenient().when(durabilityService.getDurabilityInsights()).thenReturn(DurabilityInsightDto.builder()
                 .trend("stable")
                 .label("Stabilna")
                 .description("Brak sygnalow pogorszenia durability.")
                 .workouts(List.of())
                 .build());
-        lenient().when(analyticsService.getProgressionLevels()).thenReturn(List.of(
+        lenient().when(progressionLevelService.getProgressionLevels()).thenReturn(List.of(
                 ProgressionLevelDto.builder()
                         .system("THRESHOLD")
                         .label("Próg")
@@ -87,8 +102,8 @@ class TrainingDataAdapterTest {
                         .nextRecommendation("Broń jednej jakościowej sesji progowej.")
                         .build()
         ));
-        lenient().when(trainingPlanService.getCalendarView(any(), any())).thenReturn(List.of());
-        lenient().when(trainingPlanService.getCoachMemory()).thenReturn(CoachMemorySummaryDto.builder()
+        lenient().when(trainingCalendarService.getCalendarView(any(), any())).thenReturn(List.of());
+        lenient().when(coachMemoryService.getCoachMemory()).thenReturn(CoachMemorySummaryDto.builder()
                 .headline("LIGHTEN zwykle wchodzi")
                 .coachNote("LIGHTEN zwykle akceptowany, SHIFT częściej odrzucany.")
                 .preferences(List.of(
@@ -180,7 +195,7 @@ class TrainingDataAdapterTest {
         when(dailyMetricRepository.findNumericSeries(any(), any())).thenReturn(new TreeMap<>());
 
         UUID activityId = UUID.randomUUID();
-        OffsetDateTime startedAt = OffsetDateTime.now(ZoneOffset.UTC).minusDays(3);
+        OffsetDateTime startedAt = OffsetDateTime.now(CLOCK).minusDays(3);
         Activity activity = Activity.builder()
                 .id(activityId)
                 .sportType("Ride")
@@ -194,9 +209,9 @@ class TrainingDataAdapterTest {
 
         TrainingContext context = adapter.buildContext(PredictionType.FATIGUE_PREDICTION);
 
-        long daysAgo = ChronoUnit.DAYS.between(startedAt.toLocalDate(), LocalDate.now(ZoneOffset.UTC));
+        long daysAgo = ChronoUnit.DAYS.between(startedAt.toLocalDate(), LocalDate.now(CLOCK));
         assertThat(context.getRecentActivities()).singleElement().asString().contains(daysAgo + "d ago");
-        assertThat(context.getTimeContext()).contains(LocalDate.now(ZoneOffset.UTC).toString());
+        assertThat(context.getTimeContext()).contains(LocalDate.now(CLOCK).toString());
         assertThat(context.getTimeContext()).contains("Treat activity dates as historical");
     }
 
@@ -221,7 +236,7 @@ class TrainingDataAdapterTest {
         when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(Collections.emptyList());
         when(dailyMetricRepository.findNumericSeries(any(), any())).thenReturn(new TreeMap<>());
         when(dailyMetricRepository.findNumericSeries(eq(MetricNames.ESTIMATED_FTP), any()))
-                .thenReturn(new TreeMap<>(Map.of(LocalDate.now(ZoneOffset.UTC), BigDecimal.valueOf(270))));
+                .thenReturn(new TreeMap<>(Map.of(LocalDate.now(CLOCK), BigDecimal.valueOf(270))));
 
         TrainingContext context = adapter.buildContext(PredictionType.FTP_PREDICTION);
 
@@ -261,7 +276,7 @@ class TrainingDataAdapterTest {
 
     @Test
     void buildContext_pmcDataCarriesTodaysComputedValues() {
-        java.time.LocalDate today = java.time.LocalDate.now();
+        LocalDate today = LocalDate.now(CLOCK);
         when(athleteProfileRepository.findFirst()).thenReturn(Optional.empty());
         when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(Collections.emptyList());
         when(dailyMetricRepository.findNumericSeries(eq("ctl"), any())).thenReturn(new TreeMap<>(Map.of(today, BigDecimal.valueOf(61))));
@@ -281,7 +296,7 @@ class TrainingDataAdapterTest {
         when(athleteProfileRepository.findFirst()).thenReturn(Optional.empty());
         when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(Collections.emptyList());
 
-        LocalDate today = LocalDate.now(ZoneOffset.UTC);
+        LocalDate today = LocalDate.now(CLOCK);
         TreeMap<LocalDate, BigDecimal> ctlSeries = new TreeMap<>();
         ctlSeries.put(today, BigDecimal.valueOf(70));
         TreeMap<LocalDate, BigDecimal> atlSeries = new TreeMap<>();
@@ -301,7 +316,7 @@ class TrainingDataAdapterTest {
                 default -> new TreeMap<>();
             };
         });
-        when(analyticsService.getReadiness()).thenReturn(ReadinessDto.builder()
+        when(readinessService.getReadiness()).thenReturn(ReadinessDto.builder()
                 .dayType("ENDURANCE")
                 .dayLabel("Tlen")
                 .dayFocus("Spokojny tlen")
@@ -340,7 +355,7 @@ class TrainingDataAdapterTest {
         when(athleteProfileRepository.findFirst()).thenReturn(Optional.empty());
         when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(Collections.emptyList());
         when(dailyMetricRepository.findNumericSeries(any(), any())).thenReturn(new TreeMap<>());
-        when(analyticsService.getReadiness()).thenReturn(ReadinessDto.builder()
+        when(readinessService.getReadiness()).thenReturn(ReadinessDto.builder()
                 .availability(pl.strava.analizator.domain.model.DataAvailability.UNKNOWN)
                 .description("Brak wiarygodnych danych obciążenia.")
                 .sessionVariants(List.of())
@@ -362,7 +377,7 @@ class TrainingDataAdapterTest {
         when(athleteProfileRepository.findFirst()).thenReturn(Optional.empty());
         when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(Collections.emptyList());
         when(dailyMetricRepository.findNumericSeries(any(), any())).thenReturn(new TreeMap<>());
-        when(analyticsService.getReadiness()).thenReturn(ReadinessDto.builder()
+        when(readinessService.getReadiness()).thenReturn(ReadinessDto.builder()
                 .score(62)
                 .dayLabel("Tempo")
                 .build());
@@ -384,7 +399,7 @@ class TrainingDataAdapterTest {
         when(athleteProfileRepository.findFirst()).thenReturn(Optional.empty());
         when(activityRepository.findByStartedAtBetween(any(), any())).thenReturn(Collections.emptyList());
 
-        LocalDate currentWeekStart = LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        LocalDate currentWeekStart = LocalDate.now(CLOCK).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
         LocalDate previousWeekStart = currentWeekStart.minusWeeks(1);
 
         TreeMap<LocalDate, BigDecimal> dailyTss = new TreeMap<>();

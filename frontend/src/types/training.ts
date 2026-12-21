@@ -65,7 +65,6 @@ export type TrainingPlan = ApiShape<Schemas['TrainingPlanDto'], {
   plannedDescription: string | null;
   actualActivityId: string | null;
   compliancePct: number | null;
-  programId: string | null;
   workoutTemplateId: string | null;
   workoutTemplateRevisionId?: string | null;
   workoutTemplateRevision?: number | null;

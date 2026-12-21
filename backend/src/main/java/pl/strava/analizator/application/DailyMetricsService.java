@@ -27,6 +27,7 @@ import pl.strava.analizator.domain.metrics.calculator.TrainingMonotonyCalculator
 import pl.strava.analizator.domain.model.SportTypes;
 import pl.strava.analizator.domain.model.ActivityCoreView;
 import pl.strava.analizator.domain.model.AthleteProfile;
+import pl.strava.analizator.domain.model.DailyMetric;
 import pl.strava.analizator.domain.model.MetricResult;
 import pl.strava.analizator.domain.port.ActivityMetricRepository;
 import pl.strava.analizator.domain.port.ActivityReadRepository;
@@ -86,11 +87,11 @@ public class DailyMetricsService {
     }
 
     /**
-     * Full rebuild: derived rows are deleted first, so a day that is no longer computed (e.g. became
-     * incomplete) does not keep a stale CTL/TSB. Synchronized: the nightly rollup, a sync and a
-     * recalculation job can overlap. Deliberately NOT one transaction: inside it Hibernate would treat
-     * all loaded rides as managed and flush them (streams included) before every query, holding row
-     * locks for minutes; the price is a few seconds in which the derived rows are being rewritten.
+     * Full rebuild: every derived row is computed first and then replaces the stored ones, so a day that is no
+     * longer computed (e.g. became incomplete) does not keep a stale CTL/TSB and readers never see an empty PMC.
+     * Synchronized: the nightly rollup, a sync and a recalculation job can overlap. Only the replacement is a
+     * transaction: around the reads Hibernate would treat all loaded rides as managed and flush them (streams
+     * included) before every query, holding row locks for minutes.
      */
     public synchronized void recalculateAll() {
         List<ActivityCoreView> activities = activityReadRepository.findCoresBetween(
@@ -101,31 +102,32 @@ public class DailyMetricsService {
         }
 
         AthleteProfile profile = athleteProfileRepository.findFirst().orElse(null);
-        dailyMetricRepository.deleteByNames(DERIVED_DAILY_METRICS);
-
         // TSS and the FTP series use only the athlete's profile FTP; the power-curve estimate is a suggestion.
         double profileFtp = (profile != null && profile.hasFtp()) ? profile.getFtpWatts() : 0;
 
         DailyLoadBuild loadBuild = buildDailyLoads(activities, profileFtp);
-        saveDailyLoadQuality(loadBuild);
-        saveDailyTss(loadBuild.dailyLoads());
+        List<DailyMetric> rows = new ArrayList<>();
+        rows.addAll(loadQualityRows(loadBuild));
+        rows.addAll(dailyTssRows(loadBuild.dailyLoads()));
         for (PmcSegment segment : loadBuild.pmcSegments()) {
-            if (!segment.loads().isEmpty()) {
-                savePmc(segment.loads(), segment.publishFrom());
-                saveTrainingMonotony(segment.loads(), profile);
-            }
+            rows.addAll(pmcRows(segment));
+            rows.addAll(trainingMonotonyRows(segment.loads(), profile));
         }
+        rows.addAll(estimatedFtpRows(activities));
+        rows.addAll(dailyActivityMetricRows(activities));
+        dailyMetricRepository.replaceAll(DERIVED_DAILY_METRICS, rows);
+
         // The profile FTP is undated, so it is logged for today only; this daily log is the FTP trend shown in
         // analytics and the AI context. Ride metrics use the dated ftp_history (FtpHistoryService) instead.
-        saveToday(MetricNames.FTP, profileFtp);
-        saveToday(MetricNames.ESTIMATED_FTP, estimateFtpFromPowerCurves(activities));
-        saveDailyActivityMetrics(activities);
+        if (profileFtp > 0) {
+            dailyMetricRepository.save(LocalDate.now(clock), MetricResult.numeric(MetricNames.FTP, profileFtp));
+        }
     }
 
     /**
      * Aggregate per-activity numeric metrics (EF, NP) into daily values (average per day).
      */
-    private void saveDailyActivityMetrics(List<ActivityCoreView> activities) {
+    private List<DailyMetric> dailyActivityMetricRows(List<ActivityCoreView> activities) {
         Map<LocalDate, List<BigDecimal>> efByDate = new TreeMap<>();
         Map<LocalDate, List<BigDecimal>> npByDate = new TreeMap<>();
         List<UUID> activityIds = activities.stream().map(ActivityCoreView::getId).filter(java.util.Objects::nonNull).toList();
@@ -142,17 +144,17 @@ public class DailyMetricsService {
             if (np != null) npByDate.computeIfAbsent(date, ignored -> new ArrayList<>()).add(np);
         }
 
-        efByDate.forEach((date, values) -> {
-            BigDecimal avg = values.stream().reduce(BigDecimal.ZERO, BigDecimal::add)
-                    .divide(BigDecimal.valueOf(values.size()), 4, RoundingMode.HALF_UP);
-            dailyMetricRepository.save(date, MetricResult.numeric(EF_METRIC, avg));
-        });
+        List<DailyMetric> rows = new ArrayList<>();
+        efByDate.forEach((date, values) ->
+                rows.add(new DailyMetric(date, MetricResult.numeric(EF_METRIC, average(values, 4)))));
+        npByDate.forEach((date, values) ->
+                rows.add(new DailyMetric(date, MetricResult.numeric(NP_METRIC, average(values, 2)))));
+        return rows;
+    }
 
-        npByDate.forEach((date, values) -> {
-            BigDecimal avg = values.stream().reduce(BigDecimal.ZERO, BigDecimal::add)
-                    .divide(BigDecimal.valueOf(values.size()), 2, RoundingMode.HALF_UP);
-            dailyMetricRepository.save(date, MetricResult.numeric(NP_METRIC, avg));
-        });
+    private static BigDecimal average(List<BigDecimal> values, int scale) {
+        return values.stream().reduce(BigDecimal.ZERO, BigDecimal::add)
+                .divide(BigDecimal.valueOf(values.size()), scale, RoundingMode.HALF_UP);
     }
 
     private DailyLoadBuild buildDailyLoads(List<ActivityCoreView> activities, double profileFtp) {
@@ -245,15 +247,16 @@ public class DailyMetricsService {
         return BigDecimal.valueOf(tss).setScale(2, RoundingMode.HALF_UP);
     }
 
-    private void saveDailyLoadQuality(DailyLoadBuild build) {
+    private List<DailyMetric> loadQualityRows(DailyLoadBuild build) {
+        List<DailyMetric> rows = new ArrayList<>();
         build.coverageByDate().forEach((date, coverage) -> {
-            dailyMetricRepository.save(date, MetricResult.numeric("training_load_coverage", coverage)
-                    .withProvenance("load-coverage-v1", "activity-load-sources", date));
-            Map<String, Object> provenance = new LinkedHashMap<>();
-            provenance.putAll(build.sourcesByDate().getOrDefault(date, Map.of()));
-            dailyMetricRepository.save(date, MetricResult.json("training_load_provenance", provenance)
-                    .withProvenance("load-coverage-v1", "activity-load-sources", date));
+            rows.add(new DailyMetric(date, MetricResult.numeric("training_load_coverage", coverage)
+                    .withProvenance("load-coverage-v1", "activity-load-sources", date)));
+            Map<String, Object> provenance = new LinkedHashMap<>(build.sourcesByDate().getOrDefault(date, Map.of()));
+            rows.add(new DailyMetric(date, MetricResult.json("training_load_provenance", provenance)
+                    .withProvenance("load-coverage-v1", "activity-load-sources", date)));
         });
+        return rows;
     }
 
     private record DailyLoadBuild(
@@ -265,6 +268,13 @@ public class DailyMetricsService {
 
     /** Unbroken run of complete days; CTL/ATL/TSB published from the chain start or the end of the warm-up after an unknown day. */
     private record PmcSegment(List<DailyTrainingLoad> loads, LocalDate publishFrom) {
+    }
+
+    private List<DailyMetric> estimatedFtpRows(List<ActivityCoreView> activities) {
+        double estimate = estimateFtpFromPowerCurves(activities);
+        return estimate > 0
+                ? List.of(new DailyMetric(LocalDate.now(clock), MetricResult.numeric(MetricNames.ESTIMATED_FTP, estimate)))
+                : List.of();
     }
 
     /**
@@ -372,14 +382,18 @@ public class DailyMetricsService {
                 : sorted.get(mid);
     }
 
-    private void saveDailyTss(List<DailyTrainingLoad> loads) {
-        for (DailyTrainingLoad load : loads) {
-            dailyMetricRepository.save(load.getDate(), MetricResult.numeric("daily_tss", load.getTss()));
-        }
+    private List<DailyMetric> dailyTssRows(List<DailyTrainingLoad> loads) {
+        return loads.stream()
+                .map(load -> new DailyMetric(load.getDate(), MetricResult.numeric("daily_tss", load.getTss())))
+                .toList();
     }
 
-    private void savePmc(List<DailyTrainingLoad> loads, LocalDate publishFrom) {
-        List<CtlAtlTsbCalculator.PmcDataPoint> points = ctlAtlTsbCalculator.calculate(loads, null);
+    private List<DailyMetric> pmcRows(PmcSegment segment) {
+        if (segment.loads().isEmpty()) {
+            return List.of();
+        }
+        List<DailyMetric> rows = new ArrayList<>();
+        List<CtlAtlTsbCalculator.PmcDataPoint> points = ctlAtlTsbCalculator.calculate(segment.loads(), null);
         // readiness is the morning's: yesterday's CTL/ATL like TSB, so syncing today's ride does not change today's score
         double morningCtl = 0;
         double morningAtl = 0;
@@ -387,19 +401,19 @@ public class DailyMetricsService {
             double readiness = ReadinessScore.raw(morningCtl, morningAtl, point.getTsb());
             morningCtl = point.getCtl();
             morningAtl = point.getAtl();
-            if (point.getDate().isBefore(publishFrom)) {
+            if (point.getDate().isBefore(segment.publishFrom())) {
                 continue;
             }
-            dailyMetricRepository.saveAll(point.getDate(), List.of(
-                    MetricResult.numeric(MetricNames.CTL, point.getCtl()),
-                    MetricResult.numeric(MetricNames.ATL, point.getAtl()),
-                    MetricResult.numeric(MetricNames.TSB, point.getTsb()),
-                    MetricResult.numeric("readiness", readiness)
-            ));
+            rows.add(new DailyMetric(point.getDate(), MetricResult.numeric(MetricNames.CTL, point.getCtl())));
+            rows.add(new DailyMetric(point.getDate(), MetricResult.numeric(MetricNames.ATL, point.getAtl())));
+            rows.add(new DailyMetric(point.getDate(), MetricResult.numeric(MetricNames.TSB, point.getTsb())));
+            rows.add(new DailyMetric(point.getDate(), MetricResult.numeric("readiness", readiness)));
         }
+        return rows;
     }
 
-    private void saveTrainingMonotony(List<DailyTrainingLoad> loads, AthleteProfile profile) {
+    private List<DailyMetric> trainingMonotonyRows(List<DailyTrainingLoad> loads, AthleteProfile profile) {
+        List<DailyMetric> rows = new ArrayList<>();
         for (int index = 0; index < loads.size(); index++) {
             int start = Math.max(0, index - 6);
             List<DailyTrainingLoad> window = loads.subList(start, index + 1);
@@ -407,18 +421,10 @@ public class DailyMetricsService {
             // a short window at a chain start, or a week of equal days (all rest), has no monotony: unknown, not 0 + a warning
             if (window.size() < 7 || !Double.isFinite(result.getMonotony())) continue;
             LocalDate date = loads.get(index).getDate();
-            dailyMetricRepository.saveAll(date, List.of(
-                    MetricResult.numeric("training_monotony", result.getMonotony()),
-                    MetricResult.numeric("training_strain", result.getStrain()),
-                    MetricResult.numeric("training_monotony_warning", result.isWarning() ? 1 : 0)
-            ));
+            rows.add(new DailyMetric(date, MetricResult.numeric("training_monotony", result.getMonotony())));
+            rows.add(new DailyMetric(date, MetricResult.numeric("training_strain", result.getStrain())));
+            rows.add(new DailyMetric(date, MetricResult.numeric("training_monotony_warning", result.isWarning() ? 1 : 0)));
         }
+        return rows;
     }
-
-    private void saveToday(String metricName, double value) {
-        if (value > 0) {
-            dailyMetricRepository.save(LocalDate.now(clock), MetricResult.numeric(metricName, value));
-        }
-    }
-
 }

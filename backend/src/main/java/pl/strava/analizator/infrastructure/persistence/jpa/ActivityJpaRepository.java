@@ -1,6 +1,7 @@
 package pl.strava.analizator.infrastructure.persistence.jpa;
 
 import java.time.OffsetDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -84,7 +85,7 @@ public interface ActivityJpaRepository extends JpaRepository<ActivityEntity, UUI
                    a.avgHeartrate AS avgHeartrate, a.maxHeartrate AS maxHeartrate,
                    a.avgPowerW AS avgPowerW, a.deviceWatts AS deviceWatts, a.maxPowerW AS maxPowerW,
                    a.avgCadence AS avgCadence, a.maxCadence AS maxCadence,
-                   a.calories AS calories, a.avgTempC AS avgTempC,
+                   a.calories AS calories, a.relativeEffort AS relativeEffort, a.avgTempC AS avgTempC,
                    a.summaryPolyline AS summaryPolyline, a.createdAt AS createdAt,
                    a.updatedAt AS updatedAt
             FROM ActivityEntity a
@@ -125,12 +126,12 @@ public interface ActivityJpaRepository extends JpaRepository<ActivityEntity, UUI
                    a.avgHeartrate AS avgHeartrate, a.maxHeartrate AS maxHeartrate,
                    a.avgPowerW AS avgPowerW, a.deviceWatts AS deviceWatts, a.maxPowerW AS maxPowerW,
                    a.avgCadence AS avgCadence, a.maxCadence AS maxCadence,
-                   a.calories AS calories, a.avgTempC AS avgTempC,
+                   a.calories AS calories, a.relativeEffort AS relativeEffort, a.avgTempC AS avgTempC,
                    a.summaryPolyline AS summaryPolyline, a.createdAt AS createdAt,
                    a.updatedAt AS updatedAt
-            FROM ActivityEntity a WHERE a.id = :id
+            FROM ActivityEntity a WHERE a.id IN :ids
             """)
-    Optional<ActivityCoreProjection> findV2CoreById(@Param("id") UUID id);
+    List<ActivityCoreProjection> findV2CoresByIdIn(@Param("ids") Collection<UUID> ids);
 
     @Query(value = """
             SELECT a.id FROM activities a

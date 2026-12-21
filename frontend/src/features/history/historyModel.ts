@@ -1,6 +1,6 @@
 import type { ActivitySummary } from '@/types/activity';
 import type { Tone } from '@/ui';
-import { formatDuration } from '@/utils/formatters';
+import { dayOf, formatDateTime, formatDuration } from '@/utils/formatters';
 import { parseLocalDate } from '@/utils/localDate';
 import { routeGeometryFromPolyline } from '@/utils/map';
 import { CATEGORY_LABELS } from '@/utils/workoutCategory';
@@ -39,10 +39,9 @@ function route(polyline?: string | null): HistoryRow['route'] {
 export function toHistoryRows(items: ActivitySummary[], locale: string, virtualLabel: string): HistoryRow[] {
   const decimal = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   return items.map((item) => {
-    const started = new Date(item.startedAt);
     // `indoor` also covers trainer rides Strava files as plain rides (a head unit on a smart trainer)
     const virtual = !!item.indoor || item.sportType.toLowerCase().includes('virtual');
-    const date = `${started.toLocaleDateString(locale, { day: '2-digit', month: '2-digit', year: 'numeric' })}, ${started.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}`;
+    const date = formatDateTime(item.startedAt, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }, locale);
     const benefit = item.primaryBenefit && item.primaryBenefit in CATEGORY_LABELS ? item.primaryBenefit as keyof typeof CATEGORY_LABELS : null;
     return {
       id: item.id,
@@ -89,7 +88,7 @@ export interface HistoryDayGroup { date: string; label: string; rows: HistoryRow
 export function groupRowsByDay(items: ActivitySummary[], rows: HistoryRow[], locale: string): HistoryDayGroup[] {
   const grouped = new Map<string, HistoryRow[]>();
   for (const [index, item] of items.entries()) {
-    const date = item.startedAt.slice(0, 10);
+    const date = dayOf(item.startedAt);
     grouped.set(date, [...(grouped.get(date) ?? []), rows[index]!]);
   }
   return [...grouped.entries()].map(([date, dayRows]) => ({
