@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -20,7 +21,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
+import java.util.Map;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -87,7 +88,7 @@ class SensorQualityServiceTest {
         when(readRepository.findSummaries(any(), any(), any(), any(), anyInt(), anyInt())).thenReturn(new ActivityCorePage(
                 List.of(ActivityCoreView.builder().id(done).startedAt(start).build(),
                         ActivityCoreView.builder().id(pending).startedAt(start.plusDays(1)).build()), 2, 0, 100, 1));
-        when(repository.findAssessedActivityIds(SensorQualityService.ASSESSMENT_VERSION)).thenReturn(Set.of(done));
+        when(repository.findAssessedStrictness(SensorQualityService.ASSESSMENT_VERSION)).thenReturn(Map.of(done, false));
         when(repository.findPeriods()).thenReturn(List.of());
         when(weightRepository.findAllOrderByDate()).thenReturn(List.of());
         when(profileRepository.findFirst()).thenReturn(Optional.empty());
@@ -98,11 +99,38 @@ class SensorQualityServiceTest {
         assertThat(assessed).isEqualTo(1);
         ArgumentCaptor<StreamQuality> captor = ArgumentCaptor.forClass(StreamQuality.class);
         verify(repository, org.mockito.Mockito.times(2)).saveStreamQuality(eq(pending), captor.capture(), anyInt(), anyInt(),
-                eq(SensorQualityService.ASSESSMENT_VERSION));
+                eq(SensorQualityService.ASSESSMENT_VERSION), eq(false));
         assertThat(captor.getAllValues()).extracting(StreamQuality::sensor).containsExactly(SensorType.POWER, SensorType.HR);
         assertThat(captor.getAllValues()).extracting(StreamQuality::verdict).containsOnly(StreamVerdict.OK);
         // indoor rides have no road physics to check the meter against
         verify(repository, never()).saveCalibration(any(), any(), any(), any(), anyString());
+    }
+
+    @Test
+    void aRideIsCheckedAgainWhenItsDayBecomesStrictOrStopsBeingStrict() {
+        UUID becameStrict = UUID.randomUUID();
+        UUID noLongerStrict = UUID.randomUUID();
+        UUID stillStrict = UUID.randomUUID();
+        OffsetDateTime inside = OffsetDateTime.parse("2026-05-01T08:00:00Z");
+        OffsetDateTime outside = OffsetDateTime.parse("2026-07-01T08:00:00Z");
+        when(readRepository.findSummaries(any(), any(), any(), any(), anyInt(), anyInt())).thenReturn(new ActivityCorePage(
+                List.of(ActivityCoreView.builder().id(becameStrict).startedAt(inside).build(),
+                        ActivityCoreView.builder().id(noLongerStrict).startedAt(outside).build(),
+                        ActivityCoreView.builder().id(stillStrict).startedAt(inside).build()), 3, 0, 100, 1));
+        when(repository.findAssessedStrictness(SensorQualityService.ASSESSMENT_VERSION))
+                .thenReturn(Map.of(becameStrict, false, noLongerStrict, true, stillStrict, true));
+        when(repository.findPeriods()).thenReturn(List.of(new SensorPeriod(UUID.randomUUID(), SensorType.POWER,
+                LocalDate.of(2026, 4, 20), LocalDate.of(2026, 5, 10), SensorTrust.UNTRUSTED, false, PeriodStatus.PROPOSED, "DETECTED", null)));
+        when(activityRepository.findById(becameStrict)).thenReturn(Optional.of(indoorRide(becameStrict, inside)));
+        when(activityRepository.findById(noLongerStrict)).thenReturn(Optional.of(indoorRide(noLongerStrict, outside)));
+
+        assertThat(service.assessPending()).isEqualTo(2);
+
+        verify(repository).saveStreamQuality(eq(becameStrict), argThat(quality -> quality.sensor() == SensorType.POWER),
+                anyInt(), anyInt(), anyString(), eq(true));
+        verify(repository).saveStreamQuality(eq(noLongerStrict), argThat(quality -> quality.sensor() == SensorType.POWER),
+                anyInt(), anyInt(), anyString(), eq(false));
+        verify(activityRepository, never()).findById(stillStrict);
     }
 
     @Test

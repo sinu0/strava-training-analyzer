@@ -4,7 +4,6 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 
 import pl.strava.analizator.quality.domain.ActivityCalibration;
@@ -37,12 +36,14 @@ public interface SensorQualityRepository {
 
     void deleteOverride(UUID activityId, SensorType sensor);
 
-    void saveStreamQuality(UUID activityId, StreamQuality quality, int movingSeconds, int breakCount, String detectorVersion);
+    /** {@code strict}: the verdict came from the strict detector. */
+    void saveStreamQuality(UUID activityId, StreamQuality quality, int movingSeconds, int breakCount, String detectorVersion,
+                           boolean strict);
 
     Map<UUID, ActivityStreamQuality> findStreamQuality(SensorType sensor);
 
-    /** Activities whose stream quality was assessed with this detector version. */
-    Set<UUID> findAssessedActivityIds(String detectorVersion);
+    /** Rides whose power was assessed with this detector version, and whether the strict detector did it. */
+    Map<UUID, Boolean> findAssessedStrictness(String detectorVersion);
 
     void saveCalibration(UUID activityId, LocalDate date, PowerCalibration calibration, Double systemMassKg, String version);
 

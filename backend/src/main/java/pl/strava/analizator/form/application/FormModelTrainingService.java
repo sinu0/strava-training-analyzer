@@ -69,8 +69,7 @@ public class FormModelTrainingService {
                 .modelKind(FormModelRun.KIND_DAY_FORM).status("RUNNING").startedAt(Instant.now(clock)).build());
         try {
             stageListener.accept("ASSESS_QUALITY");
-            sensorQualityService.assessPending();
-            sensorQualityService.refreshProposals();
+            sensorQualityService.refresh();
             stageListener.accept("BUILD_FEATURES");
             List<FormEffortSample> samples = datasetService.buildSamples();
             stageListener.accept("TRAIN_SCORE");

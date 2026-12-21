@@ -113,8 +113,7 @@ public class ImportJobRunner {
      */
     private void assessSensors() {
         try {
-            sensorQualityService.assessPending();
-            sensorQualityService.refreshProposals();
+            sensorQualityService.refresh();
         } catch (RuntimeException exception) {
             log.warn("Sensor quality of new rides not assessed: {}", exception.getMessage());
         }

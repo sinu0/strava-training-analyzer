@@ -51,6 +51,7 @@ public class SensorSettingsService {
         SensorPeriod saved = repository.savePeriod(new SensorPeriod(null, sensor(request.getSensor()), request.getFrom(),
                 request.getTo(), trust(request.getTrust()), request.isStrict(), PeriodStatus.ACTIVE, "USER",
                 request.getNote()));
+        qualityService.reassessAfterPeriodChange();
         return toDto(saved);
     }
 
@@ -61,11 +62,13 @@ public class SensorSettingsService {
         }
         repository.findPeriod(id).orElseThrow(() -> new NotFoundException("Unknown sensor period " + id));
         repository.updatePeriodStatus(id, parsed);
+        qualityService.reassessAfterPeriodChange();
         return repository.findPeriod(id).map(SensorSettingsService::toDto).orElseThrow();
     }
 
     public void delete(UUID id) {
         repository.deletePeriod(id);
+        qualityService.reassessAfterPeriodChange();
     }
 
     public List<PowerCalibrationPointDto> calibration() {
@@ -102,8 +105,8 @@ public class SensorSettingsService {
     }
 
     private SensorStatusDto status(UUID activityId, LocalDate date, SensorType sensor, SensorTrustSnapshot snapshot) {
-        ActivityStreamQuality quality = repository.findStreamQuality(sensor).get(activityId);
-        SensorTrust override = repository.findOverrides(sensor).get(activityId);
+        ActivityStreamQuality quality = snapshot.quality(activityId, sensor);
+        SensorTrust override = snapshot.override(activityId, sensor);
         return SensorStatusDto.builder()
                 .trust(snapshot.trust(activityId, date, sensor).name())
                 .streamVerdict(quality != null ? quality.verdict().name() : null)

@@ -110,7 +110,7 @@ class ImportJobRunnerTest {
         runner.start(current.getId());
 
         assertThat(current.getStatus()).isEqualTo("COMPLETED");
-        verify(sensorQualityService).assessPending();
+        verify(sensorQualityService).refresh();
         verify(formModelJobService).createIfEnabled();
     }
 
@@ -122,7 +122,7 @@ class ImportJobRunnerTest {
         runner.start(current.getId());
 
         assertThat(current.getStatus()).isEqualTo("COMPLETED");
-        verify(sensorQualityService, never()).assessPending();
+        verify(sensorQualityService, never()).refresh();
         verify(formModelJobService, never()).createIfEnabled();
     }
 
@@ -246,8 +246,7 @@ class ImportJobRunnerTest {
 
         runner.start(current.getId());
 
-        org.mockito.Mockito.verify(sensorQualityService).assessPending();
-        org.mockito.Mockito.verify(sensorQualityService).refreshProposals();
+        org.mockito.Mockito.verify(sensorQualityService).refresh();
     }
 
     @Test
