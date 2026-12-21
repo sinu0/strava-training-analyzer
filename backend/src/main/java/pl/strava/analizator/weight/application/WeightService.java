@@ -5,7 +5,6 @@ import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
@@ -39,6 +38,28 @@ public class WeightService {
     private final AthleteProfileRepository profileRepository;
     private final ActivityReadRepository activityReadRepository;
 
+    /**
+     * Weekly change as the least-squares slope of the last 28 days of entries; null under two entries or a span
+     * under a week. Two entries a day apart turned a water swing of 0.8 kg into +5.6 kg a week.
+     */
+    static BigDecimal weeklyTrend(List<WeightRecord> history) {
+        if (history.isEmpty()) return null;
+        LocalDate newest = history.get(history.size() - 1).getRecordedDate();
+        List<WeightRecord> recent = history.stream()
+                .filter(r -> !r.getRecordedDate().isBefore(newest.minusDays(27))).toList();
+        if (recent.size() < 2 || ChronoUnit.DAYS.between(recent.get(0).getRecordedDate(), newest) < 7) return null;
+        double meanX = recent.stream().mapToLong(r -> r.getRecordedDate().toEpochDay()).average().orElseThrow();
+        double meanY = recent.stream().mapToDouble(r -> r.getWeightKg().doubleValue()).average().orElseThrow();
+        double sxy = 0;
+        double sxx = 0;
+        for (WeightRecord r : recent) {
+            double dx = r.getRecordedDate().toEpochDay() - meanX;
+            sxy += dx * (r.getWeightKg().doubleValue() - meanY);
+            sxx += dx * dx;
+        }
+        return BigDecimal.valueOf(sxy / sxx * 7).setScale(2, RoundingMode.HALF_UP);
+    }
+
     public WeightOverviewDto getOverview() {
         List<WeightRecord> history = weightRepository.findAllOrderByDate();
         BigDecimal currentWeight = weightRepository.findLatest()
@@ -51,7 +72,7 @@ public class WeightService {
         WeightGoalDto goalDto = goal != null ? toGoalDto(goal) : null;
 
         // Training calories last 7 days
-        OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
+        OffsetDateTime now = OffsetDateTime.now(clock);
         OffsetDateTime sevenDaysAgo = now.minusDays(7);
         List<ActivityCoreView> recentActivities = activityReadRepository.findCoresBetween(sevenDaysAgo, now);
         int weeklyTrainingCaloriesInt = recentActivities.stream()
@@ -81,23 +102,14 @@ public class WeightService {
                     BigDecimal weightDiff = currentWeight.subtract(goal.getTargetWeightKg());
                     BigDecimal totalKcalDiff = weightDiff.multiply(KCAL_PER_KG_FAT);
                     dailyDeficit = totalKcalDiff.divide(BigDecimal.valueOf(daysToGoal), 0, RoundingMode.HALF_UP);
-                    recommendedDailyCalories = adjustedDailyTdee.subtract(dailyDeficit);
+                    // a goal too fast for its date asks for less than the body burns at rest: no lower than BMR
+                    recommendedDailyCalories = adjustedDailyTdee.subtract(dailyDeficit)
+                            .max(BigDecimal.valueOf(bmr).setScale(0, RoundingMode.HALF_UP));
                 }
             }
         }
 
-        // Weekly weight change from last 2 measurements
-        BigDecimal weeklyWeightChange = null;
-        if (history.size() >= 2) {
-            WeightRecord newest = history.get(history.size() - 1);
-            WeightRecord prev = history.get(history.size() - 2);
-            long daysBetween = ChronoUnit.DAYS.between(prev.getRecordedDate(), newest.getRecordedDate());
-            if (daysBetween > 0) {
-                BigDecimal diff = newest.getWeightKg().subtract(prev.getWeightKg());
-                weeklyWeightChange = diff.multiply(SEVEN)
-                        .divide(BigDecimal.valueOf(daysBetween), 2, RoundingMode.HALF_UP);
-            }
-        }
+        BigDecimal weeklyWeightChange = weeklyTrend(history);
 
         // Data confidence
         String dataConfidence;

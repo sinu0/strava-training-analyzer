@@ -160,4 +160,23 @@ class WeightServiceCalibrationTest {
         assertThat(result.getWeeklyWeightChange()).isNotNull();
         assertThat(result.getWeeklyWeightChange().doubleValue()).isCloseTo(-0.5, org.assertj.core.data.Offset.offset(0.05));
     }
+
+    @Test
+    void aWaterSwingOneDayApartIsNoWeeklyTrend() {
+        LocalDate monday = LocalDate.of(2026, 12, 14);
+        assertThat(WeightService.weeklyTrend(List.of(makeRecord(monday, 80.0), makeRecord(monday.plusDays(1), 80.8)))).isNull();
+    }
+
+    @Test
+    void theWeeklyTrendIsTheSlopeOfTheLastFourWeeks() {
+        LocalDate start = LocalDate.of(2026, 11, 1);
+        // -0.1 kg every other day with a +0.8 kg swing on the last day: the slope stays near -0.35 kg/week
+        List<WeightRecord> history = new java.util.ArrayList<>();
+        for (int day = 0; day <= 20; day += 2) history.add(makeRecord(start.plusDays(day), 80.0 - day * 0.05));
+        history.add(makeRecord(start.plusDays(21), 80.0 - 20 * 0.05 + 0.8));
+
+        double trend = WeightService.weeklyTrend(history).doubleValue();
+
+        assertThat(trend).isBetween(-0.4, 0.0);
+    }
 }
