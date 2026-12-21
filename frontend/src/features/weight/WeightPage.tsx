@@ -1,8 +1,9 @@
 
 import { Stack } from '@mui/material';
 import { useQueryClient } from '@tanstack/react-query';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 
+import ConfirmDialog from '@/components/common/ConfirmDialog';
 import PullToRefreshPanel from '@/components/common/PullToRefreshPanel';
 import AddWeightDialog from '@/features/weight/components/AddWeightDialog';
 import WeightGoalDialog from '@/features/weight/components/WeightGoalDialog';
@@ -111,12 +112,9 @@ export default function WeightPage() {
     );
   };
 
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const handleDeleteGoal = () => {
-    if (!goal || !window.confirm(t('goalDialog.confirmDelete'))) {
-      return;
-    }
-
-    deleteGoal.mutate(goal.id);
+    if (goal) setConfirmDelete(true);
   };
 
   if (overviewQuery.isLoading) {
@@ -183,6 +181,17 @@ export default function WeightPage() {
         dialog={goalDialog}
         pending={setGoal.isPending}
         onSubmit={handleGoalSubmit}
+      />
+      <ConfirmDialog
+        open={confirmDelete}
+        title={t('goalDialog.confirmDeleteTitle')}
+        message={t('goalDialog.confirmDelete')}
+        confirmLabel={t('goalDialog.confirmDeleteAction')}
+        onConfirm={() => {
+          setConfirmDelete(false);
+          if (goal) deleteGoal.mutate(goal.id);
+        }}
+        onClose={() => setConfirmDelete(false)}
       />
     </Page>
   );
