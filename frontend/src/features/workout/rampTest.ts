@@ -22,7 +22,8 @@ export const isRampTest = (name: string | null | undefined) => name === RAMP_TES
 export function rampTestSteps(): WorkoutStep[] {
   return Array.from({ length: STEPS }, (_, index) => {
     const pct = START_PCT + index * STEP_PCT;
-    return { type: 'interval', name: `${pct}%`, durationType: 'TIME', durationSec: STEP_SEC, powerPctFtpLow: pct, powerPctFtpHigh: pct };
+    // steady, not interval: an interval is an on/off pair with repeats, which exporters and the player expand
+    return { type: 'steady', name: `${pct}%`, durationType: 'TIME', durationSec: STEP_SEC, powerPctFtpLow: pct, powerPctFtpHigh: pct };
   });
 }
 

@@ -55,9 +55,9 @@ class ZwoEncoderTest {
         assertThat(xml).contains("<IntervalsT");
         assertThat(xml).contains("Repeat=\"5\"");
         assertThat(xml).contains("OnDuration=\"240\"");
-        assertThat(xml).contains("OnPower=\"1.20\"");
+        assertThat(xml).contains("OnPower=\"1.15\""); // the middle of 110–120 %, as the player rides it
         assertThat(xml).contains("OffDuration=\"120\"");
-        assertThat(xml).contains("OffPower=\"0.50\"");
+        assertThat(xml).contains("OffPower=\"0.45\"");
     }
 
     @Test
@@ -75,8 +75,7 @@ class ZwoEncoderTest {
 
         assertThat(xml).contains("<Cooldown");
         assertThat(xml).contains("Duration=\"300\"");
-        assertThat(xml).contains("PowerLow=\"0.30\"");
-        assertThat(xml).contains("PowerHigh=\"0.55\"");
+        assertThat(xml).contains("PowerLow=\"0.55\" PowerHigh=\"0.30\""); // Zwift: start → end, a cooldown starts high
     }
 
     @Test
@@ -94,7 +93,7 @@ class ZwoEncoderTest {
 
         assertThat(xml).contains("<SteadyState");
         assertThat(xml).contains("Duration=\"1200\"");
-        assertThat(xml).contains("Power=\"0.93\"");
+        assertThat(xml).contains("Power=\"0.91\""); // the middle of the range
     }
 
     @Test
@@ -142,6 +141,43 @@ class ZwoEncoderTest {
         assertThat(xml).contains("<Ramp Duration=\"300\" PowerLow=\"0.50\" PowerHigh=\"0.90\"");
         assertThat(xml).contains("<FreeRide Duration=\"180\"");
         assertThat(xml).contains("message=\"Płynnie &amp; spokojnie\"");
+    }
+
+    @Test
+    void heartRateStepsRideFreeWithTheirTargetAsANestedCue() {
+        String xml = encode(WorkoutStep.builder().type("steady").durationType("TIME").durationSec(600)
+                .heartRateBpmLow(130).heartRateBpmHigh(145).build());
+
+        assertThat(xml).contains("<FreeRide Duration=\"600\">").contains("message=\"Tętno 130–145 bpm\"").doesNotContain("Power=");
+    }
+
+    @Test
+    void anIntervalWithoutRestIsOneBlockNotFiveMinutesOfRest() {
+        String xml = encode(WorkoutStep.builder().type("interval").repeat(3).onDurationSec(60)
+                .onPowerPctFtpLow(120).onPowerPctFtpHigh(120).build());
+
+        assertThat(xml).contains("<SteadyState Duration=\"180\" Power=\"1.20\"").doesNotContain("IntervalsT");
+    }
+
+    @Test
+    void anOpenStepIsAFreeRideTheRiderSkips() {
+        String xml = encode(WorkoutStep.builder().type("freeride").durationType("OPEN").build());
+
+        assertThat(xml).contains("<FreeRide Duration=\"3600\">").contains("Krok otwarty");
+    }
+
+    @Test
+    void cadenceAndANullNameSurviveTheExport() {
+        WorkoutTemplate template = buildTemplate(null, List.of(WorkoutStep.builder().type("steady").durationType("TIME")
+                .durationSec(300).powerPctFtpLow(70).powerPctFtpHigh(70).cadenceRpmLow(90).cadenceRpmHigh(100).build()));
+
+        String xml = new String(ZwoEncoder.encode(template), StandardCharsets.UTF_8);
+
+        assertThat(xml).contains("<name></name>").contains("Cadence=\"95\"");
+    }
+
+    private String encode(WorkoutStep step) {
+        return new String(ZwoEncoder.encode(buildTemplate("T", List.of(step))), StandardCharsets.UTF_8);
     }
 
     private WorkoutTemplate buildTemplate(String name, List<WorkoutStep> steps) {
