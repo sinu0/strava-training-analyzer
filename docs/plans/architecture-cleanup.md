@@ -83,7 +83,7 @@ Do these only once both integration branches are in master — they move many fi
 - [ ] Plan projections start tomorrow from today's stored CTL/ATL, which already count today as 0 TSS before today's workout: start from yesterday and apply today's planned TSS when today has no ride (`TrainingPlanService` ~343)
 - [ ] Feed `ReadinessScore`/`DayTypeClassifier` with yesterday's CTL/ATL (start of day) like TSB: after syncing today's ride the same day's readiness drops (`DailyMetricsService` ~390, `AnalyticsService` ~337)
 - [x] Monotony with stdev 0 (equal days, or a 1-day window at a chain start) stores 0 with a warning; store unknown (`TrainingMonotonyCalculator` ~52; nothing reads it yet)
-- [ ] Other UTC `startedAt.toLocalDate()` dates: `AnalyticsService` ~743/~1034, `MetricRegistry` ~48 (`as_of`) — use the clock zone
+- [x] Other UTC `startedAt.toLocalDate()` dates: `AnalyticsService` ~743/~1034, `MetricRegistry` ~48 (`as_of`) — use the clock zone
 - [ ] Update frontend deps within ranges as a separate task: tried 2026-12-21 (MUI 9.6, React 19.3, vitest 5.1.2 …) → initial JS 216 kB > 210 kB budget, charts chunk 121 kB > 110 kB, 119 story tests and 5 axe checks failed; prod audit 0, dev audit 7 moderate (vitest 5.0 browser, storybook glob)
 - [ ] Remove merged worktrees and branches (user's consent), `graphify update .`
 - [ ] Move the next features to `<feature>/{domain,application,adapters}` (weather, reader, equipment, weight, heatmap, health, routes, gamification, records, feedback, segments, elevation, quality, form done; workout area skipped as risky)
