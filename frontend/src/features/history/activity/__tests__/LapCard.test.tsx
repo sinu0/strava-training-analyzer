@@ -76,7 +76,7 @@ describe('LapCard', () => {
     const onToggleExpand = vi.fn();
     renderCard({ isExpanded: true, onToggleExpand });
     expect(screen.getByText('VI')).toBeDefined();
-    expect(screen.getByText('-3.2%')).toBeDefined();
+    expect(screen.getByText('-3,2%')).toBeDefined();
     await userEvent.click(screen.getByRole('button', { name: 'Ukryj szczegóły okrążenia' }));
     expect(onToggleExpand).toHaveBeenCalledOnce();
   });

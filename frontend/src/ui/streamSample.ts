@@ -5,3 +5,10 @@ export function strideIndices(length: number, maxPoints: number): number[] {
   for (let i = 0; i < length; i += step) out.push(i);
   return out;
 }
+
+/** Where a pause lies between two kept samples: indices `i` of `time` whose gap to the sample before exceeds `maxGap` seconds. */
+export function pauseIndices(time: number[], maxGap = 10): number[] {
+  const out: number[] = [];
+  for (let i = 1; i < time.length; i++) if ((time[i] ?? 0) - (time[i - 1] ?? 0) > maxGap) out.push(i);
+  return out;
+}

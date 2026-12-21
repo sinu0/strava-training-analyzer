@@ -9,17 +9,12 @@ import SegmentRouteMap from '@/features/segments/components/SegmentRouteMap';
 import { useActivitySegments } from '@/hooks/useSegments';
 import { getLocale } from '@/i18n';
 import { EmptyState, ErrorState, LoadingState, Panel, StatusItem, StatusList, useTokens } from '@/ui';
+import { formatDuration } from '@/utils/formatters';
 
 import SegmentRankTrophy from './SegmentRankTrophy';
 
 
 interface ActivitySegmentsPanelProps { activityId: string }
-
-function duration(seconds?: number | null) {
-  if (seconds == null) return '—';
-  const minutes = Math.floor(seconds / 60);
-  return minutes ? `${minutes}:${String(seconds % 60).padStart(2, '0')}` : `${seconds} s`;
-}
 
 export default function ActivitySegmentsPanel({ activityId }: ActivitySegmentsPanelProps) {
   const t = segmentComponentsMessages.useT();
@@ -71,16 +66,16 @@ export default function ActivitySegmentsPanel({ activityId }: ActivitySegmentsPa
                 <Typography color="text.secondary" variant="body2">
                   {[
                     effort.personalRank ? t('activityPanel.rankPosition', { rank: effort.personalRank }) : t('activityPanel.rankUnknown'),
-                    effort.averagePowerW != null ? `${effort.averagePowerW} W` : null,
+                    effort.deviceWatts === true && effort.averagePowerW != null ? `${effort.averagePowerW} W` : null,
                     effort.averageHeartrate != null ? `${effort.averageHeartrate} bpm` : null,
                     effort.averageSpeedMs != null ? `${(effort.averageSpeedMs * 3.6).toLocaleString(getLocale(), { maximumFractionDigits: 1, minimumFractionDigits: 1 })} km/h` : null,
                     effort.averageCadence != null ? `${effort.averageCadence} rpm` : null,
                   ].filter(Boolean).join(' · ')}
-                  {effort.differenceToBestSec != null ? t('activityPanel.differenceToBest', { seconds: effort.differenceToBestSec }) : ''}
+                  {effort.differenceToBestSec != null && effort.differenceToBestSec !== 0 ? t('activityPanel.differenceToBest', { seconds: effort.differenceToBestSec }) : ''}
                 </Typography>
               </Box>
               <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                <Typography variant="h6" component="span" sx={{ minWidth: 56, fontVariantNumeric: 'tabular-nums' }}>{duration(effort.elapsedTimeSec)}</Typography>
+                <Typography variant="h6" component="span" sx={{ minWidth: 56, fontVariantNumeric: 'tabular-nums' }}>{formatDuration(effort.elapsedTimeSec, 'clock')}</Typography>
                 <Button
                   aria-label={previewed === effort.id ? t('activityPanel.hidePreview', { name: effort.segmentName }) : t('activityPanel.showPreview', { name: effort.segmentName })}
                   aria-expanded={previewed === effort.id}

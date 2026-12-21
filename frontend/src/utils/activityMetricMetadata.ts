@@ -13,7 +13,7 @@ interface MetricDefinition {
 
 const METRIC_DEFINITIONS: Record<string, MetricDefinition> = {
   training_stress_score: { unit: 'pts', decimals: 0 },
-  hr_tss: { unit: 'pts', decimals: 0 },
+  hr_training_stress_score: { unit: 'pts', decimals: 0 },
   normalized_power: { unit: 'W', decimals: 0 },
   intensity_factor: { decimals: 2 },
   variability_index: { decimals: 2 },
@@ -26,7 +26,7 @@ const METRIC_DEFINITIONS: Record<string, MetricDefinition> = {
 const TEXTS = localized<Record<string, { label: string; description: string }>>({
   pl: {
     training_stress_score: { label: 'Obciążenie treningowe', description: 'Łączy czas i intensywność sesji w jeden wskaźnik obciążenia.' },
-    hr_tss: { label: 'Obciążenie z tętna', description: 'Szacowane obciążenie na podstawie czasu i odpowiedzi tętna.' },
+    hr_training_stress_score: { label: 'Obciążenie z tętna', description: 'Szacowane obciążenie na podstawie czasu i odpowiedzi tętna.' },
     normalized_power: { label: 'Moc znormalizowana', description: 'Moc uwzględniająca koszt fizjologiczny zmiennego tempa jazdy.' },
     intensity_factor: { label: 'Współczynnik intensywności', description: 'Relacja mocy znormalizowanej do aktualnego FTP.' },
     variability_index: { label: 'Zmienność mocy', description: 'Relacja mocy znormalizowanej do średniej; niżej oznacza równiejsze tempo.' },
@@ -38,7 +38,7 @@ const TEXTS = localized<Record<string, { label: string; description: string }>>(
   },
   en: {
     training_stress_score: { label: 'Training load', description: 'Combines session duration and intensity into a single load score.' },
-    hr_tss: { label: 'Heart-rate load', description: 'Estimated load based on duration and heart-rate response.' },
+    hr_training_stress_score: { label: 'Heart-rate load', description: 'Estimated load based on duration and heart-rate response.' },
     normalized_power: { label: 'Normalized power', description: 'Power that accounts for the physiological cost of a variable pace.' },
     intensity_factor: { label: 'Intensity factor', description: 'Ratio of normalized power to your current FTP.' },
     variability_index: { label: 'Power variability', description: 'Ratio of normalized to average power; lower means a steadier pace.' },

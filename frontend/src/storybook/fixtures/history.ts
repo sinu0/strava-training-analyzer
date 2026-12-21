@@ -85,7 +85,7 @@ export const activityDetail: ActivityV2Detail = {
     { name: 'variability_index', numericValue: 1.08 },
     { name: 'efficiency_factor', numericValue: 1.66 },
     { name: 'aerobic_decoupling', numericValue: 3.9 },
-    { name: 'hr_tss', numericValue: 109 },
+    { name: 'hr_training_stress_score', numericValue: 109 },
     { name: 'trimp', numericValue: 164 },
   ],
   trainingEffect: null,

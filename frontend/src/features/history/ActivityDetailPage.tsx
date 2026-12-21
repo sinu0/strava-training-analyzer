@@ -63,6 +63,7 @@ export default function ActivityDetailPage() {
           velocityStream={streams.data?.velocity}
           timeStream={streams.data?.time}
           streamStep={streamStep(streams.data)}
+          deviceWatts={data.deviceWatts}
         />
       ) : <EmptyState title={t('detail.noLapsTitle')} />;
 

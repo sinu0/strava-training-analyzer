@@ -7,6 +7,7 @@ import {
 import { useState, useMemo, useCallback } from 'react';
 
 import { activityMessages } from '@/features/history/activityMessages';
+import { getLocale } from '@/i18n';
 import type { ActivityLap } from '@/types/activity';
 import { Panel } from '@/ui';
 import { formatDuration, formatDistance, formatPower } from '@/utils/formatters';
@@ -28,6 +29,8 @@ interface LapsTabProps {
   timeStream?: number[] | null;
   /** The streams keep one sample in `streamStep`; lap indexes count full-rate samples. */
   streamStep?: number;
+  /** The ride's flag; laps carry none. Only a true value makes lap power measured. */
+  deviceWatts?: boolean | null;
   onHoverIndex?: (idx: number | null) => void;
   onSelectRange?: (range: BrushRange | null) => void;
 }
@@ -41,6 +44,7 @@ export default function LapsTab({
   velocityStream,
   timeStream,
   streamStep = 1,
+  deviceWatts,
   onHoverIndex,
   onSelectRange,
 }: LapsTabProps) {
@@ -58,8 +62,8 @@ export default function LapsTab({
         best = i;
       }
     });
-    return bestVal > 0 ? best : -1;
-  }, [laps]);
+    return bestVal > 0 && deviceWatts === true ? best : -1;
+  }, [laps, deviceWatts]);
 
   const bestNPIdx = useMemo(() => {
     let best = 0;
@@ -192,7 +196,7 @@ export default function LapsTab({
                   </Typography>
                   <Typography color="text.secondary" variant="caption" sx={{ display: 'block' }}>
                     {formatDistance(lap.distanceM)}
-                    {lap.powerDropPct != null && ` · ${lap.powerDropPct > 0 ? '-' : '+'}${Math.abs(lap.powerDropPct).toFixed(1)}%`}
+                    {lap.powerDropPct != null && ` · ${lap.powerDropPct > 0 ? '-' : '+'}${Math.abs(lap.powerDropPct).toLocaleString(getLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`}
                   </Typography>
                 </Panel>
               );
@@ -215,6 +219,7 @@ export default function LapsTab({
             altitudeStream={altitudeStream}
             timeStream={timeStream}
             streamStep={streamStep}
+            deviceWatts={deviceWatts}
             isBestPower={idx === bestPowerIdx}
             isBestNP={idx === bestNPIdx}
             isExpanded={expandedIndex === idx}

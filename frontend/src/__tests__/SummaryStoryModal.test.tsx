@@ -45,7 +45,7 @@ describe('SummaryStoryModal', () => {
 
   it('shows slide 1 content with distance', () => {
     renderModal();
-    expect(screen.getByText('250.0 km')).toBeDefined();
+    expect(screen.getByText('250,0 km')).toBeDefined();
   });
 
   it('navigates to next slide on next button click', () => {

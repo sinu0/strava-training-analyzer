@@ -17,6 +17,7 @@ import {
 } from 'recharts';
 
 import { activityMessages } from '@/features/history/activityMessages';
+import { getLocale } from '@/i18n';
 import { getAppThemeTokens } from '@/theme/theme';
 import type { ActivityLap } from '@/types/activity';
 import { LegendDot, Metric, SelectableCard, StatusPill } from '@/ui';
@@ -35,6 +36,8 @@ interface LapCardProps {
   velocityStream?: number[] | null;
   /** The streams keep one sample in `streamStep` (lap indexes count full-rate samples). */
   streamStep?: number;
+  /** The ride's own flag: lap power is only measured when the ride's power is. */
+  deviceWatts?: boolean | null;
   isBestPower: boolean;
   isBestNP: boolean;
   isExpanded: boolean;
@@ -42,6 +45,8 @@ interface LapCardProps {
   onHover?: (idx: number | null) => void;
   onSelect?: () => void;
 }
+
+const num = (value: number, digits: number) => value.toLocaleString(getLocale(), { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
 function sliceStream(stream: number[] | null | undefined, start: number | null, end: number | null): number[] {
   if (!stream || start == null || end == null || start < 0 || end <= start || start >= stream.length) return [];
@@ -66,6 +71,7 @@ export default function LapCard({
   altitudeStream,
   velocityStream,
   streamStep = 1,
+  deviceWatts,
   isBestPower,
   isBestNP,
   isExpanded,
@@ -167,7 +173,7 @@ export default function LapCard({
         {/* Primary metrics */}
         <Box sx={{ display: 'flex', gap: 3, flexWrap: 'wrap', alignItems: 'baseline' }}>
           <Metric variant="stat" label={t('lapCard.time')} value={formatDuration(lap.movingTimeSec, 'clock')} />
-          <Metric variant="stat" label={t('lapCard.power')} value={lap.avgPowerW != null ? `${lap.avgPowerW} W` : '-'} />
+          <Metric variant="stat" label={deviceWatts === true ? t('lapCard.power') : t('lapCard.powerEstimated')} value={lap.avgPowerW != null ? `${lap.avgPowerW} W` : '-'} />
           <Metric variant="stat" label="HR" value={lap.avgHeartrate != null ? `${lap.avgHeartrate}` : '-'} />
         </Box>
 
@@ -188,12 +194,12 @@ export default function LapCard({
           {/* Advanced metrics */}
           <Box sx={{ display: 'flex', gap: 3, flexWrap: 'wrap', mb: 2, mt: 1.5 }}>
             {lap.normalizedPowerW != null && <Metric variant="stat" label="NP" value={`${lap.normalizedPowerW} W`} />}
-            {lap.variabilityIndex != null && <Metric variant="stat" label="VI" value={lap.variabilityIndex.toFixed(2)} />}
+            {lap.variabilityIndex != null && <Metric variant="stat" label="VI" value={num(lap.variabilityIndex, 2)} />}
             {lap.powerDropPct != null && (
               <Metric variant="stat" tone={powerDropTone} label={t('lapCard.powerDrop')}
-                value={`${lap.powerDropPct > 0 ? '-' : '+'}${Math.abs(lap.powerDropPct).toFixed(1)}%`} />
+                value={`${lap.powerDropPct > 0 ? '-' : '+'}${num(Math.abs(lap.powerDropPct), 1)}%`} />
             )}
-            {lap.avgSpeedMs != null && <Metric variant="stat" label={t('lapCard.speed')} value={`${(lap.avgSpeedMs * 3.6).toFixed(1)} km/h`} />}
+            {lap.avgSpeedMs != null && <Metric variant="stat" label={t('lapCard.speed')} value={`${num(lap.avgSpeedMs * 3.6, 1)} km/h`} />}
           </Box>
 
           {/* Strava-style combined lap chart */}
@@ -225,6 +231,7 @@ export default function LapCard({
                       domain={['dataMin - 20', 'dataMax + 20']}
                     />
                   )}
+                  {!!hasSpeed && <YAxis yAxisId="speed" orientation="left" hide domain={['dataMin - 2', 'dataMax + 2']} />}
                   {/* HR Y axis (right) */}
                   {!!hasHr && (
                     <YAxis
@@ -251,12 +258,12 @@ export default function LapCard({
                       switch (seriesName) {
                         case 'power': return [`${Math.round(numericValue)} W`, t('lapCard.power')];
                         case 'hr': return [`${Math.round(numericValue)} bpm`, t('lapCard.heartRate')];
-                        case 'speed': return [`${numericValue.toFixed(1)} km/h`, t('lapCard.speed')];
+                        case 'speed': return [`${num(numericValue, 1)} km/h`, t('lapCard.speed')];
                         case 'alt': return [`${Math.round(numericValue)} m`, t('lapCard.altitude')];
                         default: return [numericValue, seriesName];
                       }
                     }}
-                    labelFormatter={(value) => `${Number(value ?? 0).toFixed(1)} min`}
+                    labelFormatter={(value) => `${num(Number(value ?? 0), 1)} min`}
                   />
 
                   {/* Elevation area (background layer) */}
@@ -273,7 +280,7 @@ export default function LapCard({
                   {/* Speed line */}
                   {!!hasSpeed && (
                     <Line
-                      yAxisId="power"
+                      yAxisId="speed"
                       dataKey="speed"
                       stroke={colors.speed}
                       strokeWidth={1.2}

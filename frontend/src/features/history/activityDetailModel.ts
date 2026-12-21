@@ -101,18 +101,21 @@ export function buckets(values: Array<number | null | undefined>, n: number): nu
   });
 }
 
+/** One athlete day = Europe/Warsaw (DECISIONS). */
+const TIME_ZONE = 'Europe/Warsaw';
+
 export function buildActivityDetailModel({ activity: a, streams, matched, segments, t, locale }: DetailInput): ActivityDetailModel {
   const num = (value: number, digits = 0, signed = false) => new Intl.NumberFormat(locale, {
     minimumFractionDigits: digits, maximumFractionDigits: digits, signDisplay: signed ? 'exceptZero' : 'auto',
   }).format(value);
   const opt = (value: number | null | undefined, unit = '', digits = 0) => (value == null ? null : `${num(value, digits)}${unit}`);
-  const date = (iso: string) => new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: '2-digit', year: 'numeric' });
+  const date = (iso: string) => new Date(iso).toLocaleDateString(locale, { timeZone: TIME_ZONE, day: 'numeric', month: '2-digit', year: 'numeric' });
   const metric = (name: string) => a.metrics.find((m) => m.name === name)?.numericValue ?? null;
   const max = (values?: Array<number | null> | null) => (values?.some((v) => v != null) ? Math.max(...values.filter((v): v is number => v != null)) : null);
 
   const started = new Date(a.startedAt);
   const virtual = !!a.indoor || a.sportType.toLowerCase().includes('virtual');
-  const when = `${date(a.startedAt)}, ${started.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}`;
+  const when = `${date(a.startedAt)}, ${started.toLocaleTimeString(locale, { timeZone: TIME_ZONE, hour: '2-digit', minute: '2-digit' })}`;
   const benefit = a.trainingEffect?.primaryBenefit;
   const if_ = metric('intensity_factor');
   const np = metric('normalized_power');
@@ -162,7 +165,7 @@ export function buildActivityDetailModel({ activity: a, streams, matched, segmen
     keyNumbers: [
       { key: 'distance', label: t('detail.distance'), value: a.distanceM != null ? `${num(a.distanceM / 1000, 1)} km` : null },
       { key: 'time', label: t('detail.time'), value: a.movingTimeSec != null ? clock(a.movingTimeSec) : null },
-      { key: 'power', label: a.deviceWatts === false ? t('detail.powerEstimated') : t('detail.power'), value: opt(a.avgPowerW, ' W'), primary: true },
+      { key: 'power', label: a.deviceWatts !== true ? t('detail.powerEstimated') : t('detail.power'), value: opt(a.avgPowerW, ' W'), primary: true },
       { key: 'hr', label: t('detail.heartRate'), value: opt(a.avgHeartrate, ' bpm') },
       { key: 'elevation', label: t('detail.elevationGain'), value: opt(a.elevationGainM, ' m') },
       { key: 'cadence', label: t('detail.cadence'), value: opt(a.avgCadence, ' rpm') },
@@ -224,7 +227,7 @@ export function buildActivityDetailModel({ activity: a, streams, matched, segmen
         to: `/segments/${e.segmentId}?effort=${e.id}&fromActivity=${a.id}`,
         name: e.distanceM != null ? `${e.segmentName} (${num(e.distanceM / 1000, 1)} km)` : e.segmentName,
         time: e.elapsedTimeSec != null ? clock(e.elapsedTimeSec) : '—',
-        power: opt(e.averagePowerW, ' W'),
+        power: e.deviceWatts === true ? opt(e.averagePowerW, ' W') : null,
         record: e.recordAtTime,
         result: segmentResult(e),
       })),
