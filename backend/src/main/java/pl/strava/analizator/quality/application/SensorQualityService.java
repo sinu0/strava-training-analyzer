@@ -17,6 +17,7 @@ import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import pl.strava.analizator.domain.model.Activity;
@@ -83,6 +84,20 @@ public class SensorQualityService {
         this.profileRepository = profileRepository;
         this.clock = clock;
         this.bikeMassKg = bikeMassKg;
+    }
+
+    /**
+     * Nightly catch-up before the training-state refresh (00:10): rides changed since their check wait otherwise for
+     * the next import with new rides, which in a winter without rides is months.
+     */
+    @Scheduled(cron = "0 7 0 * * *", zone = "${app.timezone}")
+    public void nightlyAssessment() {
+        try {
+            assessPending();
+            refreshProposals();
+        } catch (RuntimeException exception) {
+            log.warn("Nightly sensor assessment failed: {}", exception.getMessage());
+        }
     }
 
     /** Assesses every ride not yet checked with the current detector version; returns how many were assessed. */

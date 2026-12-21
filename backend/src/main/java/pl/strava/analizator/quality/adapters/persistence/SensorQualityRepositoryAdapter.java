@@ -132,9 +132,13 @@ public class SensorQualityRepositoryAdapter implements SensorQualityRepository {
 
     @Override
     public Set<UUID> findAssessedActivityIds(String detectorVersion) {
-        return new HashSet<>(jdbc.queryForList(
-                "SELECT activity_id FROM activity_stream_quality WHERE sensor = 'POWER' AND detector_version = ?",
-                UUID.class, detectorVersion));
+        // a ride changed since its check (streams fetched by a repair, a Strava edit) is checked again: 111 rides
+        // whose streams came after the check kept a MISSING verdict, so their heart rate read as untrusted
+        return new HashSet<>(jdbc.queryForList("""
+                SELECT q.activity_id FROM activity_stream_quality q JOIN activities a ON a.id = q.activity_id
+                WHERE q.sensor = 'POWER' AND q.detector_version = ?
+                  AND (a.updated_at IS NULL OR a.updated_at <= q.assessed_at)
+                """, UUID.class, detectorVersion));
     }
 
     @Override
