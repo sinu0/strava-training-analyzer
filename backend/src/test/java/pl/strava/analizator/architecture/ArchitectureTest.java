@@ -165,6 +165,14 @@ class ArchitectureTest {
     }
 
     @Test
+    void form_adapters_should_only_be_used_inside_form() {
+        noClasses().that().resideOutsideOfPackage("..form..")
+                .should().dependOnClassesThat().resideInAPackage("..form.adapters..")
+                .allowEmptyShould(true)
+                .check(classes);
+    }
+
+    @Test
     void health_adapters_should_only_be_used_inside_health() {
         noClasses().that().resideOutsideOfPackage("..health..")
                 .should().dependOnClassesThat().resideInAPackage("..health.adapters..")

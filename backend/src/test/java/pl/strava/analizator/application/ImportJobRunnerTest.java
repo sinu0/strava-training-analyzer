@@ -20,7 +20,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import pl.strava.analizator.application.dto.SyncStatus;
 import pl.strava.analizator.domain.model.ProcessingJob;
-import pl.strava.analizator.application.form.FormModelJobService;
+import pl.strava.analizator.form.application.FormModelJobService;
 import pl.strava.analizator.domain.port.ProcessingJobRepository;
 
 @ExtendWith(MockitoExtension.class)

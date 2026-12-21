@@ -7,7 +7,7 @@ What the monitoring pipeline measures, which study each rule comes from, and how
 | Step | Code | What it does |
 |---|---|---|
 | Sensor quality | `quality/domain/*`, `quality/application/SensorQualityService` | moving-only samples, anomaly flags, climb calibration of the power meter, trust per ride |
-| Day form | `domain/form/*`, sidecar `walk_forward.py` | segment efforts vs a walk-forward model of expected speed/power |
+| Day form | `form/domain/*`, sidecar `walk_forward.py` | segment efforts vs a walk-forward model of expected speed/power |
 | HR model | `domain/hrmodel/*`, sidecar `hr_model.py` | heart rate vs convolved power; fitness markers and cardiac cost per ride |
 | Perception | `domain/feedback/*`, check-in | required session RPE, expected-RPE residual, morning Hooper-style check-in |
 | Training state | `domain/state/TrainingStateAssessor` | decision matrix over HR-at-power, perception and form |
