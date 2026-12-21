@@ -19,7 +19,7 @@ Approved by the user 2026-12-20 (plan by Fable; full assessment below). Branch `
 - [ ] Measure on hardware: cockpit hidden 7 min, then count FIT samples and time a step change (checklist in `docs/WORKOUT_EXECUTION_PWA.md`)
 - [x] F0.6 Audible 3-2-1 cues with volume setting and a visual flash
 - [x] F0.7 Extend the hardware checklist (Android over LAN HTTPS, Chromium flags, readability from the saddle)
-- [ ] Set up LAN HTTPS for the Android device (user + docs/LAN_ACCESS.md)
+- [x] HTTPS for the Android device: the home-server deploy (https://strava.mariuszpacek.pl, Traefik + Let's Encrypt) gives Web Bluetooth a secure origin
 - [x] F1 Media mode: YouTube / local file / page next to a compact band; pause with the ride; Android portrait + split screen
 - [x] Replace the cockpit line in DECISIONS.md (media next to the cockpit, never over it)
 - [ ] User's first rides: smoke test, then the hardware checklist
