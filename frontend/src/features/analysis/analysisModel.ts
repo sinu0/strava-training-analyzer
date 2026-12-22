@@ -45,6 +45,9 @@ export function readPeriods(params: URLSearchParams, today: string): Periods {
 /** URL changes (an empty value deletes the key) for the period controls. */
 export const rangeUpdate = (preset: RangePreset, today: string): Record<string, string> =>
   (preset === 'custom' ? { range: 'custom' } : { ...presetRange(preset, today), range: '' });
+/** Twelve weeks that end with the last ride: after a long break the default range holds nothing. */
+export const lastRidesUpdate = (lastRide: string): Record<string, string> =>
+  ({ from: dateOffset(lastRide, -83), to: lastRide, range: 'custom' });
 export const baseUpdate = (base: BasePreset, { a }: Periods): Record<string, string> =>
   (base === 'custom' ? { base: 'custom', aFrom: a.from, aTo: a.to } : { base: '', aFrom: '', aTo: '' });
 export const swapUpdate = ({ a, b }: Periods): Record<string, string> =>

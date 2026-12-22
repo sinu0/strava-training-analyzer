@@ -104,6 +104,6 @@ export function groupRowsByDay(items: ActivitySummary[], rows: HistoryRow[], loc
     grouped.set(date, [...(grouped.get(date) ?? []), rows[index]!]);
   }
   return [...grouped.entries()].map(([date, dayRows]) => ({
-    date, rows: dayRows, label: parseLocalDate(date).toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' }),
+    date, rows: dayRows, label: parseLocalDate(date).toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
   }));
 }

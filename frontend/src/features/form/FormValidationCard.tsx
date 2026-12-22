@@ -48,7 +48,7 @@ export default function FormValidationCard({ validation }: { validation: FormVal
               <StatusRow key={rest.fromDays}
                 label={(rest.toDays ?? 0) > 60
                   ? t('validation.restLabelOpen', { from: rest.fromDays ?? 0 })
-                  : t('validation.restLabel', { from: rest.fromDays ?? 0, to: rest.toDays ?? 0 })}
+                  : t(rest.fromDays === rest.toDays ? 'validation.restLabelOne' : 'validation.restLabel', { from: rest.fromDays ?? 0, to: rest.toDays ?? 0 })}
                 description={`n=${rest.days ?? 0}`}>
                 <Typography variant="body2" component="span" sx={{ fontVariantNumeric: 'tabular-nums' }}>
                   {rest.meanDeviationPct == null

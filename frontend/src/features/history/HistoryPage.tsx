@@ -130,13 +130,14 @@ export default function HistoryPage() {
         views={views}
         rows={list ? rows : null}
         body={body}
-        pagination={list && data ? {
+        // a calendar of 100 rides needs paging too: older ones were out of reach
+        pagination={data?.items.length && !activities.isError && (view === 'calendar' || list) ? {
           summary: t('page.results', { from: data.page * data.size + 1, to: data.page * data.size + data.items.length, total: data.total }),
           page: page + 1,
           count: Math.max(1, data.totalPages),
-          onChange: (value) => update({ page: String(value - 1) }),
+          onChange: (value) => { update({ page: String(value - 1) }); window.scrollTo({ top: 0 }); },
           ariaLabel: getPolishPaginationAriaLabel,
-          perPage: (
+          perPage: view === 'calendar' ? null : (
             <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
               <Typography variant="body1">{t('page.perPage')}</Typography>
               <Box sx={{ width: 96 }}>

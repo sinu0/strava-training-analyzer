@@ -99,7 +99,7 @@ export default function HistoryView({ title, subtitle, filters, total, views, ro
             },
           }))} />
         ) : body}
-        {rows && pagination ? (
+        {pagination ? (
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr auto 1fr' }, gap: 2, alignItems: 'center', pt: 4, pb: 1, px: 1 }}>
             <Typography variant="body1">{pagination.summary}</Typography>
             <Pagination count={pagination.count} page={pagination.page} onChange={(_, value) => pagination.onChange(value)} getItemAriaLabel={pagination.ariaLabel}

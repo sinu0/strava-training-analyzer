@@ -1,5 +1,5 @@
 import { ThemeProvider } from '@mui/material/styles';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -23,6 +23,10 @@ vi.mock('../useAnalyticsQueries', () => ({
   usePowerAnalytics: () => ({ data: undefined, isLoading: false, isError: false, refetch: vi.fn() }),
 }));
 
+vi.mock('@/features/history/useHistory', () => ({
+  useHistoryActivities: () => ({ data: { items: [{ startedAt: '2026-09-06T08:49:29Z' }] } }),
+}));
+
 beforeAll(() => {
   (globalThis as Record<string, unknown>).ResizeObserver = class {
     observe() {}
@@ -31,11 +35,11 @@ beforeAll(() => {
   };
 });
 
-function renderPage() {
+function renderPage(entry = '/analysis') {
   return render(
     <I18nProvider>
       <ThemeProvider theme={theme}>
-        <MemoryRouter initialEntries={['/analysis']}>
+        <MemoryRouter initialEntries={[entry]}>
           <AnalysisPage />
         </MemoryRouter>
       </ThemeProvider>
@@ -62,6 +66,14 @@ describe('AnalysisPage', () => {
     expect(table.textContent).toContain('+2 (+25%)');
     expect(table.textContent).toContain('+300 m (+33%)');
     expect(screen.getByRole('tab', { name: /Porównanie okresów/, selected: true })).toBeDefined();
+  });
+
+  it('offers the weeks of the last ride when the range holds none', () => {
+    renderPage('/analysis?tab=power&from=2026-10-01&to=2026-12-22');
+    expect(screen.getByRole('alert').textContent).toContain('Ostatnia była 06.09.2026');
+    fireEvent.click(screen.getByRole('button', { name: 'Pokaż 12 tygodni do ostatniej jazdy' }));
+    expect(screen.queryByText(/W tym zakresie nie ma jazd/)).toBeNull();
+    expect(screen.getByRole('combobox', { name: 'Zakres analizy' }).textContent).toContain('06.09.2026');
   });
 
   it('renders English text when the language is switched', async () => {

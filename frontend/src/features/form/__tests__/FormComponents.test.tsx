@@ -164,7 +164,7 @@ describe('FormValidationCard', () => {
 
     expect(screen.getByText('0,94')).toBeDefined();
     expect(screen.getByText('-0,13')).toBeDefined();
-    expect(screen.getByText('2–2 d')).toBeDefined();
+    expect(screen.getByText('2 d')).toBeDefined();
     expect(screen.getByText('+4,10%')).toBeDefined();
     expect(screen.getByText('6+ d')).toBeDefined();
     expect(screen.getByText('n=25')).toBeDefined();
