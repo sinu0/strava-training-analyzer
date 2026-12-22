@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { isRampTest, RAMP_TEST_NAMES, rampTestResult, rampTestSteps } from '../rampTest';
+import type { WorkoutExecution } from '@/types/training';
+
+import { isRampTest, RAMP_TEST_NAMES, rampTestResult, rampTestSteps, withRampFtp } from '../rampTest';
 
 describe('ramp test', () => {
   it('builds one-minute steps from 46 % FTP, +6 % each', () => {
@@ -42,5 +44,17 @@ describe('ramp test', () => {
       ...Array.from({ length: 30 }, (_, index) => ({ sec: 450 + index, pct: 140 })),
     ];
     expect(rampTestResult(points, 200)?.bestMinuteWatts).toBeLessThan(280);
+  });
+});
+
+describe('ramp test without an FTP', () => {
+  it('gets watts to ramp by, other workouts and riders with an FTP stay as they are', () => {
+    const ride = { workoutNameSnapshot: RAMP_TEST_NAMES.pl, ftpWatts: null } as WorkoutExecution;
+    expect(withRampFtp(ride)?.ftpWatts).toBe(200);
+    const known = { ...ride, ftpWatts: 260 };
+    expect(withRampFtp(known)).toBe(known);
+    const other = { ...ride, workoutNameSnapshot: 'Próg' };
+    expect(withRampFtp(other)).toBe(other);
+    expect(withRampFtp(null)).toBeNull();
   });
 });

@@ -25,7 +25,7 @@ export default function CheckInScale({ label, value, onChange, max = 5, ends, fr
       alignItems: 'center', gap: 1.5, flexWrap: framed ? 'nowrap' : 'wrap',
       ...(framed && { py: 0.5, pl: 1.75, pr: 0.5, border: `1px solid ${tokens.panel.insetBorder}`, borderRadius: `${tokens.radius.inset}px`, background: tokens.panel.inset }),
     }}>
-      <Typography id={labelId} variant="body2" sx={{ fontWeight: tokens.type.weight.label, minWidth: framed ? 0 : 96, flex: framed ? 1 : undefined }}>{label}</Typography>
+      <Typography id={labelId} variant="body2" sx={{ fontWeight: tokens.type.weight.label, minWidth: framed ? 0 : 124, flex: framed ? 1 : undefined }}>{label}</Typography>
       <Box sx={{ display: 'grid', rowGap: 0.25 }}>
       <Box role="radiogroup" aria-labelledby={labelId} sx={{ display: 'flex', gap: 1 }}>
         {Array.from({ length: max }, (_, index) => index + 1).map(option => {

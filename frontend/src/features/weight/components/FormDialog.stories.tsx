@@ -18,7 +18,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  * `children` or use it for a yes/no question (that is `ConfirmDialog`).
  */
 const meta = {
-  title: 'Components/common/FormDialog',
+  title: 'Components/weight/FormDialog',
   component: FormDialog,
   args: {
     open: true,

@@ -50,7 +50,7 @@ const action = (a: TodayAction, props: Record<string, unknown> = {}) => (a.to
 
 function Figures({ items, variant = 'readout' }: { items: TodayFigure[]; variant?: 'readout' | 'stat' }) {
   return (
-    <Stack direction="row" spacing={{ xs: 2, md: 3.5 }} divider={<Divider orientation="vertical" flexItem />} sx={{ flexWrap: 'wrap', rowGap: 2 }}>
+    <Stack direction="row" useFlexGap spacing={{ xs: 2, md: 3.5 }} divider={<Divider orientation="vertical" flexItem />} sx={{ flexWrap: 'wrap', rowGap: 2 }}>
       {items.map((f) => <Metric key={f.key} variant={variant} label={f.label} value={f.value} unit={f.unit} hint={f.hint} />)}
     </Stack>
   );

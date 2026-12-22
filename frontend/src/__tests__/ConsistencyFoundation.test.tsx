@@ -4,8 +4,8 @@ import { AxiosError } from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import ConfirmDialog from '@/components/common/ConfirmDialog';
-import FormDialog from '@/components/common/FormDialog';
 import { AppUiProvider } from '@/context/AppUiContext';
+import FormDialog from '@/features/weight/components/FormDialog';
 import { useCountdown } from '@/hooks/useCountdown';
 import { useFormDialog } from '@/hooks/useFormDialog';
 import { useLocalStorage } from '@/hooks/useLocalStorage';

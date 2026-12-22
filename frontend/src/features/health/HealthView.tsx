@@ -13,10 +13,10 @@ import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import { Alert, Box, Button, CircularProgress, Collapse, Stack, TextField, Typography } from '@mui/material';
 import { useState } from 'react';
 
-import SwipeableContent from '@/components/common/SwipeableContent';
 import { EmptyState, EmptyValue, HeroCallout, PageHeader, Panel, ReadinessGauge, SegmentedTabs, StatusList, StatusPill, StatusRow, TrendChart } from '@/ui';
 
 import { healthMessages } from './messages';
+import SwipeableContent from './SwipeableContent';
 
 import type { HealthMetric, HealthMetricKey, HealthTab, HealthViewModel } from './healthModel';
 import type { SvgIconComponent } from '@mui/icons-material';

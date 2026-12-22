@@ -13,7 +13,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  * Key props: `open`, `title`, `message`, `confirmLabel?`, `cancelLabel?`, `onConfirm`, `onClose`.
  *
  * Do: pass translated `title`/`message` and a verb as `confirmLabel` ("Delete", not "OK").
- * Don't: use it for non-destructive questions or for forms — use `FormDialog` instead.
+ * Don't: use it for non-destructive questions or for forms — use a form dialog instead.
  */
 const meta = {
   title: 'Components/common/ConfirmDialog',

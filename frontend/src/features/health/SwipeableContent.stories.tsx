@@ -19,7 +19,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  * (zoomable charts, maps) — the gestures conflict.
  */
 const meta = {
-  title: 'Components/common/SwipeableContent',
+  title: 'Components/health/SwipeableContent',
   component: SwipeableContent,
   args: {
     onSwipeLeft: fn(),
