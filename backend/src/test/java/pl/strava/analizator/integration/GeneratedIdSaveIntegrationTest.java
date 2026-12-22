@@ -26,6 +26,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
 
+import pl.strava.analizator.elevation.application.ElevationService;
 import pl.strava.analizator.health.application.HealthService;
 import pl.strava.analizator.routes.application.RoutePlannerService;
 import pl.strava.analizator.routes.domain.PlannedRoute;
@@ -73,6 +74,8 @@ class GeneratedIdSaveIntegrationTest {
     private AthleteProfileRepository profileRepository;
     @MockitoBean
     private RouteRoutingPort routeRoutingPort;
+    @MockitoBean
+    private ElevationService elevationService;
 
     @Autowired
     private RoutePlannerService routePlannerService;

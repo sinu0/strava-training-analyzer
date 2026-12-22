@@ -4,8 +4,8 @@ Auto-loaded every Claude session — keep ≤ 25 lines. History is in `git log`.
 
 ## Now
 
-- **On master, not released yet** (2026-12-22): rides-only History, readable lists on phones, clear check-in scale, Today reasons once each, backend texts in Polish or English (`Accept-Language`), unread texts and the webhook token removed, route mode on the trainer (own route or past ride, simulator only so far). Next: the release; other open work in `docs/plans/leftovers.md`.
-- **Released 2026-12-22** (backend v1.3.56, frontend v1.8.31, Flyway V79): AI texts through the provider from Settings → AI (tested live only with Claude Sonnet 5.6); the old AI module is gone. What the night of 2026-12-21 changed: `git log`.
+- **Released 2026-12-22** (backend v1.3.57, frontend v1.8.32, no new migration): route mode on the trainer (own route or past ride; simulator only so far), rides-only History, readable lists on phones, backend texts in Polish or English (`Accept-Language`), webhook token removed. The home server has no Valhalla, so saved routes have no elevation there: route mode works with past rides only.
+- **On master, not released yet**: route generator fits the asked length better, ramp test without an FTP, aligned check-in scales. Next: open items in `docs/plans/leftovers.md`.
 - **Home server** (since 2026-12-20): https://strava.mariuszpacek.pl (VM103 `192.168.0.139`, homes@docker only), stack `strava` in the homelab-compose repo; images `git.mariuszpacek.pl/mariusz.pacek/strava-{backend,frontend,db}` built and pushed by hand, pinned by digest; Arcane GitOps auto-sync applies a new pin within 5 min. To do (user): Gitea repo `strava-training-analyzer` + secrets `REGISTRY_TOKEN`/`DEPLOY_KEY` for `.gitea/workflows/release.yml`; Strava callback domain → strava.mariuszpacek.pl; only one instance syncing Strava.
 - Indoor training plan + checklist: `docs/plans/indoor-training.md` (all done; route mode waits for a Suito test).
 - `db/Dockerfile` fixed (PostGIS 3.7 needs PostgreSQL 16.16); the local live DB container still runs the previous image (`stravaanalizator-db:latest`); the next `--build` of `db` switches (tested on a copy).

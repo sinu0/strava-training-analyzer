@@ -5,7 +5,9 @@ import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
+import java.util.stream.IntStream;
 
 import org.springframework.stereotype.Service;
 
@@ -13,6 +15,7 @@ import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.application.NotFoundException;
 import pl.strava.analizator.domain.geo.Geo;
 import pl.strava.analizator.domain.i18n.Lang;
+import pl.strava.analizator.elevation.application.ElevationService;
 import pl.strava.analizator.routes.domain.PlannedRoute;
 import pl.strava.analizator.routes.domain.RoutePlanningPreferences;
 import pl.strava.analizator.routes.domain.RoutePreview;
@@ -26,18 +29,23 @@ public class RoutePlannerService {
 
     private static final double BASE_SPEED_KMH = 25.0;
     private static final double GRADIENT_PENALTY_FACTOR = 0.8;
+    /** As many as the planner screen takes for its profile, so both give the same climb. */
+    private static final int ELEVATION_SAMPLES = 100;
 
     private final PlannedRouteRepository routeRepository;
     private final RouteRoutingPort routeRoutingPort;
+    private final ElevationService elevationService;
 
     public PlannedRoute createRoute(CreateRouteRequest request) {
         List<RouteWaypoint> waypoints = request.waypoints();
         List<double[]> polyline = request.polyline();
 
         BigDecimal totalDistance = calculateTotalDistance(polyline);
-        BigDecimal[] elevations = calculateElevation(request.elevations());
-        int estimatedTime = estimateTime(polyline, request.elevations());
-        int estimatedTss = estimateTss(estimatedTime, request.elevations());
+        List<Double> samples = request.elevations() == null || request.elevations().isEmpty()
+                ? lookUpElevations(polyline) : request.elevations();
+        BigDecimal[] elevations = calculateElevation(samples);
+        int estimatedTime = estimateTime(polyline, samples);
+        int estimatedTss = estimateTss(estimatedTime, samples);
 
         // no id: the entity's UUID is generated on insert; an id set here made save() merge a missing row
         PlannedRoute route = PlannedRoute.builder()
@@ -55,6 +63,16 @@ public class RoutePlannerService {
                 .build();
 
         return routeRepository.save(route);
+    }
+
+    /** Generated routes come without elevations; empty when the terrain data does not answer for every point. */
+    private List<Double> lookUpElevations(List<double[]> polyline) {
+        if (polyline.size() < 2) return List.of();
+        int count = Math.min(ELEVATION_SAMPLES, polyline.size());
+        List<double[]> points = IntStream.range(0, count)
+                .mapToObj(i -> polyline.get((int) Math.round(i * (polyline.size() - 1d) / (count - 1)))).toList();
+        List<Double> elevations = elevationService.lookup(points);
+        return elevations.stream().anyMatch(Objects::isNull) ? List.of() : elevations;
     }
 
     public List<PlannedRoute> listRoutes() {
