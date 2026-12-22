@@ -14,8 +14,8 @@ const preview = { ...routePreview, profile: 'road#1', pavedDistanceM: 8000, unpa
 
 describe('buildRouteSummary', () => {
   it('formats the key numbers and hides a zero TSS', () => {
-    expect(buildRouteSummary(input(), t).keyNumbers.map((k) => k.value)).toEqual(['10.0 km', '100 m', '30 min', '20']);
-    expect(buildRouteSummary(input({ estimatedTss: 0, estimatedTimeSec: 5400 }), t).keyNumbers.map((k) => k.value)).toEqual(['10.0 km', '100 m', '1 h 30 min', null]);
+    expect(buildRouteSummary(input(), t).keyNumbers.map((k) => k.value)).toEqual(['10,0 km', '100 m', '30 min', '20']);
+    expect(buildRouteSummary(input({ estimatedTss: 0, estimatedTimeSec: 5400 }), t).keyNumbers.map((k) => k.value)).toEqual(['10,0 km', '100 m', '1 h 30 min', null]);
     expect(buildRouteSummary(input(), t).details).toBeNull();
   });
 
@@ -49,8 +49,8 @@ describe('plannerCaption / toSavedRouteRows / formatDuration', () => {
   });
 
   it('summarises saved routes in one line', () => {
-    expect(toSavedRouteRows(savedRoutes)[0]).toEqual({ id: 'route-1', name: 'Tyniec loop', meta: '12.4 km · ↑ 118 m · 29 min · TSS 24' });
-    expect(toSavedRouteRows([{ ...savedRoutes[0]!, totalElevationGainM: 0 }])[0]!.meta).toBe('12.4 km · 29 min · TSS 24');
+    expect(toSavedRouteRows(savedRoutes)[0]).toEqual({ id: 'route-1', name: 'Tyniec loop', meta: '12,4 km · ↑ 118 m · 29 min · TSS 24' });
+    expect(toSavedRouteRows([{ ...savedRoutes[0]!, totalElevationGainM: 0 }])[0]!.meta).toBe('12,4 km · 29 min · TSS 24');
   });
 
   it('formats minutes and hours', () => {

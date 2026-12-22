@@ -17,9 +17,9 @@ const { t } = defineMessages({
     indoor: 'Rozważ trenażer lub lżejszy dzień',
     indoorDetail: 'Najlepsze okno nie przebija dziś sensownego progu ({score}/100).',
     indoorNoScoreDetail: 'Brak danych pogodowych, żeby ocenić okno na dziś.',
-    same: 'Tu i w {location} warunki są praktycznie takie same.',
-    better: { other: 'Tu jest lepiej niż w {location} o {diff} pkt.' },
-    worse: { other: 'Tu jest trudniej niż w {location} o {diff} pkt.' },
+    same: 'Tu i w lokalizacji {location} warunki są praktycznie takie same.',
+    better: { other: 'Tu jest o {diff} pkt lepiej niż w lokalizacji {location}.' },
+    worse: { other: 'Tu jest o {diff} pkt trudniej niż w lokalizacji {location}.' },
   },
   en: {
     rideNow: 'Ride now',

@@ -11,7 +11,7 @@ import { localDate } from '@/utils/localDate';
 import { adaptWeatherGradientForProfile, defaultWeatherScoringProfile } from '@/utils/weatherScoring';
 
 import { weatherMessages } from './messages';
-import { buildWeatherModel } from './weatherModel';
+import { buildWeatherModel, type WeatherPoint } from './weatherModel';
 import WeatherView from './WeatherView';
 
 /** Adapter of the weather studio: locations, point forecast and the local scoring profile in, `WeatherView` props out (`buildWeatherModel`). */
@@ -25,11 +25,15 @@ export default function WeatherPage() {
   const refreshCache = useRefreshWeatherCache();
   const [locationMenuAnchor, setLocationMenuAnchor] = useState<HTMLElement | null>(null);
   const activeLocation = locations.find((location) => location.active) ?? locations[0];
-  const [selectedPoint, setSelectedPoint] = useLocalStorage('weather-studio-point-v1', {
+  // null until the rider picks a point: the active location loads later and must not be frozen out by a stored default
+  const [pickedPoint, setSelectedPoint] = useLocalStorage<WeatherPoint | null>('weather-studio-point-v2', null);
+  const selectedPoint = useMemo(() => pickedPoint ?? {
     lat: activeLocation?.latitude ?? 50.0614,
     lon: activeLocation?.longitude ?? 19.9366,
     label: activeLocation?.name ?? t('page.defaultPointLabel'),
-  });
+  }, [pickedPoint, activeLocation, t]);
+  const atActiveLocation = activeLocation != null
+    && Math.abs(activeLocation.latitude - selectedPoint.lat) < 0.01 && Math.abs(activeLocation.longitude - selectedPoint.lon) < 0.01;
   const [profile, setProfile] = useLocalStorage('weather-studio-profile-v1', defaultWeatherScoringProfile);
 
   const { data: activeGradient } = useWeatherGradient(activeLocation?.name);
@@ -37,11 +41,11 @@ export default function WeatherPage() {
 
   const model = useMemo(() => buildWeatherModel({
     point: rawPointGradient ? adaptWeatherGradientForProfile(rawPointGradient, profile) : undefined,
-    active: activeGradient,
+    active: activeGradient && !atActiveLocation ? adaptWeatherGradientForProfile(activeGradient, profile) : undefined,
     selected: selectedPoint,
     today: localDate(),
     t,
-  }), [rawPointGradient, profile, activeGradient, selectedPoint, t]);
+  }), [rawPointGradient, profile, activeGradient, atActiveLocation, selectedPoint, t]);
 
   const handleProfileChange = (key: keyof typeof profile, value: number) => {
     setProfile((currentProfile) => ({ ...currentProfile, [key]: value }));

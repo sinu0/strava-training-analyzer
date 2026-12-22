@@ -19,6 +19,7 @@ import { getAppThemeTokens, type AppThemeTokens } from '@/theme/theme';
 import type { WeatherData } from '@/types/analytics';
 import { MapOverlay } from '@/ui';
 import LeafletMap from '@/ui/LeafletMap';
+import { formatNumber } from '@/utils/formatters';
 import { getWeatherUiIconPath } from '@/utils/illustrationAssets';
 import { findRouteInsertionIndex } from '@/utils/routePlannerMap';
 
@@ -283,7 +284,7 @@ function WeatherPopup({
         </Stack>
         <Typography variant="body2">{t('drawingMap.temperature', { value: Math.round(weather.temperature) })}</Typography>
         <Typography variant="body2">{t('drawingMap.wind', { value: Math.round(weather.windSpeed) })}</Typography>
-        <Typography variant="body2">{t('drawingMap.precipitation', { value: weather.precipitation.toFixed(1) })}</Typography>
+        <Typography variant="body2">{t('drawingMap.precipitation', { value: formatNumber(weather.precipitation) })}</Typography>
         <Typography variant="body2">
           {t('drawingMap.outdoorScore', { value: Math.round(weather.outdoorScore) })}
         </Typography>

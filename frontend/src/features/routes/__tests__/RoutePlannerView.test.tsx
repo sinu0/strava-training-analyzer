@@ -13,7 +13,7 @@ describe('RoutePlannerView', () => {
     renderView();
     expect(screen.getByRole('heading', { level: 1, name: 'Trasy' })).toBeDefined();
     expect(screen.getByLabelText('Statystyki')).toBeDefined();
-    expect(screen.getByText('12.4 km')).toBeDefined();
+    expect(screen.getByText('12,4 km')).toBeDefined();
     expect(screen.getByTestId('map')).toBeDefined();
     expect(screen.getByTestId('elevation')).toBeDefined();
   });

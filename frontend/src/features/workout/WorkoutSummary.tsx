@@ -4,6 +4,7 @@ import { useState } from 'react';
 
 import type { WorkoutExecution } from '@/types/training';
 import { Metric, Panel } from '@/ui';
+import { formatNumber } from '@/utils/formatters';
 
 import { formatClock } from './cockpit/format';
 import HrModePanel from './HrModePanel';
@@ -60,7 +61,7 @@ export default function WorkoutSummary({ execution, ride, fitDownloadUrl, record
             <Stack role="group" aria-label={t('summary.trainerDataAria')} direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 3 }}>
               <Metric variant="stat" label={t('summary.avgPower')} value={ride.avgPower ?? '—'} unit="W" />
               <Metric variant="stat" label="NP" value={ride.normalizedPower ?? '—'} unit="W" />
-              <Metric variant="stat" label="IF" value={ride.intensityFactor != null ? ride.intensityFactor.toFixed(2) : '—'} />
+              <Metric variant="stat" label="IF" value={ride.intensityFactor != null ? formatNumber(ride.intensityFactor, 2) : '—'} />
               <Metric variant="stat" label="TSS" value={ride.tss != null ? Math.round(ride.tss) : '—'} />
               <Metric variant="stat" label={t('summary.avgHeartRate')} value={ride.avgHeartRate ?? '—'} unit="bpm" />
               <Metric variant="stat" label={t('summary.avgCadence')} value={ride.avgCadence ?? '—'} unit="rpm" />

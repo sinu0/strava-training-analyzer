@@ -30,7 +30,7 @@ function Screen({ overview }: { overview: WeightOverview }) {
       <Route element={<AppLayout />}>
         <Route path="/weight" element={(
           <Page maxWidth={1200}>
-            <WeightView model={buildWeightModel(overview, weightMessages.t, 'pl-PL')} onAddWeight={none} onEditGoal={none} onDeleteGoal={none} />
+            <WeightView model={buildWeightModel(overview, weightMessages.t, 'pl-PL', '2026-11-11')} onAddWeight={none} onEditGoal={none} onDeleteGoal={none} />
           </Page>
         )} />
       </Route>

@@ -2,6 +2,8 @@ import { Box, Typography } from '@mui/material';
 import { useMemo } from 'react';
 import { AreaChart, Area, ReferenceLine, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 
+import { formatNumber } from '@/utils/formatters';
+
 import { useChartVisuals } from './ChartFrame';
 import { useTokens } from './tokens';
 
@@ -25,7 +27,7 @@ export interface ElevationProfileProps {
 
 function formatDistance(meters: number): string {
   if (meters < 1000) return `${Math.round(meters)} m`;
-  return `${(meters / 1000).toFixed(1)} km`;
+  return `${formatNumber(meters / 1000)} km`;
 }
 
 /** Elevation over distance as a soft area; `onHover` reports the index under the cursor. Fills its parent's height. */
@@ -73,7 +75,7 @@ export default function ElevationProfile({ points, emptyLabel, elevationLabel, o
             dataKey="distKm"
             type="number"
             domain={['dataMin', 'dataMax']}
-            tickFormatter={(v) => `${v.toFixed(1)}`}
+            tickFormatter={(v) => formatNumber(v)}
             {...chart.axis}
           />
           {/* from the lowest point, not from sea level: a 300 m high plateau would flatten every hill */}

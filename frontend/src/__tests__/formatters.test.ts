@@ -79,10 +79,10 @@ describe('timestamps', () => {
 
 describe('formatNumber', () => {
   it('formats with default 1 decimal', () => {
-    expect(formatNumber(3.456)).toBe('3.5');
+    expect(formatNumber(3.456)).toBe('3,5');
   });
   it('formats with custom decimals', () => {
-    expect(formatNumber(3.456, 2)).toBe('3.46');
+    expect(formatNumber(3.456, 2)).toBe('3,46');
   });
 });
 

@@ -8,6 +8,7 @@ import type { MapTileVariant } from '@/constants/mapTiles';
 import { formatRoutingProfile, routePlannerControlsMessages } from '@/features/routes/messages';
 import type { GeneratedRouteSuggestion, GeneratedRouteStyle } from '@/types/route';
 import { MapOverlay, PageDots } from '@/ui';
+import { formatNumber } from '@/utils/formatters';
 
 import RouteDrawingMap, { type RouteWeatherMarker } from './RouteDrawingMap';
 
@@ -150,7 +151,7 @@ export default function RouteMap({
             }}>
               <Chip
                 size="small"
-                label={`${((generatedAlternatives[selectedAlternativeIndex]?.preview.distanceM ?? 0) / 1000).toFixed(1)} km`}
+                label={`${formatNumber((generatedAlternatives[selectedAlternativeIndex]?.preview.distanceM ?? 0) / 1000)} km`}
                 variant="outlined"
               />
               <Chip

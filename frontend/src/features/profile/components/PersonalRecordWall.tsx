@@ -9,7 +9,9 @@ import { Typography } from '@mui/material';
 import { recordLabel } from '@/features/profile/backendLabels';
 import { profileMessages, type ProfileMessageKey } from '@/features/profile/messages';
 import { usePersonalRecords, type PersonalRecord } from '@/hooks/usePersonalRecords';
+import { getLocale } from '@/i18n';
 import { StatusList, StatusPill, StatusRow } from '@/ui';
+import { formatDuration } from '@/utils/formatters';
 
 import type { ReactNode } from 'react';
 
@@ -40,6 +42,14 @@ export function currentBests(records: PersonalRecord[]): PersonalRecord[] {
     if (!held || r.recordValue > held.recordValue) best.set(r.recordType, r);
   }
   return [...best.values()];
+}
+
+/** "5 h 08 min", "120,9 km", "1269 m": times as a duration, climbing in whole metres, the rest with at most one decimal. */
+export function recordValueText(r: PersonalRecord): string {
+  const { unit } = recordLabel(r);
+  if (r.recordType === 'LONGEST_DURATION') return formatDuration(r.recordValue * 60, 'text');
+  if (r.recordType === 'MOST_WEEKLY_HOURS') return formatDuration(r.recordValue * 3600, 'text');
+  return `${r.recordValue.toLocaleString(getLocale(), { maximumFractionDigits: unit === 'm' ? 0 : 1 })} ${unit}`;
 }
 
 /** Personal records as a divided list (up to three per kind); a row opens the ride that set it. */
@@ -73,7 +83,7 @@ export default function PersonalRecordWall() {
             {r.improvementPercent != null && r.improvementPercent > 0 ? (
               <StatusPill size="sm" variant="outline" tone="success" label={`+${r.improvementPercent.toFixed(0)}%`} />
             ) : null}
-            <Typography variant="h6" component="span" sx={{ ml: 1.5, whiteSpace: 'nowrap' }}>{r.recordValue} {recordLabel(r).unit}</Typography>
+            <Typography variant="h6" component="span" sx={{ ml: 1.5, whiteSpace: 'nowrap' }}>{recordValueText(r)}</Typography>
           </StatusRow>
         ));
       })}

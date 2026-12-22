@@ -1,7 +1,7 @@
 import type { MapTileVariant } from '@/constants/mapTiles';
 import { formatRoutingNotice, formatRoutingProfile, type routePlannerControlsMessages } from '@/features/routes/messages';
 import type { PlannedRoute, RoutePreview } from '@/types/route';
-import { formatDuration } from '@/utils/formatters';
+import { formatDuration, formatNumber } from '@/utils/formatters';
 
 type T = ReturnType<typeof routePlannerControlsMessages.useT>;
 type ShareKey = 'stats.pavedChip' | 'stats.unpavedChip' | 'stats.cyclewayChip' | 'stats.quietChip' | 'stats.cycleRouteChip' | 'stats.familiarChip';
@@ -48,7 +48,7 @@ export function buildRouteSummary(input: RouteSummaryInput, t: T): RouteSummary 
   ].filter(Boolean).join(' · ') : null;
   return {
     keyNumbers: [
-      { key: 'distance', label: t('stats.distance'), value: `${(totalDistance / 1000).toFixed(1)} km`, primary: true },
+      { key: 'distance', label: t('stats.distance'), value: `${formatNumber(totalDistance / 1000)} km`, primary: true },
       { key: 'gain', label: t('stats.elevationGain'), value: `${Math.round(input.totalGain)} m` },
       { key: 'time', label: t('stats.estimatedTime'), value: formatDuration(input.estimatedTimeSec, 'text') },
       { key: 'tss', label: t('stats.estimatedTss'), value: input.estimatedTss > 0 ? String(input.estimatedTss) : null },
@@ -78,7 +78,7 @@ export function toSavedRouteRows(routes: PlannedRoute[]): SavedRouteRow[] {
     id: route.id,
     name: route.name,
     meta: [
-      `${(route.totalDistanceM / 1000).toFixed(1)} km`,
+      `${formatNumber(route.totalDistanceM / 1000)} km`,
       // 0 means saved without elevation data, not a flat route
       ...(route.totalElevationGainM > 0 ? [`↑ ${Math.round(route.totalElevationGainM)} m`] : []),
       formatDuration(route.estimatedTimeSec, 'text'), `TSS ${route.estimatedTss}`,
