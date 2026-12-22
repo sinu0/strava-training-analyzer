@@ -36,6 +36,7 @@ export default function TodayPage() {
   const { t: common } = useI18n();
 
   const data = today.data;
+  const fromHour = new Date().getHours();
   const model = useMemo(() => (data ? buildTodayModel({
     data,
     t,
@@ -47,8 +48,9 @@ export default function TodayPage() {
     trainingState: trainingState.data,
     weeklyLoad: [...(weekly.data ?? [])].sort((a, b) => a.weekStart.localeCompare(b.weekStart)).flatMap((week) => (week.totalTss == null ? [] : [Math.round(week.totalTss)])), // an unknown week is no 0
     weather: weather.data,
+    fromHour,
     forecast: forecast.data,
-  }) : null), [data, t, f, common, readiness.data?.score, nextProfile, trainingState.data, weekly.data, weather.data, forecast.data]);
+  }) : null), [data, t, f, common, readiness.data?.score, nextProfile, trainingState.data, weekly.data, weather.data, fromHour, forecast.data]);
 
   if (today.isLoading) return <LoadingState message={t('buildingCockpit')} />;
   if (today.isError || !model || !data) {

@@ -88,6 +88,8 @@ describe('weatherScoring', () => {
 
     expect(decision.variant).toBe('wait');
     expect(decision.title).toContain('Poczekaj');
+    // the window has started: nothing to wait for
+    expect(buildWeatherDecision(adjusted, 8)).toMatchObject({ variant: 'ride-now', title: 'Jedź teraz' });
   });
 });
 

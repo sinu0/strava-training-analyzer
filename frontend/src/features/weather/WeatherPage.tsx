@@ -39,13 +39,15 @@ export default function WeatherPage() {
   const { data: activeGradient } = useWeatherGradient(activeLocation?.name);
   const { data: rawPointGradient } = useWeatherPointGradient(selectedPoint.lat, selectedPoint.lon, selectedPoint.label);
 
+  const fromHour = new Date().getHours();
   const model = useMemo(() => buildWeatherModel({
     point: rawPointGradient ? adaptWeatherGradientForProfile(rawPointGradient, profile) : undefined,
     active: activeGradient && !atActiveLocation ? adaptWeatherGradientForProfile(activeGradient, profile) : undefined,
     selected: selectedPoint,
     today: localDate(),
+    fromHour,
     t,
-  }), [rawPointGradient, profile, activeGradient, atActiveLocation, selectedPoint, t]);
+  }), [rawPointGradient, profile, activeGradient, atActiveLocation, selectedPoint, t, fromHour]);
 
   const handleProfileChange = (key: keyof typeof profile, value: number) => {
     setProfile((currentProfile) => ({ ...currentProfile, [key]: value }));

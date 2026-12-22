@@ -30,6 +30,8 @@ export interface TodayModelInput {
   /** Weekly TSS, oldest first. */
   weeklyLoad: number[];
   weather?: WeatherGradient | null;
+  /** The current hour: the weather strip starts with it. */
+  fromHour?: number;
   /** Day-form (cardiac cost) forecast; listed only when `trusted`. */
   forecast?: Forecast | null;
 }
@@ -58,7 +60,7 @@ const clock = (hour: string) => (hour.length > 5 ? hour.slice(11, 16) : hour);
 
 /** Maps the Today data sources onto the display-ready `TodayViewModel` (pure; `TodayPage` feeds it from the hooks). */
 export function buildTodayModel(input: TodayModelInput): TodayViewModel {
-  const { data, locale, readinessScore, nextProfile, trainingState, weeklyLoad, weather, forecast, t, f } = input;
+  const { data, locale, readinessScore, nextProfile, trainingState, weeklyLoad, weather, forecast, fromHour = 0, t, f } = input;
   // the API sends category codes (SWEET_SPOT); the rider reads "Sweet spot"
   const category = (code: string | null | undefined) => (code ? CATEGORY_LABELS[code as keyof typeof CATEGORY_LABELS] ?? code : null);
   const weeksOff = breakWeeks(data.asOf, data.lastActivity?.startedAt);
@@ -141,7 +143,7 @@ export function buildTodayModel(input: TodayModelInput): TodayViewModel {
 
   const day = weather?.days[0];
   const hourOf = (value: string) => Number(clock(value).slice(0, 2));
-  const tiles = (day?.hourlyScores ?? []).filter((hour) => { const h = hourOf(hour.hour); return h >= 8 && h <= 18 && h % 2 === 0; }).slice(0, 6);
+  const tiles = (day?.hourlyScores ?? []).filter((hour) => { const h = hourOf(hour.hour); return h >= Math.max(8, fromHour) && h <= 22 && h % 2 === 0; }).slice(0, 6);
   // the strip shows even hours: mark the first one inside the best window
   const best = day ? tiles.findIndex((hour) => hourOf(hour.hour) >= hourOf(day.bestWindowStart) && hourOf(hour.hour) < hourOf(day.bestWindowEnd)) : -1;
   const weatherModel: TodayViewModel['weather'] = day ? {

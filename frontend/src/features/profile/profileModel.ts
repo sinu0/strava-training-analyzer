@@ -11,7 +11,7 @@ export interface ProfileViewModel {
   name: string;
   initials: string;
   strava: { connected: boolean; label: string };
-  /** "od 2023"; null without a creation date. */
+  /** "w aplikacji od 2023"; null without a creation date. */
   since: string | null;
   /** Subtitle: the streak verdict. */
   lead: string;
