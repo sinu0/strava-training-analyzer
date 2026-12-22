@@ -7,7 +7,7 @@ import { forwardRef, useCallback, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { profileMessages } from '@/features/profile/messages';
-import { useRecentActivities } from '@/hooks/useSummaries';
+import { useActivitiesWithPhotos } from '@/hooks/useSummaries';
 import { getAppThemeTokens } from '@/theme/theme';
 import type { ActivitySummary } from '@/types/activity';
 import { MediaCaption, PageDots, PhotoTile, RoundAction, StatusList, StatusRow } from '@/ui';
@@ -55,7 +55,7 @@ function formatStartedAt(value?: string) {
 }
 
 export default function ProfileGallery() {
-  const { data: activities = [] } = useRecentActivities(200);
+  const { data: activities = [] } = useActivitiesWithPhotos();
   const navigate = useNavigate();
   const t = profileMessages.useT();
   const [page, setPage] = useState(0);
@@ -123,7 +123,7 @@ export default function ProfileGallery() {
         <Box
           sx={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))',
+            gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(auto-fill, minmax(150px, 1fr))' },
             gap: 1,
             px: 4,
           }}

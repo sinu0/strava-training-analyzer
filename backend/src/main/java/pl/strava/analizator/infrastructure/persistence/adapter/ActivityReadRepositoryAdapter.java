@@ -3,8 +3,10 @@ package pl.strava.analizator.infrastructure.persistence.adapter;
 import java.time.OffsetDateTime;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -48,6 +50,12 @@ public class ActivityReadRepositoryAdapter implements ActivityReadRepository {
     public List<ActivityCoreView> findCoresBetween(OffsetDateTime from, OffsetDateTime to) {
         return jpaRepository.findV2Summaries(true, SportTypes.matching(null), null, from, to, Pageable.unpaged()).getContent().stream()
                 .map(this::toDomain).toList();
+    }
+
+    @Override
+    public Map<UUID, List<String>> findPhotoUrls() {
+        return jpaRepository.findPhotos().stream().filter(row -> row.getPhotoUrls() != null && !row.getPhotoUrls().isEmpty())
+                .collect(Collectors.toMap(ActivityJpaRepository.PhotosProjection::getId, ActivityJpaRepository.PhotosProjection::getPhotoUrls));
     }
 
     private ActivityCoreView toDomain(ActivityCoreProjection projection) {

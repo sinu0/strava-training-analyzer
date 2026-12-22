@@ -26,3 +26,11 @@ export function useRecentActivities(size = 5) {
     },
   });
 }
+
+/** Every activity with photos, newest first; the list above carries no photos. */
+export function useActivitiesWithPhotos() {
+  return useQuery<ActivitySummary[]>({
+    queryKey: ['recentActivities', 'photos'],
+    queryFn: async () => (await apiClient.get<ActivitySummary[]>('/v2/activities/photos')).data,
+  });
+}

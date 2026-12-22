@@ -4,14 +4,14 @@ import ProfileGallery from './ProfileGallery';
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
-const KEY = ['recentActivities', 200];
+const KEY = ['recentActivities', 'photos'];
 
 /**
- * Photo grid from the recent activities (`photoUrls`), twelve per page, with a lightbox showing the
+ * Photo grid from every activity with photos (`photoUrls`), twelve per page, with a lightbox showing the
  * ride's stats and a link to the activity. Shows an empty state when no ride has photos.
  * Used by `features/profile/ProfilePage.tsx` (`<ProfileGallery />`).
  *
- * Data: `useRecentActivities(200)` → `['recentActivities', 200]`.
+ * Data: `useActivitiesWithPhotos()` → `['recentActivities', 'photos']`.
  * Do: keep media colours in `tokens.media.*` (the lightbox is always dark).
  * Don't: load full-size images eagerly — thumbnails use `loading="lazy"`.
  */

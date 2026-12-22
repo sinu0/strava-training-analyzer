@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.application.V2ActivityService;
 import pl.strava.analizator.application.dto.ActivityStreamsDto;
+import pl.strava.analizator.application.dto.ActivitySummaryDto;
 import pl.strava.analizator.application.dto.ActivitySummaryPageDto;
 import pl.strava.analizator.application.dto.ActivityV2DetailDto;
 import pl.strava.analizator.application.dto.LapDto;
@@ -34,6 +35,11 @@ public class V2ActivityController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
         return activityService.findActivities(sportType, query, from, to, page, size);
+    }
+
+    @GetMapping("/photos")
+    public List<ActivitySummaryDto> findActivitiesWithPhotos() {
+        return activityService.findActivitiesWithPhotos();
     }
 
     @GetMapping("/{id}")

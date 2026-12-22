@@ -5,6 +5,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -93,6 +96,17 @@ class ActivityReadRepositoryIntegrationTest {
         assertThat(ride.isIndoor()).isTrue();
         assertThat(ride.isOutdoorCycling()).isFalse();
         assertThat(readRepository.findCoreById(ride.getId()).orElseThrow().getDeviceName()).isEqualTo("Zwift");
+    }
+
+    @Test
+    void findsPhotosOnlyOfRidesThatHaveThem() {
+        save("no photos", FROM);
+        jpaRepository.save(ActivityEntity.builder().name("empty").source("STRAVA").sportType("Ride")
+                .externalId("empty").startedAt(FROM).photoUrls(List.of()).build());
+        UUID withPhotos = jpaRepository.save(ActivityEntity.builder().name("photos").source("STRAVA").sportType("Ride")
+                .externalId("photos").startedAt(FROM).photoUrls(List.of("https://a/1.jpg", "https://a/2.jpg")).build()).getId();
+
+        assertThat(readRepository.findPhotoUrls()).containsExactlyEntriesOf(Map.of(withPhotos, List.of("https://a/1.jpg", "https://a/2.jpg")));
     }
 
     private void save(String name, OffsetDateTime startedAt) {

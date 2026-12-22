@@ -2,6 +2,7 @@ package pl.strava.analizator.application;
 
 import java.time.OffsetDateTime;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -76,6 +77,19 @@ public class V2ActivityService {
                 .size(result.size())
                 .totalPages(result.totalPages())
                 .build();
+    }
+
+    /** Every activity with photos, newest first. */
+    public List<ActivitySummaryDto> findActivitiesWithPhotos() {
+        Map<UUID, List<String>> photos = activityReadRepository.findPhotoUrls();
+        return activityReadRepository.findCoresByIds(photos.keySet()).stream()
+                .sorted(Comparator.comparing(ActivityCoreView::getStartedAt).reversed())
+                .map(activity -> {
+                    ActivitySummaryDto summary = toSummary(activity, null, null);
+                    summary.setPhotoUrls(photos.get(activity.getId()));
+                    return summary;
+                })
+                .toList();
     }
 
     private String normalizedQuery(String value) {
