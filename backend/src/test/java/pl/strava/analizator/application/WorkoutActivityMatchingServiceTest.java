@@ -14,6 +14,8 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -117,8 +119,9 @@ class WorkoutActivityMatchingServiceTest {
         org.mockito.Mockito.verify(executionRepository).save(org.mockito.ArgumentMatchers.argThat(saved -> ride.getId().equals(saved.getActivityId())));
     }
 
-    @Test
-    void aHeartRateModeRideIsNotScoredAgainstPowerTargets() {
+    @ParameterizedTest
+    @ValueSource(strings = {"hr", "route"})
+    void aRideFollowingPulseOrRouteIsNotScoredAgainstPowerTargets(String mode) {
         WorkoutExecution run = execution(WorkoutExecutionStatus.COMPLETED, 3000);
         Activity ride = activity("VirtualRide", -60, 3200, null, null);
         when(executionRepository.findFinishedWithoutActivity()).thenReturn(List.of(run));
@@ -127,7 +130,8 @@ class WorkoutActivityMatchingServiceTest {
                 event(run.getId(), 1, "START", 0, 0, 0),
                 WorkoutExecutionEvent.builder().id(UUID.randomUUID()).executionId(run.getId()).sequenceNo(2).eventType("COMPLETE")
                         .occurredAt(START.plusSeconds(3000)).workoutElapsedMs(3_000_000).stepIndex(0)
-                        .payload("{\"controlMode\":\"hr\"}").idempotencyKey("finish").createdAt(START.plusSeconds(3000)).build()));
+                        .payload("{\"controlMode\": \"" + mode + "\"}") // spaced as PostgreSQL prints jsonb
+                        .idempotencyKey("finish").createdAt(START.plusSeconds(3000)).build()));
 
         service.matchImported(ride);
 

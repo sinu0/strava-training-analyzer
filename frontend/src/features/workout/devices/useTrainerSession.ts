@@ -51,12 +51,14 @@ function describeError(error: unknown): string | null {
  */
 export function useTrainerSession(
   execution: WorkoutExecution | null,
-  { search = typeof window === 'undefined' ? '' : window.location.search, onSample, onHeartbeat, hrTargetBpm, restoredMetrics, restoredRoute }: {
+  { search = typeof window === 'undefined' ? '' : window.location.search, onSample, onHeartbeat, hrTargetBpm, restoredMetrics, restoredRoute, restoredMode }: {
     search?: string;
     /** Session totals saved before a reload, read once. */
     restoredMetrics?: LiveMetricsState | null;
     /** Place on the route saved before a reload, read once. */
     restoredRoute?: RoutePosition | null;
+    /** Control mode of this ride before a reload, read once. */
+    restoredMode?: ControlMode | null;
     /** Pulse the heart-rate mode holds. */
     hrTargetBpm?: number;
     onSample?: (sample: RideSample) => void;
@@ -86,7 +88,7 @@ export function useTrainerSession(
   // the rider's last control mode carries over to the next ride (e.g. heart-rate mode for easy weeks), except that
   // heart-rate and route modes never start a ride with power targets, which they ignore (a ramp test would be capped at 85 % FTP)
   const [storedMode, setStoredMode] = useLocalStorage<ControlMode>('workout-control-mode', 'erg');
-  const [rideMode, setRideMode] = useState<ControlMode | null>(null);
+  const [rideMode, setRideMode] = useState<ControlMode | null>(() => (restoredMode && CONTROL_MODES.includes(restoredMode) ? restoredMode : null));
   const remembered = CONTROL_MODES.includes(storedMode) ? storedMode : 'erg';
   const structured = (execution?.stepsSnapshot ?? []).some((step) =>
     step.powerPctFtpLow != null || step.powerPctFtpHigh != null || step.onPowerPctFtpLow != null || step.onPowerPctFtpHigh != null);

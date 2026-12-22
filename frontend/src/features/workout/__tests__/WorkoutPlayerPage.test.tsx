@@ -1,4 +1,5 @@
 import { ThemeProvider } from '@mui/material/styles';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import '@testing-library/jest-dom/vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -51,11 +52,13 @@ function execution(status: WorkoutExecution['status'] = 'RUNNING'): WorkoutExecu
 
 function renderPlayer() {
   return render(
-    <ThemeProvider theme={theme}>
-      <MemoryRouter initialEntries={['/workout/execution-1']}>
-        <Routes><Route path="/workout/:executionId" element={<WorkoutPlayerPage />} /></Routes>
-      </MemoryRouter>
-    </ThemeProvider>,
+    <QueryClientProvider client={new QueryClient()}>
+      <ThemeProvider theme={theme}>
+        <MemoryRouter initialEntries={['/workout/execution-1']}>
+          <Routes><Route path="/workout/:executionId" element={<WorkoutPlayerPage />} /></Routes>
+        </MemoryRouter>
+      </ThemeProvider>
+    </QueryClientProvider>,
   );
 }
 

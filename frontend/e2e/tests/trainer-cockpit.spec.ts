@@ -126,7 +126,8 @@ test.describe('Tryb trenażera', () => {
     await page.route('**/api/routes', (route) => route.fulfill({ json: [] }));
     await page.route('**/api/v2/activities?*', (route) => route.fulfill({ json: { items: [ride], page: 0, size: 100, totalElements: 1 } }));
     await page.route('**/api/v2/activities/hill', (route) => route.fulfill({ json: ride }));
-    await page.route('**/api/v2/activities/hill/streams?*', (route) => route.fulfill({ json: { distance, altitude: distance.map((d) => 300 + d * 0.05) } }));
+    let streamsReady = Promise.resolve();
+    await page.route('**/api/v2/activities/hill/streams?*', async (route) => { await streamsReady; await route.fulfill({ json: { distance, altitude: distance.map((d) => 300 + d * 0.05) } }); });
     await page.goto('/workout/exec-e2e?devices=sim');
     await connectSimulatedDevices(page);
 
@@ -144,8 +145,15 @@ test.describe('Tryb trenażera', () => {
     const meters = () => page.evaluate(() => JSON.parse(localStorage.getItem('workout-trace:exec-e2e') ?? '{}').route?.meters ?? 0);
     await expect.poll(meters, { timeout: 40_000 }).toBeGreaterThan(20);
     const saved = await meters();
+    let release = () => {};
+    streamsReady = new Promise<void>((resolve) => { release = resolve; });
     await page.reload();
     await connectSimulatedDevices(page);
+    // media mode hides the route panel: a route still loading must reach the trainer all the same
+    await page.getByRole('button', { name: 'Tryb mediów', exact: true }).click();
+    release();
+    await expect(page.getByText(/^nachylenie \d,\d%$/).first()).toBeVisible({ timeout: 10_000 });
+    await page.getByRole('button', { name: 'Wyjdź z trybu mediów' }).click();
     await expect(control.getByText(/trudność 90%/)).toBeVisible();
     expect(await meters()).toBeGreaterThanOrEqual(saved);
   });

@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -159,7 +160,7 @@ public class WorkoutExecutionService {
         }
         finished = executionRepository.save(finished.toBuilder().finishIdempotencyKey(idempotencyKey).build());
         appendEvent(finished, abort ? "ABORT" : "COMPLETE", idempotencyKey, at,
-                HR_CONTROL_MODE.equals(controlMode) ? "{\"controlMode\":\"hr\"}" : "{}");
+                MODES_WITHOUT_POWER_TARGETS.contains(String.valueOf(controlMode)) ? "{\"controlMode\":\"" + controlMode + "\"}" : "{}");
         updatePlanStatus(finished, abort);
         saveCoachingFeedback(finished);
         matchRideAfterCommit();
@@ -181,7 +182,7 @@ public class WorkoutExecutionService {
     }
 
     static final long PARTIAL_AFTER_MS = 5 * 60_000L;
-    public static final String HR_CONTROL_MODE = "hr";
+    private static final Set<String> MODES_WITHOUT_POWER_TARGETS = Set.of("hr", "route");
 
     /**
      * The ride may already be imported (the Garmin synced before Finish was tapped, or the offline queue sent it

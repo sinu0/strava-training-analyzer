@@ -1,6 +1,7 @@
 import axios from 'axios';
 
 import apiClient from '@/api/client';
+import { getSelectedLanguage } from '@/i18n';
 import type { TrainingPlan, WorkoutDeliveryCapability, WorkoutExecution } from '@/types/training';
 import { isRetryableApiError } from '@/utils/errorHandling';
 
@@ -116,7 +117,8 @@ export async function flushWorkoutQueue(): Promise<number> {
 }
 
 export function scheduledExportUrl(planId: string, format: 'fit' | 'zwo'): string {
-  return `/api/v2/workouts/scheduled/${planId}/export/${format}`;
+  // a plain link: the browser would send its own language instead of the app's
+  return `/api/v2/workouts/scheduled/${planId}/export/${format}?lang=${getSelectedLanguage()}`;
 }
 
 /** Uploads one recorded chunk; the server stores it idempotently by chunk index. */

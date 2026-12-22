@@ -15,6 +15,7 @@ import { useFloatingHud } from './media/floatingHud';
 import MediaDock from './media/MediaDock';
 import { useFullscreen } from './media/useFullscreen';
 import { cockpitMessages } from './messages';
+import { useRideRoute } from './useRideRoute';
 
 import type { TrainerSessionApi } from '../devices/useTrainerSession';
 import type { WakeMode, WorkoutAction } from '../useWorkoutExecution';
@@ -75,7 +76,10 @@ export default function TrainerCockpit({
   const hrTarget = snapshot.hr.targetBpm;
   const routeMode = snapshot.mode === 'route';
   const [difficulty, setDifficulty] = useLocalStorage('workout-route-difficulty', 100);
-  const { setRouteDifficulty } = api;
+  const { setRoute, setRouteDifficulty } = api;
+  const rideRoute = useRideRoute(routeMode);
+  const { route, rideable } = rideRoute;
+  useEffect(() => { setRoute(route && rideable ? route : null); }, [setRoute, route, rideable]);
   useEffect(() => { setRouteDifficulty(difficulty); }, [setRouteDifficulty, difficulty]);
   // where workout power targets are ignored, ± (dock buttons, arrow keys) moves the pulse target or the route difficulty
   const intensity = useCallback((delta: number) => {
@@ -136,7 +140,7 @@ export default function TrainerCockpit({
       routePanel={routeMode ? (
         <Suspense fallback={null}>
           {/* 20 m steps: the chart and the map need not redraw with every reading */}
-          <RoutePanel meters={Math.round((snapshot.route?.meters ?? 0) / 20) * 20} onRoute={api.setRoute} onRestart={api.restartRoute} />
+          <RoutePanel meters={Math.round((snapshot.route?.meters ?? 0) / 20) * 20} ride={rideRoute} onRestart={api.restartRoute} />
         </Suspense>
       ) : null}
       onBack={onBack}

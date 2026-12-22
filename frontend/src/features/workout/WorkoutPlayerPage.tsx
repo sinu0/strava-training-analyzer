@@ -10,7 +10,7 @@ import TrainerCockpit from './cockpit/TrainerCockpit';
 import { clampHrTarget, defaultHrTarget } from './devices/hrController';
 import { spinDownActive } from './devices/types';
 import { useTrainerSession } from './devices/useTrainerSession';
-import { hrControlMode, hrModeSummary, SETTLE_SECONDS, type HrModeSample } from './hrModeSummary';
+import { hrModeSummary, rideControlMode, SETTLE_SECONDS, type HrModeSample } from './hrModeSummary';
 import { workoutMessages } from './messages';
 import { clearActiveExecution } from './offlineStore';
 import { PEDALLING_MIN_WATTS, usePedalClock } from './pedalClock';
@@ -35,7 +35,7 @@ export default function WorkoutPlayerPage() {
   const { executionId = '' } = useParams();
   const navigate = useNavigate();
   // HR samples are recorded only while the trainer follows a heart-rate target
-  const player = useWorkoutExecution(executionId, () => hrControlMode(hrSamples.current.length, riddenMs.current / 1000));
+  const player = useWorkoutExecution(executionId, () => rideControlMode(hrSamples.current.length, routeSeconds.current, riddenMs.current / 1000));
   const execution = useMemo(() => withRampFtp(player.execution), [player.execution]);
   const profileFtp = player.execution?.ftpWatts ?? null;
   const riddenMs = useRef(0);
@@ -48,6 +48,8 @@ export default function WorkoutPlayerPage() {
   // seconds ridden in heart-rate mode, for the summary; the ref is read when the summary renders
   const hrTargetNow = useRef<number | null>(null);
   const hrSamples = useRef<HrModeSample[]>(restored.hr);
+  const routeSeconds = useRef(restored.routeSeconds);
+  const routeModeNow = useRef(false);
   const hrRun = useRef<{ startedAt: number; lastAt: number } | null>(null);
 
   // counts every recorded second, so the trace is saved even without FTP (no power points then)
@@ -56,6 +58,7 @@ export default function WorkoutPlayerPage() {
   const onSample = useCallback((sample: RideSample) => {
     recordSample(sample);
     setSamplesSeen((count) => count + 1);
+    if (routeModeNow.current) routeSeconds.current += 1;
     if (hrTargetNow.current != null) {
       // a gap over a minute (pause, ride left in another mode) restarts the settling minutes
       const run = hrRun.current;
@@ -73,25 +76,28 @@ export default function WorkoutPlayerPage() {
 
   const [storedHrTarget, setHrTarget] = useLocalStorage<number | null>('workout-hr-target', null);
   const hrTargetBpm = storedHrTarget ?? defaultHrTarget(execution?.lthrBpm);
-  const trainer = useTrainerSession(execution, { onSample, onHeartbeat: player.reconcile, hrTargetBpm, restoredMetrics: restored.metrics, restoredRoute: restored.route });
+  const trainer = useTrainerSession(execution, { onSample, onHeartbeat: player.reconcile, hrTargetBpm, restoredMetrics: restored.metrics, restoredRoute: restored.route, restoredMode: restored.mode });
   // persisted every 15 s, not every second (a 2-hour trace is a few hundred kB of JSON), and at once when the ride
-  // ends: Android may kill the tab on the summary screen
+  // ends (Android may kill the tab on the summary screen) or the control mode changes (a reload must not bring the old one back)
   const savedAt = useRef(0);
-  const { metricsState, routeState } = trainer;
+  const savedMode = useRef(restored.mode);
+  const { metricsState, routeState, snapshot: { mode } } = trainer;
   const ended = execution?.status === 'COMPLETED' || execution?.status === 'ABORTED';
   useEffect(() => {
-    if (!samplesSeen || (!ended && Date.now() - savedAt.current < TRACE_SAVE_MS)) return;
+    if (!samplesSeen || (!ended && savedMode.current === mode && Date.now() - savedAt.current < TRACE_SAVE_MS)) return;
     savedAt.current = Date.now();
-    saveTrace(executionId, { power: actualPower, hr: hrSamples.current, metrics: metricsState(), route: routeState() });
-  }, [samplesSeen, ended, actualPower, executionId, metricsState, routeState]);
+    savedMode.current = mode;
+    saveTrace(executionId, { power: actualPower, hr: hrSamples.current, metrics: metricsState(), route: routeState(), routeSeconds: routeSeconds.current, mode });
+  }, [samplesSeen, ended, actualPower, executionId, metricsState, routeState, mode]);
 
-  hrTargetNow.current = trainer.snapshot.mode === 'hr' ? trainer.snapshot.hr.targetBpm : null;
+  routeModeNow.current = mode === 'route';
+  hrTargetNow.current = mode === 'hr' ? trainer.snapshot.hr.targetBpm : null;
   const [autoPause, setAutoPause] = useLocalStorage('workout-auto-pause', true);
   const [cueVolume, setCueVolume] = useLocalStorage('workout-cue-volume', 0.6);
   useStepCues(execution, cueVolume);
   const { powerWatts, speedKph } = trainer.snapshot.live;
   // freewheeling down a hill of the route is riding: the clock stops with the flywheel, not with the pedals
-  const coasting = trainer.snapshot.mode === 'route' && (speedKph ?? 0) >= COASTING_MIN_KPH;
+  const coasting = mode === 'route' && (speedKph ?? 0) >= COASTING_MIN_KPH;
   const onAction = usePedalClock(execution, {
     powerWatts: coasting ? Math.max(powerWatts ?? 0, PEDALLING_MIN_WATTS) : powerWatts,
     trainerAttached: trainer.snapshot.devices.trainer != null,

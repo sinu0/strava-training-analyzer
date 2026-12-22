@@ -44,3 +44,10 @@ The science behind every rule: [FORM_MONITORING_SCIENCE.md](FORM_MONITORING_SCIE
 ## Trainer mode
 
 Open a scheduled workout from **Plan** and start the player. Bluetooth connection to the trainer and HR strap, ERG mode and ride recording are described in [WORKOUT_EXECUTION_PWA.md](WORKOUT_EXECUTION_PWA.md).
+
+Control modes in the player (Sterowanie):
+
+- **ERG** — the trainer holds the workout's power; − and + change the intensity.
+- **Opór** (resistance) and **Wolna** (free) — you set the power with gears and cadence.
+- **Tętno** (heart rate) — the power follows your pulse to the bpm you choose with − and +.
+- **Trasa** (route) — the trainer follows the gradient of a saved route or one of your past outdoor rides; − and + change the difficulty (share of the real gradient). Saved routes need Valhalla for elevation (compose profile `maps`); past rides work without it. Best on a free ride: Plan → Library → "Jazda swobodna".

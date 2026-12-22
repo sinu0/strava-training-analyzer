@@ -16,8 +16,8 @@ export type WakeMode = 'ACTIVE' | 'FALLBACK' | 'OFF';
  * Durable workout execution: restores from device or server, reconciles the
  * clock, persists offline, keeps the screen awake and syncs rider actions.
  */
-/** `controlMode` is read when the ride ends: 'hr' when the trainer followed a heart-rate target (no power compliance). */
-export function useWorkoutExecution(executionId: string, controlMode?: () => 'hr' | undefined) {
+/** `controlMode` is read when the ride ends: set when the trainer followed the pulse or a route instead of power targets (no power compliance). */
+export function useWorkoutExecution(executionId: string, controlMode?: () => 'hr' | 'route' | undefined) {
   const monotonicNow = useMemo(() => createMonotonicClock(), []);
   const [execution, setExecution] = useState<WorkoutExecution | null>(null);
   const [loading, setLoading] = useState(true);
