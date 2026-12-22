@@ -8,6 +8,8 @@ interface ApiErrorPayload {
 export function getApiErrorMessage(error: unknown, fallback: string): string {
   if (axios.isAxiosError(error)) {
     const payload = error.response?.data as ApiErrorPayload | undefined;
+    // the backend repeats the status name ("Internal Server Error") when it has nothing to say to the user
+    if (payload?.message && payload.message === payload.error) return fallback;
     return payload?.message ?? payload?.error ?? fallback;
   }
   return fallback;

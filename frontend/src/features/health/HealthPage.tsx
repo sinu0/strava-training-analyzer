@@ -6,6 +6,7 @@ import PullToRefreshPanel from '@/components/common/PullToRefreshPanel';
 import { useHealthOverview, useHealthTimeline, useRecoveryStatus, useSaveHealthMetrics, type HealthMetricsInput } from '@/hooks/useHealth';
 import { getLocale } from '@/i18n';
 import { Page, SkeletonCard } from '@/ui';
+import { getApiErrorMessage } from '@/utils/errorHandling';
 import { localDate } from '@/utils/localDate';
 
 import { buildHealthModel } from './healthModel';
@@ -35,7 +36,7 @@ export default function HealthPage() {
   const [bodyBatteryVal, setBodyBatteryVal] = useState('');
   const [stressVal, setStressVal] = useState('');
   const saveMetrics = useSaveHealthMetrics();
-  const saveError = saveMetrics.error ? (saveMetrics.error instanceof Error ? saveMetrics.error.message : t('saveError')) : null;
+  const saveError = saveMetrics.error ? getApiErrorMessage(saveMetrics.error, t('saveError')) : null;
 
   const handleSaveMetrics = () => {
     const body: HealthMetricsInput = {};

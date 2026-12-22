@@ -57,6 +57,6 @@ describe('MmpTrendChart states', () => {
     renderChart();
 
     expect(screen.getByText('Nie udało się załadować trendu MMP.')).toBeDefined();
-    expect(screen.getByText('Request failed with status code 500')).toBeDefined();
+    expect(screen.queryByText('Request failed with status code 500')).toBeNull();
   });
 });
