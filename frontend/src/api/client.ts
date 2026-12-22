@@ -4,9 +4,16 @@ import { emitNotification } from '@/hooks/useNotification';
 import { defineMessages, getSelectedLanguage } from '@/i18n';
 import { getApiErrorMessage, isRetryableApiError } from '@/utils/errorHandling';
 
+declare module 'axios' {
+  interface AxiosRequestConfig {
+    skipErrorNotification?: boolean;
+    /** A read started by a button: no screen data is missing, so only the toast can tell that it failed. */
+    notifyWhenUnreachable?: boolean;
+  }
+}
+
 interface RetryableRequestConfig extends InternalAxiosRequestConfig {
   _retryCount?: number;
-  skipErrorNotification?: boolean;
 }
 
 const { t } = defineMessages({
@@ -39,7 +46,9 @@ apiClient.interceptors.response.use(
       return apiClient(requestConfig);
     }
 
-    if (!requestConfig?.skipErrorNotification && !axios.isCancel(error)) {
+    // reads that never got an answer are reported by LoadFailureNotice above the screen, for as long as it lasts
+    const noticed = method === 'get' && !requestConfig?.notifyWhenUnreachable && isRetryableApiError(error);
+    if (!requestConfig?.skipErrorNotification && !noticed && !axios.isCancel(error)) {
       emitNotification(
         getApiErrorMessage(error, t('apiError')),
         'error',

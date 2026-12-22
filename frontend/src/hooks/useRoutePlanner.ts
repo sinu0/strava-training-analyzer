@@ -69,6 +69,7 @@ export function useExportGpx() {
     mutationFn: async (id) => {
       const { data } = await apiClient.get(`/routes/${id}/gpx`, {
         responseType: 'blob',
+        notifyWhenUnreachable: true,
       });
       return data;
     },

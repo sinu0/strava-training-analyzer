@@ -8,6 +8,7 @@ import { useI18n } from '@/i18n';
 import { getAppThemeTokens } from '@/theme/theme';
 import SkipLink from '@/ui/SkipLink';
 
+import LoadFailureNotice from './LoadFailureNotice';
 import MobileBottomNav from './MobileBottomNav';
 import Sidebar from './Sidebar';
 import TopBar from './TopBar';
@@ -88,6 +89,7 @@ export default function AppLayout() {
             pb: { xs: 11, md: 4 },
           }}
         >
+          <LoadFailureNotice />
           <Outlet />
         </Box>
         <MobileBottomNav />

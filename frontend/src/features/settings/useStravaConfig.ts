@@ -16,7 +16,7 @@ export function useStravaConfig() {
 export function useStravaConnect() {
   return useMutation({
     mutationFn: async () => {
-      const { data } = await apiClient.get<StravaConnectResponse>('/auth/strava/connect');
+      const { data } = await apiClient.get<StravaConnectResponse>('/auth/strava/connect', { notifyWhenUnreachable: true });
       return data;
     },
   });
