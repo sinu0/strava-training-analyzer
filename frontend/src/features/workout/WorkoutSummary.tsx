@@ -54,7 +54,7 @@ export default function WorkoutSummary({ execution, ride, fitDownloadUrl, record
         <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 3, my: 3 }}>
           <Metric label={t('summary.elapsedTime')} value={formatClock(execution.workoutElapsedMs)} />
           <Metric label={t('summary.skippedSteps')} value={execution.skippedStepIndexes.length} />
-          <Metric label={t('summary.compliance')} value={execution.complianceScore ?? '—'} unit={execution.complianceScore != null ? '%' : undefined} hint={execution.complianceStatus} />
+          <Metric label={t('summary.compliance')} value={execution.complianceScore ?? '—'} unit={execution.complianceScore != null ? '%' : undefined} hint={t(`summary.complianceStatus.${execution.complianceStatus}`)} />
         </Stack>
         {hasRide ? (
           <Panel variant="inset" sx={{ mb: 3 }}>
