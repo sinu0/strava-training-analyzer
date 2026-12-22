@@ -44,7 +44,7 @@ export default function ToggleGroup(props: ToggleGroupProps) {
   // light mode keeps the tint faint so the accent ink stays at AA
   const tint = tokens.mode === 'light' ? 0.07 : 0.14;
   return (
-    <Stack direction="row" spacing={tight ? { xs: 0.25, sm: 1 } : 1} useFlexGap role="group" aria-label={ariaLabel} sx={segmented ? {
+    <Stack direction="row" spacing={segmented ? { xs: 0.25, sm: 1 } : 1} useFlexGap role="group" aria-label={ariaLabel} sx={segmented ? {
       p: 0.5, border: `1px solid ${tokens.panel.insetBorder}`, borderRadius: `${tokens.radius.pill}px`, background: tokens.panel.inset,
     } : { flexWrap: 'wrap' }}>
       {items.map((item) => {
@@ -55,7 +55,7 @@ export default function ToggleGroup(props: ToggleGroupProps) {
         };
         return (
           <ButtonBase key={item.value} aria-pressed={on} disabled={item.disabled} onClick={pick} sx={{
-            gap: segmented ? { xs: 0.75, sm: 1.25 } : 0.75, height: segmented ? 42 : 32, px: tight ? { xs: 0.75, sm: 2.25 } : segmented ? { xs: 1.25, sm: 2.25 } : 1.5, ...(tight && { flexGrow: { xs: 1, sm: 0 } }), borderRadius: `${tokens.radius.pill}px`,
+            gap: segmented ? { xs: 0.5, sm: 1.25 } : 0.75, height: segmented ? 42 : 32, px: tight ? { xs: 0.75, sm: 2.25 } : segmented ? { xs: 1.25, sm: 2.25 } : 1.5, ...(tight && { flexGrow: { xs: 1, sm: 0 } }), borderRadius: `${tokens.radius.pill}px`,
             fontSize: segmented ? '0.875rem' : '0.8125rem', fontWeight: tokens.type.weight.medium,
             border: '1px solid', borderColor: on ? accent : segmented ? 'transparent' : tokens.surfaceStrongBorder,
             bgcolor: on ? alpha(accent, tint) : segmented ? 'transparent' : tokens.surfaceSubtle,

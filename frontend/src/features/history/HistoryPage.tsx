@@ -5,7 +5,7 @@ import FormatListBulletedRoundedIcon from '@mui/icons-material/FormatListBullete
 import MapOutlinedIcon from '@mui/icons-material/MapOutlined';
 import { Box, Stack, Typography } from '@mui/material';
 import { lazy, Suspense, useMemo } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Navigate, useSearchParams } from 'react-router-dom';
 
 import PolishDateField from '@/components/common/PolishDateField';
 import { getLocale } from '@/i18n';
@@ -95,6 +95,11 @@ export default function HistoryPage() {
     body = <LoadingState message={t('page.loading')} />;
   } else if (activities.isError) {
     body = <ErrorState message={t('page.fetchError')} onRetry={() => void activities.refetch()} />;
+  } else if (activities.data && !activities.data.items.length && activities.data.totalPages > 0 && page >= activities.data.totalPages) {
+    // past the last page (its only ride was deleted, an old link): show the last one, not "no rides"
+    const last = new URLSearchParams(params);
+    last.set('page', String(activities.data.totalPages - 1));
+    body = <Navigate replace to={{ search: last.toString() }} />;
   } else if (!activities.data?.items.length) {
     body = <EmptyState title={t('page.emptyTitle')} description={t('page.emptyDescription')} />;
   } else if (view === 'calendar') {

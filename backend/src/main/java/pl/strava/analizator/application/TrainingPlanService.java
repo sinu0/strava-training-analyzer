@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.application.dto.CreateTrainingPlanRequest;
 import pl.strava.analizator.application.dto.TrainingPlanDto;
+import pl.strava.analizator.domain.i18n.Lang;
 import pl.strava.analizator.domain.model.AthleteProfile;
 import pl.strava.analizator.domain.model.TrainingPlan;
 import pl.strava.analizator.domain.model.TrainingPlanStatus;
@@ -44,6 +45,10 @@ public class TrainingPlanService {
         Integer plannedDurationMin = request.getPlannedDurationMin();
         String plannedDescription = request.getPlannedDescription();
         WorkoutTemplate template = null;
+        if (plannedDurationMin != null && (plannedDurationMin < 1 || plannedDurationMin > 1440)) {
+            throw new IllegalArgumentException(Lang.of("Czas treningu musi mieć od 1 do 1440 minut",
+                    "The workout must last from 1 to 1440 minutes"));
+        }
 
         if (request.getWorkoutTemplateId() != null) {
             template = workoutTemplateRepository.findById(request.getWorkoutTemplateId())
