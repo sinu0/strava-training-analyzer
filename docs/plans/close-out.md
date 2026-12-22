@@ -80,7 +80,8 @@ Each screen: `*View.tsx` (props only) + `*Model.ts` with a test + story in `stor
   - **user's verdict 2026-12-21: qwen2.5:7b is too weak for these analyses** (not graded case by case)
   - 2026-12-22: no local model on the home server (no GPU) → hosted model or removal. The user does not want to depend on one vendor: the harness talks to any OpenAI-compatible API (address + key + model), 8.2 must do the same and the app must stay complete with AI off
   - prompt v3: says when nothing is planned (qwen invented a plan in 5 of 10 day texts, now 0; the rest is as weak as before)
-- [ ] Run the same 20 cases on Claude Haiku 5.5 and Sonnet 5.6 (`scripts/ai-eval/README.md`, `--saved`; waits for the user's key in Settings → AI), Claude grades first, the user confirms a sample
+- [x] Run the same 20 cases on Claude Haiku 5.5 and Sonnet 5.6 (2026-12-22, graded by Claude Opus 5.6): Sonnet 20/20 (14 good, 6 acceptable), about 0.01 USD a text; Haiku 17/20 (3 with a wrong or invented statement), under 0.001 USD a text
+- [ ] User confirms a sample of the Sonnet answers; before 8.2: Polish grammar of the judgement labels ("czas wyższe niż zwykle") and no English class codes in the facts
 - [ ] If the threshold is met — 8.2: day explanation + ride comment (facts → prompt → JSON schema → number validator)
 - [ ] 8.3 (always): remove predictions, both RAG services, the duplicate `OllamaAdapter`, `McpToolService`, `ToolCallingLoop`, `CustomPromptService`, unused prompts, `BlockHealthService` (AI-only), `useAi.ts`; one migration `V74` dropping unused `ai_*` tables (after a backup); `AI_KNOWLEDGE_*` from yml
 - [ ] If the threshold is not met: remove the whole module incl. the AI tab, compose profile `ai`, env vars and README mentions
