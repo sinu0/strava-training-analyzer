@@ -40,9 +40,11 @@ export default function PageHeader({ title, description, eyebrow, meta, actions,
     <Stack
       direction={{ xs: 'column', md: 'row' }}
       spacing={2}
-      sx={{ alignItems: { md: 'flex-end' }, justifyContent: 'space-between', mb: { xs: 3, md: 4 } }}
+      useFlexGap
+      // wide actions go under the title instead of squeezing the description into a column
+      sx={{ flexWrap: { md: 'wrap' }, alignItems: { md: 'flex-end' }, justifyContent: 'space-between', mb: { xs: 3, md: 4 } }}
     >
-      <Stack direction="row" spacing={2} sx={{ alignItems: 'center', minWidth: 0 }}>
+      <Stack direction="row" spacing={2} sx={{ alignItems: 'center', minWidth: 0, flex: { md: '1 1 380px' } }}>
         {icon ? <IconBubble size="lg" tone="primary">{icon}</IconBubble> : null}
         <Box sx={{ minWidth: 0 }}>
           {eyebrow ? <Typography variant="overline" sx={(theme) => ({ color: getAppThemeTokens(theme).action.primaryInk, display: 'block' })}>{eyebrow}</Typography> : null}
