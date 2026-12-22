@@ -25,8 +25,6 @@ import { buildRouteWeatherStops } from '@/utils/routePlannerMap';
 
 import {
   createRoutePlannerInitialState,
-  DEFAULT_GENERATOR_DISTANCE_KM,
-  DEFAULT_GENERATOR_VARIATION,
   routePlannerReducer,
   type RoutePoint,
 } from './routePlannerReducer';
@@ -430,8 +428,6 @@ export function useRoutePlannerState() {
     routeWeatherStops,
     routeProviderLabel: getRouteProviderLabel(routePreview),
     createRoutePending: createRoute.isPending,
-    defaultGeneratorDistanceKm: DEFAULT_GENERATOR_DISTANCE_KM,
-    defaultGeneratorVariation: DEFAULT_GENERATOR_VARIATION,
     setRouteName,
     setRouteDesc,
     setMapVariant,

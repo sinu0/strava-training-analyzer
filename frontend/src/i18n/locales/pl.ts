@@ -34,6 +34,7 @@ export const pl = {
     datePlaceholder: 'DD.MM.RRRR',
     dateRejected: '„{value}” to nie jest poprawna data. Wpisz np. 31.01.2026.',
     dateBeforeStart: 'Wcześniej niż data początkowa.',
+    numberRange: 'Wpisz liczbę od {min} do {max}.',
   },
   nav: {
     today: { label: 'Dzisiaj', description: 'Decyzja i kontekst dnia' },

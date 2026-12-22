@@ -3,10 +3,11 @@ import CloudSyncIcon from '@mui/icons-material/CloudSyncOutlined';
 import ImageIcon from '@mui/icons-material/ImageOutlined';
 import RouteIcon from '@mui/icons-material/RouteOutlined';
 import TimerIcon from '@mui/icons-material/TimerOutlined';
-import { Box, Button, CircularProgress, Divider, Stack, TextField, Typography } from '@mui/material';
+import { Box, Button, CircularProgress, Divider, Stack, Typography } from '@mui/material';
 import { useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 
+import NumberField from '@/components/common/NumberField';
 import { isJobActive, type JobModel } from '@/features/data/dataJobsModel';
 import JobStatus from '@/features/data/JobStatus';
 import type { ImportMode, ProcessingJob } from '@/features/data/useDataJobs';
@@ -138,21 +139,22 @@ export default function SyncStatusSection({
 
         <SettingsSection title={t('syncStatus.autoSync.title')} description={t('syncStatus.autoSync.description')}>
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-            <TextField
+            <NumberField
               size="small"
-              type="number"
-              value={intervalInput}
-              onChange={(e) => setIntervalEdit(e.target.value)}
+              value={intervalInput === '' ? null : Number(intervalInput)}
+              onChange={(value) => setIntervalEdit(value == null ? '' : String(value))}
+              min={1}
+              max={1440}
               disabled={intervalDisabled}
               slotProps={{
-                htmlInput: { min: 1, max: 1440, 'aria-label': t('syncStatus.autoSync.intervalLabel'), style: { textAlign: 'center', width: 64 } },
+                htmlInput: { 'aria-label': t('syncStatus.autoSync.intervalLabel'), style: { textAlign: 'center', width: 64 } },
               }}
             />
             <Typography variant="body2" color="text.secondary">{t('syncStatus.autoSync.unit')}</Typography>
             <Button
               variant="outlined"
               size="small"
-              disabled={intervalDisabled}
+              disabled={intervalDisabled || intervalInput === ''}
               onClick={() => {
                 const v = parseInt(intervalInput, 10);
                 if (v >= 1 && v <= 1440) {

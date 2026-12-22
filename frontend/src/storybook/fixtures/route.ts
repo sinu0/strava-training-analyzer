@@ -73,7 +73,7 @@ export function plannerState(overrides: Partial<RoutePlannerViewState> = {}): Ro
     routeWeatherStops: [], savedRoutes, routesLoading: false, selectedRouteId: null,
     mapVariant: 'standard', showWeather: false, showCycleRoutes: true, routingPreferences: routePreferences, routePreview,
     generatorDistanceKm: 40, generatorStyle: 'balanced', generatorVariationLevel: 35, generatorElevationM: null, isGenerating: false,
-    generationInfo: null, generationError: null, defaultGeneratorDistanceKm: 40, defaultGeneratorVariation: 35,
+    generationInfo: null, generationError: null,
     setRouteName: noop, setRouteDesc: noop, setMapVariant: noop, setShowWeather: noop, setShowCycleRoutes: noop, setRoutingPreferences: noop,
     setGeneratorDistanceKm: noop, setGeneratorStyle: noop, setGeneratorVariationLevel: noop, setGeneratorElevationM: noop,
     handleUndo: noop, handleClear: noop, handleSave: noop, handleSelectRoute: noop, handleDeleteRoute: noop, handleExportGpx: noop,

@@ -14,6 +14,7 @@ import {
 } from '@mui/material';
 import { useState, useMemo } from 'react';
 
+import NumberField from '@/components/common/NumberField';
 import WorkoutPowerChart from '@/features/workout/chart/WorkoutPowerChart';
 import { useCreateWorkoutEntry } from '@/hooks/useTrainingPlan';
 import { useI18n } from '@/i18n';
@@ -95,11 +96,11 @@ export default function AddToCalendarDialog({ template, initialDate, open, onClo
   const t = trainingMessages.useT();
   const { t: common } = useI18n();
   const [date, setDate] = useState<string>(initialDate ?? tomorrow());
-  const [targetMin, setTargetMin] = useState<number>(template?.targetDurationMin ?? 60);
+  const [targetMin, setTargetMin] = useState<number | null>(template?.targetDurationMin ?? 60);
   const [scaleMode, setScaleMode] = useState<ScaleMode>('PROPORTIONAL');
   const createEntry = useCreateWorkoutEntry();
 
-  const scaledSteps = useMemo(() => (template?.steps ? scaleToTarget(template.steps, targetMin, scaleMode) : []), [template, targetMin, scaleMode]);
+  const scaledSteps = useMemo(() => (template?.steps && targetMin != null ? scaleToTarget(template.steps, targetMin, scaleMode) : []), [template, targetMin, scaleMode]);
 
   const scaledTotalMin = Math.round(calcTotalSec(scaledSteps) / 60);
 
@@ -137,16 +138,7 @@ export default function AddToCalendarDialog({ template, initialDate, open, onClo
                 inputLabel: { shrink: true }
               }}
             />
-            <TextField
-              label={t('addToCalendar.durationLabel')}
-              type="number"
-              value={targetMin}
-              onChange={(e) => setTargetMin(Math.max(1, Number(e.target.value)))}
-              sx={{ width: 180 }}
-              slotProps={{
-                htmlInput: { min: 1 }
-              }}
-            />
+            <NumberField label={t('addToCalendar.durationLabel')} value={targetMin} onChange={setTargetMin} min={5} max={720} sx={{ width: 180 }} />
           </Stack>
 
           <Box>
@@ -184,7 +176,7 @@ export default function AddToCalendarDialog({ template, initialDate, open, onClo
         <Button
           onClick={handleSubmit}
           variant="contained"
-          disabled={!date || createEntry.isPending}
+          disabled={!date || targetMin == null || createEntry.isPending}
         >
           {createEntry.isPending ? t('addToCalendar.submitting') : t('addToCalendar.submit')}
         </Button>

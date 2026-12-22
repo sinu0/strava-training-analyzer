@@ -2,8 +2,9 @@ import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import AirIcon from '@mui/icons-material/Air';
 import OpacityIcon from '@mui/icons-material/Opacity';
 import ThermostatIcon from '@mui/icons-material/Thermostat';
-import { Box, FormControl, Slider, Stack, TextField, Typography } from '@mui/material';
+import { Box, FormControl, Slider, Stack, Typography } from '@mui/material';
 
+import NumberField from '@/components/common/NumberField';
 import { weatherMessages } from '@/features/weather/messages';
 
 interface WeatherAlgorithmPanelProps {
@@ -42,23 +43,26 @@ function CompactNumberField({
   label,
   value,
   onChange,
+  min,
+  max,
   adornment,
 }: {
   label: string;
   value: number;
   onChange: (v: number) => void;
+  min: number;
+  max: number;
   adornment?: string;
 }) {
   return (
-    <TextField
+    <NumberField
       size="small"
       label={label}
-      type="number"
       value={value}
-      onChange={(e) => {
-        const n = Number(e.target.value);
-        if (!Number.isNaN(n)) onChange(n);
-      }}
+      min={min}
+      max={max}
+      step="any"
+      onChange={(typed) => { if (typed != null) onChange(typed); }}
       slotProps={{
         input: {
           endAdornment: adornment ? (
@@ -108,6 +112,8 @@ export default function WeatherAlgorithmPanel({ profile, onChange }: WeatherAlgo
           <CompactNumberField
             label={t('algorithmPanel.start')}
             value={profile.rideWindowStartHour}
+            min={0}
+            max={24}
             onChange={(v) => onChange('rideWindowStartHour', v)}
           />
           <Typography variant="body2" color="text.secondary" sx={{ px: 0.25 }}>
@@ -116,6 +122,8 @@ export default function WeatherAlgorithmPanel({ profile, onChange }: WeatherAlgo
           <CompactNumberField
             label={t('algorithmPanel.end')}
             value={profile.rideWindowEndHour}
+            min={0}
+            max={24}
             onChange={(v) => onChange('rideWindowEndHour', v)}
           />
         </Stack>
@@ -130,12 +138,16 @@ export default function WeatherAlgorithmPanel({ profile, onChange }: WeatherAlgo
             <CompactNumberField
               label={t('algorithmPanel.idealMin')}
               value={profile.idealTemperatureMin}
+              min={-30}
+              max={50}
               onChange={(v) => onChange('idealTemperatureMin', v)}
               adornment="°C"
             />
             <CompactNumberField
               label={t('algorithmPanel.idealMax')}
               value={profile.idealTemperatureMax}
+              min={-30}
+              max={50}
               onChange={(v) => onChange('idealTemperatureMax', v)}
               adornment="°C"
             />
@@ -147,12 +159,16 @@ export default function WeatherAlgorithmPanel({ profile, onChange }: WeatherAlgo
             <CompactNumberField
               label={t('algorithmPanel.acceptableMin')}
               value={profile.acceptableTemperatureMin}
+              min={-30}
+              max={50}
               onChange={(v) => onChange('acceptableTemperatureMin', v)}
               adornment="°C"
             />
             <CompactNumberField
               label={t('algorithmPanel.acceptableMax')}
               value={profile.acceptableTemperatureMax}
+              min={-30}
+              max={50}
               onChange={(v) => onChange('acceptableTemperatureMax', v)}
               adornment="°C"
             />
@@ -169,12 +185,16 @@ export default function WeatherAlgorithmPanel({ profile, onChange }: WeatherAlgo
             <CompactNumberField
               label={t('algorithmPanel.comfortable')}
               value={profile.comfortableWindMax}
+              min={0}
+              max={150}
               onChange={(v) => onChange('comfortableWindMax', v)}
               adornment="km/h"
             />
             <CompactNumberField
               label={t('algorithmPanel.risky')}
               value={profile.riskyWindMax}
+              min={0}
+              max={150}
               onChange={(v) => onChange('riskyWindMax', v)}
               adornment="km/h"
             />
@@ -186,12 +206,16 @@ export default function WeatherAlgorithmPanel({ profile, onChange }: WeatherAlgo
             <CompactNumberField
               label={t('algorithmPanel.maxDrizzle')}
               value={profile.drizzleMmMax}
+              min={0}
+              max={50}
               onChange={(v) => onChange('drizzleMmMax', v)}
               adornment="mm"
             />
             <CompactNumberField
               label={t('algorithmPanel.maxRain')}
               value={profile.rainMmMax}
+              min={0}
+              max={50}
               onChange={(v) => onChange('rainMmMax', v)}
               adornment="mm"
             />

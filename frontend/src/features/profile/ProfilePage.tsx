@@ -1,7 +1,8 @@
-import { Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, TextField } from '@mui/material';
+import { Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle } from '@mui/material';
 import { lazy, Suspense, useMemo, useState } from 'react';
 
 import ErrorBoundary from '@/components/common/ErrorBoundary';
+import NumberField from '@/components/common/NumberField';
 import { useReadiness } from '@/features/checkin/useReadiness';
 import AchievementsSection from '@/features/profile/components/AchievementsSection';
 import FourWeekCyclingSummary from '@/features/profile/components/FourWeekCyclingSummary';
@@ -103,20 +104,19 @@ export default function ProfilePage() {
           <>
             <DialogTitle>{t(edit.title)}</DialogTitle>
             <DialogContent>
-              <TextField
+              <NumberField
                 label={t(edit.label)}
-                type="number"
                 fullWidth
-                value={editing.value}
-                onChange={(event) => setEditing({ ...editing, value: event.target.value })}
-                slotProps={{ htmlInput: PROFILE_LIMITS[edit.field] }}
+                value={editing.value === '' ? null : Number(editing.value)}
+                onChange={(value) => setEditing({ ...editing, value: value == null ? '' : String(value) })}
+                {...PROFILE_LIMITS[edit.field]}
                 helperText={edit.helper ? t(edit.helper) : undefined}
                 sx={{ mt: 1 }}
               />
             </DialogContent>
             <DialogActions>
               <Button onClick={close}>{tc('common.cancel')}</Button>
-              <Button variant="contained" disabled={updateProfile.isPending} onClick={save}>
+              <Button variant="contained" disabled={updateProfile.isPending || editing.value === ''} onClick={save}>
                 {updateProfile.isPending ? <CircularProgress size={18} /> : t('dialogs.save')}
               </Button>
             </DialogActions>
