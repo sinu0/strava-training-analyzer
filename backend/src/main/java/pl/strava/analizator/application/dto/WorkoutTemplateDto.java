@@ -12,6 +12,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+import pl.strava.analizator.domain.i18n.Lang;
 import pl.strava.analizator.domain.model.WorkoutStep;
 import pl.strava.analizator.domain.model.WorkoutTemplate;
 
@@ -20,6 +21,21 @@ import pl.strava.analizator.domain.model.WorkoutTemplate;
 @NoArgsConstructor
 @AllArgsConstructor
 public class WorkoutTemplateDto {
+    /** The built-in workouts are stored in Polish (V26). */
+    private static final Map<String, String> BUILT_IN_ENGLISH = Map.ofEntries(
+            Map.entry("Regeneracja", "Recovery"),
+            Map.entry("Lekki trening regeneracyjny na niskim tętnie i niskiej mocy.", "Easy recovery ride at low heart rate and low power."),
+            Map.entry("Bazowy trening wytrzymałościowy w strefie Z2.", "Base endurance ride in zone Z2."),
+            Map.entry("Długi trening wytrzymałościowy budujący bazę aerobową.", "Long endurance ride that builds the aerobic base."),
+            Map.entry("Interwały tempo budujące wytrzymałość progową.", "Tempo intervals that build threshold endurance."),
+            Map.entry("Interwały sweet spot — efektywne budowanie FTP.", "Sweet spot intervals: an efficient way to build FTP."),
+            Map.entry("Interwały sweet spot z krótszymi blokami.", "Sweet spot intervals in shorter blocks."),
+            Map.entry("Interwały progowe rozwijające FTP.", "Threshold intervals that raise FTP."),
+            Map.entry("Interwały progowe z krótszymi blokami.", "Threshold intervals in shorter blocks."),
+            Map.entry("Interwały VO2max rozwijające pułap tlenowy.", "VO2max intervals that raise aerobic capacity."),
+            Map.entry("Interwały anaerobowe rozwijające moc beztlenową.", "Anaerobic intervals that build anaerobic power."),
+            Map.entry("Interwały sprintowe rozwijające moc szczytową.", "Sprint intervals that build peak power."));
+
     private UUID id;
     private int revision;
     private String name;
@@ -37,9 +53,9 @@ public class WorkoutTemplateDto {
         return WorkoutTemplateDto.builder()
                 .id(t.getId())
                 .revision(t.getRevision())
-                .name(t.getName())
+                .name(builtInText(t, t.getName()))
                 .category(t.getCategory().name())
-                .description(t.getDescription())
+                .description(builtInText(t, t.getDescription()))
                 .targetTss(t.getTargetTss())
                 .targetDurationMin(t.getTargetDurationMin())
                 .relativeEffort(t.getRelativeEffort())
@@ -48,6 +64,10 @@ public class WorkoutTemplateDto {
                 .createdBy(t.getCreatedBy())
                 .createdAt(t.getCreatedAt())
                 .build();
+    }
+
+    private static String builtInText(WorkoutTemplate t, String text) {
+        return text != null && "system".equals(t.getCreatedBy()) ? Lang.of(text, BUILT_IN_ENGLISH.getOrDefault(text, text)) : text;
     }
 
     private static Map<String, Object> stepToMap(WorkoutStep step) {
