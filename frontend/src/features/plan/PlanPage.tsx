@@ -54,6 +54,7 @@ export default function PlanPage() {
 
   const changeTab = (next: string) => {
     const updated = new URLSearchParams(params);
+    updated.delete('date'); // the calendar day being planned
     if (next === 'calendar') updated.delete('tab'); else updated.set('tab', next);
     setParams(updated);
   };
@@ -119,6 +120,7 @@ function CalendarTab() {
 
 function LibraryTab() {
   const t = planMessages.useT();
+  const [params] = useSearchParams();
   const navigate = useNavigate();
   const [filters, setFilters] = useState<LibraryFilters>(NO_FILTERS);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -160,7 +162,8 @@ function LibraryTab() {
         onSchedule={() => setScheduling(picked)} onStart={start} onFreeRide={freeRide} onRampTest={rampTest} starting={createEntry.isPending} onDetails={() => setDetail(picked)} />
       <WorkoutDetailDialog template={detail} open={detail !== null} onClose={() => setDetail(null)}
         onDelete={(id) => { deleteMutation.mutate(id); setDetail(null); }} />
-      <AddToCalendarDialog template={scheduling} open={scheduling !== null} onClose={() => setScheduling(null)} />
+      {/* keyed: the dialog takes its length and date from the workout when it mounts */}
+      <AddToCalendarDialog key={scheduling?.id ?? 'closed'} template={scheduling} initialDate={params.get('date') ?? undefined} open={scheduling !== null} onClose={() => setScheduling(null)} />
     </>
   );
 }

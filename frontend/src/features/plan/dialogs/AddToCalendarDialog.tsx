@@ -7,8 +7,6 @@ import {
   Button,
   Stack,
   TextField,
-  ToggleButtonGroup,
-  ToggleButton,
   Typography,
   Box,
   Divider,
@@ -20,6 +18,7 @@ import WorkoutPowerChart from '@/features/workout/chart/WorkoutPowerChart';
 import { useCreateWorkoutEntry } from '@/hooks/useTrainingPlan';
 import { useI18n } from '@/i18n';
 import type { WorkoutTemplate, WorkoutStep } from '@/types/training';
+import { ToggleGroup } from '@/ui';
 import { localDate } from '@/utils/localDate';
 
 import { trainingMessages } from './messages';
@@ -29,6 +28,8 @@ type ScaleMode = 'PROPORTIONAL' | 'EXTEND_RECOVERY' | 'ADD_INTERVALS';
 
 interface Props {
   template: WorkoutTemplate | null;
+  /** The day picked in the calendar; tomorrow without one. */
+  initialDate?: string;
   open: boolean;
   onClose: () => void;
 }
@@ -90,10 +91,10 @@ function tomorrow(): string {
   return localDate(d);
 }
 
-export default function AddToCalendarDialog({ template, open, onClose }: Props) {
+export default function AddToCalendarDialog({ template, initialDate, open, onClose }: Props) {
   const t = trainingMessages.useT();
   const { t: common } = useI18n();
-  const [date, setDate] = useState<string>(tomorrow());
+  const [date, setDate] = useState<string>(initialDate ?? tomorrow());
   const [targetMin, setTargetMin] = useState<number>(template?.targetDurationMin ?? 60);
   const [scaleMode, setScaleMode] = useState<ScaleMode>('PROPORTIONAL');
   const createEntry = useCreateWorkoutEntry();
@@ -155,16 +156,11 @@ export default function AddToCalendarDialog({ template, open, onClose }: Props) 
                 display: 'block' }}>
               {t('addToCalendar.scaleModeLabel')}
             </Typography>
-            <ToggleButtonGroup
-              value={scaleMode}
-              exclusive
-              onChange={(_, v) => v && setScaleMode(v)}
-              size="small"
-            >
-              <ToggleButton value="PROPORTIONAL">{t('addToCalendar.scaleModes.proportional')}</ToggleButton>
-              <ToggleButton value="EXTEND_RECOVERY">{t('addToCalendar.scaleModes.extendRecovery')}</ToggleButton>
-              <ToggleButton value="ADD_INTERVALS">{t('addToCalendar.scaleModes.addIntervals')}</ToggleButton>
-            </ToggleButtonGroup>
+            <ToggleGroup ariaLabel={t('addToCalendar.scaleModeLabel')} value={scaleMode} onChange={(value) => setScaleMode(value as ScaleMode)} items={[
+              { value: 'PROPORTIONAL', label: t('addToCalendar.scaleModes.proportional') },
+              { value: 'EXTEND_RECOVERY', label: t('addToCalendar.scaleModes.extendRecovery') },
+              { value: 'ADD_INTERVALS', label: t('addToCalendar.scaleModes.addIntervals') },
+            ]} />
           </Box>
 
           <Divider />

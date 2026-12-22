@@ -102,14 +102,9 @@ export default function CalendarDayDialog({ day: originalDay, open, onClose }: C
             {!!planned.plannedDescription && <Typography color="text.secondary"
               variant="body2"
               sx={{ mb: 1 }}>{planned.plannedDescription}</Typography>}
-            {!!planned.workoutTemplateName && <Typography variant="body2" sx={{ mb: 1 }}>{t('calendarDayDialog.templateLabel', { name: planned.workoutTemplateName })}</Typography>}
+            {!!planned.workoutTemplateName && planned.workoutTemplateName !== planned.plannedDescription && <Typography variant="body2" sx={{ mb: 1 }}>{t('calendarDayDialog.templateLabel', { name: planned.workoutTemplateName })}</Typography>}
             {!!planned.workoutStepsSnapshot?.length && <Box sx={{ mt: 1 }}><WorkoutPowerChart steps={planned.workoutStepsSnapshot} /></Box>}
-            <Typography color="text.secondary" variant="caption">
-              {t('calendarDayDialog.snapshotCaption', {
-                revision: planned.workoutTemplateRevision ?? 'legacy',
-                ftp: `${planned.ftpWatts ?? t('calendarDayDialog.ftpUnknown')}${planned.ftpWatts ? ' W' : ''}`,
-              })}
-            </Typography>
+            {planned.ftpWatts ? <Typography color="text.secondary" variant="caption">{t('calendarDayDialog.plannedFtp', { ftp: planned.ftpWatts })}</Typography> : null}
           </Box>
         )}
 
@@ -246,6 +241,9 @@ export default function CalendarDayDialog({ day: originalDay, open, onClose }: C
             </>}
         </Box>
         <Box>
+          {!planned && day.date >= localDate() && (
+            <Button variant="contained" onClick={() => { onClose(); navigate(`/training?tab=library&date=${day.date}`); }}>{t('calendarDayDialog.planWorkout')}</Button>
+          )}
           {!!planned && planned.status === 'PLANNED' && <>
               <Button size="small" variant="contained" startIcon={<PlayArrowIcon />} onClick={() => { onClose(); navigate(`/training/workouts/${planned.id}`); }}>{t('calendarDayDialog.start')}</Button>
               <Button size="small" color="success" onClick={() => handleStatus('COMPLETED')}>{t('calendarDayDialog.markCompleted')}</Button>
