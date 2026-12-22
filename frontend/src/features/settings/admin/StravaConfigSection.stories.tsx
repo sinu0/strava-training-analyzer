@@ -8,7 +8,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 
 /**
  * Strava API credentials: current config with its source (database or environment), inputs for
- * client ID / secret / webhook token, and actions to save, connect the account and reset to env.
+ * client ID / secret, and actions to save, connect the account and reset to env.
  * Secrets are never shown — only "set / not set".
  *
  * Used in Settings → Integrations (`features/settings/tabs/IntegrationsTab.tsx`), which owns the input state.
@@ -27,7 +27,6 @@ const meta = {
     profileConnected: true,
     clientId: '',
     clientSecret: '',
-    webhookToken: '',
     redirectUri: '',
     connectPending: false,
     updatePending: false,
@@ -35,7 +34,6 @@ const meta = {
     canStartStravaConnect: true,
     onClientIdChange: fn(),
     onClientSecretChange: fn(),
-    onWebhookTokenChange: fn(),
     onRedirectUriChange: fn(),
     onSaveConfig: fn(),
     onConnectStrava: fn(),
@@ -55,7 +53,7 @@ export const NotConfigured: Story = {
   args: {
     profileConnected: false,
     canStartStravaConnect: false,
-    stravaConfig: { clientId: '', clientIdSource: 'env', hasClientSecret: false, clientSecretSource: 'env', hasWebhookToken: false, webhookTokenSource: 'env', redirectUri: 'http://localhost:8080/api/auth/strava/callback', redirectUriSource: 'env' },
+    stravaConfig: { clientId: '', clientIdSource: 'env', hasClientSecret: false, clientSecretSource: 'env', redirectUri: 'http://localhost:8080/api/auth/strava/callback', redirectUriSource: 'env' },
   },
 };
 

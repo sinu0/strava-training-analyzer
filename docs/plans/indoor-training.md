@@ -36,7 +36,8 @@ Approved by the user 2026-12-20 (plan by Fable; full assessment below). Branch `
 - [x] A second device on the same execution can complete it early from its own timer: re-GET before an automatic complete (`useWorkoutExecution.ts` ~110)
 - [x] Send player actions one at a time (a slow PAUSE then RESUME → 409 → dropped; `useWorkoutExecution.ts` ~164)
 - [x] Manual ride link for a plan done without the player (FIT export on the head unit): `finishedFor` needs a run today
-- [ ] Later: F6 floating HUD (desktop), F7 own route in slope mode
+- [x] F6 floating HUD: `cockpit/media/floatingHud.ts`
+- [ ] F7 own route in slope mode
 
 ---
 

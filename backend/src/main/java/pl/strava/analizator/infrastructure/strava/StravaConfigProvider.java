@@ -26,7 +26,6 @@ public class StravaConfigProvider implements StravaConfigPort {
 
     private static final String KEY_CLIENT_ID = "strava.client_id";
     private static final String KEY_CLIENT_SECRET = "strava.client_secret";
-    private static final String KEY_WEBHOOK_TOKEN = "strava.webhook_verify_token";
     private static final String KEY_REDIRECT_URI = "strava.redirect_uri";
     private static final int MAX_REDIRECT_URI_LENGTH = 500;
 
@@ -39,10 +38,6 @@ public class StravaConfigProvider implements StravaConfigPort {
 
     public String clientSecret() {
         return dbValueOrDefault(KEY_CLIENT_SECRET, stravaProperties.clientSecret());
-    }
-
-    public String webhookVerifyToken() {
-        return dbValueOrDefault(KEY_WEBHOOK_TOKEN, stravaProperties.webhookVerifyToken());
     }
 
     public String redirectUri() {
@@ -74,22 +69,17 @@ public class StravaConfigProvider implements StravaConfigPort {
 
         boolean clientIdFromDb = clientIdVal != null;
         boolean clientSecretFromDb = store.find(KEY_CLIENT_SECRET).isPresent();
-        boolean webhookTokenFromDb = store.find(KEY_WEBHOOK_TOKEN).isPresent();
         String redirectUriVal = store.find(KEY_REDIRECT_URI).orElse(null);
 
         String effectiveClientId = clientIdFromDb ? clientIdVal : stravaProperties.clientId();
         boolean hasClientSecret = clientSecretFromDb
                 || stravaProperties.clientSecret() != null && !stravaProperties.clientSecret().isBlank();
-        boolean hasWebhookToken = webhookTokenFromDb
-                || stravaProperties.webhookVerifyToken() != null && !stravaProperties.webhookVerifyToken().isBlank();
 
         return new StravaConfigDto(
                 effectiveClientId != null ? effectiveClientId : "",
                 clientIdFromDb ? "db" : "env",
                 hasClientSecret,
                 clientSecretFromDb ? "db" : "env",
-                hasWebhookToken,
-                webhookTokenFromDb ? "db" : "env",
                 redirectUriVal != null ? redirectUriVal : stravaProperties.redirectUri(),
                 redirectUriVal != null ? "db" : "env"
         );
@@ -97,7 +87,7 @@ public class StravaConfigProvider implements StravaConfigPort {
 
     @Transactional
     @Override
-    public void saveConfig(String clientId, String clientSecret, String webhookToken, String redirectUri) {
+    public void saveConfig(String clientId, String clientSecret, String redirectUri) {
         String uri = redirectUri == null ? null : redirectUri.trim();
         if (uri != null && !uri.isEmpty()) validateRedirectUri(uri);
         if (clientId != null) {
@@ -105,9 +95,6 @@ public class StravaConfigProvider implements StravaConfigPort {
         }
         if (clientSecret != null && !clientSecret.isBlank()) {
             store.saveSecret(KEY_CLIENT_SECRET, clientSecret);
-        }
-        if (webhookToken != null && !webhookToken.isBlank()) {
-            store.saveSecret(KEY_WEBHOOK_TOKEN, webhookToken);
         }
         if (uri != null) {
             if (uri.isEmpty()) {
@@ -139,7 +126,6 @@ public class StravaConfigProvider implements StravaConfigPort {
     public void clearConfig() {
         store.delete(KEY_CLIENT_ID);
         store.delete(KEY_CLIENT_SECRET);
-        store.delete(KEY_WEBHOOK_TOKEN);
         store.delete(KEY_REDIRECT_URI);
     }
 

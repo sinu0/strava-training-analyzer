@@ -21,7 +21,6 @@ openssl rand -hex 32      # → ENCRYPTION_KEY (encrypts Strava tokens — keep 
 |---|---|---|
 | `DB_PASSWORD` | yes | database password |
 | `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET` | yes* | Strava app credentials (*or set in Settings) |
-| `STRAVA_WEBHOOK_TOKEN` | no | stored for a Strava webhook (also editable in Settings); no webhook endpoint exists yet |
 | `ENCRYPTION_KEY` | yes | secret from the command above |
 | `ENCRYPTION_KEY_PREVIOUS` | no | key rotation: the old key for one start — stored secrets are re-encrypted, then remove it. The backend refuses to start with a missing, malformed or the old public default key |
 | `APP_TIMEZONE` | no | default `Europe/Warsaw` |

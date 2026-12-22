@@ -24,7 +24,7 @@ Context-saving rules (the only copy):
 - Do not read README, whole directories or files "just in case"; search with `rg -n "<symbol>" <dir>` instead of listing trees.
 - Read large files in ranges (list in `ARCHITECTURE.md`); `api/generated/schema.ts` — grep only; `backend/src/main/resources/ai/` only for prompt tasks.
 - Delegate broad research (> ~5 files) to a sub-agent if supported.
-- Ignore: `do_usuniecia/`, `node_modules/`, `build/`, `dist/`, `test-results/`, `package-lock.json`, `graphify-out/`.
+- Ignore: `node_modules/`, `build/`, `dist/`, `test-results/`, `package-lock.json`, `graphify-out/`.
 
 ## Commands
 

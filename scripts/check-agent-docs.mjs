@@ -11,7 +11,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const BE = 'backend/src/main/java/pl/strava/analizator/';
 const SHORTHANDS = { 'app/': `${BE}application/`, 'web/': `${BE}infrastructure/web/` };
 // Listed on purpose (git-ignored or local-only dirs), never tracked; matched as any path segment.
-const IGNORED = ['node_modules', 'build', 'dist', 'test-results', 'do_usuniecia', 'graphify-out', '.opencode', 'backups', 'llm-svg-studio', 'ai-eval-out', 'certs'];
+const IGNORED = ['node_modules', 'build', 'dist', 'test-results', 'graphify-out', '.opencode', 'backups', 'llm-svg-studio', 'ai-eval-out', 'certs'];
 const FILE_EXT = /\.(md|mdx|ts|tsx|js|mjs|cjs|java|kts|py|sh|sql|ya?ml|json|toml|conf|html|css|txt)$/;
 const CLASS_EXT = ['.java', '.ts', '.tsx', '.py'];
 const BRANCH = /^(feat|fix|chore|refactor|perf|test|docs|wip|integration)\//;

@@ -1,6 +1,5 @@
 # gitignore syntax; .gitignore is respected too
 frontend/src/api/generated/
-do_usuniecia/
 .opencode/
 image-gen/
 tools/

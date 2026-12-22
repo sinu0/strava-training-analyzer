@@ -4,7 +4,7 @@ import { Box, Button, Stack, Typography } from '@mui/material';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
 import { getLocale } from '@/i18n';
-import { DataTable, EmptyValue, LegendStat, Metric, PageHeader, Panel, StatusPill, useChartVisuals, useTokens } from '@/ui';
+import { DataTable, EmptyValue, LegendStat, Metric, PageHeader, Panel, PhoneOnly, StatusPill, useChartVisuals, useTokens } from '@/ui';
 import { formatDateTime, formatDay } from '@/utils/formatters';
 
 import { matchedRidesPageMessages } from './messages';
@@ -29,11 +29,11 @@ export default function MatchedRidesView({ model, onBack }: MatchedRidesViewProp
   const { latest } = model;
   const columns = [
     { key: 'activity', label: t('colActivity') },
-    { key: 'time', label: t('colMovingTime') },
-    { key: 'power', label: t('colPower') },
-    { key: 'hr', label: t('colHeartRate') },
-    { key: 'effort', label: t('colRelativeEffort') },
-    { key: 'match', label: t('colMatch') },
+    { key: 'time', label: t('colMovingTime'), hideOnPhone: true },
+    { key: 'power', label: t('colPower'), hideOnPhone: true },
+    { key: 'hr', label: t('colHeartRate'), hideOnPhone: true },
+    { key: 'effort', label: t('colRelativeEffort'), hideOnPhone: true },
+    { key: 'match', label: t('colMatch'), hideOnPhone: true },
     { key: 'speed', label: t('colSpeed'), strong: true },
   ];
   return (
@@ -99,6 +99,7 @@ export default function MatchedRidesView({ model, onBack }: MatchedRidesViewProp
                 <Box sx={{ minWidth: 0 }}>
                   <Typography variant="displaySmall" component="span" sx={{ display: 'block' }}>{row.name}</Typography>
                   <Typography variant="body2" component="span">{row.date}</Typography>
+                  <PhoneOnly>{[row.time, row.power, row.hr, `${t('colMatch')} ${row.match}%`].filter(Boolean).join(' · ')}</PhoneOnly>
                 </Box>
               ),
               time: row.time,

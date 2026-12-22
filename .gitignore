@@ -73,7 +73,6 @@ AI_PROGRESS.md
 !frontend/e2e/tests/*-snapshots/*.png
 
 # === Staging area for files to delete (not tracked, not indexed by agents) ===
-do_usuniecia/
 
 # ML sidecar (Python)
 ml/.venv/

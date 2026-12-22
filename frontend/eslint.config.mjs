@@ -17,7 +17,7 @@ const colorRules = [
   { selector: `Literal[value=${colorLiteral}]`, message: colorMessage },
   { selector: `TemplateElement[value.raw=${colorLiteral}]`, message: colorMessage },
 ];
-// Visual guard (docs/plans/ui-redesign-v2.md): the look lives only in `@/ui`; screens set layout, never visuals.
+// Visual guard (docs/DESIGN_SYSTEM.md): the look lives only in `@/ui`; screens set layout, never visuals.
 const visualSxRule = {
   selector: 'JSXAttribute[name.name=/^(sx|style)$/] Property[key.name=/^(fontSize|fontWeight|fontStyle|letterSpacing|color|bgcolor|background.*|border.*|boxShadow)$/]',
   message: 'Wygląd tylko w @/ui — poza src/ui sx/style ustawia układ, nie kolor, typografię, tło, ramkę ani cień.',

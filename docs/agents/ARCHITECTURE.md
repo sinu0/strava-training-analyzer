@@ -76,7 +76,7 @@ Tests: vitest (`src/__tests__/`, `features/*/__tests__`), Playwright `e2e/tests`
 
 ## Large files — read in ranges (grep + offset)
 
-Files over ~700 lines (`wc -l`): `theme.ts` (915), `AiActivityNoteService` (775), `AiPredictionService` (727); `schema.ts` (generated, grep only). Close behind: `TrainingDataAdapter` (695), `useRoutePlannerState.ts` (681), `RouteGeneratorService` (641), `PromptRegistry` (557).
+`theme.ts` (917); `schema.ts` (generated, grep only); `RouteGeneratorService` (649), `WorkoutEvaluationService` (498), `StravaSyncService` (480), `useRoutePlannerState.ts` (461). Nothing else is over 450 lines.
 
 ## Optional tooling setup
 
@@ -94,5 +94,5 @@ node tools/llm-svg-studio/serve.mjs        # asset studio :4177 (SVG via LM Stud
 ## Code graph (Graphify)
 
 - Graph: `graphify-out/graph.json` (local, git-ignored; ~10k nodes, AST only, no LLM). Build: `GRAPHIFY_BACKEND=none graphify extract . --code-only` (~20 s); refresh: `graphify update .` (git hooks via `graphify hook install` do it after commit/checkout/merge).
-- Ignored: `.graphifyignore` (generated API types, `do_usuniecia/`, `.opencode/`, `image-gen/`, `tools/`, `backups/`, `frontend/public/`, e2e snapshots) + `.gitignore`. SQL migrations are not parsed (no `tree_sitter_sql`).
+- Ignored: `.graphifyignore` (generated API types, `.opencode/`, `image-gen/`, `tools/`, `backups/`, `frontend/public/`, e2e snapshots) + `.gitignore`. SQL migrations are not parsed (no `tree_sitter_sql`).
 - Trust the graph for who-calls / imports / impact (`explain`, `affected`, `path` give `file:line`); use `rg` for string literals, config keys, endpoint paths, Spring wiring by annotation and anything changed since the last refresh.

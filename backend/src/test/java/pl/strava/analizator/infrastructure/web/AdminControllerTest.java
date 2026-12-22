@@ -86,8 +86,6 @@ class AdminControllerTest {
                 "env",
                 true,
                 "db",
-                false,
-                "env",
                 "http://localhost:8080/api/auth/strava/callback",
                 "env"
         ));
@@ -97,18 +95,14 @@ class AdminControllerTest {
                 .andExpect(jsonPath("$.clientId").value("12345"))
                 .andExpect(jsonPath("$.clientIdSource").value("env"))
                 .andExpect(jsonPath("$.hasClientSecret").value(true))
-                .andExpect(jsonPath("$.clientSecretSource").value("db"))
-                .andExpect(jsonPath("$.hasWebhookToken").value(false))
-                .andExpect(jsonPath("$.webhookTokenSource").value("env"));
+                .andExpect(jsonPath("$.clientSecretSource").value("db"));
     }
 
     @Test
     void updateStravaConfigSavesRequestBodyAndReturnsUpdatedValues() throws Exception {
-        doNothing().when(stravaConfigPort).saveConfig(anyString(), anyString(), anyString(), isNull());
+        doNothing().when(stravaConfigPort).saveConfig(anyString(), anyString(), isNull());
         when(stravaConfigPort.getCurrentConfig()).thenReturn(new StravaConfigDto(
                 "67890",
-                "db",
-                true,
                 "db",
                 true,
                 "db",
@@ -121,27 +115,23 @@ class AdminControllerTest {
                         .content("""
                                 {
                                   "clientId": "67890",
-                                  "clientSecret": "secret-xyz",
-                                  "webhookToken": "verify-123"
+                                  "clientSecret": "secret-xyz"
                                 }
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.clientId").value("67890"))
                 .andExpect(jsonPath("$.clientIdSource").value("db"))
-                .andExpect(jsonPath("$.hasClientSecret").value(true))
-                .andExpect(jsonPath("$.hasWebhookToken").value(true));
+                .andExpect(jsonPath("$.hasClientSecret").value(true));
 
-        verify(stravaConfigPort).saveConfig("67890", "secret-xyz", "verify-123", null);
+        verify(stravaConfigPort).saveConfig("67890", "secret-xyz", null);
     }
 
     @Test
     void updateStravaConfigAllowsPartialUpdates() throws Exception {
-        doNothing().when(stravaConfigPort).saveConfig(anyString(), isNull(), isNull(), isNull());
+        doNothing().when(stravaConfigPort).saveConfig(anyString(), isNull(), isNull());
         when(stravaConfigPort.getCurrentConfig()).thenReturn(new StravaConfigDto(
                 "99999",
                 "db",
-                false,
-                "env",
                 false,
                 "env",
                 "http://localhost:8080/api/auth/strava/callback",
@@ -159,7 +149,7 @@ class AdminControllerTest {
                 .andExpect(jsonPath("$.clientId").value("99999"))
                 .andExpect(jsonPath("$.hasClientSecret").value(false));
 
-        verify(stravaConfigPort).saveConfig("99999", null, null, null);
+        verify(stravaConfigPort).saveConfig("99999", null, null);
     }
 
     @Test
@@ -167,8 +157,6 @@ class AdminControllerTest {
         doNothing().when(stravaConfigPort).clearConfig();
         when(stravaConfigPort.getCurrentConfig()).thenReturn(new StravaConfigDto(
                 "12345",
-                "env",
-                true,
                 "env",
                 true,
                 "env",
@@ -180,8 +168,7 @@ class AdminControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.clientId").value("12345"))
                 .andExpect(jsonPath("$.clientIdSource").value("env"))
-                .andExpect(jsonPath("$.clientSecretSource").value("env"))
-                .andExpect(jsonPath("$.webhookTokenSource").value("env"));
+                .andExpect(jsonPath("$.clientSecretSource").value("env"));
 
         verify(stravaConfigPort).clearConfig();
     }
