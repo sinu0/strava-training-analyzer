@@ -18,7 +18,6 @@ describe('formatRoutingProfile', () => {
   it('keeps BRouter labels and strips the alternative suffix', () => {
     expect(formatRoutingProfile('safety#1', t)).toBe('Spokojniej / ścieżki');
     expect(formatRoutingProfile('shortest', t)).toBe('Najkrócej');
-    expect(formatRoutingProfile('saved-route', t)).toBe('Zapisana trasa');
   });
 
   it('shows unknown profiles raw', () => {

@@ -35,6 +35,8 @@ export interface RouteMapProps {
   showWeather: boolean;
   showCycleRoutes: boolean;
   highlightIdx: number | null;
+  /** Where the map opens before anything is drawn. */
+  home?: [number, number] | null;
   generatedAlternatives: GeneratedRouteSuggestion[];
   selectedAlternativeIndex: number;
   createRoutePending: boolean;
@@ -54,6 +56,7 @@ export default function RouteMap({
   showWeather,
   showCycleRoutes,
   highlightIdx,
+  home,
   generatedAlternatives,
   selectedAlternativeIndex,
   createRoutePending,
@@ -78,6 +81,7 @@ export default function RouteMap({
         onMoveWaypoint={onMoveWaypoint}
         onRemoveWaypoint={onRemoveWaypoint}
         highlightIndex={highlightIdx}
+        home={home}
       />
       {generatedAlternatives.length > 0 ? (
         <MapOverlay

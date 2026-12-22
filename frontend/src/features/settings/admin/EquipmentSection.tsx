@@ -6,6 +6,7 @@ import DirectionsBikeIcon from '@mui/icons-material/DirectionsBikeOutlined';
 import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Divider, IconButton, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { useState } from 'react';
 
+import ConfirmDelete from '@/components/common/ConfirmDelete';
 import { adminMessages } from '@/features/settings/admin/messages';
 import { useCreateEquipment, useDeleteEquipment, useEquipment, type Equipment } from '@/hooks/useEquipment';
 import { getLocale, localized } from '@/i18n';
@@ -119,9 +120,13 @@ function EquipmentRow({ item, onDelete }: { item: Equipment; onDelete: () => voi
               ariaLabel={t('equipment.usageAria', { name: item.name, percent: pct.toFixed(0) })} />
           </Box>
         ) : null}
-        <IconButton size="small" onClick={onDelete} aria-label={t('equipment.deleteItem', { name: item.name })}>
-          <DeleteIcon fontSize="small" />
-        </IconButton>
+        <ConfirmDelete name={item.name} onConfirm={onDelete}>
+          {(ask) => (
+            <IconButton size="small" onClick={ask} aria-label={t('equipment.deleteItem', { name: item.name })}>
+              <DeleteIcon fontSize="small" />
+            </IconButton>
+          )}
+        </ConfirmDelete>
       </Stack>
     </StatusRow>
   );

@@ -107,7 +107,9 @@ vi.mock('@/features/routes/map/RouteMap', () => ({
     selectedAlternativeIndex,
     onCycleAlternative,
     onSelectAlternative,
+    home,
   }: {
+    home?: [number, number] | null;
     onAddWaypoint: (latlng: [number, number]) => void;
     generatedAlternatives: Array<{ sourceName: string }>;
     selectedAlternativeIndex: number;
@@ -116,7 +118,7 @@ vi.mock('@/features/routes/map/RouteMap', () => ({
   }) => (
     <div>
       <button type="button" data-testid="route-map" onClick={() => onAddWaypoint([50.06, 19.94])}>
-        MapMock
+        MapMock {home?.join(' ')}
       </button>
       {generatedAlternatives.length > 0 && (
         <div>
@@ -155,7 +157,12 @@ function renderPage() {
 
 describe('RoutePlannerPage', () => {
   beforeEach(() => {
-    api.get.mockReset().mockResolvedValue({ data: [] });
+    api.get.mockReset().mockImplementation((url: string) => Promise.resolve({
+      data: url === '/v2/activities' ? { items: [
+        { id: 'indoor', indoor: true, summaryPolyline: null },
+        { id: 'outdoor', indoor: false, summaryPolyline: '_p~iF~ps|U_ulLnnqC' },
+      ] } : [],
+    }));
     api.post.mockReset().mockImplementation((url: string) => Promise.resolve({
       data: url === '/routes/preview' ? previewResponse
         : url === '/routes/generate/alternatives' ? suggestions
@@ -170,6 +177,11 @@ describe('RoutePlannerPage', () => {
     expect(screen.getByTestId('elevation-profile')).toBeDefined();
     expect(screen.getByLabelText('Nazwa trasy')).toBeDefined();
     expect(screen.getByText('Pokaż dymki pogodowe na trasie')).toBeDefined();
+  });
+
+  it('opens the map where the last outdoor ride started', async () => {
+    renderPage();
+    expect(await screen.findByText('MapMock 38.5 -120.2')).toBeDefined();
   });
 
   it('disables save button when no name or waypoints', () => {

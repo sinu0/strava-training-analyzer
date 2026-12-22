@@ -13,6 +13,7 @@ import {
 } from '@mui/material';
 import { useState } from 'react';
 
+import ConfirmDelete from '@/components/common/ConfirmDelete';
 import WorkoutPowerChart from '@/features/workout/chart/WorkoutPowerChart';
 import type { WorkoutTemplate } from '@/types/training';
 import { CATEGORY_LABELS } from '@/utils/workoutCategory';
@@ -68,9 +69,9 @@ export default function WorkoutDetailDialog({ template, open, onClose, onDelete 
 
         <DialogActions>
           {!!onDelete && (
-            <Button color="error" onClick={() => onDelete(template.id)}>
-              {t('workoutDetailDialog.deleteButton')}
-            </Button>
+            <ConfirmDelete name={template.name} onConfirm={() => onDelete(template.id)}>
+              {(ask) => <Button color="error" onClick={ask}>{t('workoutDetailDialog.deleteButton')}</Button>}
+            </ConfirmDelete>
           )}
           <Box sx={{ flex: 1 }} />
           <Button

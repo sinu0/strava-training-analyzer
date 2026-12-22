@@ -42,9 +42,23 @@ interface RouteDrawingMapProps {
   onMoveWaypoint: (index: number, latlng: [number, number]) => void;
   onRemoveWaypoint: (index: number) => void;
   highlightIndex?: number | null;
+  /** Where the map opens before anything is drawn. */
+  home?: [number, number] | null;
 }
 
 const DEFAULT_CENTER: [number, number] = [50.06, 19.94];
+
+/** Moves the map to the rider's area once it is known; only once and only while nothing is drawn, so "Clear" does not jump away. */
+function Recenter({ center, drawn }: { center: [number, number]; drawn: boolean }) {
+  const map = useMap();
+  const done = useRef(false);
+  useEffect(() => {
+    if (done.current) return;
+    done.current = true;
+    if (!drawn) map.setView(center, map.getZoom(), { animate: false });
+  }, [map, center, drawn]);
+  return null;
+}
 
 function getWeatherIconPath(weatherCode?: number): string {
   return getWeatherUiIconPath(getWeatherIconConfig(weatherCode ?? 2).kind);
@@ -294,6 +308,7 @@ export default function RouteDrawingMap({
   onMoveWaypoint,
   onRemoveWaypoint,
   highlightIndex,
+  home,
 }: RouteDrawingMapProps) {
   const theme = useTheme();
   const tokens = getAppThemeTokens(theme);
@@ -333,7 +348,7 @@ export default function RouteDrawingMap({
     <div style={{ position: 'relative', width: '100%', height: '100%' }}>
       {/* Test hook: render a hidden indicator when weather markers should be shown so e2e can assert reliably */}
       {!!showWeather && !!((weatherStops && weatherStops.length > 0) || polyline.length >= 2 || waypoints.length >= 2) && <div data-testid="route-weather-indicator" style={{ display: 'none' }} />}
-      <LeafletMap center={waypoints[0] ?? DEFAULT_CENTER} zoom={13} tile={mapVariant} scrollWheelZoom>
+      <LeafletMap center={waypoints[0] ?? home ?? DEFAULT_CENTER} zoom={13} tile={mapVariant} scrollWheelZoom>
         {showCycleRoutes ? (
           <>
             <TileLayer url={CYCLE_PATHS_OVERLAY.url} attribution={CYCLE_PATHS_OVERLAY.attribution} />
@@ -343,6 +358,7 @@ export default function RouteDrawingMap({
 
         <ClickHandler onAddWaypoint={onAddWaypoint} skipNextMapClickRef={skipNextMapClickRef} />
         {displayedPositions.length > 0 && <BoundsFitter positions={displayedPositions} />}
+        {home ? <Recenter center={home} drawn={displayedPositions.length > 0} /> : null}
 
         {polyline.length > 1 && (
           <>
