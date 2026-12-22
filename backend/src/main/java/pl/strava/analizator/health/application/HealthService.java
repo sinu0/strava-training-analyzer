@@ -80,7 +80,7 @@ public class HealthService {
                 .toList();
 
         if (healthData.isEmpty()) {
-            return new RecoveryStatus(null, DataAvailability.UNKNOWN, "brak danych", Lang.of("Brak danych zdrowotnych.", "No health data."), List.of());
+            return new RecoveryStatus(null, DataAvailability.UNKNOWN, Lang.of("brak danych", "no data"), Lang.of("Brak danych zdrowotnych.", "No health data."), List.of());
         }
 
         DailySummary latest = healthData.getLast();

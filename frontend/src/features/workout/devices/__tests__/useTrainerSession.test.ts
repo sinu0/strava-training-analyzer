@@ -47,6 +47,8 @@ describe('useTrainerSession', () => {
     act(() => result.current.setMode('hr'));
     expect(result.current.snapshot.mode).toBe('hr');
     unmount();
+    // a reload in the middle of the ride goes on in the mode it was ridden in
+    expect(renderHook(() => useTrainerSession(ramp, { search: '', restoredMode: 'route' })).result.current.snapshot.mode).toBe('route');
     localStorage.removeItem('workout-control-mode');
   });
 

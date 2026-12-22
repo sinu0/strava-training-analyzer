@@ -1,74 +1,39 @@
 import RouteOutlinedIcon from '@mui/icons-material/RouteOutlined';
 import { Alert, Box, Button, Stack } from '@mui/material';
-import { useQuery } from '@tanstack/react-query';
-import { memo, useEffect, useMemo } from 'react';
+import { memo, useMemo } from 'react';
 import { CircleMarker, Polyline } from 'react-leaflet';
 
-import apiClient from '@/api/client';
-import type { ActivityStreams, ActivityV2Detail } from '@/features/history/types';
 import { useHistoryActivities } from '@/features/history/useHistory';
-import { useLocalStorage } from '@/hooks/useLocalStorage';
-import { fetchElevationProfile, useRoutes } from '@/hooks/useRoutePlanner';
+import { useRoutes } from '@/hooks/useRoutePlanner';
 import { getLocale } from '@/i18n';
-import type { PlannedRoute } from '@/types/route';
 import { ElevationProfile, FilterSelect, LoadingState } from '@/ui';
 import LeafletMap from '@/ui/LeafletMap';
 import MapFrame from '@/ui/MapFrame';
 import { useTokens } from '@/ui/tokens';
-import { decodePolyline, getRouteBounds } from '@/utils/map';
+import { getRouteBounds } from '@/utils/map';
 
 import { cockpitMessages } from './messages';
-import { positionOnLine, routeLength, toRoutePoints, type RideRoute } from '../routeRide';
+import { positionOnLine, routeLength } from '../routeRide';
 
-/** The route picked last; the label keeps an older ride readable after it leaves the list. */
-interface RouteChoice {
-  id: string;
-  label: string;
-}
+import type { useRideRoute } from './useRideRoute';
 
 const RIDES = { sportType: 'rides', page: 0, size: 100 };
-
-async function loadRoute(id: string, signal: AbortSignal): Promise<RideRoute> {
-  const [kind, key] = [id.slice(0, id.indexOf(':')), id.slice(id.indexOf(':') + 1)];
-  if (kind === 'saved') {
-    const { data } = await apiClient.get<PlannedRoute[]>('/routes', { signal });
-    const saved = data.find((route) => route.id === key);
-    if (!saved) throw new Error('route deleted');
-    const profile = await fetchElevationProfile(saved.polyline, 400, signal);
-    return { id, line: profile.line, points: toRoutePoints(profile.points.map((p) => p.distance), profile.points.map((p) => p.elevation)) };
-  }
-  const [{ data: streams }, { data: ride }] = await Promise.all([
-    apiClient.get<ActivityStreams>(`/v2/activities/${key}/streams`, { params: { series: 'altitude,distance', resolution: 2000 }, signal }),
-    apiClient.get<ActivityV2Detail>(`/v2/activities/${key}`, { signal }),
-  ]);
-  return { id, line: ride.summaryPolyline ? decodePolyline(ride.summaryPolyline) : [], points: toRoutePoints(streams.distance ?? [], streams.altitude ?? []) };
-}
 
 export interface RoutePanelProps {
   /** Distance ridden on the route. */
   meters: number;
-  onRoute(route: RideRoute | null): void;
+  ride: ReturnType<typeof useRideRoute>;
   onRestart(): void;
 }
 
 /** Route mode of the cockpit: pick a saved route or a past outdoor ride, then follow yourself on its profile and map. */
-function RoutePanel({ meters, onRoute, onRestart }: RoutePanelProps) {
+function RoutePanel({ meters, ride, onRestart }: RoutePanelProps) {
   const t = cockpitMessages.useT();
   const tokens = useTokens();
-  const [choice, setChoice] = useLocalStorage<RouteChoice | null>('workout-route', null);
   const routes = useRoutes();
   const rides = useHistoryActivities(RIDES);
+  const { choice, setChoice, route, rideable, isLoading, isError } = ride;
   const id = choice?.id;
-  const { data: route, isLoading, isError } = useQuery({
-    queryKey: ['workout', 'ride-route', id],
-    queryFn: ({ signal }) => loadRoute(id!, signal),
-    enabled: id != null,
-    staleTime: Infinity,
-    // the panel unmounts in media mode: coming back must not drop the slope while the route loads again
-    gcTime: Infinity,
-  });
-  const rideable = route != null && route.points.length > 1;
-  useEffect(() => { onRoute(rideable ? route : null); }, [rideable, route, onRoute]);
 
   const options = useMemo(() => {
     const km = new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 1 });
@@ -94,7 +59,7 @@ function RoutePanel({ meters, onRoute, onRestart }: RoutePanelProps) {
     const bounds = route ? getRouteBounds(route.line) : null;
     return bounds ? { bounds, padding: 15 } : null;
   }, [route]);
-  const here = rideable ? positionOnLine(route.line, meters / routeLength(route.points)) : null;
+  const here = route && rideable ? positionOnLine(route.line, meters / routeLength(route.points)) : null;
 
   if (!options.length) return routes.isLoading || rides.isLoading ? <LoadingState /> : <Alert severity="info" sx={{ mt: 1.5 }}>{t('route.none')}</Alert>;
   return (
@@ -115,7 +80,7 @@ function RoutePanel({ meters, onRoute, onRestart }: RoutePanelProps) {
           <Box role="img" aria-label={t('route.profile')}>
             <ElevationProfile points={profile} position={meters} emptyLabel={t('route.noElevation')} elevationLabel={t('route.elevation')} />
           </Box>
-          {here ? (
+          {route && here ? (
             <MapFrame rounded role="img" aria-label={t('route.map')} sx={{ height: 180 }}>
               <LeafletMap center={here} zoom={12} fit={fit} preferCanvas scrollWheelZoom={false}>
                 <Polyline positions={route.line} pathOptions={{ color: tokens.map.route, weight: 4 }} />
