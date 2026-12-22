@@ -49,7 +49,7 @@ export function useSaveHealthMetrics() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (body: HealthMetricsInput) => {
-      await apiClient.put('/health/metrics', body);
+      await apiClient.put('/health/metrics', body, { skipErrorNotification: true }); // the form shows the reason
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['healthOverview'] });

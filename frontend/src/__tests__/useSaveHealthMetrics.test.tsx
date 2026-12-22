@@ -22,7 +22,7 @@ describe('useSaveHealthMetrics', () => {
     act(() => result.current.mutate({ hrvRmssd: 55 }));
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(apiClient.put).toHaveBeenCalledWith('/health/metrics', { hrvRmssd: 55 });
+    expect(apiClient.put).toHaveBeenCalledWith('/health/metrics', { hrvRmssd: 55 }, { skipErrorNotification: true });
     expect(queryClient.getQueryState(['recoveryStatus'])?.isInvalidated).toBe(true);
     expect(queryClient.getQueryState(['healthOverview', 30])?.isInvalidated).toBe(true);
     expect(queryClient.getQueryState(['healthTimeline', 'a', 'b'])?.isInvalidated).toBe(true);
