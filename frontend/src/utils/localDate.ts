@@ -7,3 +7,9 @@ export function localDate(date = new Date()): string {
 export function parseLocalDate(isoDay: string): Date {
   return new Date(`${isoDay}T12:00:00`);
 }
+
+/** A `YYYY-MM-DD` from the address bar, or undefined when it is missing or not a real day. */
+export function dayParam(params: URLSearchParams, key: string): string | undefined {
+  const value = params.get(key) ?? '';
+  return /^\d{4}-\d{2}-\d{2}$/.test(value) && localDate(parseLocalDate(value)) === value ? value : undefined;
+}

@@ -52,7 +52,7 @@ export const segmentsMessages = defineMessages({
     detail: {
       loading: 'Ładowanie segmentu…',
       notFoundTitle: 'Nie znaleziono segmentu',
-      notFoundMessage: 'Nie udało się wczytać danych segmentu.',
+      backToList: 'Segmenty',
       defaultSubtitle: 'Własne próby segmentowe',
       breadcrumbCatalog: 'Segmenty',
       backToActivity: 'Wróć do aktywności',
@@ -132,7 +132,7 @@ export const segmentsMessages = defineMessages({
     detail: {
       loading: 'Loading segment…',
       notFoundTitle: 'Segment not found',
-      notFoundMessage: 'Could not load segment data.',
+      backToList: 'Segments',
       defaultSubtitle: 'Custom segment attempts',
       breadcrumbCatalog: 'Segments',
       backToActivity: 'Back to activity',

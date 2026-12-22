@@ -18,7 +18,7 @@ import { useCalendarView, useCreateWorkoutEntry, useDeleteWorkoutTemplate, useIm
 import { getLanguage, getLocale } from '@/i18n';
 import type { CalendarDay, WorkoutTemplate } from '@/types/training';
 import { LoadingState, Page, SegmentedTabs } from '@/ui';
-import { localDate } from '@/utils/localDate';
+import { dayParam, localDate } from '@/utils/localDate';
 
 import { buildCalendarModel, loadWindow, monthRange } from './calendarModel';
 import { buildReviewModel } from './contextModel';
@@ -172,8 +172,8 @@ function ScenarioTab() {
   const t = planMessages.useT();
   const [params, setParams] = useSearchParams();
   const locale = getLocale();
-  const from = params.get('from') ?? localDate();
-  const to = params.get('to') ?? presetEnd(from, '6w');
+  const from = dayParam(params, 'from') ?? localDate();
+  const to = dayParam(params, 'to') ?? presetEnd(from, '6w');
   const preset: RangePreset = params.get('range') === 'custom' ? 'custom' : rangePreset(from, to);
   const [startCtl, setStartCtl] = useState(0);
   const season = useSeason();

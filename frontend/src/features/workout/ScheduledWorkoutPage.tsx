@@ -3,8 +3,9 @@ import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 
 import ConfirmDialog from '@/components/common/ConfirmDialog';
+import ItemError from '@/components/common/ItemError';
 import PwaCapabilityBanner from '@/pwa/PwaCapabilityBanner';
-import { ErrorState, LoadingState, Page } from '@/ui';
+import { LoadingState, Page } from '@/ui';
 
 import { workoutMessages } from './messages';
 import { buildScheduledWorkoutModel } from './scheduledWorkoutModel';
@@ -32,8 +33,8 @@ export default function ScheduledWorkoutPage() {
   });
 
   if (workout.isLoading) return <LoadingState message={t('scheduled.loading')} />;
-  if (workout.isError || !workout.data) {
-    return <ErrorState title={t('scheduled.loadErrorTitle')} message={t('scheduled.loadErrorMessage')} onRetry={() => void workout.refetch()} />;
+  if (!workout.data) {
+    return <ItemError error={workout.error} missingTitle={t('scheduled.notFoundTitle')} backTo="/training" backLabel={t('backToPlan')} onRetry={() => void workout.refetch()} />;
   }
   const plan = workout.data;
   const model = buildScheduledWorkoutModel({ plan, active: active.data, capabilities: capabilities.data, t });

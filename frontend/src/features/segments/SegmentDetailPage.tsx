@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 
+import ItemError from '@/components/common/ItemError';
 import SegmentComparisonVisual from '@/features/segments/components/SegmentComparisonVisual';
 import SegmentProgressChart from '@/features/segments/components/SegmentProgressChart';
 import SegmentRouteMap from '@/features/segments/components/SegmentRouteMap';
@@ -34,7 +35,9 @@ export default function SegmentDetailPage() {
   const model = useMemo(() => (data ? buildSegmentDetailModel({ detail: data, t, locale: getLocale() }) : null), [data, t]);
 
   if (detail.isLoading) return <LoadingState message={t('detail.loading')} />;
-  if (detail.isError || !data || !model) return <ErrorState title={t('detail.notFoundTitle')} message={t('detail.notFoundMessage')} />;
+  if (!data || !model) {
+    return <ItemError error={detail.error} missingTitle={t('detail.notFoundTitle')} backTo="/segments" backLabel={t('detail.backToList')} onRetry={() => void detail.refetch()} />;
+  }
   const { segment, efforts } = data;
 
   return (

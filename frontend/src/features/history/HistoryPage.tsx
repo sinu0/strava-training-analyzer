@@ -12,7 +12,7 @@ import { getLocale } from '@/i18n';
 import { EmptyState, ErrorState, FilterSelect, LoadingState, Page, StatusList, StatusRow, ToggleGroup } from '@/ui';
 import { getPolishPaginationAriaLabel } from '@/utils/accessibility';
 import { dayBoundary, formatDate } from '@/utils/formatters';
-import { localDate } from '@/utils/localDate';
+import { dayParam, localDate } from '@/utils/localDate';
 
 import { groupRowsByDay, presetRange, rangePreset, toHistoryRows, type RangePreset } from './historyModel';
 import HistoryView from './HistoryView';
@@ -29,13 +29,13 @@ export default function HistoryPage() {
   const [params, setParams] = useSearchParams();
   const rawView = params.get('view');
   const view: HistoryView = rawView === 'calendar' || rawView === 'map' ? rawView : 'list';
-  const page = Math.max(0, Number(params.get('page') ?? 0));
+  const page = Math.max(0, Math.trunc(Number(params.get('page'))) || 0);
   const size = PAGE_SIZES.includes(params.get('size') ?? '') ? Number(params.get('size')) : 20;
   const query = params.get('q')?.trim() ?? '';
   // a search from the top bar looks through everything, the plain list shows rides
   const sportType = params.get('sportType') ?? (query ? 'all' : 'rides');
-  const from = params.get('from') ?? '';
-  const to = params.get('to') ?? '';
+  const from = dayParam(params, 'from') ?? '';
+  const to = dayParam(params, 'to') ?? '';
   const today = localDate();
   const preset = rangePreset(from, to, today);
   const activities = useHistoryActivities({

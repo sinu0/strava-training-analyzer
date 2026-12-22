@@ -1,4 +1,4 @@
-import { Alert, Box, CircularProgress, Container } from '@mui/material';
+import { Alert, Box, Button, CircularProgress, Container } from '@mui/material';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 
@@ -110,7 +110,7 @@ export default function WorkoutPlayerPage() {
     return <Box sx={{ minHeight: '100dvh', display: 'grid', placeItems: 'center' }}><CircularProgress aria-label={t('player.loading')} /></Box>;
   }
   if (player.loadError || !execution) {
-    return <Container sx={{ py: 6 }}><Alert severity="error">{t('player.restoreFailed')}</Alert></Container>;
+    return <Container sx={{ py: 6 }}><Alert severity="error" action={<Button color="inherit" size="small" onClick={() => navigate('/training')}>{t('backToPlan')}</Button>}>{t('player.restoreFailed')}</Alert></Container>;
   }
   if (player.locked) {
     return <Container sx={{ py: 6 }}><Alert severity="warning">{t('player.lockedByOther')}</Alert></Container>;

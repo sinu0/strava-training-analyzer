@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 
+import ItemError from '@/components/common/ItemError';
 import AiTextCard from '@/features/ai-texts/AiTextCard';
 import ActivityFeedbackCard from '@/features/feedback/ActivityFeedbackCard';
 import RideCardiacCostCard from '@/features/fitness/RideCardiacCostCard';
@@ -42,7 +43,9 @@ export default function ActivityDetailPage() {
   }) : null), [data, streams.data, matched.data, segments.data, t]);
 
   if (activity.isLoading) return <LoadingState message={t('detail.loadingSummary')} />;
-  if (activity.isError || !data || !model) return <ErrorState title={t('detail.notFoundTitle')} message={t('detail.notFoundMessage')} />;
+  if (!data || !model) {
+    return <ItemError error={activity.error} missingTitle={t('detail.notFoundTitle')} backTo="/activities" backLabel={t('detail.backToList')} onRetry={() => void activity.refetch()} />;
+  }
 
   const changeTab = (next: DetailTab) => {
     const updated = new URLSearchParams(params);

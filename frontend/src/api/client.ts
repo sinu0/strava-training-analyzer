@@ -46,8 +46,9 @@ apiClient.interceptors.response.use(
       return apiClient(requestConfig);
     }
 
-    // reads that never got an answer are reported by LoadFailureNotice above the screen, for as long as it lasts
-    const noticed = method === 'get' && !requestConfig?.notifyWhenUnreachable && isRetryableApiError(error);
+    // reads that never got an answer are reported by LoadFailureNotice above the screen, for as long as it lasts;
+    // the screen itself says that an item does not exist
+    const noticed = method === 'get' && !requestConfig?.notifyWhenUnreachable && (isRetryableApiError(error) || error.response?.status === 404);
     if (!requestConfig?.skipErrorNotification && !noticed && !axios.isCancel(error)) {
       emitNotification(
         getApiErrorMessage(error, t('apiError')),
