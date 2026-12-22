@@ -50,7 +50,7 @@ export const getThemeTokens = (mode: AppColorMode) => {
     secondaryContrast: '#0B1118',
     // status text (ink); the sheet hex fills are in `tone` below
     success: isLight ? '#237A49' : '#4ADE80',
-    warning: isLight ? '#9A5D00' : '#FBBF24',
+    warning: isLight ? '#7F4C00' : '#FBBF24',
     error: isLight ? '#B93333' : '#F87171',
     info: isLight ? '#176BAD' : '#60A5FA',
     statusContrast: isLight ? '#FFFFFF' : '#0B1118',

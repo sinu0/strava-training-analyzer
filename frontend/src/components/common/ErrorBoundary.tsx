@@ -2,6 +2,7 @@ import { Box, ButtonBase, Typography } from '@mui/material';
 import React from 'react';
 
 import { createCoreTranslator } from '@/i18n';
+import RoundImage from '@/ui/RoundImage';
 
 interface Props {
   children: React.ReactNode;
@@ -47,12 +48,7 @@ export default class ErrorBoundary extends React.Component<Props, State> {
       const t = createCoreTranslator();
       return (
         <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', py: 6, px: 3, textAlign: 'center', gap: 2 }}>
-          <Box
-            component="img"
-            src="/illustrations/error-500.png"
-            alt=""
-            sx={{ width: 160, height: 160, objectFit: 'contain', opacity: 0.9 }}
-          />
+          <RoundImage src="/illustrations/error-500.png" alt="" size={160} />
           <Typography variant="h6">{t('common.unexpectedError')}</Typography>
           <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 400 }}>
             {t('common.somethingWentWrong')}

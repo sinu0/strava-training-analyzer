@@ -83,6 +83,8 @@ export { default as ReadinessGauge } from './ReadinessGauge';
 export type { ReadinessGaugeProps } from './ReadinessGauge';
 export { default as RankTrophy } from './RankTrophy';
 export type { RankTrophyProps } from './RankTrophy';
+export { default as RoundImage } from './RoundImage';
+export type { RoundImageProps } from './RoundImage';
 export { default as RoundAction } from './RoundAction';
 export type { RoundActionProps } from './RoundAction';
 export { default as RouteTrace } from './RouteTrace';
