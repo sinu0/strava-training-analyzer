@@ -60,7 +60,7 @@ test.describe('Activity lap charts e2e', () => {
     await expect(page.getByText('Próg', { exact: true })).toBeAttached({ timeout: 5000 });
 
     // Best-power markers
-    await expect(page.getByText('Najmoc')).toBeAttached({ timeout: 5000 });
+    await expect(page.getByText('Najwyższa moc')).toBeAttached({ timeout: 5000 });
   });
 
   test('lap cards are rendered with correct structure', async ({ page }) => {
