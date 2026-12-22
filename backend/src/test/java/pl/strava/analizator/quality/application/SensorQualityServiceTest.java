@@ -27,6 +27,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -169,8 +171,9 @@ class SensorQualityServiceTest {
         assertThat(service.refreshProposals()).isEmpty();
     }
 
-    @Test
-    void anOpenTrustedReferencePeriodDoesNotSilenceAProposal() {
+    @ParameterizedTest
+    @EnumSource(value = SensorTrust.class, names = {"TRUSTED", "SUSPECT"})
+    void aWidePeriodDoesNotSilenceAProposal(SensorTrust wide) {
         List<ActivityCalibration> calibrations = new ArrayList<>();
         LocalDate day = LocalDate.of(2023, 3, 1);
         for (int i = 0; i < 20; i++) {
@@ -180,7 +183,7 @@ class SensorQualityServiceTest {
         }
         when(repository.findCalibrations()).thenReturn(calibrations);
         when(repository.findPeriods()).thenReturn(List.of(new SensorPeriod(UUID.randomUUID(), SensorType.POWER,
-                day, null, SensorTrust.TRUSTED, false, PeriodStatus.ACTIVE, "USER", null)));
+                day, null, wide, false, PeriodStatus.ACTIVE, "USER", null)));
 
         assertThat(service.refreshProposals()).hasSize(1);
     }

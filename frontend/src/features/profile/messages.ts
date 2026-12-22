@@ -107,9 +107,9 @@ export const profileMessages = defineMessages({
     },
     streak: {
       current: 'obecna seria (dni)',
-      longest: 'najdłuższa seria',
+      longest: 'najdłuższa seria (wszystkie sporty)',
       activeDays: 'aktywnych dni',
-      cellTitle: { one: '{date} — {count} jazda', few: '{date} — {count} jazdy', many: '{date} — {count} jazd', other: '{date} — {count} jazdy' },
+      cellTitle: { one: '{date} — {count} aktywność', few: '{date} — {count} aktywności', many: '{date} — {count} aktywności', other: '{date} — {count} aktywności' },
       less: 'Mniej',
       more: 'Więcej',
     },
@@ -266,9 +266,9 @@ export const profileMessages = defineMessages({
     },
     streak: {
       current: 'current streak (days)',
-      longest: 'longest streak',
+      longest: 'longest streak (all sports)',
       activeDays: 'active days',
-      cellTitle: { one: '{date} — {count} ride', other: '{date} — {count} rides' },
+      cellTitle: { one: '{date} — {count} activity', other: '{date} — {count} activities' },
       less: 'Less',
       more: 'More',
     },

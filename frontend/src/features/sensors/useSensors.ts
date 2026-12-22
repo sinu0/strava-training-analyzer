@@ -35,7 +35,11 @@ export function useActivitySensorQuality(activityId?: string) {
 
 function useInvalidateSensors() {
   const queryClient = useQueryClient();
-  return () => queryClient.invalidateQueries({ queryKey: sensorQueryKeys.all });
+  return () => Promise.all([
+    queryClient.invalidateQueries({ queryKey: sensorQueryKeys.all }),
+    // the server leaves rides with a failed meter out of the power records
+    queryClient.invalidateQueries({ queryKey: ['personal-records'] }),
+  ]);
 }
 
 export function useCreatePeriod() {

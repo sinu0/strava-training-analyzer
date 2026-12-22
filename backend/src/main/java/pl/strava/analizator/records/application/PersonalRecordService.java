@@ -18,6 +18,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import pl.strava.analizator.quality.application.SensorQualityService;
+import pl.strava.analizator.quality.application.SensorTrustSnapshot;
+import pl.strava.analizator.quality.domain.SensorTrust;
+import pl.strava.analizator.quality.domain.SensorType;
 import pl.strava.analizator.records.domain.PersonalRecord;
 import pl.strava.analizator.records.domain.PersonalRecordType;
 import pl.strava.analizator.domain.metrics.MetricNames;
@@ -39,6 +43,7 @@ public class PersonalRecordService {
     private final ActivityReadRepository activityReadRepository;
     private final ActivityRepository activityRepository;
     private final ActivityMetricRepository metricRepository;
+    private final SensorQualityService sensorQualityService;
     private final Clock clock;
 
     private static final double MIN_AVG_SPEED_DISTANCE_M = 20_000;
@@ -320,8 +325,13 @@ public class PersonalRecordService {
         }
     }
 
-    private static List<ActivityCoreView> measuredPower(List<ActivityCoreView> rides) {
-        return rides.stream().filter(a -> Boolean.TRUE.equals(a.getDeviceWatts())).toList();
+    /** Rides with a power meter that is not known to have failed (DECISIONS "Sensor trust"); a suspect one still counts. */
+    private List<ActivityCoreView> measuredPower(List<ActivityCoreView> rides) {
+        SensorTrustSnapshot trust = sensorQualityService.snapshot();
+        return rides.stream().filter(a -> Boolean.TRUE.equals(a.getDeviceWatts()))
+                .filter(a -> trust.trust(a.getId(), a.getStartedAt().atZoneSameInstant(clock.getZone()).toLocalDate(), SensorType.POWER)
+                        != SensorTrust.UNTRUSTED)
+                .toList();
     }
 
     private void checkSingleActivityRecord(List<ActivityCoreView> activities, Map<PersonalRecordType, Double> bests,

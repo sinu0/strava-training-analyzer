@@ -207,10 +207,10 @@ public class SensorQualityService {
                 .toList();
         // the user has decided on these days: a rejected proposal, or a failure window already confirmed. Matching only
         // the exact dates of a rejected one let it come back as soon as a new ride moved a boundary by a day, and a
-        // confirmed one was proposed again on every run
+        // confirmed one was proposed again on every run. A wide "suspect" period settles nothing: a failure inside it is worse
         List<SensorPeriod> decided = periods.stream().filter(period -> period.sensor() == SensorType.POWER
                 && (period.status() == PeriodStatus.REJECTED
-                || (period.status() == PeriodStatus.ACTIVE && period.trust() != SensorTrust.TRUSTED))).toList();
+                || (period.status() == PeriodStatus.ACTIVE && period.trust() == SensorTrust.UNTRUSTED))).toList();
         List<SensorPeriod> proposals = new ArrayList<>();
         for (SuspectPeriod suspect : new CalibrationDriftDetector().proposePeriods(rides)) {
             boolean alreadyDecided = decided.stream().anyMatch(period -> period.overlaps(suspect.from(), suspect.to()));
