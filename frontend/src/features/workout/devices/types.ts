@@ -61,6 +61,8 @@ export interface TrainerControl {
   setTargetPower(watts: number): Promise<void>;
   /** 0–100 % of the trainer's supported resistance range. */
   setResistance(percent: number): Promise<void>;
+  /** Road feel at this gradient (%): the load follows the wheel speed, as on a hill. */
+  setSimulation(gradePct: number): Promise<void>;
   /** Stops ERG/resistance control so the trainer spins freely (pause, finish). */
   release(): Promise<void>;
   /** Starts a spin-down; progress and result arrive in `status().spinDown`. Rejects when unsupported or refused. */

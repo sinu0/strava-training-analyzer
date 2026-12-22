@@ -116,6 +116,40 @@ test.describe('Tryb trenażera', () => {
     await expect.poll(() => calls.some((call) => call.path.endsWith('/complete'))).toBe(true);
   });
 
+  test('tryb trasy: dawna jazda steruje nachyleniem, pozycja przeżywa odświeżenie', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await mockWorkoutApi(page, {
+      workoutNameSnapshot: 'Jazda swobodna', stepsSnapshot: [{ type: 'freeRide', name: 'Jazda swobodna', durationType: 'OPEN' }],
+    });
+    const ride = { id: 'hill', name: 'Podjazd', sportType: 'Ride', indoor: false, startedAt: '2026-08-01T08:00:00Z', distanceM: 5_000, elevationGainM: 250, summaryPolyline: '_p~iF~ps|U_ulLnnqC_mqNvxq`@' };
+    const distance = Array.from({ length: 101 }, (_, i) => i * 50);
+    await page.route('**/api/routes', (route) => route.fulfill({ json: [] }));
+    await page.route('**/api/v2/activities?*', (route) => route.fulfill({ json: { items: [ride], page: 0, size: 100, totalElements: 1 } }));
+    await page.route('**/api/v2/activities/hill', (route) => route.fulfill({ json: ride }));
+    await page.route('**/api/v2/activities/hill/streams?*', (route) => route.fulfill({ json: { distance, altitude: distance.map((d) => 300 + d * 0.05) } }));
+    await page.goto('/workout/exec-e2e?devices=sim');
+    await connectSimulatedDevices(page);
+
+    const control = page.getByRole('region', { name: 'Sterowanie' });
+    await control.getByRole('button', { name: 'Trasa', exact: true }).click();
+    await expect(control.getByText(/Wybierz trasę poniżej/)).toBeVisible();
+    await control.getByRole('combobox', { name: 'Trasa do przejechania' }).click();
+    await page.getByRole('option', { name: /Podjazd/ }).click();
+    await expect(page.getByRole('region', { name: 'Dane na żywo' }).getByText(/^nachylenie [45],\d%$/)).toBeVisible({ timeout: 15_000 });
+    await expect(control.getByRole('img', { name: 'Mapa trasy z Twoją pozycją' })).toBeVisible();
+    await page.getByRole('button', { name: 'Intensywność -5%' }).click();
+    await expect(control.getByText(/trenażer 4,\d% \(trudność 90%/)).toBeVisible();
+
+    // the trace is saved every 15 s; the place on the route comes back with it
+    const meters = () => page.evaluate(() => JSON.parse(localStorage.getItem('workout-trace:exec-e2e') ?? '{}').route?.meters ?? 0);
+    await expect.poll(meters, { timeout: 40_000 }).toBeGreaterThan(20);
+    const saved = await meters();
+    await page.reload();
+    await connectSimulatedDevices(page);
+    await expect(control.getByText(/trudność 90%/)).toBeVisible();
+    expect(await meters()).toBeGreaterThanOrEqual(saved);
+  });
+
   test('tryb tętna: jazda swobodna z mocą dobieraną do tętna, cel ± i zapamiętany tryb', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 1000 });
     await mockWorkoutApi(page, {

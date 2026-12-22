@@ -57,7 +57,7 @@ export function StatusRow({ icon, label, description, children, to }: StatusRowP
     <>
       {icon && cards ? <IconBubble size="lg" sx={{ width: 46, height: 46, '& svg': { fontSize: tokens.icon.lg } }}>{icon}</IconBubble> : null}
       {icon && !cards ? <Box aria-hidden sx={{ display: 'flex', color: 'text.primary', '& svg': { fontSize: tokens.icon.md } }}>{icon}</Box> : null}
-      <Box sx={{ flex: '1 1 160px', minWidth: 0 }}>
+      <Box sx={{ flex: plain ? '1 1 96px' : '1 1 160px', minWidth: 0 }}>
         <Typography variant={cards ? 'h4' : 'body2'} component="p" sx={cards ? undefined : { fontSize: '0.9375rem', fontWeight: tokens.type.weight.medium, ...(plain && { color: 'text.secondary' }) }}>{label}</Typography>
         {description ? <Typography variant="body2" sx={{ color: cards ? 'text.primary' : 'text.secondary', mt: cards ? 0.25 : 0 }}>{description}</Typography> : null}
       </Box>

@@ -28,6 +28,8 @@ export interface CockpitModelInput {
   recording: boolean;
   recordingDegraded: boolean;
   actualPower: ActualPowerPoint[];
+  /** Route mode: share of the real gradient the trainer reproduces (%). */
+  routeDifficultyPct?: number;
   locale: string;
   /** Translator of the active language (`cockpitMessages.useT()`). */
   t: ReturnType<typeof cockpitMessages.useT>;
@@ -81,6 +83,7 @@ export interface CockpitViewModel {
     canResistance: boolean;
     /** Heart-rate mode drives the trainer through ERG. */
     canHr: boolean;
+    canRoute: boolean;
     hint: string;
     /** "Cel tętna: 130 bpm". */
     hrTargetLabel: string;
@@ -90,7 +93,7 @@ export interface CockpitViewModel {
     resistanceLabel: string;
   };
   profile: { segments: PowerProfileSegment[]; progress: number; trace: Array<{ sec: number; level: number }> };
-  /** `intensity` shows the heart-rate target in heart-rate mode, where ± moves it instead of the power. */
+  /** `intensity` shows the heart-rate target in heart-rate mode, where ± moves it instead of the power, and the difficulty in route mode. */
   dock: { paused: boolean; lapStep: boolean; intensity: string };
 }
 
@@ -163,6 +166,8 @@ export function buildCockpitModel(input: CockpitModelInput): CockpitViewModel {
   const connected = trainer?.state === 'CONNECTED';
   const hrMode = snapshot.mode === 'hr';
   const hrTarget = snapshot.hr.targetBpm;
+  const route = snapshot.mode === 'route' ? snapshot.route : null;
+  const difficulty = input.routeDifficultyPct ?? 100;
   const pulseCompliance = hrCompliance(live.heartRateBpm, hrTarget);
   const bounds = hrPowerBounds(execution.ftpWatts);
 
@@ -199,6 +204,7 @@ export function buildCockpitModel(input: CockpitModelInput): CockpitViewModel {
         // in heart-rate mode the target of the moment is the pulse: every view showing the target shows it
         target: hrMode
           ? { label: t('liveMetrics.hrTargetCompliance', { bpm: hrTarget, compliance: t(`liveMetrics.complianceLabel.${pulseCompliance}`) }), tone: COMPLIANCE_TONE[pulseCompliance] }
+          : route ? { label: t('controlMode.routeGrade', { grade: decimal.format(route.gradePct) }), tone: 'primary' }
           : target ? { label: t('liveMetrics.targetCompliance', { watts: target.watts, compliance: t(`liveMetrics.complianceLabel.${compliance}`) }), tone: COMPLIANCE_TONE[compliance] } : null,
       },
       heartRate: {
@@ -248,11 +254,15 @@ export function buildCockpitModel(input: CockpitModelInput): CockpitViewModel {
       canErg: Boolean(connected && trainer.capabilities.erg),
       canResistance: Boolean(connected && trainer.capabilities.resistance),
       canHr: Boolean(connected && trainer.capabilities.erg),
+      canRoute: Boolean(connected && trainer.capabilities.simulation),
       hint: !connected ? t('controlMode.needsConnection')
         : hrMode ? (live.heartRateBpm == null ? t('controlMode.hrNoPulse')
           : snapshot.hr.outOfReach === 'ceiling' ? t('controlMode.hrAtCeiling', { watts: bounds.ceiling })
             : snapshot.hr.outOfReach === 'floor' ? t('controlMode.hrAtFloor', { watts: bounds.floor })
               : t('controlMode.hrHint', { bpm: hrTarget, floor: bounds.floor, ceiling: bounds.ceiling }))
+        : snapshot.mode === 'route' ? (!route ? t('controlMode.routePick')
+          : route.meters >= route.totalMeters ? t('controlMode.routeFinished', { total: decimal.format(route.totalMeters / 1000) })
+            : t('controlMode.routeRiding', { done: decimal.format(route.meters / 1000), total: decimal.format(route.totalMeters / 1000), grade: decimal.format(route.trainerGradePct), difficulty }))
         : snapshot.mode === 'erg' ? (target ? t('controlMode.ergHoldsTarget', { watts: target.watts }) : t('controlMode.ergNoTarget'))
           : snapshot.mode === 'resistance' ? t('controlMode.resistanceHint') : t('controlMode.freeHint'),
       hrTargetLabel: t('controlMode.hrTarget', { bpm: hrTarget }),
@@ -265,6 +275,6 @@ export function buildCockpitModel(input: CockpitModelInput): CockpitViewModel {
       progress: profileSec ? Math.min(1, execution.workoutElapsedMs / 1000 / profileSec) : 0,
       trace: input.actualPower.filter((p) => p.sec <= profileSec).map((p) => ({ sec: p.sec, level: p.pct })),
     },
-    dock: { paused: execution.status === 'PAUSED', lapStep: lapStep(step), intensity: hrMode ? `${hrTarget} bpm` : `${adjustment >= 0 ? '+' : ''}${adjustment}%` },
+    dock: { paused: execution.status === 'PAUSED', lapStep: lapStep(step), intensity: hrMode ? `${hrTarget} bpm` : snapshot.mode === 'route' ? `${difficulty}%` : `${adjustment >= 0 ? '+' : ''}${adjustment}%` },
   };
 }

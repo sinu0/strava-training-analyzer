@@ -1,7 +1,8 @@
 import { Box } from '@mui/material';
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 
 import type { ActualPowerPoint } from '@/features/workout/chart/WorkoutPowerChart';
+import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { getLocale } from '@/i18n';
 import type { WorkoutExecution } from '@/types/training';
 
@@ -17,6 +18,9 @@ import { cockpitMessages } from './messages';
 
 import type { TrainerSessionApi } from '../devices/useTrainerSession';
 import type { WakeMode, WorkoutAction } from '../useWorkoutExecution';
+
+// leaflet comes with it, so only a rider who picks route mode loads it
+const RoutePanel = lazy(() => import('./RoutePanel'));
 
 interface TrainerCockpitProps {
   execution: WorkoutExecution;
@@ -69,11 +73,16 @@ export default function TrainerCockpit({
 
   const hrMode = snapshot.mode === 'hr';
   const hrTarget = snapshot.hr.targetBpm;
-  // in heart-rate mode ± (dock buttons, arrow keys) moves the pulse target, since workout power targets are ignored
+  const routeMode = snapshot.mode === 'route';
+  const [difficulty, setDifficulty] = useLocalStorage('workout-route-difficulty', 100);
+  const { setRouteDifficulty } = api;
+  useEffect(() => { setRouteDifficulty(difficulty); }, [setRouteDifficulty, difficulty]);
+  // where workout power targets are ignored, ± (dock buttons, arrow keys) moves the pulse target or the route difficulty
   const intensity = useCallback((delta: number) => {
     if (hrMode) onHrTarget(hrTarget + Math.sign(delta) * 2);
+    else if (routeMode) setDifficulty((current) => Math.max(0, Math.min(100, current + Math.sign(delta) * 10)));
     else onAction('INTENSITY', delta);
-  }, [hrMode, hrTarget, onAction, onHrTarget]);
+  }, [hrMode, hrTarget, onAction, onHrTarget, routeMode, setDifficulty]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -89,7 +98,7 @@ export default function TrainerCockpit({
   }, [intensity, onAction, paused, sheetOpen]);
 
   const model = buildCockpitModel({
-    execution, snapshot, cue, online, saving, wakeMode, recording, recordingDegraded, actualPower, locale: getLocale(), t,
+    execution, snapshot, cue, online, saving, wakeMode, recording, recordingDegraded, actualPower, routeDifficultyPct: difficulty, locale: getLocale(), t,
   });
 
   const floating = useFloatingHud({
@@ -124,6 +133,12 @@ export default function TrainerCockpit({
       {mediaMode ? null : <CockpitView
       model={model}
       sheet={sheet}
+      routePanel={routeMode ? (
+        <Suspense fallback={null}>
+          {/* 20 m steps: the chart and the map need not redraw with every reading */}
+          <RoutePanel meters={Math.round((snapshot.route?.meters ?? 0) / 20) * 20} onRoute={api.setRoute} onRestart={api.restartRoute} />
+        </Suspense>
+      ) : null}
       onBack={onBack}
       onOpenDevices={() => setSheetOpen(true)}
       onOpenMedia={() => { setMediaOpened(true); setMediaMode(true); }}

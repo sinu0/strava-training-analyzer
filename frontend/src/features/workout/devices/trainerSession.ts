@@ -6,11 +6,12 @@ import { PEDALLING_MIN_WATTS } from '../pedalClock';
 import { complianceOf, createLiveMetrics, smoothPower, type Compliance, type LiveMetrics, type LiveMetricsState, type PowerSample } from './liveMetrics';
 import { devicesMessages } from './messages';
 import { isTrainer } from './types';
+import { gradeAt, routeLength, shouldSendGrade, trainerGrade, type RideRoute } from '../routeRide';
 
 import type { DeviceKind, DeviceReading, DeviceStatus, FitnessDevice, Trainer } from './types';
 
-/** `hr`: ERG power moved by the heart-rate controller to hold `hr.targetBpm`; the workout's power targets are ignored. */
-export type ControlMode = 'erg' | 'resistance' | 'free' | 'hr';
+/** `hr`: ERG power moved by the heart-rate controller to hold `hr.targetBpm`; the workout's power targets are ignored. `route`: the trainer follows the gradient of a route, power targets are ignored too. */
+export type ControlMode = 'erg' | 'resistance' | 'free' | 'hr' | 'route';
 
 export interface LiveValues {
   powerWatts: number | null;
@@ -46,8 +47,16 @@ export interface SessionSnapshot {
   /** Heart-rate mode: the pulse to hold and the power the controller asks for now (null before the first command). */
   /** `outOfReach`: the power has sat at a bound for minutes with the pulse still on the wrong side of the target. */
   hr: { targetBpm: number; watts: number | null; outOfReach: 'ceiling' | 'floor' | null };
+  /** The chosen route and the place on it; null until one is loaded. */
+  route: { meters: number; totalMeters: number; gradePct: number; trainerGradePct: number } | null;
   devices: Partial<Record<DeviceKind, DeviceStatus>>;
   controlError: string | null;
+}
+
+/** How far along a route the rider is, saved with the ride trace. */
+export interface RoutePosition {
+  routeId: string;
+  meters: number;
 }
 
 interface Latest {
@@ -73,12 +82,17 @@ export class TrainerSession {
   private lastErg: (ErgCommand & { at: number }) | null = null;
   private lastResistance: number | null = null;
   private released = false;
+  private route: RideRoute | null = null;
+  private routePosition: RoutePosition | null;
+  private routeDifficultyPct = 100;
+  private lastGrade: { gradePct: number; at: number } | null = null;
   private target: ErgTarget | null = null;
   private hrTargetBpm = DEFAULT_HR_TARGET_BPM;
   private hrControl: HrControlState | null = null;
   private controlError: string | null = null;
 
-  constructor(private readonly options: { ftpWatts: number | null; onSample?: (sample: RideSample) => void; restoredMetrics?: LiveMetricsState | null }) {
+  constructor(private readonly options: { ftpWatts: number | null; onSample?: (sample: RideSample) => void; restoredMetrics?: LiveMetricsState | null; restoredRoute?: RoutePosition | null }) {
+    this.routePosition = options.restoredRoute ?? null;
     this.metrics = createLiveMetrics(options.ftpWatts, options.restoredMetrics);
   }
 
@@ -135,6 +149,28 @@ export class TrainerSession {
     this.emit();
   }
 
+  /** Another route starts from its beginning; the same one (loaded again after a reload) goes on where it was. */
+  setRoute(route: RideRoute | null) {
+    if (route && this.routePosition?.routeId !== route.id) this.routePosition = { routeId: route.id, meters: 0 };
+    this.route = route;
+    this.emit();
+  }
+
+  /** Share of the real gradient the trainer reproduces (%). */
+  setRouteDifficulty(percent: number) {
+    this.routeDifficultyPct = percent;
+    this.emit();
+  }
+
+  restartRoute() {
+    if (this.routePosition) this.routePosition = { ...this.routePosition, meters: 0 };
+    this.emit();
+  }
+
+  routeState(): RoutePosition | null {
+    return this.routePosition;
+  }
+
   live(nowMs: number): LiveValues {
     const fresh = (entry: Latest | undefined) => (entry && nowMs - entry.at <= STALE_MS ? entry.value : null);
     return {
@@ -149,6 +185,10 @@ export class TrainerSession {
   tick(stepIndex: number, elapsedMs: number, nowMs: number) {
     const values = this.live(nowMs);
     this.metrics.tick(values, stepIndex);
+    if (this.mode === 'route' && this.route && this.routePosition) {
+      const meters = Math.min(routeLength(this.route.points), this.routePosition.meters + (values.speedKph ?? 0) / 3.6);
+      this.routePosition = { ...this.routePosition, meters };
+    }
     this.options.onSample?.({ atMs: nowMs, elapsedMs, stepIndex, ...values });
     this.emit();
   }
@@ -169,6 +209,7 @@ export class TrainerSession {
         watts: this.mode === 'hr' ? this.hrControl?.watts ?? null : null,
         outOfReach: this.mode === 'hr' ? hrOutOfReach(this.hrControl, nowMs) : null,
       },
+      route: this.routeSnapshot(),
       devices,
       controlError: this.controlError,
     };
@@ -177,16 +218,17 @@ export class TrainerSession {
   /** Applies the current workout position to the trainer (idempotent, throttled). */
   async syncControl(input: ControlInput): Promise<void> {
     const step = input.steps[input.stepIndex];
-    this.target = this.mode === 'hr' ? null : ergTarget(step, input.stepElapsedMs, this.options.ftpWatts, input.adjustmentPct);
+    this.target = this.mode === 'hr' || this.mode === 'route' ? null : ergTarget(step, input.stepElapsedMs, this.options.ftpWatts, input.adjustmentPct);
     const trainer = this.trainer();
     if (!trainer) return;
 
     try {
-      if (!input.running || this.mode === 'free' || (this.mode === 'erg' && !this.target)) {
+      if (!input.running || this.mode === 'free' || (this.mode === 'erg' && !this.target) || (this.mode === 'route' && !this.route)) {
         if (!this.released) {
           this.released = true;
           this.lastErg = null;
           this.lastResistance = null;
+          this.lastGrade = null;
           await trainer.release();
         }
         return;
@@ -222,6 +264,13 @@ export class TrainerSession {
         this.lastErg = { ...next, at: input.nowMs };
         this.lastResistance = null;
         await trainer.setTargetPower(next.watts);
+      } else if (this.mode === 'route') {
+        if (!trainer.status().capabilities.simulation) return;
+        const gradePct = this.routeSnapshot()!.trainerGradePct;
+        if (!this.released && !shouldSendGrade(this.lastGrade, gradePct, input.nowMs)) return;
+        this.released = false;
+        this.lastGrade = { gradePct, at: input.nowMs };
+        await trainer.setSimulation(gradePct);
       }
       this.setControlError(null);
     } catch (error) {
@@ -246,7 +295,15 @@ export class TrainerSession {
   private resetControl() {
     this.lastErg = null;
     this.lastResistance = null;
+    this.lastGrade = null;
     this.released = false;
+  }
+
+  private routeSnapshot(): SessionSnapshot['route'] {
+    if (!this.route || !this.routePosition) return null;
+    const { meters } = this.routePosition;
+    const gradePct = gradeAt(this.route.points, meters);
+    return { meters, totalMeters: routeLength(this.route.points), gradePct, trainerGradePct: trainerGrade(gradePct, this.routeDifficultyPct) };
   }
 
   private setControlError(message: string | null) {

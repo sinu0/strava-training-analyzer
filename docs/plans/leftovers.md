@@ -15,7 +15,7 @@ Open items collected on 2026-12-22 from four finished plans (`close-out`, `ui-re
 
 - [ ] Ramp test without an FTP: its steps are %FTP, so ERG has no target at all; needs steps in watts
 - [ ] Replace the README collage with shots of the current screens, then delete `Showcase.stories.tsx`
-- [ ] Show the tables on the ride page (matched rides, segments) without sideways scrolling on phones, as History does (`hideOnPhone`, `PhoneOnly`)
+- [x] Show the tables on the ride page (matched rides, segments) without sideways scrolling on phones, as History does (`hideOnPhone`, `PhoneOnly`)
 - [ ] Check on real routes that harder/easier/longer still differ when a climb target is set
 - [ ] Move `components/common` parts used by one feature into that feature
 - [ ] Record visual baselines (`npm run test:visual -- --update-snapshots`); git-ignored, none on this machine

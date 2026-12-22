@@ -139,6 +139,36 @@ describe('TrainerSession', () => {
     expect(trainer.release).toHaveBeenCalledTimes(1);
   });
 
+  it('route mode moves along the route with the trainer speed, sends its gradient and remembers the place', async () => {
+    // 1 km flat, then 5 %
+    const points = Array.from({ length: 41 }, (_, i) => ({ distance: i * 50, elevation: Math.max(0, i * 50 - 1000) * 0.05 }));
+    const session = new TrainerSession({ ftpWatts: 250, restoredRoute: { routeId: 'ride:1', meters: 990 } });
+    const trainer = stubDevice('trainer', { simulation: true });
+    session.attach(trainer);
+    session.setMode('route');
+    await session.syncControl(controlInput());
+    expect(trainer.release).toHaveBeenCalledTimes(1); // no route yet: free, whatever the step asks for
+    expect(session.snapshot(0).target).toBeNull();
+
+    session.setRoute({ id: 'ride:1', line: [], points });
+    session.setRouteDifficulty(50);
+    trainer.push({ speedKph: 36 }, 1_000);
+    session.tick(0, 1_000, 1_000);
+    expect(session.routeState()).toEqual({ routeId: 'ride:1', meters: 1_000 });
+    await session.syncControl(controlInput({ nowMs: 1_000 }));
+    expect(trainer.setSimulation).toHaveBeenLastCalledWith(1.3);
+
+    for (let second = 2; second <= 200; second += 1) { trainer.push({ speedKph: 36 }, second * 1_000); session.tick(0, second * 1_000, second * 1_000); }
+    expect(session.snapshot(200_000).route).toMatchObject({ meters: 2_000, totalMeters: 2_000, gradePct: 0 });
+    await session.syncControl(controlInput({ nowMs: 200_000 }));
+    expect(trainer.setSimulation).toHaveBeenLastCalledWith(0);
+    await session.syncControl(controlInput({ running: false, nowMs: 201_000 }));
+    expect(trainer.release).toHaveBeenCalledTimes(2);
+
+    session.setRoute({ id: 'ride:2', line: [], points });
+    expect(session.routeState()).toEqual({ routeId: 'ride:2', meters: 0 });
+  });
+
   it('clamps the heart-rate target to a sane range', () => {
     const session = new TrainerSession({ ftpWatts: 250 });
     session.setHrTarget(300);

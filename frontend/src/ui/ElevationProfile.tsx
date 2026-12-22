@@ -1,6 +1,6 @@
 import { Box, Typography } from '@mui/material';
 import { useMemo } from 'react';
-import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
+import { AreaChart, Area, ReferenceLine, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 
 import { useChartVisuals } from './ChartFrame';
 import { useTokens } from './tokens';
@@ -19,6 +19,8 @@ export interface ElevationProfileProps {
   /** Tooltip name of the elevation series. */
   elevationLabel: string;
   onHover?: (index: number | null) => void;
+  /** Metres from the start of a "you are here" line (route ride on the trainer). */
+  position?: number;
 }
 
 function formatDistance(meters: number): string {
@@ -27,9 +29,10 @@ function formatDistance(meters: number): string {
 }
 
 /** Elevation over distance as a soft area; `onHover` reports the index under the cursor. Fills its parent's height. */
-export default function ElevationProfile({ points, emptyLabel, elevationLabel, onHover }: ElevationProfileProps) {
+export default function ElevationProfile({ points, emptyLabel, elevationLabel, onHover, position }: ElevationProfileProps) {
   const chart = useChartVisuals();
-  const color = useTokens().chart.primary;
+  const tokens = useTokens();
+  const color = tokens.chart.primary;
   const data = useMemo(
     () =>
       points.map((p) => ({
@@ -73,7 +76,8 @@ export default function ElevationProfile({ points, emptyLabel, elevationLabel, o
             tickFormatter={(v) => `${v.toFixed(1)}`}
             {...chart.axis}
           />
-          <YAxis {...chart.axis} unit=" m" />
+          {/* from the lowest point, not from sea level: a 300 m high plateau would flatten every hill */}
+          <YAxis {...chart.axis} unit=" m" domain={[(min: number) => Math.floor((min - 5) / 10) * 10, (max: number) => Math.ceil((max + 5) / 10) * 10]} />
           <Tooltip
             {...chart.tooltip}
             labelFormatter={(value) => formatDistance(Number(value ?? 0) * 1000)}
@@ -90,7 +94,9 @@ export default function ElevationProfile({ points, emptyLabel, elevationLabel, o
             stroke={color}
             fill="url(#elevGradient)"
             strokeWidth={2}
+            isAnimationActive={position == null}
           />
+          {position != null ? <ReferenceLine x={position / 1000} stroke={tokens.status.accent} strokeWidth={2.5} /> : null}
         </AreaChart>
       </ResponsiveContainer>
     </Box>

@@ -55,7 +55,7 @@ describe('buildCockpitModel', () => {
     ]);
 
     expect(model.control).toEqual({
-      mode: 'erg', canErg: true, canResistance: true, canHr: true, hrTargetLabel: 'Cel tętna: 130 bpm',
+      mode: 'erg', canErg: true, canResistance: true, canHr: true, canRoute: true, hrTargetLabel: 'Cel tętna: 130 bpm',
       ergBadge: 'ERG 273 W', resistancePct: 30, resistanceLabel: 'Opór: 30%',
       hint: 'Trenażer trzyma cel 273 W niezależnie od przełożenia i kadencji.',
     });
@@ -87,6 +87,17 @@ describe('buildCockpitModel', () => {
     const ceiling = buildCockpitModel({ ...base, snapshot: { ...snapshot, hr: { ...snapshot.hr, watts: 238, outOfReach: 'ceiling' } } });
     expect(ceiling.control.hint).toContain('238 W');
     expect(ceiling.control.hint).toContain('obniż cel');
+  });
+
+  it('route mode: the gradient takes the target\'s place and ± shows the difficulty', () => {
+    const route = { meters: 12_340, totalMeters: 34_400, gradePct: 6.04, trainerGradePct: 3 };
+    const ride = { ...base, routeDifficultyPct: 50, snapshot: { ...sessionSnapshot, mode: 'route' as const, target: null, compliance: 'unknown' as const, route } };
+    const model = buildCockpitModel(ride);
+    expect(model.live.power.target).toEqual({ label: 'nachylenie 6,0%', tone: 'primary' });
+    expect(model.control.hint).toContain('12,3 z 34,4 km · trenażer 3,0% (trudność 50%');
+    expect(model.dock.intensity).toBe('50%');
+    expect(buildCockpitModel({ ...ride, snapshot: { ...ride.snapshot, route: { ...route, meters: 34_400 } } }).control.hint).toContain('Koniec trasy');
+    expect(buildCockpitModel({ ...ride, snapshot: { ...ride.snapshot, route: null } }).control.hint).toContain('Wybierz trasę');
   });
 
   it('warns calmly when paused, offline, saving, recording only in memory and without a wake lock', () => {

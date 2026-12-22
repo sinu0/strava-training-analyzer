@@ -48,12 +48,12 @@ export const finishedRideMetrics: SessionMetrics = {
 
 const FULL_TRAINER: DeviceStatus = {
   kind: 'trainer', state: 'CONNECTED', name: 'Wahoo KICKR CORE', batteryPct: null, error: null, targetWatts: 273,
-  capabilities: { power: true, cadence: true, heartRate: false, speed: true, erg: true, resistance: true, simulation: false, spinDown: true },
+  capabilities: { power: true, cadence: true, heartRate: false, speed: true, erg: true, resistance: true, simulation: true, spinDown: true },
 };
 
 const HR_STRAP: DeviceStatus = {
   kind: 'heartRate', state: 'CONNECTED', name: 'HRM-Pro', batteryPct: 82, error: null, targetWatts: null,
-  capabilities: { power: false, cadence: false, heartRate: true, speed: false, erg: false, resistance: false, simulation: false, spinDown: false },
+  capabilities: { power: false, cadence: false, heartRate: true, speed: false, erg: false, resistance: false, simulation: true, spinDown: false },
 };
 
 export const connectedDevices = { trainer: FULL_TRAINER, heartRate: HR_STRAP };
@@ -69,6 +69,7 @@ export const sessionSnapshot: SessionSnapshot = {
   mode: 'erg',
   resistancePct: 30,
   hr: { targetBpm: 130, watts: null, outOfReach: null },
+  route: null,
   devices: connectedDevices,
   controlError: null,
 };
@@ -106,6 +107,10 @@ export function fakeSessionApi(snapshot: SessionSnapshot = sessionSnapshot, extr
     disconnect: fn(async () => undefined),
     setMode: fn(),
     setResistance: fn(),
+    setRoute: fn(),
+    setRouteDifficulty: fn(),
+    restartRoute: fn(),
+    routeState: fn(() => null),
     startSpinDown: fn(async () => undefined),
     metricsState: fn(() => ({ session: { durationSec: 0, power: { sum: 0, count: 0, max: 0 }, heart: { sum: 0, count: 0, max: 0 }, cadence: { sum: 0, count: 0 } }, joules: 0, distanceKm: 0, rolling: [], fourthPowerSum: 0, fourthPowerCount: 0 })),
     ...extra,

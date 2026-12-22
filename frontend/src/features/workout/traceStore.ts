@@ -1,6 +1,7 @@
 import type { ActualPowerPoint } from '@/features/workout/chart/WorkoutPowerChart';
 
 import type { LiveMetricsState } from './devices/liveMetrics';
+import type { RoutePosition } from './devices/trainerSession';
 import type { HrModeSample } from './hrModeSummary';
 
 /** What the player keeps of a ride only in memory: the power trace (profile, ramp test), heart-rate-mode seconds and session totals. */
@@ -8,11 +9,13 @@ export interface RideTrace {
   power: ActualPowerPoint[];
   hr: HrModeSample[];
   metrics: LiveMetricsState | null;
+  /** Place on the route of the route mode. */
+  route: RoutePosition | null;
 }
 
 const PREFIX = 'workout-trace:';
 const key = (executionId: string) => `${PREFIX}${executionId}`;
-const EMPTY: RideTrace = { power: [], hr: [], metrics: null };
+const EMPTY: RideTrace = { power: [], hr: [], metrics: null, route: null };
 
 /**
  * Restores the trace after a reload or a tab Android killed in the background (riding with the YouTube app on top),
@@ -25,6 +28,7 @@ export function loadTrace(executionId: string): RideTrace {
       power: Array.isArray(stored?.power) ? stored.power : [],
       hr: Array.isArray(stored?.hr) ? stored.hr : [],
       metrics: typeof stored?.metrics?.session?.durationSec === 'number' ? stored.metrics : null,
+      route: typeof stored?.route?.meters === 'number' ? stored.route : null,
     };
   } catch {
     return EMPTY;
