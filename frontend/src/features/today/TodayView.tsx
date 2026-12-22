@@ -177,7 +177,8 @@ export default function TodayView({ model, checkIn, explanation, route }: TodayV
                 <Typography variant="body2">{weather.windowLabel}</Typography>
                 <Typography variant="h2" component="p">{weather.window}</Typography>
                 {weather.summary ? <Typography variant="body2" sx={{ mt: 0.5 }}>{weather.summary}</Typography> : null}
-                <Stack direction="row" sx={{ mt: 2, justifyContent: 'space-between', overflowX: 'auto' }}>
+                {/* focusable, so the hours scroll with the keyboard too */}
+                <Stack direction="row" role="group" aria-label={weather.windowLabel} tabIndex={0} sx={{ mt: 2, justifyContent: 'space-between', overflowX: 'auto' }}>
                   {weather.hours.map((h) => <HourTile key={h.hour} {...h} icon={WEATHER_ICON[h.icon]} />)}
                 </Stack>
               </Box>

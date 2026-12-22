@@ -94,3 +94,12 @@ for (const viewport of [
     await expectNoAccessibilityViolations(page, '/', 'Dzisiaj');
   });
 }
+
+test('ekrany nie przewijają się w bok na wąskim telefonie', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  for (const path of ['/', '/activities', '/analytics', '/training', '/routes', '/more']) {
+    await page.goto(path, { waitUntil: 'domcontentloaded' });
+    await page.locator('main h1').first().waitFor({ state: 'visible', timeout: 30_000 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), path).toBeLessThanOrEqual(1);
+  }
+});

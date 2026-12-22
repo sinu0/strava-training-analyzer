@@ -85,7 +85,8 @@ export default function WeatherView({ model, map, algorithm, onManageLocations, 
                         {current.figures.map((f) => <Metric key={f.key} variant="readout" label={f.label} value={f.value} unit={f.unit} />)}
                       </Stack>
                       {decision.warnings.length ? (
-                        <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 1 }}>
+                        // whole sentences: they wrap instead of ending in "…" on a phone
+                        <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 1, '& > span': { whiteSpace: 'normal' } }}>
                           {decision.warnings.map((warning) => <StatusPill key={warning} label={warning} tone="warning" variant="outline" size="sm" />)}
                         </Stack>
                       ) : null}

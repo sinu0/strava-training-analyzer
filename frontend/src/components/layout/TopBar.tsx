@@ -55,7 +55,8 @@ export default function TopBar({
               <Box sx={{ display: { xs: 'flex', md: 'none' } }}>
                 <BrandMark size={32} icon={<PedalBikeOutlinedIcon />} />
               </Box>
-              <Typography variant="h4" component="p" noWrap>Training Lab</Typography>
+              {/* below 390 px the name would push the actions off the screen; the logo stays */}
+              <Typography variant="h4" component="p" noWrap sx={{ '@media (max-width: 389px)': { display: 'none' } }}>Training Lab</Typography>
               <Typography variant="body2" noWrap sx={{ display: { xs: 'none', lg: 'block' } }}>{t('sidebar.tagline')}</Typography>
             </Stack>
           ) : null}

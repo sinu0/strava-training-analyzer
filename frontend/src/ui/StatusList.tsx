@@ -62,7 +62,7 @@ export function StatusRow({ icon, label, description, children, to }: StatusRowP
         {description ? <Typography variant="body2" sx={{ color: cards ? 'text.primary' : 'text.secondary', mt: cards ? 0.25 : 0 }}>{description}</Typography> : null}
       </Box>
       {children ? (
-        <Box sx={{ flexShrink: 0, ml: 'auto', display: 'flex', alignItems: 'center', fontSize: '0.9375rem', fontWeight: tokens.type.weight.label }}>{children}</Box>
+        <Box sx={{ minWidth: 0, ml: 'auto', display: 'flex', alignItems: 'center', fontSize: '0.9375rem', fontWeight: tokens.type.weight.label }}>{children}</Box>
       ) : null}
       {to ? <ChevronRightIcon aria-hidden sx={{ color: 'text.primary', fontSize: tokens.icon.lg }} /> : null}
     </>
