@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 
 import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.application.dto.WorkoutTemplateDto;
+import pl.strava.analizator.domain.i18n.Lang;
 import pl.strava.analizator.domain.model.ImportedWorkout;
 import pl.strava.analizator.domain.model.WorkoutCategory;
 import pl.strava.analizator.domain.model.WorkoutStep;
@@ -53,15 +54,16 @@ public class WorkoutTemplateService {
     /** Imports a .zwo file as a new template; IF, TSS, duration and category are computed from the steps. */
     public WorkoutTemplateDto importZwo(byte[] file) {
         if (file.length == 0) {
-            throw new IllegalArgumentException("The file is empty.");
+            throw new IllegalArgumentException(Lang.of("Plik jest pusty.", "The file is empty."));
         }
         if (file.length > MAX_IMPORT_BYTES) {
-            throw new IllegalArgumentException("The file is larger than " + MAX_IMPORT_BYTES / 1024 + " KB.");
+            throw new IllegalArgumentException(Lang.of("Plik jest większy niż " + MAX_IMPORT_BYTES / 1024 + " KB.",
+                    "The file is larger than " + MAX_IMPORT_BYTES / 1024 + " KB."));
         }
         ImportedWorkout workout = importer.decodeZwo(file);
         int[] profile = secondsProfile(workout.getSteps());
         if (profile.length == 0) {
-            throw new IllegalArgumentException("The workout has no duration.");
+            throw new IllegalArgumentException(Lang.of("Trening nie ma czasu trwania.", "The workout has no duration."));
         }
         double intensity = Math.pow(java.util.Arrays.stream(profile).mapToDouble(p -> Math.pow(p / 100.0, 4)).average().orElse(0), 0.25);
         double tss = profile.length / 3600.0 * intensity * intensity * 100;

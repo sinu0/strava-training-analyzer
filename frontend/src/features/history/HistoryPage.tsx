@@ -11,7 +11,7 @@ import PolishDateField from '@/components/common/PolishDateField';
 import { getLocale } from '@/i18n';
 import { EmptyState, ErrorState, FilterSelect, LoadingState, Page, StatusList, StatusRow, ToggleGroup } from '@/ui';
 import { getPolishPaginationAriaLabel } from '@/utils/accessibility';
-import { dayBoundary } from '@/utils/formatters';
+import { dayBoundary, formatDate } from '@/utils/formatters';
 import { localDate } from '@/utils/localDate';
 
 import { groupRowsByDay, presetRange, rangePreset, toHistoryRows, type RangePreset } from './historyModel';
@@ -67,13 +67,13 @@ export default function HistoryPage() {
           onChange={(value) => { if (value !== 'custom') update(presetRange(value as Exclude<RangePreset, 'custom'>, today)); else update({ from: from || today, to: to || today }); }}
           options={[
             { value: 'all', label: t('page.rangeAll') }, { value: '30', label: t('page.range30') }, { value: '42', label: t('page.range42') },
-            { value: 'year', label: t('page.rangeYear') }, { value: 'custom', label: from && to && preset === 'custom' ? `${from} – ${to}` : t('page.rangeCustom') },
+            { value: 'year', label: t('page.rangeYear') }, { value: 'custom', label: from && to && preset === 'custom' ? `${formatDate(from)} – ${formatDate(to)}` : t('page.rangeCustom') },
           ]} />
       </Box>
       {preset === 'custom' ? (
         <Stack direction="row" spacing={1.5}>
           <PolishDateField size="small" label={t('page.from')} value={from} onChange={(value) => update({ from: value })} slotProps={{ inputLabel: { shrink: true } }} />
-          <PolishDateField size="small" label={t('page.to')} value={to} onChange={(value) => update({ to: value })} slotProps={{ inputLabel: { shrink: true } }} />
+          <PolishDateField size="small" label={t('page.to')} value={to} notBefore={from} onChange={(value) => update({ to: value })} slotProps={{ inputLabel: { shrink: true } }} />
         </Stack>
       ) : null}
     </>

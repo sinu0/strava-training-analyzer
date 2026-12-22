@@ -74,7 +74,7 @@ export default function AnalysisPage() {
   const dates = (range: { from: string; to: string }, keys: [string, string]) => (
     <Stack direction="row" spacing={1.5}>
       <PolishDateField size="small" label={t('fromLabel')} value={range.from} onChange={(value) => update({ [keys[0]]: value })} slotProps={{ inputLabel: { shrink: true } }} sx={{ width: 150 }} />
-      <PolishDateField size="small" label={t('toLabel')} value={range.to} onChange={(value) => update({ [keys[1]]: value })} slotProps={{ inputLabel: { shrink: true } }} sx={{ width: 150 }} />
+      <PolishDateField size="small" label={t('toLabel')} value={range.to} notBefore={range.from} onChange={(value) => update({ [keys[1]]: value })} slotProps={{ inputLabel: { shrink: true } }} sx={{ width: 150 }} />
     </Stack>
   );
   const periodControls = (

@@ -20,6 +20,7 @@ import pl.strava.analizator.application.dto.TrainingStateDto;
 import pl.strava.analizator.application.fitness.FitnessService;
 import pl.strava.analizator.application.fitness.TrainingBlocksService;
 import pl.strava.analizator.application.fitness.TrainingStateService;
+import pl.strava.analizator.domain.i18n.Lang;
 
 /** Physiological fitness from the heart-rate model: markers over time and per-ride cardiac cost. */
 @RestController
@@ -36,7 +37,7 @@ public class V2FitnessController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
         if (from != null && to != null && !from.isBefore(to)) {
-            throw new IllegalArgumentException("'from' must be before 'to'");
+            throw new IllegalArgumentException(Lang.of("Data początkowa nie może być późniejsza niż końcowa.", "The start date must not be later than the end date."));
         }
         return fitnessService.history(from, to);
     }

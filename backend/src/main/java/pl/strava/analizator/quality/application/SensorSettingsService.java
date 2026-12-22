@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.application.ActivityNotFoundException;
 import pl.strava.analizator.application.NotFoundException;
+import pl.strava.analizator.domain.i18n.Lang;
 import pl.strava.analizator.quality.application.dto.ActivitySensorQualityDto;
 import pl.strava.analizator.quality.application.dto.PowerCalibrationPointDto;
 import pl.strava.analizator.quality.application.dto.SensorOverrideRequest;
@@ -46,7 +47,7 @@ public class SensorSettingsService {
             throw new IllegalArgumentException("'from' is required");
         }
         if (request.getTo() != null && request.getTo().isBefore(request.getFrom())) {
-            throw new IllegalArgumentException("'to' must not be before 'from'");
+            throw new IllegalArgumentException(Lang.of("Data końcowa nie może być przed początkową.", "The end date must not be before the start date."));
         }
         SensorPeriod saved = repository.savePeriod(new SensorPeriod(null, sensor(request.getSensor()), request.getFrom(),
                 request.getTo(), trust(request.getTrust()), request.isStrict(), PeriodStatus.ACTIVE, "USER",

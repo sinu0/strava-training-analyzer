@@ -21,6 +21,7 @@ import pl.strava.analizator.application.dto.ReadinessDto;
 import pl.strava.analizator.application.dto.SaveReadinessCheckInRequest;
 import pl.strava.analizator.application.dto.WeeklyMmpDto;
 import pl.strava.analizator.application.dto.WeeklySummaryDto;
+import pl.strava.analizator.domain.i18n.Lang;
 
 @RestController
 @RequestMapping("/api/analytics")
@@ -35,7 +36,7 @@ public class AnalyticsController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
         if (from.isAfter(to)) {
-            throw new IllegalArgumentException("'from' must be before 'to'");
+            throw new IllegalArgumentException(Lang.of("Data początkowa nie może być późniejsza niż końcowa.", "The start date must not be later than the end date."));
         }
         return ResponseEntity.ok(analyticsService.getWeeklyMmp(from, to));
     }

@@ -8,6 +8,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
 import lombok.RequiredArgsConstructor;
+import pl.strava.analizator.domain.i18n.Lang;
 import pl.strava.analizator.domain.model.ProcessingJob;
 import pl.strava.analizator.domain.port.ProcessingJobRepository;
 
@@ -56,13 +57,13 @@ public class ImportJobService {
     public synchronized ProcessingJob retry(UUID id) {
         ProcessingJob current = get(id);
         if (!"IMPORT".equals(current.getJobType())) {
-            throw new IllegalStateException("Only import jobs can be retried here; start a new job instead");
+            throw new IllegalStateException(Lang.of("Ponowić można tylko import. Uruchom nowe zadanie.", "Only an import can be retried. Start a new job instead."));
         }
         if (!"FAILED".equals(current.getStatus()) && !"RETRYABLE".equals(current.getStatus())) {
-            throw new IllegalStateException("Only failed or retryable jobs can be retried");
+            throw new IllegalStateException(Lang.of("Ponowić można tylko nieudane zadanie.", "Only a failed job can be retried."));
         }
         if (jobRepository.existsActive(current.getJobType())) {
-            throw new IllegalStateException("Another import job is already running");
+            throw new IllegalStateException(Lang.of("Inny import już trwa.", "Another import is already running."));
         }
 
         ProcessingJob queued = jobRepository.save(current.toBuilder()

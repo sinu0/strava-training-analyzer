@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import lombok.RequiredArgsConstructor;
+import pl.strava.analizator.domain.i18n.Lang;
 import pl.strava.analizator.form.application.dto.ActivityFormDto;
 import pl.strava.analizator.form.application.dto.FormHistoryDto;
 import pl.strava.analizator.form.application.dto.FormModelStatusDto;
@@ -43,7 +44,7 @@ public class V2FormController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
         if (from != null && to != null && !from.isBefore(to)) {
-            throw new IllegalArgumentException("'from' must be before 'to'");
+            throw new IllegalArgumentException(Lang.of("Data początkowa nie może być późniejsza niż końcowa.", "The start date must not be later than the end date."));
         }
         return formScoreService.history(from, to);
     }

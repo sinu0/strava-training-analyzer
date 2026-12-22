@@ -30,8 +30,8 @@ public class LoadScenarioService {
     private final java.time.Clock clock;
 
     public LoadScenarioDto calculate(LocalDate from, LocalDate to) {
-        if (from.isAfter(to)) throw new IllegalArgumentException("'from' must be before 'to'");
-        if (to.isAfter(from.plusDays(90))) throw new IllegalArgumentException("Scenario range cannot exceed 90 days");
+        if (from.isAfter(to)) throw new IllegalArgumentException(Lang.of("Data początkowa nie może być późniejsza niż końcowa.", "The start date must not be later than the end date."));
+        if (to.isAfter(from.plusDays(90))) throw new IllegalArgumentException(Lang.of("Scenariusz może obejmować najwyżej 90 dni.", "A scenario can cover at most 90 days."));
 
         LocalDate today = LocalDate.now(clock);
         // a range starting later has no PMC on its eve yet: replay the plans from tomorrow and show only the range

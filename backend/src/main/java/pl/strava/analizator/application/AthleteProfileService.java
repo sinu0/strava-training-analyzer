@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.application.dto.AthleteProfileDto;
 import pl.strava.analizator.application.dto.TrainingZoneDto;
 import pl.strava.analizator.application.dto.UpdateProfileRequest;
+import pl.strava.analizator.domain.i18n.Lang;
 import pl.strava.analizator.domain.model.AthleteProfile;
 import pl.strava.analizator.domain.model.TrainingZone;
 import pl.strava.analizator.domain.port.AthleteProfileRepository;
@@ -56,11 +57,11 @@ public class AthleteProfileService {
                 .build();
         // checked on the merged profile: a partial update can break the order with a value stored earlier
         if (updated.getLthrBpm() != null && updated.getMaxHrBpm() != null && updated.getLthrBpm() >= updated.getMaxHrBpm()) {
-            throw new IllegalArgumentException("Threshold heart rate must be below max heart rate");
+            throw new IllegalArgumentException(Lang.of("Tętno progowe musi być niższe od maksymalnego.", "Threshold heart rate must be below max heart rate."));
         }
         if (updated.getRestingHrBpm() != null && updated.getLthrBpm() != null
                 && updated.getRestingHrBpm() >= updated.getLthrBpm()) {
-            throw new IllegalArgumentException("Resting heart rate must be below threshold heart rate");
+            throw new IllegalArgumentException(Lang.of("Tętno spoczynkowe musi być niższe od progowego.", "Resting heart rate must be below threshold heart rate."));
         }
 
         AthleteProfileDto saved = toDto(profileRepository.save(updated));
