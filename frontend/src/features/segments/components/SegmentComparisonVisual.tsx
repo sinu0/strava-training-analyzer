@@ -7,7 +7,7 @@ import SegmentRouteMap from '@/features/segments/components/SegmentRouteMap';
 import { getLocale } from '@/i18n';
 import type { SegmentComparison } from '@/types/segments';
 import { LegendStat, SegmentedTabs, useChartVisuals, useTokens } from '@/ui';
-import { formatDay } from '@/utils/formatters';
+import { formatDay, formatDuration } from '@/utils/formatters';
 
 
 interface SegmentComparisonVisualProps { comparison: SegmentComparison }
@@ -53,7 +53,7 @@ export default function SegmentComparisonVisual({ comparison }: SegmentCompariso
   const seriesLabel = (startedAt: string) => formatDay(startedAt);
   const routes = comparison.series.map((series, index) => ({
     id: series.effortId,
-    label: `${seriesLabel(series.startedAt)} · ${series.elapsedTimeSec ?? '—'} s`,
+    label: `${seriesLabel(series.startedAt)} · ${formatDuration(series.elapsedTimeSec, 'clock')}`,
     color: lineStyle(index).stroke,
     positions: series.points.flatMap(point => point.latitude != null && point.longitude != null
       ? [[point.latitude, point.longitude] as [number, number]] : []),
@@ -94,7 +94,7 @@ export default function SegmentComparisonVisual({ comparison }: SegmentCompariso
     <Stack spacing={3}>
       <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 3 }}>
         {comparison.series.map((series, index) => (
-          <LegendStat key={series.effortId} label={seriesLabel(series.startedAt)} value={series.elapsedTimeSec ?? '—'} unit="s" color={lineStyle(index).stroke} />
+          <LegendStat key={series.effortId} label={seriesLabel(series.startedAt)} value={formatDuration(series.elapsedTimeSec, 'clock')} color={lineStyle(index).stroke} />
         ))}
       </Stack>
       {hasGeometry ? <SegmentRouteMap routes={routes} markers={markers} height={300} ariaLabel={t('comparison.mapAriaLabel')} /> : null}

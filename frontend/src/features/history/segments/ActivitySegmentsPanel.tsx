@@ -58,7 +58,7 @@ export default function ActivitySegmentsPanel({ activityId }: ActivitySegmentsPa
             onMouseLeave={() => setHighlighted(null)}>
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 1, sm: 2 }} sx={{ alignItems: { sm: 'center' } }}>
               <Box sx={{ flex: 1, minWidth: 0 }}>
-                <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+                <Stack direction="row" spacing={1} sx={{ alignItems: 'baseline' }}>
                   <Typography color="text.secondary" variant="body2" sx={{ fontVariantNumeric: 'tabular-nums' }}>{index + 1}.</Typography>
                   <Typography variant="subtitle1" component="p">{effort.segmentName}</Typography>
                   <SegmentRankTrophy rank={effort.personalRank} />
@@ -71,7 +71,7 @@ export default function ActivitySegmentsPanel({ activityId }: ActivitySegmentsPa
                     effort.averageSpeedMs != null ? `${(effort.averageSpeedMs * 3.6).toLocaleString(getLocale(), { maximumFractionDigits: 1, minimumFractionDigits: 1 })} km/h` : null,
                     effort.averageCadence != null ? `${effort.averageCadence} rpm` : null,
                   ].filter(Boolean).join(' · ')}
-                  {effort.differenceToBestSec != null && effort.differenceToBestSec !== 0 ? t('activityPanel.differenceToBest', { seconds: effort.differenceToBestSec }) : ''}
+                  {effort.differenceToBestSec != null && effort.differenceToBestSec !== 0 ? t('activityPanel.differenceToBest', { gap: formatDuration(effort.differenceToBestSec, 'clock') }) : ''}
                 </Typography>
               </Box>
               <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
