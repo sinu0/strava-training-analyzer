@@ -400,13 +400,60 @@ class RouteGeneratorServiceTest {
         when(activityRepository.findRecentActivities(anyInt())).thenReturn(List.of());
         // the router brings only the third past route near the climb that was asked for
         when(routePlannerService.previewRoute(any(), any()))
-                .thenReturn(previewWithGain(60), previewWithGain(80), previewWithGain(410), previewWithGain(60));
+                // two tries each
+                .thenReturn(previewWithGain(60), previewWithGain(60), previewWithGain(80), previewWithGain(80),
+                        previewWithGain(410), previewWithGain(60));
 
         GeneratedRouteSuggestion suggestion = service.generateHistoricalRoute(new RouteGenerationRequestDto(
                 startPoint(KRAKOW), 40, "balanced", 20, 0L, RoutePlanningPreferences.defaults(), 400));
 
         assertThat(suggestion.getSourceName()).isEqualTo("Loop C");
         assertThat(suggestion.getPreview().getElevationGainM()).isEqualByComparingTo("410");
+    }
+
+    @Test
+    void withoutAStartTheRouteIsBuiltAroundTheLastOutdoorRide() {
+        when(plannedRouteRepository.findAll()).thenReturn(List.of());
+        // newest first; the older holiday ride fits the asked 40 km better
+        when(activityRepository.findRecentActivities(anyInt())).thenReturn(List.of(
+                outdoorRide("Home", 50.06, 19.94, 60_000), outdoorRide("Holiday", 54.30, 18.10, 40_000)));
+        when(routePlannerService.previewRoute(any(), any())).thenReturn(preview("Valhalla", "bicycle"));
+
+        for (long seed = 0; seed < 5; seed++) {
+            assertThat(service.generateHistoricalRoute(new RouteGenerationRequestDto(
+                    null, 40, "balanced", 20, seed, RoutePlanningPreferences.defaults(), null)).getSourceName()).isEqualTo("Home");
+        }
+    }
+
+    @Test
+    void aShortPastLoopIsStretchedToTheAskedDistance() {
+        when(plannedRouteRepository.findAll()).thenReturn(List.of());
+        when(activityRepository.findRecentActivities(anyInt())).thenReturn(List.of(outdoorRide("Home", 50.06, 19.94, 25_000)));
+        // a router of straight lines: the length follows the points
+        when(routePlannerService.previewRoute(any(), any())).thenAnswer(call -> {
+            List<double[]> points = call.getArgument(0);
+            double meters = 0;
+            for (int i = 1; i < points.size(); i++) {
+                meters += pl.strava.analizator.domain.geo.Geo.distanceMeters(points.get(i - 1)[0], points.get(i - 1)[1], points.get(i)[0], points.get(i)[1]);
+            }
+            return preview("Valhalla", "bicycle").toBuilder().distanceM(BigDecimal.valueOf(meters)).build();
+        });
+
+        GeneratedRouteSuggestion suggestion = service.generateHistoricalRoute(new RouteGenerationRequestDto(
+                null, 20, "balanced", 20, 1L, RoutePlanningPreferences.defaults(), null));
+
+        assertThat(suggestion.getPreview().getDistanceM().doubleValue()).isBetween(18_000d, 22_000d);
+        assertThat(suggestion.getWaypoints().getFirst()).containsExactly(50.06, 19.94);
+        assertThat(suggestion.getWaypoints().getLast()).containsExactly(50.06, 19.94);
+    }
+
+    private static Activity outdoorRide(String name, double lat, double lng, int distanceM) {
+        return Activity.builder().id(UUID.randomUUID()).sportType("cycling").name(name)
+                .startedAt(OffsetDateTime.parse("2026-08-01T08:00:00Z"))
+                .distanceM(BigDecimal.valueOf(distanceM)).elevationGainM(BigDecimal.valueOf(240))
+                .latStream(new double[]{lat, lat + 0.01, lat - 0.005, lat})
+                .lngStream(new double[]{lng, lng + 0.035, lng + 0.066, lng})
+                .build();
     }
 
     private RoutePreview previewWithGain(int gainM) {

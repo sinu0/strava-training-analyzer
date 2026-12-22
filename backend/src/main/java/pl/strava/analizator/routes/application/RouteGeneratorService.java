@@ -130,7 +130,12 @@ public class RouteGeneratorService {
 
     private List<RouteTemplate> filterTemplatesByStart(List<RouteTemplate> templates, double[] requestedStart) {
         if (requestedStart == null || requestedStart.length < 2) {
-            return preferLoopRoutes(templates);
+            // no start picked: around the last outdoor ride, or a past holiday would send the rider across the country
+            return templates.stream().filter(template -> "activity".equals(template.sourceType())).findFirst()
+                    .map(lastRide -> lastRide.polyline().getFirst())
+                    .map(home -> preferLoopRoutes(templates.stream()
+                            .filter(template -> template.minDistanceTo(home) <= START_PROXIMITY_M).toList()))
+                    .orElseGet(() -> preferLoopRoutes(templates));
         }
 
         List<RouteTemplate> nearby = templates.stream()
@@ -187,17 +192,27 @@ public class RouteGeneratorService {
         Random random = new Random(seed);
         GeneratedRouteSuggestion bestSuggestion = null;
         double bestScore = Double.MAX_VALUE;
+        RouteTemplate selectedTemplate = null;
+        double stretch = 1;
         for (int attempt = 0; attempt < ATTEMPTS_PER_STYLE; attempt++) {
-            // roads found today can be far from the past ride in length and climb, so no single one is trusted
-            RouteTemplate selectedTemplate = selectedTemplates.get(attempt % selectedTemplates.size());
-            List<double[]> candidateWaypoints = buildCandidateWaypoints(
+            // roads found today can be far from the past ride in length and climb, so no single one is trusted;
+            // each gets a second try, stretched by what the first one missed
+            RouteTemplate next = selectedTemplates.get(attempt / 2 % selectedTemplates.size());
+            if (next != selectedTemplate) {
+                stretch = 1;
+            }
+            selectedTemplate = next;
+            List<double[]> candidateWaypoints = stretchLoop(stretch, buildCandidateWaypoints(
                     selectedTemplate,
                     context.requestedStart(),
                     context.targetDistanceM(),
                     context.variationLevel(),
                     style,
-                    random);
+                    random));
             RoutePreview preview = routePlannerService.previewRoute(candidateWaypoints, preferences);
+            if (selectedTemplate.loop() && preview.getDistanceM() != null && preview.getDistanceM().signum() > 0) {
+                stretch = Math.clamp(stretch * context.targetDistanceM() / preview.getDistanceM().doubleValue(), 0.5, 2.5);
+            }
             double score = scoreGeneratedPreview(preview, selectedTemplate, context.targetDistanceM(), style, context.targetElevationM());
             if (bestSuggestion == null || score < bestScore) {
                 bestSuggestion = GeneratedRouteSuggestion.builder()
@@ -335,6 +350,14 @@ public class RouteGeneratorService {
         }
 
         return waypoints;
+    }
+
+    /** Moves the points of a loop away from its start (or closer, under 1); the start and the end stay where they are. */
+    private List<double[]> stretchLoop(double factor, List<double[]> waypoints) {
+        double[] start = waypoints.getFirst();
+        return waypoints.stream()
+                .map(p -> new double[]{start[0] + (p[0] - start[0]) * factor, start[1] + (p[1] - start[1]) * factor})
+                .toList();
     }
 
     private List<Double> selectFractions(RouteTemplate template, double targetDistanceM, String style) {
