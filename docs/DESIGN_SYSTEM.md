@@ -57,6 +57,7 @@ Source of truth: the component sheets `docs/design/redesign/components-sheet.web
 | Tło / Powierzchnia / Powierzchnia + / Obramowanie | `canvas` / `surfaceElevated` / `surfaceMuted` / `surfaceBorder` |
 | Tekst główny / pomocniczy | `palette.text.primary` / `text.secondary` |
 | Panel surfaces (sampled) | `panel.bg` (vertical gradient), `border`, `shadow`, `heroGlow`, `inset`, `insetBorder`, `band`, `bandBorder`, `bandGlow`, `divider` |
+| Pictures | `Backdrop` (photo behind a lead area: darkened in dark, washed out to the canvas in light, so text keeps 4.5:1), `RoundImage` (illustration with its own dark background cut to a circle, `muted` = not earned yet); never a square dark picture on a light panel |
 
 | Sheet step | Variant |
 |---|---|

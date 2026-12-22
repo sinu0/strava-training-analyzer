@@ -8,6 +8,7 @@ import { achievementText } from '@/features/profile/backendLabels';
 import { profileMessages } from '@/features/profile/messages';
 import { useAchievements, useEvaluateAchievements } from '@/hooks/useGamification';
 import type { Achievement } from '@/types/analytics';
+import { RoundImage } from '@/ui';
 import { formatDate } from '@/utils/formatters';
 
 const BADGE_IMAGE_MAP: Record<string, string> = {
@@ -77,12 +78,12 @@ function AchievementBadge({ achievement }: { achievement: Achievement }) {
         data-unlocked={unlocked}
       >
         {badgeSrc ? (
-          <Box
-            component="img"
+          <RoundImage
             src={badgeSrc}
             alt={achievementText(achievement).name}
+            size={48}
             // locked: only the picture fades, the text keeps its contrast
-            sx={{ width: 48, height: 48, objectFit: 'contain', filter: unlocked ? 'none' : 'grayscale(100%)', opacity: unlocked ? 1 : 0.45 }}
+            muted={!unlocked}
             onError={(e: React.SyntheticEvent<HTMLImageElement>) => {
               e.currentTarget.style.display = 'none';
               e.currentTarget.nextElementSibling?.removeAttribute('style');
