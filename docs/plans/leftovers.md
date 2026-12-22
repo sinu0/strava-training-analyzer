@@ -30,7 +30,9 @@ Open items collected on 2026-12-22 from four finished plans (`close-out`, `ui-re
 
 - [ ] Test the trainer on the Suito: checklist in `docs/WORKOUT_EXECUTION_PWA.md`
 - [ ] Import a real `.zwo` file from another app
-- [ ] Confirm or reject the two meter-failure periods in Settings → Sensors
+- [ ] Confirm or reject the two meter-failure periods in Settings → Sensors on the home server (locally: 2025-04-23…06-01 confirmed, 2023-08-27…09-16 rejected)
 - [ ] Reclaim ~4.7 GB: `VACUUM FULL activities` after a backup (locks the table for seconds)
 - [ ] Create the Gitea repo `strava-training-analyzer` with `REGISTRY_TOKEN` and `DEPLOY_KEY`; set the Strava callback domain to strava.mariuszpacek.pl
 - [ ] Decide on the unmerged GitHub branch `claude/project-thread-iq6np2` (next-ride forecast on Today)
+- [ ] Set a new date for the weight goal (the old one passed on 2026-10-01)
+- [ ] Decide on optional features: outdoor-only gallery filter, filters for the ride map, weather advice that respects darkness

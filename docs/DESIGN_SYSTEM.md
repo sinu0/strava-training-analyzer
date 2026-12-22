@@ -44,6 +44,7 @@ npm run test:stories       # every story renders in headless Chromium and passes
 | Maps | `LeafletMap` (the base of every Leaflet map: container, themed tiles + attribution, `fit` to bounds, teardown guard; import `@/ui/LeafletMap`, not in the index so Leaflet stays out of the initial chunk; layers go in as children), `RouteTrace` (map-less SVG route: `thumb` for lists, `panel` with road backdrop and start/finish; geometry from `utils/map` `routeGeometryFromPolyline`), `MapFrame` (box a Leaflet map or SVG route renders into: background, rounded Leaflet corners), `MapOverlay` (panel / pill over a map corner), `ColorRamp` (legend of a colour scale) |
 | Actions | `RoundAction` (media / accent / bubble / outline = icon action beside buttons / accentOutline = engaged control; `shape`) |
 | States | `LoadingState`, `ErrorState`, `EmptyState`, `SkeletonCard` |
+| Pictures | `Backdrop` (photo behind a lead area: darkened in dark, washed out to the canvas in light, so text keeps 4.5:1), `RoundImage` (illustration with its own dark background cut to a circle, `muted` = not earned yet); never a square dark picture on a light panel |
 
 ### Sheet-to-token mapping (redesign v2)
 
@@ -57,7 +58,6 @@ Source of truth: the component sheets `docs/design/redesign/components-sheet.web
 | Tło / Powierzchnia / Powierzchnia + / Obramowanie | `canvas` / `surfaceElevated` / `surfaceMuted` / `surfaceBorder` |
 | Tekst główny / pomocniczy | `palette.text.primary` / `text.secondary` |
 | Panel surfaces (sampled) | `panel.bg` (vertical gradient), `border`, `shadow`, `heroGlow`, `inset`, `insetBorder`, `band`, `bandBorder`, `bandGlow`, `divider` |
-| Pictures | `Backdrop` (photo behind a lead area: darkened in dark, washed out to the canvas in light, so text keeps 4.5:1), `RoundImage` (illustration with its own dark background cut to a circle, `muted` = not earned yet); never a square dark picture on a light panel |
 
 | Sheet step | Variant |
 |---|---|
