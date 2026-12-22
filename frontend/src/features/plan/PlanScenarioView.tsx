@@ -4,8 +4,9 @@ import FlagOutlinedIcon from '@mui/icons-material/FlagOutlined';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import TrackChangesRoundedIcon from '@mui/icons-material/TrackChangesRounded';
 import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded';
-import { Box, Divider, Stack, TextField, Typography } from '@mui/material';
+import { Box, Divider, Stack, Typography } from '@mui/material';
 
+import NumberField from '@/components/common/NumberField';
 import type { FilterSelectOption } from '@/ui';
 import { Delta, ErrorState, FilterSelect, LoadBars, LoadingState, Metric, PageHeader, Panel, PmcChart, ToggleGroup } from '@/ui';
 
@@ -60,9 +61,8 @@ export default function PlanScenarioView({ model, status, onRetry, range, onPres
 
       {noStart ? (
         <Panel title={t('noStartTitle')} description={t('noStartDescription')} action={(
-          <TextField size="small" type="number" label={t('startCtlLabel')} helperText={t('startCtlHelp')} value={noStart.startCtl}
-            onChange={(event) => noStart.onStartCtl(Math.min(200, Math.max(0, Number(event.target.value) || 0)))}
-            slotProps={{ htmlInput: { min: 0, max: 200, step: 1 } }} sx={{ width: 220 }} />
+          <NumberField size="small" label={t('startCtlLabel')} helperText={t('startCtlHelp')} value={noStart.startCtl} min={0} max={200}
+            onChange={(value) => { if (value != null) noStart.onStartCtl(value); }} sx={{ width: 220 }} />
         )} />
       ) : null}
 

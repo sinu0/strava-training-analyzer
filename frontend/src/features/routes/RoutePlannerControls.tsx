@@ -1,7 +1,9 @@
 import AutoAwesomeOutlinedIcon from '@mui/icons-material/AutoAwesomeOutlined';
 import TuneRoundedIcon from '@mui/icons-material/TuneRounded';
 import { Alert, Box, Button, CircularProgress, FormControlLabel, MenuItem, Switch, TextField, Typography } from '@mui/material';
+import { useState } from 'react';
 
+import NumberField from '@/components/common/NumberField';
 import type { MapTileVariant } from '@/constants/mapTiles';
 import { routePlannerControlsMessages } from '@/features/routes/messages';
 import type { GeneratedRouteStyle, RoutePlanningPreferences } from '@/types/route';
@@ -25,31 +27,30 @@ function Select({ label, value, onChange, options }: {
 
 export type RouteGeneratorPanelProps = Pick<RoutePlanner,
   'generatorDistanceKm' | 'generatorStyle' | 'generatorVariationLevel' | 'generatorElevationM' | 'isGenerating' | 'generationInfo' | 'generationError'
-  | 'defaultGeneratorDistanceKm' | 'defaultGeneratorVariation' | 'setGeneratorDistanceKm' | 'setGeneratorStyle'
+  | 'setGeneratorDistanceKm' | 'setGeneratorStyle'
   | 'setGeneratorVariationLevel' | 'setGeneratorElevationM' | 'handleGenerateFromHistory'>;
 
 /** Loop generator from history: target distance, style, randomness, optional target elevation; the screen's one filled button. */
 export function RouteGeneratorPanel(p: RouteGeneratorPanelProps) {
   const t = routePlannerControlsMessages.useT();
+  const [usable, setUsable] = useState({ distance: true, variation: true });
   return (
     <Panel title={t('controls.generatorTitle')} description={t('controls.generatorHint')} icon={<AutoAwesomeOutlinedIcon />} iconTone="primary">
       <Box sx={GRID}>
-        <TextField size="small" type="number" label={t('controls.generatorDistanceLabel')} value={p.generatorDistanceKm}
-          onChange={(event) => p.setGeneratorDistanceKm(Number(event.target.value) || p.defaultGeneratorDistanceKm)}
-          slotProps={{ htmlInput: { min: 20, max: 220, step: 5 } }} />
+        <NumberField size="small" label={t('controls.generatorDistanceLabel')} value={p.generatorDistanceKm} min={20} max={220} step={5}
+          onChange={(value) => { setUsable((now) => ({ ...now, distance: value != null })); if (value != null) p.setGeneratorDistanceKm(value); }} />
         <Select label={t('controls.generatorStyleLabel')} value={p.generatorStyle} onChange={(value) => p.setGeneratorStyle(value as GeneratedRouteStyle)} options={[
           ['balanced', t('controls.styleBalanced')], ['longer', t('controls.styleLonger')],
           ['harder', t('controls.styleHarder')], ['easier', t('controls.styleEasier')],
         ]} />
-        <TextField size="small" type="number" label={t('controls.generatorVariationLabel')} value={p.generatorVariationLevel}
-          onChange={(event) => p.setGeneratorVariationLevel(Number(event.target.value) || p.defaultGeneratorVariation)}
-          slotProps={{ htmlInput: { min: 5, max: 95, step: 5 } }} />
+        <NumberField size="small" label={t('controls.generatorVariationLabel')} value={p.generatorVariationLevel} min={5} max={95} step={5}
+          onChange={(value) => { setUsable((now) => ({ ...now, variation: value != null })); if (value != null) p.setGeneratorVariationLevel(value); }} />
         <TextField size="small" type="number" label={t('controls.generatorElevationLabel')} value={p.generatorElevationM ?? ''}
           onChange={(event) => p.setGeneratorElevationM(event.target.value === '' ? null : Number(event.target.value))}
           slotProps={{ htmlInput: { min: 0, max: 5000, step: 50 } }} />
       </Box>
       <Button variant="contained" startIcon={p.isGenerating ? <CircularProgress size={14} color="inherit" /> : <AutoAwesomeOutlinedIcon />}
-        onClick={p.handleGenerateFromHistory} disabled={p.isGenerating} sx={{ mt: 2 }}>
+        onClick={p.handleGenerateFromHistory} disabled={p.isGenerating || !usable.distance || !usable.variation} sx={{ mt: 2 }}>
         {p.isGenerating ? t('controls.generating') : t('controls.generateButton')}
       </Button>
       {p.generationInfo ? <Typography variant="body2" sx={{ mt: 1.5 }}>{p.generationInfo.strategy}</Typography> : null}

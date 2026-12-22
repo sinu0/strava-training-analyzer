@@ -32,6 +32,7 @@ export const en: Messages = {
     datePlaceholder: 'DD.MM.YYYY',
     dateRejected: '“{value}” is not a valid date. Type for example 31.01.2026.',
     dateBeforeStart: 'Earlier than the start date.',
+    numberRange: 'Type a number from {min} to {max}.',
   },
   nav: {
     today: { label: 'Today', description: 'Daily decision and context' },
