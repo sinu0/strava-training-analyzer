@@ -5,6 +5,7 @@ export const en: Messages = {
   common: {
     error: 'Something went wrong',
     retry: 'Try again',
+    loadFailure: 'Some data did not load: the server is not responding.',
     loading: 'Loading…',
     loadingPage: 'Loading page…',
     loadingChart: 'Loading chart…',

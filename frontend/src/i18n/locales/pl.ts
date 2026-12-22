@@ -7,6 +7,7 @@ export const pl = {
   common: {
     error: 'Wystąpił błąd',
     retry: 'Spróbuj ponownie',
+    loadFailure: 'Część danych się nie wczytała: serwer nie odpowiada.',
     loading: 'Ładowanie…',
     loadingPage: 'Ładowanie strony…',
     loadingChart: 'Ładowanie wykresu…',
