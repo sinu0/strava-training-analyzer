@@ -124,7 +124,8 @@ export default function HistoryPage() {
       <HistoryView
         title={t('page.title')}
         subtitle={query ? t('page.resultsFor', { query }) : t('page.subtitle')}
-        filters={filters}
+        // the map draws every outdoor activity ever, so a sport or date filter there would only mislead
+        filters={view === 'map' ? null : filters}
         total={data && view !== 'map' ? { label: t('page.found'), value: String(data.total) } : undefined}
         views={views}
         rows={list ? rows : null}
