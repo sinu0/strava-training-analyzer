@@ -1,68 +1,4 @@
 export interface paths {
-    "/api/activities/{activityId}/ai-note": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getNote"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/activities/{activityId}/ai-note/ask": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["ask"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/activities/{activityId}/ai-note/generate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["generateNote"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/activities/{activityId}/ai-note/refresh": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["refreshNote"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/activities/heatmap": {
         parameters: {
             query?: never;
@@ -135,134 +71,6 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getWeatherJobStatus"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/ai/batch/run": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["runBatch"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/ai/predict": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["predict"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/ai/predict/compare": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["compareModels"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/ai/predictions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getHistory_1"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/ai/predictions/{id}/verify": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["verifyPrediction"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/ai/status": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getStatus"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/ai/today-tips": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getTodayTips"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/ai/validation-report": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getValidationReport"];
         put?: never;
         post?: never;
         delete?: never;
@@ -975,16 +783,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v2/ai/settings": {
+    "/api/v2/ai/provider/texts": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["getSettings"];
-        put: operations["updateSettings"];
+        get?: never;
+        put: operations["enableTexts"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/ai/texts/rides/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getRide"];
+        put?: never;
+        post: operations["writeRide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/ai/texts/today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getToday"];
+        put?: never;
+        post: operations["writeToday"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1542,7 +1382,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["getToday"];
+        get: operations["getToday_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2270,87 +2110,28 @@ export interface components {
             recordedDate: string;
             weightKg: number;
         };
-        AiActivityNoteDto: {
-            /** Format: uuid */
-            activityId?: string;
-            detail?: string;
-            /** Format: date-time */
-            generatedAt?: string;
-            /** Format: uuid */
-            id?: string;
-            modelId?: string;
-            providerName?: string;
-            queueStatus?: string;
-            summary?: string;
-        };
         AiConnectionCheckDto: {
             message?: string;
             /** @enum {string} */
             status?: "OK" | "BAD_KEY" | "NOT_FOUND" | "REJECTED" | "UNREACHABLE";
         };
-        AiModuleStatusDto: {
-            activeModel?: string;
-            activeProvider?: string;
-            availablePredictionTypes?: string[];
-            availableProviders?: string[];
-            batchCron?: string;
-            batchEnabled?: boolean;
-            enabled?: boolean;
-            knowledgeCorpusVersion?: string;
-            /** Format: int64 */
-            knowledgeDocuments?: number;
-            knowledgeStatus?: string;
-            modelAvailable?: boolean;
-            noteQueueStatus?: string;
-            /** Format: date-time */
-            noteQueueSuspendedUntil?: string;
-            providerStatus?: string;
-            todayTipsReady?: boolean;
-        };
-        AiNoteAskRequest: {
-            question?: string;
-        };
-        AiNoteAskResponse: {
-            answer?: string;
-            modelId?: string;
-            providerName?: string;
-        };
         AiProviderDto: {
             apiKeySaved?: boolean;
             baseUrl?: string;
             model?: string;
+            textsEnabled?: boolean;
         };
         AiProviderUpdateDto: {
             apiKey?: string;
             baseUrl?: string;
             model?: string;
         };
-        AiSettingsDto: {
-            availableCoachingStyles?: string[];
-            availableLanguages?: string[];
-            coachingStyle?: string;
-            language?: string;
-        };
-        AiValidationReportDto: {
-            /** Format: double */
-            calibrationGap?: number;
+        AiTextDto: {
+            available?: boolean;
             /** Format: date-time */
-            generatedAt?: string;
-            /** Format: double */
-            meanAccuracy?: number;
-            /** Format: double */
-            meanConfidence?: number;
-            /** Format: int32 */
-            minimumSamples?: number;
-            provenance?: string;
-            /** Format: int32 */
-            rejectedSamples?: number;
-            samplesByType?: {
-                [key: string]: number;
-            };
-            status?: string;
-            /** Format: int32 */
-            validSamples?: number;
+            createdAt?: string;
+            points?: string[];
+            summary?: string;
         };
         AthleteProfileDto: {
             /** Format: date-time */
@@ -2405,15 +2186,6 @@ export interface components {
             total?: number;
             /** Format: date-time */
             updatedAt?: string;
-        };
-        BatchRunResultDto: {
-            /** Format: int32 */
-            failed?: number;
-            message?: string;
-            /** Format: int32 */
-            skipped?: number;
-            /** Format: int32 */
-            success?: number;
         };
         BlockAssociationDto: {
             /** Format: int32 */
@@ -3234,36 +3006,6 @@ export interface components {
             source?: string;
             /** Format: int32 */
             unknownSourceActivities?: number;
-        };
-        PredictionRequestDto: {
-            extraParameters?: {
-                [key: string]: string;
-            };
-            modelId?: string;
-            predictionType?: string;
-        };
-        PredictionResponseDto: {
-            /** Format: double */
-            accuracyScore?: number;
-            actualData?: {
-                [key: string]: unknown;
-            };
-            /** Format: double */
-            confidence?: number;
-            /** Format: date-time */
-            createdAt?: string;
-            detail?: string;
-            /** Format: uuid */
-            id?: string;
-            modelId?: string;
-            predictionType?: string;
-            providerName?: string;
-            structuredData?: {
-                [key: string]: unknown;
-            };
-            summary?: string;
-            /** Format: date-time */
-            verifiedAt?: string;
         };
         ProcessingJobDto: {
             /** Format: int32 */
@@ -4280,98 +4022,6 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    getNote: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                activityId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["AiActivityNoteDto"];
-                };
-            };
-        };
-    };
-    ask: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                activityId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AiNoteAskRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["AiNoteAskResponse"];
-                };
-            };
-        };
-    };
-    generateNote: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                activityId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["AiActivityNoteDto"];
-                };
-            };
-        };
-    };
-    refreshNote: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                activityId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["AiActivityNoteDto"];
-                };
-            };
-        };
-    };
     getActivityHeatmap: {
         parameters: {
             query?: {
@@ -4522,189 +4172,6 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["JobStatus"];
-                };
-            };
-        };
-    };
-    runBatch: {
-        parameters: {
-            query?: {
-                skipExisting?: boolean;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["BatchRunResultDto"];
-                };
-            };
-        };
-    };
-    predict: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PredictionRequestDto"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PredictionResponseDto"];
-                };
-            };
-        };
-    };
-    compareModels: {
-        parameters: {
-            query: {
-                providers: string[];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PredictionRequestDto"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PredictionResponseDto"][];
-                };
-            };
-        };
-    };
-    getHistory_1: {
-        parameters: {
-            query?: {
-                limit?: number;
-                type?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PredictionResponseDto"][];
-                };
-            };
-        };
-    };
-    verifyPrediction: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    [key: string]: unknown;
-                };
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PredictionResponseDto"];
-                };
-            };
-        };
-    };
-    getStatus: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["AiModuleStatusDto"];
-                };
-            };
-        };
-    };
-    getTodayTips: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PredictionResponseDto"][];
-                };
-            };
-        };
-    };
-    getValidationReport: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["AiValidationReportDto"];
                 };
             };
         };
@@ -5856,7 +5323,95 @@ export interface operations {
             };
         };
     };
-    getSettings: {
+    enableTexts: {
+        parameters: {
+            query: {
+                enabled: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AiProviderDto"];
+                };
+            };
+        };
+    };
+    getRide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AiTextDto"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: string;
+                    };
+                };
+            };
+        };
+    };
+    writeRide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AiTextDto"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: string;
+                    };
+                };
+            };
+        };
+    };
+    getToday: {
         parameters: {
             query?: never;
             header?: never;
@@ -5871,23 +5426,30 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["AiSettingsDto"];
+                    "*/*": components["schemas"]["AiTextDto"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: string;
+                    };
                 };
             };
         };
     };
-    updateSettings: {
+    writeToday: {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AiSettingsDto"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description OK */
             200: {
@@ -5895,7 +5457,18 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["AiSettingsDto"];
+                    "*/*": components["schemas"]["AiTextDto"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: string;
+                    };
                 };
             };
         };
@@ -6707,7 +6280,7 @@ export interface operations {
             };
         };
     };
-    getToday: {
+    getToday_1: {
         parameters: {
             query?: never;
             header?: never;

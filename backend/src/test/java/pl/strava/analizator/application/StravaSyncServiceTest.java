@@ -30,7 +30,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import pl.strava.analizator.application.dto.SyncStatus;
-import pl.strava.analizator.application.ai.AiActivityNoteService;
 import pl.strava.analizator.heatmap.application.HeatmapService;
 import pl.strava.analizator.domain.metrics.LapMetricsService;
 import pl.strava.analizator.domain.model.Activity;
@@ -57,7 +56,6 @@ class StravaSyncServiceTest {
     @Mock private LapMetricsService lapMetricsService;
     @Mock private WorkoutEvaluationService workoutEvaluationService;
     @Mock private ActivityTrainingEffectRepository trainingEffectRepository;
-    @Mock private AiActivityNoteService aiActivityNoteService;
     @Mock private AutoSyncConfigPort autoSyncConfigPort;
     @Mock private ActivityDataQualityService dataQualityService;
     @Mock private PersonalRecordService personalRecordService;
@@ -73,7 +71,7 @@ class StravaSyncServiceTest {
         statusTracker = new SyncStatusTracker(syncStateRepository);
         syncService = newSyncService(new ActivityImportPipeline(metricRegistry, metricPersistenceService,
                 workoutEvaluationService, trainingEffectRepository, heatmapService,
-                aiActivityNoteService, dataQualityService, segmentAnalysisService, routeMatchingService,
+                dataQualityService, segmentAnalysisService, routeMatchingService,
                 workoutActivityMatchingService));
         lenient().when(syncStateRepository.findFirst()).thenReturn(Optional.empty());
         lenient().when(lapMetricsService.enrichLaps(any(), any()))
@@ -557,7 +555,7 @@ class StravaSyncServiceTest {
         syncService.syncRecent(stages::add);
 
         var order = org.mockito.Mockito.inOrder(heatmapService, segmentAnalysisService, routeMatchingService,
-                metricPersistenceService, trainingEffectRepository, dataQualityService, aiActivityNoteService,
+                metricPersistenceService, trainingEffectRepository, dataQualityService,
                 workoutActivityMatchingService, dailyMetricsService, personalRecordService);
         order.verify(heatmapService).invalidate(saved.getId());
         order.verify(heatmapService).refreshAsync();
@@ -566,7 +564,6 @@ class StravaSyncServiceTest {
         order.verify(metricPersistenceService).saveActivityMetrics(any(), any());
         order.verify(trainingEffectRepository).save(effect);
         order.verify(dataQualityService).assessAndSave(saved);
-        order.verify(aiActivityNoteService).enqueueNoteGeneration(saved.getId());
         order.verify(workoutActivityMatchingService).matchImported(saved);
         order.verify(dailyMetricsService).recalculateAll();
         order.verify(personalRecordService).detectNewRecords();
@@ -586,7 +583,6 @@ class StravaSyncServiceTest {
         when(routeMatchingService.matchActivity(any())).thenThrow(new RuntimeException("routes"));
         when(metricRegistry.calculateAllActivityMetrics(any(), any())).thenThrow(new RuntimeException("metrics"));
         when(workoutEvaluationService.calculateTrainingEffect(any(), any())).thenThrow(new RuntimeException("effect"));
-        org.mockito.Mockito.doThrow(new RuntimeException("ai")).when(aiActivityNoteService).enqueueNoteGeneration(any());
 
         SyncStatus status = syncService.syncRecent();
 
@@ -602,7 +598,7 @@ class StravaSyncServiceTest {
     void importWithoutOptionalServicesSkipsTheirSteps() {
         syncService = newSyncService(new ActivityImportPipeline(metricRegistry, metricPersistenceService,
                 workoutEvaluationService, trainingEffectRepository, heatmapService,
-                null, null, null, null, null));
+                null, null, null, null));
         Activity saved = savedRide();
         stubNewActivityImport(saved);
         when(metricRegistry.calculateAllActivityMetrics(any(), any())).thenReturn(Map.of());
@@ -610,7 +606,6 @@ class StravaSyncServiceTest {
         SyncStatus status = syncService.syncRecent();
 
         assertThat(status.getImported()).isEqualTo(1);
-        verify(aiActivityNoteService, never()).enqueueNoteGeneration(any());
         verify(workoutEvaluationService).calculateTrainingEffect(any(), any());
     }
 

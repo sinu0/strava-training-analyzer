@@ -2,6 +2,7 @@ import type { TodayResponse } from '@/features/today/types';
 import type { ReadinessData } from '@/types/analytics';
 import { DEFAULT_UI_PREFERENCES } from '@/utils/uiPreferences';
 
+import { aiTodayText } from './aiTexts';
 import { trainingState } from './fitness';
 import { DEMO_ACTIVITY_ID, DEMO_POLYLINE } from './history';
 import { weeklyLoad } from './today';
@@ -79,6 +80,7 @@ export const todayScreenQueries = (
   state: typeof trainingState | null = trainingState,
 ): Array<[readonly unknown[], unknown]> => [
   [['v2', 'today'], data],
+  [['v2', 'ai-texts', 'today'], aiTodayText],
   [['v2', 'ui-preferences'], DEFAULT_UI_PREFERENCES],
   [['readiness'], readiness],
   [['weeklySummaries', 8], state ? weeklyLoad : []],

@@ -35,11 +35,10 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
-import pl.strava.analizator.domain.ai.KnowledgeDocument;
-import pl.strava.analizator.domain.ai.KnowledgeIndexEntry;
-import pl.strava.analizator.domain.ai.KnowledgeIndexPort;
-import pl.strava.analizator.domain.ai.KnowledgeSource;
-import pl.strava.analizator.domain.ai.KnowledgeType;
+import pl.strava.analizator.ai.domain.AiAnswer;
+import pl.strava.analizator.ai.domain.AiText;
+import pl.strava.analizator.ai.domain.AiTextKind;
+import pl.strava.analizator.ai.domain.port.AiTextRepository;
 import pl.strava.analizator.domain.model.Activity;
 import pl.strava.analizator.form.domain.ActivityFormScore;
 import pl.strava.analizator.form.domain.DailyFormScore;
@@ -64,7 +63,7 @@ import pl.strava.analizator.preferences.domain.UiPreferences;
 
 @Tag("integration")
 @Testcontainers
-@SpringBootTest(properties = {"app.scheduling.enabled=false", "ai.enabled=false", "logging.level.pl.strava.analizator=INFO"})
+@SpringBootTest(properties = {"app.scheduling.enabled=false", "logging.level.pl.strava.analizator=INFO"})
 @AutoConfigureMockMvc
 @Import(ApplicationCoherenceIntegrationTest.TimeConfig.class)
 @TestConstructor(autowireMode = TestConstructor.AutowireMode.ALL)
@@ -88,7 +87,7 @@ class ApplicationCoherenceIntegrationTest {
     private final JdbcTemplate jdbc;
     private final ActivityRepository activities;
     private final CoachingFeedbackRepository feedback;
-    private final KnowledgeIndexPort knowledgeIndex;
+    private final AiTextRepository aiTexts;
     private final UiPreferencesRepository uiPreferences;
     private final RideRecordingRepository rideRecordings;
     private final SegmentRepository segments;
@@ -97,25 +96,22 @@ class ApplicationCoherenceIntegrationTest {
     private final pl.strava.analizator.domain.port.HrModelRepository hrModels;
 
     @Test void migratesAndExportsRealOpenApi() throws Exception {
-        assertThat(jdbc.queryForObject("SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank DESC LIMIT 1", String.class)).isEqualTo("78");
+        assertThat(jdbc.queryForObject("SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank DESC LIMIT 1", String.class)).isEqualTo("79");
         String schema = mvc.perform(get("/api-docs")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertThat(json.readTree(schema).at("/paths/~1api~1v2~1training~1context").isMissingNode()).isFalse();
         Files.createDirectories(Path.of("build"));
         Files.writeString(Path.of("build/openapi.json"), schema);
     }
 
-    @Test void aiLanguagePreferencePersistsAndRejectsUnsupportedValue() throws Exception {
-        mvc.perform(get("/api/v2/ai/settings")).andExpect(status().isOk()).andExpect(jsonPath("$.language").value("pl"));
-        mvc.perform(put("/api/v2/ai/settings").contentType(MediaType.APPLICATION_JSON).content("{\"language\":\"en\"}"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.language").value("en"));
-        assertThat(jdbc.queryForObject("SELECT language FROM ai_settings WHERE id = 1", String.class)).isEqualTo("en");
-        mvc.perform(put("/api/v2/ai/settings").contentType(MediaType.APPLICATION_JSON).content("{\"coachingStyle\":\"AGGRESSIVE_COACH\"}"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.language").value("en"))
-                .andExpect(jsonPath("$.coachingStyle").value("AGGRESSIVE_COACH"));
-        mvc.perform(put("/api/v2/ai/settings").contentType(MediaType.APPLICATION_JSON).content("{\"language\":\"de\"}"))
-                .andExpect(status().isBadRequest());
-        mvc.perform(put("/api/v2/ai/settings").contentType(MediaType.APPLICATION_JSON).content("{\"language\":\"pl\"}"))
-                .andExpect(status().isOk());
+    @Test void aiTextIsReplacedPerSubject() {
+        var first = new AiText(AiTextKind.DAY, "2026-09-04", "a".repeat(64), new AiAnswer("Równowaga", List.of("jeden", "dwa, z przecinkiem")), Instant.parse("2026-09-04T05:00:00Z"));
+        aiTexts.save(first);
+        assertThat(aiTexts.find(AiTextKind.DAY, "2026-09-04")).contains(first);
+        assertThat(aiTexts.find(AiTextKind.RIDE, "2026-09-04")).isEmpty();
+
+        var second = new AiText(AiTextKind.DAY, "2026-09-04", "b".repeat(64), new AiAnswer("Zmęczenie", List.of()), Instant.parse("2026-09-04T06:00:00Z"));
+        aiTexts.save(second);
+        assertThat(aiTexts.find(AiTextKind.DAY, "2026-09-04")).contains(second);
     }
 
     @Test void contextPersistsAcrossRequestsAndRejectsStaleRevision() throws Exception {
@@ -155,21 +151,6 @@ class ApplicationCoherenceIntegrationTest {
         feedback.save(CoachingFeedback.builder().id(UUID.randomUUID()).sourceKey(key).occurredAt(at).sessionType("ENDURANCE").rpe(5).completed(true).build());
         feedback.save(CoachingFeedback.builder().id(UUID.randomUUID()).sourceKey(key).occurredAt(at).sessionType("ENDURANCE").rpe(8).completed(true).build());
         assertThat(feedback.findBetween(at, at.plusSeconds(1))).hasSize(1).allSatisfy(f -> assertThat(f.getRpe()).isEqualTo(8));
-    }
-
-    @Test void knowledgeCorpusReplacementIsAtomicAndVersioned() {
-        jdbc.update("DELETE FROM ai_knowledge_documents");
-        knowledgeIndex.replaceAll(List.of(knowledgeEntry("old-version", "old-content", 384)));
-
-        assertThat(knowledgeIndex.currentCorpusVersion()).contains("old-version");
-        assertThat(knowledgeIndex.count()).isEqualTo(1);
-
-        org.assertj.core.api.Assertions.assertThatThrownBy(() -> knowledgeIndex.replaceAll(List.of(
-                knowledgeEntry("new-version", "new-content", 2))))
-                .isInstanceOf(RuntimeException.class);
-
-        assertThat(knowledgeIndex.currentCorpusVersion()).contains("old-version");
-        assertThat(knowledgeIndex.count()).isEqualTo(1);
     }
 
     @Test void databasePreventsParallelUnfinishedJobsOfTheSameType() {
@@ -219,22 +200,6 @@ class ApplicationCoherenceIntegrationTest {
         jdbc.update("DELETE FROM workout_executions WHERE id = ?", execution);
         assertThat(rideRecordings.findByExecution(execution)).isEmpty();
         jdbc.update("DELETE FROM training_plans WHERE id = ?", plan);
-    }
-
-    private KnowledgeIndexEntry knowledgeEntry(String version, String content, int dimensions) {
-        return new KnowledgeIndexEntry(
-                KnowledgeDocument.builder()
-                        .source(KnowledgeSource.CUSTOM)
-                        .url("https://example.test/" + version)
-                        .title(version)
-                        .type(KnowledgeType.SCIENTIFIC)
-                        .topics(List.of("training"))
-                        .content(content)
-                        .chunkIndex(0)
-                        .contentHash("a".repeat(64))
-                        .corpusVersion(version)
-                        .build(),
-                new float[dimensions]);
     }
 
     @Test void formScoresAndWeatherHistoryRoundTrip() throws Exception {

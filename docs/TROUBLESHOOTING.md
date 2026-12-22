@@ -12,4 +12,4 @@
 | Wrong URL after Strava authorization | set `APP_FRONTEND_URL` in `.env` to the address you open the app from |
 | Frontend cannot reach the API (dev) | backend must run on :8080; check the Network tab in the browser (F12) |
 | Bluetooth / PWA not working on the phone | HTTPS is required — [LAN_ACCESS.md](LAN_ACCESS.md), [WORKOUT_EXECUTION_PWA.md](WORKOUT_EXECUTION_PWA.md) |
-| AI unavailable | `AI_ENABLED=true` + the provider flag; for Ollama also `COMPOSE_PROFILES=ai` ([installation](INSTALLATION.md#ai-optional)) |
+| No AI texts on Today or the ride page | Settings → AI: **Save and check** the provider, then turn the texts on ([installation](INSTALLATION.md#ai-optional)) |

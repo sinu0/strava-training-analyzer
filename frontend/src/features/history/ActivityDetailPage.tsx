@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 
+import AiTextCard from '@/features/ai-texts/AiTextCard';
 import ActivityFeedbackCard from '@/features/feedback/ActivityFeedbackCard';
 import RideCardiacCostCard from '@/features/fitness/RideCardiacCostCard';
 import ActivityFormCard from '@/features/form/ActivityFormCard';
@@ -18,6 +19,8 @@ import ActivityDetailView, { type DetailTab } from './ActivityDetailView';
 import { historyMessages } from './messages';
 import { useActivityLaps, useActivityStreams, useV2Activity } from './useHistory';
 
+/** Browsing old rides must not cost money: only a fresh ride gets its comment without a click. */
+const AUTO_COMMENT_MS = 7 * 86_400_000;
 const TABS: DetailTab[] = ['overview', 'analysis', 'laps', 'segments', 'compare'];
 
 /** Adapter of the ride detail: activity, streams, matched rides and segments in, `ActivityDetailView` props out (`buildActivityDetailModel`). */
@@ -75,7 +78,12 @@ export default function ActivityDetailPage() {
         onTabChange={changeTab}
         map={<ActivityRoutePreview activityName={data.name} summaryPolyline={data.summaryPolyline} height="100%" priority />}
         streamFallback={streamFallback}
-        feedback={<ActivityFeedbackCard activityId={data.id} />}
+        feedback={(
+          <>
+            <ActivityFeedbackCard activityId={data.id} />
+            <AiTextCard key={data.id} subject={`rides/${data.id}`} auto={Date.now() - Date.parse(data.startedAt) < AUTO_COMMENT_MS} />
+          </>
+        )}
         analysis={(
           <>
             <RideCardiacCostCard activityId={data.id} />

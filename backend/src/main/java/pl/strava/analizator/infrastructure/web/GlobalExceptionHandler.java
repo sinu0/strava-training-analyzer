@@ -18,7 +18,6 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import pl.strava.analizator.application.NotFoundException;
 import pl.strava.analizator.preferences.application.UiPreferencesConflictException;
-import pl.strava.analizator.application.ai.AiModuleDisabledException;
 
 @Slf4j
 @RestControllerAdvice
@@ -40,12 +39,6 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, Object>> handleUiPreferencesConflict(UiPreferencesConflictException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(errorBody(HttpStatus.CONFLICT, ex.getMessage()));
-    }
-
-    @ExceptionHandler(AiModuleDisabledException.class)
-    public ResponseEntity<Map<String, Object>> handleAiDisabled(AiModuleDisabledException ex) {
-        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                .body(errorBody(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage()));
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
@@ -71,7 +64,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ResourceAccessException.class)
     public ResponseEntity<Map<String, Object>> handleResourceAccess(ResourceAccessException ex) {
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                .body(errorBody(HttpStatus.SERVICE_UNAVAILABLE, "AI service unavailable: " + ex.getMessage()));
+                .body(errorBody(HttpStatus.SERVICE_UNAVAILABLE, "External service unavailable: " + ex.getMessage()));
     }
 
     @ExceptionHandler(NoResourceFoundException.class)

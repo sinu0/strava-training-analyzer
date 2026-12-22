@@ -2,6 +2,7 @@ import type { TodayResponse } from '@/features/today/types';
 import type { ReadinessData, WeeklySummary } from '@/types/analytics';
 import { DEFAULT_UI_PREFERENCES } from '@/utils/uiPreferences';
 
+import { aiTodayText } from './aiTexts';
 import { DEMO_ACTIVITY_ID, DEMO_POLYLINE } from './history';
 
 /** Demo data for the Today screen (features/today). Stories render on 2026-11-11. */
@@ -81,6 +82,7 @@ export const weeklyLoad: WeeklySummary[] = [412, 365, 388, 301, 344, 296, 270, 2
 /** Seeds for TodayPage: today summary, dashboard layout, the morning check-in and the weekly load band. */
 export const todayQueries = (data: TodayResponse = today): Array<[readonly unknown[], unknown]> => [
   [['v2', 'today'], data],
+  [['v2', 'ai-texts', 'today'], aiTodayText],
   [['v2', 'ui-preferences'], DEFAULT_UI_PREFERENCES],
   [['readiness'], readiness],
   [['weeklySummaries', 8], weeklyLoad],

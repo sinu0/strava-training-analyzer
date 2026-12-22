@@ -39,7 +39,7 @@ const quantile = (xs, q) => {
 };
 
 function gradingMarkdown(stamp, models, cases, rows) {
-  const out = [`# AI eval ${stamp}`, '', 'Prompt v3 (Polish labels, pre-computed judgements, example answers, "no plan" stated)', '', 'Grade each answer: tick one box in its `ocena:` line (good / acceptable / bad). Threshold to keep the feature: >= 80 % good or acceptable.', ''];
+  const out = [`# AI eval ${stamp}`, '', 'Grade each answer: tick one box in its `ocena:` line (good / acceptable / bad). Threshold to keep the feature: >= 80 % good or acceptable.', ''];
   out.push('| model | answers | valid JSON | latency median / p90 (s) | answers with flags | flagged numbers | leaked keys | non-Latin | contradictions |', '|---|---|---|---|---|---|---|---|---|');
   for (const m of models) {
     const mine = rows.filter((x) => x.model === m);

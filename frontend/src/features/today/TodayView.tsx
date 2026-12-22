@@ -31,6 +31,8 @@ export interface TodayViewProps {
   model: TodayViewModel;
   /** The morning check-in panel (interactive, owns its own data). */
   checkIn: ReactNode;
+  /** AI explanation of the day; hides itself when switched off. */
+  explanation?: ReactNode;
   /** Route drawing of the last ride. */
   route?: ReactNode;
 }
@@ -58,7 +60,7 @@ function Figures({ items, variant = 'readout' }: { items: TodayFigure[]; variant
  * The Today screen (mockup `today-mix-1-2` + the sections of `today-full`): fixed sections with stable ids
  * (`data-section`), each rendered only when its data is there. Props only — `TodayPage` maps the hooks.
  */
-export default function TodayView({ model, checkIn, route }: TodayViewProps) {
+export default function TodayView({ model, checkIn, explanation, route }: TodayViewProps) {
   const t = todayMessages.useT();
   const { readiness, recommendation: rec, state, lastRide, load, weather, nextWorkout } = model;
   return (
@@ -112,6 +114,8 @@ export default function TodayView({ model, checkIn, route }: TodayViewProps) {
           </Box>
         ) : null}
       </Box>
+
+      {explanation}
 
       <Divider />
 

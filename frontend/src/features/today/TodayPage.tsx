@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 
+import AiTextCard from '@/features/ai-texts/AiTextCard';
 import MorningCheckInCard from '@/features/checkin/MorningCheckInCard';
 import { useReadiness } from '@/features/checkin/useReadiness';
 import { fitnessMessages } from '@/features/fitness/messages';
@@ -62,6 +63,7 @@ export default function TodayPage() {
       <TodayView
         model={model}
         checkIn={<MorningCheckInCard />}
+        explanation={<AiTextCard key={data.asOf} subject="today" auto />}
         route={data.lastActivity ? <RouteTrace variant="panel" path={last?.path ?? null} start={last?.start} end={last?.end} height={200} data-testid="lightweight-route-preview" ariaLabel={t('routeTraceAriaLabel', { name: data.lastActivity?.name ?? '' })} emptyLabel={t('noRoute')} /> : undefined}
       />
     </Page>
