@@ -20,6 +20,11 @@ describe('buildTodayModel', () => {
     expect(buildTodayModel({ ...base, data: today }).recommendation.warning).toBeUndefined();
   });
 
+  it('starts the weather strip with the current hour', () => {
+    const model = buildTodayModel({ ...base, data: today, weather: weatherGradient, fromHour: 15 });
+    expect(model.weather?.hours.map((h) => h.hour)).toEqual(['16:00', '18:00', '20:00', '22:00']);
+  });
+
   it('has no trend label for an empty weekly load', () => {
     const model = buildTodayModel({ ...base, data: today, readinessScore: 78, trainingState, weather: weatherGradient });
     expect(model.state?.trendLabel).toBeNull();

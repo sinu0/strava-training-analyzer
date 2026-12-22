@@ -12,6 +12,7 @@ const { t } = defineMessages({
   pl: {
     rideNow: 'Jedź teraz',
     rideNowDetail: 'Warunki już są dobre. Aktualna ocena to {score}/100.',
+    windowNow: 'Najlepsze okno dnia trwa do {end}, ocena {score}/100.',
     waitUntil: 'Poczekaj do {time}',
     waitDetail: 'Najlepsze okno daje dziś {score}/100.',
     indoor: 'Rozważ trenażer lub lżejszy dzień',
@@ -24,6 +25,7 @@ const { t } = defineMessages({
   en: {
     rideNow: 'Ride now',
     rideNowDetail: 'Conditions are already good. Current score is {score}/100.',
+    windowNow: "Today's best window lasts until {end}, score {score}/100.",
     waitUntil: 'Wait until {time}',
     waitDetail: 'The best window today scores {score}/100.',
     indoor: 'Consider indoor or an easier day',
@@ -208,7 +210,8 @@ export function adaptWeatherGradientForProfile(
   };
 }
 
-export function buildWeatherDecision(gradient: WeatherGradient) {
+/** `fromHour`: the current hour; a window that has started is not worth waiting for. */
+export function buildWeatherDecision(gradient: WeatherGradient, fromHour = 0) {
   const today = gradient.days[0];
   const currentScore = gradient.current?.outdoorScore;
   const bestScore = today?.bestWindowScore ?? currentScore;
@@ -222,6 +225,13 @@ export function buildWeatherDecision(gradient: WeatherGradient) {
   }
 
   if (bestScore != null && bestScore >= 70 && today?.bestWindowStart) {
+    if (parseHourLabel(today.bestWindowStart) <= fromHour) {
+      return {
+        variant: 'ride-now' as const,
+        title: t('rideNow'),
+        detail: t('windowNow', { end: today.bestWindowEnd, score: bestScore }),
+      };
+    }
     return {
       variant: 'wait' as const,
       title: t('waitUntil', { time: today.bestWindowStart }),

@@ -26,6 +26,14 @@ describe('buildWeatherModel', () => {
     expect(model.pointLine).toMatch(/^Kraków · 50\.0614, 19\.9366 · /);
   });
 
+  it('starts the hours with the current one', () => {
+    const point = weatherGradient();
+    const hours = (fromHour: number) => buildWeatherModel({ point, selected, today: point.days[0]!.date, fromHour, t }).hours?.map((h) => h.hour);
+
+    expect(hours(19)).toEqual(['19', '20', '21', '22']);
+    expect(hours(23)).toHaveLength(18);
+  });
+
   it('keeps the loading parts empty before the point forecast arrives', () => {
     const model = buildWeatherModel({ selected, today: '2026-11-11', t });
 

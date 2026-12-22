@@ -11,7 +11,7 @@ describe('buildProfileModel', () => {
   it('maps identity, key numbers and thresholds', () => {
     const model = buildProfileModel({ profile: athleteProfile, ftpProgress, weekly: weeklySummaries, readiness, t, locale: 'pl-PL' });
 
-    expect(model).toMatchObject({ name: 'Kamil Nowak', initials: 'KN', strava: { connected: true, label: 'Strava połączona' }, since: 'od 2023' });
+    expect(model).toMatchObject({ name: 'Kamil Nowak', initials: 'KN', strava: { connected: true, label: 'Strava połączona' }, since: 'w aplikacji od 2023' });
     expect(model.hero.find((f) => f.key === 'wkg')).toMatchObject({ value: '3,42', unit: 'W/kg' });
     expect(model.thresholds.map((row) => [row.key, row.value])).toEqual([
       ['ftp', '265 W'], ['weight', '77.4 kg'], ['lthr', '168 bpm'], ['hrMax', '188 bpm'],

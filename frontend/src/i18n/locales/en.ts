@@ -25,7 +25,7 @@ export const en: Messages = {
     skipToContent: 'Skip to content',
     stravaConnected: 'Your Strava account is connected. You can now start syncing activities.',
     notFoundTitle: 'Page not found',
-    notFoundDescription: 'This route seems to lead nowhere. Check the URL or go back to the dashboard.',
+    notFoundDescription: 'This route seems to lead nowhere. Check the URL or go back to Today.',
     backToToday: 'Back to Today',
     pwaHttpsRequired: 'Installable mode and safe offline execution require HTTPS. On your phone open the LAN address configured with a trusted certificate; a plain HTTP address does not provide a Service Worker.',
     noMapData: 'No map data',
