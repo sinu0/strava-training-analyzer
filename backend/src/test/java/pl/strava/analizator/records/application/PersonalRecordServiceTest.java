@@ -1,5 +1,6 @@
 package pl.strava.analizator.records.application;
 
+import static org.mockito.Mockito.lenient;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -19,6 +20,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import pl.strava.analizator.quality.application.SensorQualityService;
+import pl.strava.analizator.quality.application.SensorTrustSnapshot;
+import pl.strava.analizator.quality.domain.SensorTrust;
+import pl.strava.analizator.quality.domain.SensorType;
 import pl.strava.analizator.records.domain.PersonalRecord;
 import pl.strava.analizator.domain.vo.BestEfforts;
 import pl.strava.analizator.records.domain.PersonalRecordType;
@@ -36,12 +41,16 @@ class PersonalRecordServiceTest {
     @Mock private ActivityReadRepository activityReadRepository;
     @Mock private ActivityRepository activityRepository;
     @Mock private ActivityMetricRepository metricRepository;
+    @Mock private SensorQualityService sensorQualityService;
+    @Mock private SensorTrustSnapshot trust;
 
     private PersonalRecordService service;
 
     @BeforeEach
     void setUp() {
-        service = new PersonalRecordService(recordRepository, activityReadRepository, activityRepository, metricRepository, java.time.Clock.systemDefaultZone());
+        service = new PersonalRecordService(recordRepository, activityReadRepository, activityRepository, metricRepository, sensorQualityService, java.time.Clock.systemDefaultZone());
+        lenient().when(sensorQualityService.snapshot()).thenReturn(trust);
+        lenient().when(trust.trust(any(), any(), any())).thenReturn(SensorTrust.TRUSTED);
     }
 
     @Test
@@ -96,6 +105,21 @@ class PersonalRecordServiceTest {
                 id, BestEfforts.fromJson(Map.of("efforts", Map.of("5", 900.0)))));
 
         assertThat(service.detectNewRecords()).noneMatch(r -> r.getRecordType() == PersonalRecordType.BEST_5S_POWER);
+    }
+
+    @Test
+    void aFailedMeterSetsNoPowerRecordButASuspectOneDoes() {
+        UUID failed = UUID.randomUUID();
+        UUID suspect = UUID.randomUUID();
+        when(activityReadRepository.findAllCores()).thenReturn(List.of(activity(failed, 2024, 6, 1), activity(suspect, 2024, 6, 2)));
+        when(trust.trust(eq(failed), any(), eq(SensorType.POWER))).thenReturn(SensorTrust.UNTRUSTED);
+        when(trust.trust(eq(suspect), any(), eq(SensorType.POWER))).thenReturn(SensorTrust.SUSPECT);
+        BestEfforts failedCurve = BestEfforts.fromJson(Map.of("efforts", Map.of("5", 2080.0)));
+        BestEfforts suspectCurve = BestEfforts.fromJson(Map.of("efforts", Map.of("5", 900.0)));
+        when(metricRepository.findPowerCurves(any())).thenReturn(Map.of(failed, failedCurve, suspect, suspectCurve));
+
+        assertThat(service.rebuildRecords()).filteredOn(r -> r.getRecordType() == PersonalRecordType.BEST_5S_POWER)
+                .extracting(PersonalRecord::getRecordValue).containsExactly(900.0);
     }
 
     @Test

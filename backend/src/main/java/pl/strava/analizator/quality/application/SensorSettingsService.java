@@ -27,6 +27,7 @@ import pl.strava.analizator.quality.domain.PeriodStatus;
 import pl.strava.analizator.quality.domain.SensorPeriod;
 import pl.strava.analizator.quality.domain.SensorTrust;
 import pl.strava.analizator.quality.domain.SensorType;
+import pl.strava.analizator.records.application.PersonalRecordService;
 
 /** User-facing management of sensor reliability: periods, detected proposals and per-ride overrides. */
 @Service
@@ -36,6 +37,7 @@ public class SensorSettingsService {
     private final SensorQualityRepository repository;
     private final SensorQualityService qualityService;
     private final ActivityReadRepository activityReadRepository;
+    private final PersonalRecordService personalRecordService;
     private final Clock clock;
 
     public List<SensorPeriodDto> periods() {
@@ -53,6 +55,7 @@ public class SensorSettingsService {
                 request.getTo(), trust(request.getTrust()), request.isStrict(), PeriodStatus.ACTIVE, "USER",
                 request.getNote()));
         qualityService.reassessAfterPeriodChange();
+        personalRecordService.rebuildRecords();
         return toDto(saved);
     }
 
@@ -64,12 +67,14 @@ public class SensorSettingsService {
         repository.findPeriod(id).orElseThrow(() -> new NotFoundException("Unknown sensor period " + id));
         repository.updatePeriodStatus(id, parsed);
         qualityService.reassessAfterPeriodChange();
+        personalRecordService.rebuildRecords();
         return repository.findPeriod(id).map(SensorSettingsService::toDto).orElseThrow();
     }
 
     public void delete(UUID id) {
         repository.deletePeriod(id);
         qualityService.reassessAfterPeriodChange();
+        personalRecordService.rebuildRecords();
     }
 
     public List<PowerCalibrationPointDto> calibration() {
@@ -102,6 +107,7 @@ public class SensorSettingsService {
         } else {
             repository.saveOverride(activityId, sensor, trust(request.getTrust()), request.getNote());
         }
+        personalRecordService.rebuildRecords();
         return activity(activityId);
     }
 
