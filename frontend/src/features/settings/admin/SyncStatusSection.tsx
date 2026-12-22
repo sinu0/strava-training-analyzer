@@ -13,12 +13,14 @@ import JobStatus from '@/features/data/JobStatus';
 import type { ImportMode, ProcessingJob } from '@/features/data/useDataJobs';
 import { formatTimestamp, StatusChip } from '@/features/settings/admin/adminUtils';
 import { adminMessages } from '@/features/settings/admin/messages';
-import type { SyncStatus } from '@/types/admin';
+import type { NewActivitiesCheck, SyncStatus } from '@/types/admin';
 import { SettingsSection, ActionRow, SettingsStack, Metric, StatusList, StatusPill, StatusRow } from '@/ui';
 
 export interface SyncStatusSectionProps {
   syncStatus: SyncStatus | undefined;
   syncLoading: boolean;
+  /** Strava's last answer about new activities; undefined until it is known. */
+  check?: NewActivitiesCheck;
   isRateLimited: boolean;
   rateLimitCountdown: string;
   /** A job or sync is running, or a job waits for its automatic retry: nothing can be started. */
@@ -43,6 +45,7 @@ export interface SyncStatusSectionProps {
 export default function SyncStatusSection({
   syncStatus,
   syncLoading,
+  check,
   isRateLimited,
   rateLimitCountdown,
   busy,
@@ -75,6 +78,13 @@ export default function SyncStatusSection({
             </Typography>
             {syncLoading ? <CircularProgress size={16} /> : <StatusChip status={syncStatus?.status ?? 'idle'} />}
           </Stack>
+          {check?.failure || check?.checkedAt ? (
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+              {check.failure
+                ? t(check.failure === 'RATE_LIMITED' ? 'syncStatus.check.rateLimited' : 'syncStatus.check.unavailable')
+                : t(check.hasNew ? 'syncStatus.check.found' : 'syncStatus.check.none', { time: formatTimestamp(check.checkedAt ?? null), count: check.count })}
+            </Typography>
+          ) : null}
           <Stack direction="row" useFlexGap divider={<Divider orientation="vertical" flexItem />} sx={{ flexWrap: 'wrap', gap: { xs: 2.5, md: 4 } }}>
             <Metric variant="hero" size="xl" label={t('syncStatus.imported')} value={syncStatus?.imported ?? 0} />
             <Metric variant="hero" size="xl" label={t('syncStatus.skipped')} value={syncStatus?.skipped ?? 0} />

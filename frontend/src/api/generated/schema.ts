@@ -2898,8 +2898,11 @@ export interface components {
             };
         };
         NewActivitiesCheck: {
+            /** Format: date-time */
+            checkedAt?: string;
             /** Format: int32 */
             count?: number;
+            failure?: string;
             hasNew?: boolean;
             /** Format: date-time */
             lastSyncedAt?: string;

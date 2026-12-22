@@ -6,6 +6,8 @@ export type SyncStatus = ApiShape<Schemas['SyncStatus'], {
 
 export type NewActivitiesCheck = ApiShape<Schemas['NewActivitiesCheck'], {
   lastSyncedAt: string | null;
+  checkedAt?: string | null;
+  failure?: 'RATE_LIMITED' | 'UNAVAILABLE' | null;
 }>;
 
 export type AutoSyncConfig = ApiShape<Schemas['AutoSyncConfig']>;

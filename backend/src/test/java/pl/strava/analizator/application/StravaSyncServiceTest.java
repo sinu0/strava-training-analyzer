@@ -489,6 +489,38 @@ class StravaSyncServiceTest {
     }
 
     @Test
+    void aFreshAnswerIsReusedUntilRidesAreImported() {
+        AthleteProfile profile = AthleteProfile.builder().id(UUID.randomUUID()).stravaAthleteId(123L).build();
+        OffsetDateTime latest = OffsetDateTime.now().minusHours(3);
+        OffsetDateTime imported = latest.plusHours(2);
+        when(profileRepository.findFirst()).thenReturn(Optional.of(profile));
+        when(activityRepository.findLatestStartedAtBySource("strava"))
+                .thenReturn(Optional.of(latest), Optional.of(latest), Optional.of(imported));
+        when(syncDataSource.countNewActivities(profile, latest.toEpochSecond())).thenReturn(1);
+        when(syncDataSource.countNewActivities(profile, imported.toEpochSecond())).thenReturn(0);
+
+        assertThat(syncService.checkForNewActivities().count()).isEqualTo(1);
+        assertThat(syncService.checkForNewActivities().count()).isEqualTo(1);
+        verify(syncDataSource).countNewActivities(any(), anyLong());
+        assertThat(syncService.checkForNewActivities().hasNew()).isFalse();
+    }
+
+    @Test
+    void aFailedCheckSaysSoInsteadOfReportingNothingNew() {
+        AthleteProfile profile = AthleteProfile.builder().id(UUID.randomUUID()).stravaAthleteId(123L).build();
+        when(profileRepository.findFirst()).thenReturn(Optional.of(profile));
+        when(activityRepository.findLatestStartedAtBySource("strava")).thenReturn(Optional.of(OffsetDateTime.now().minusHours(1)));
+        when(syncDataSource.countNewActivities(any(), anyLong()))
+                .thenThrow(new RateLimitException(Instant.now().plusSeconds(60), null))
+                .thenThrow(new IllegalStateException("down"));
+
+        StravaSyncService.NewActivitiesCheck limited = syncService.checkForNewActivities();
+        assertThat(limited.failure()).isEqualTo("RATE_LIMITED");
+        assertThat(limited.checkedAt()).isNull();
+        assertThat(syncService.checkForNewActivities().failure()).isEqualTo("UNAVAILABLE");
+    }
+
+    @Test
     void newActivitiesDueReportsNewRidesWithoutStartingASync() {
         AthleteProfile profile = AthleteProfile.builder().id(UUID.randomUUID()).stravaAthleteId(123L).build();
         OffsetDateTime latest = OffsetDateTime.now().minusHours(1);

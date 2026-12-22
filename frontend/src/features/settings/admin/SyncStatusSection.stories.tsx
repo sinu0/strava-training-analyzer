@@ -75,6 +75,15 @@ export const Failed: Story = {
   args: { syncStatus: { ...syncStatus, status: 'failed' }, errorMessage: 'Strava zwróciła 401 — połącz konto ponownie.' },
 };
 
+export const NothingNew: Story = {
+  args: { check: { hasNew: false, count: 0, lastSyncedAt: '2026-12-18T08:00:00Z', checkedAt: '2026-12-20T10:00:00Z', failure: null } },
+};
+
+/** Strava could not be asked: the screen says so instead of "nothing new". */
+export const CheckFailed: Story = {
+  args: { check: { hasNew: false, count: 0, lastSyncedAt: '2026-12-18T08:00:00Z', checkedAt: null, failure: 'RATE_LIMITED' } },
+};
+
 /** Never synced: no timestamp → "never". */
 export const NeverSynced: Story = {
   args: { syncStatus: { status: 'idle', lastSyncAt: null, imported: 0, skipped: 0, failed: 0 } },

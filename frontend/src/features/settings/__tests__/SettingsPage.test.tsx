@@ -82,6 +82,7 @@ vi.mock('@/features/data/useDataJobs', () => ({
   useTrackedJob: () => ({ job: undefined, follow: vi.fn() }),
 }));
 vi.mock('@/features/settings/useSync', () => ({
+  useCheckNewActivities: () => ({ data: undefined }),
   useSyncStatus: () => ({
     data: { status: 'idle', timestamp: null, imported: 0, skipped: 0 },
     isLoading: false,
