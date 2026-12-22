@@ -46,7 +46,7 @@ class RecalculationJobServiceTest {
     void isRefusedWhileAnImportRuns() {
         when(jobs.existsActive("IMPORT")).thenReturn(true);
 
-        assertThatThrownBy(service::create).isInstanceOf(IllegalStateException.class).hasMessageContaining("import is running");
+        assertThatThrownBy(service::create).isInstanceOf(IllegalStateException.class).hasMessageContaining("Trwa import");
 
         verify(jobs, never()).save(any());
     }

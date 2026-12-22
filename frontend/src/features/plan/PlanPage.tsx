@@ -211,7 +211,7 @@ function ScenarioTab() {
       customRange={preset === 'custom' ? (
         <Stack direction="row" spacing={1.5}>
           <PolishDateField size="small" label={t('fromLabel')} value={from} onChange={(value) => update({ from: value, to, range: 'custom' })} slotProps={{ inputLabel: { shrink: true } }} />
-          <PolishDateField size="small" label={t('toLabel')} value={to} onChange={(value) => update({ from, to: value, range: 'custom' })} slotProps={{ inputLabel: { shrink: true } }} />
+          <PolishDateField size="small" label={t('toLabel')} value={to} notBefore={from} onChange={(value) => update({ from, to: value, range: 'custom' })} slotProps={{ inputLabel: { shrink: true } }} />
         </Stack>
       ) : undefined}
       target={{

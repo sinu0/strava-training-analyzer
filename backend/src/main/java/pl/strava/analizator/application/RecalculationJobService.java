@@ -5,6 +5,7 @@ import java.time.Instant;
 import org.springframework.stereotype.Service;
 
 import lombok.RequiredArgsConstructor;
+import pl.strava.analizator.domain.i18n.Lang;
 import pl.strava.analizator.domain.model.ProcessingJob;
 import pl.strava.analizator.domain.port.ProcessingJobRepository;
 
@@ -21,7 +22,7 @@ public class RecalculationJobService {
             return active;
         }
         if (jobRepository.existsActive("IMPORT")) {
-            throw new IllegalStateException("An import is running; recalculate after it finishes");
+            throw new IllegalStateException(Lang.of("Trwa import. Przelicz dane, gdy się skończy.", "An import is running. Recalculate after it finishes."));
         }
         Instant now = Instant.now();
         ProcessingJob job = jobRepository.save(ProcessingJob.builder()

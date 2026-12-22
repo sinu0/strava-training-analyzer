@@ -116,8 +116,8 @@ class ZwoDecoderTest {
 
     @Test
     void rejectsNonXmlAndEmptyWorkouts() {
-        assertThatThrownBy(() -> decode("not xml")).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("not valid");
-        assertThatThrownBy(() -> decode("<workout_file><workout/></workout_file>")).hasMessageContaining("no workout steps");
-        assertThatThrownBy(() -> decode("<html/>")).hasMessageContaining("Not a ZWO");
+        assertThatThrownBy(() -> decode("not xml")).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("nie jest poprawnym plikiem ZWO");
+        assertThatThrownBy(() -> decode("<workout_file><workout/></workout_file>")).hasMessageContaining("nie zawiera kroków treningu");
+        assertThatThrownBy(() -> decode("<html/>")).hasMessageContaining("nie jest plik treningu ZWO");
     }
 }

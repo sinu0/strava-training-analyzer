@@ -32,6 +32,8 @@ export const pl = {
     pwaHttpsRequired: 'Tryb instalowalny i bezpieczne wykonanie offline wymagają HTTPS. Na telefonie otwórz adres LAN skonfigurowany z zaufanym certyfikatem; zwykły adres HTTP nie udostępnia Service Workera.',
     noMapData: 'Brak danych mapy',
     datePlaceholder: 'DD.MM.RRRR',
+    dateRejected: '„{value}” to nie jest poprawna data. Wpisz np. 31.01.2026.',
+    dateBeforeStart: 'Wcześniej niż data początkowa.',
   },
   nav: {
     today: { label: 'Dzisiaj', description: 'Decyzja i kontekst dnia' },

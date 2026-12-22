@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import lombok.RequiredArgsConstructor;
+import pl.strava.analizator.domain.i18n.Lang;
 import pl.strava.analizator.segments.application.dto.ActivitySegmentsDto;
 import pl.strava.analizator.segments.application.dto.SegmentComparisonDto;
 import pl.strava.analizator.segments.application.dto.SegmentComparisonPointDto;
@@ -146,7 +147,7 @@ public class SegmentAnalysisService {
     public SegmentComparisonDto compare(long segmentId, List<UUID> effortIds, UUID referenceEffortId) {
         if (effortIds == null || effortIds.isEmpty()) throw new IllegalArgumentException("Choose at least one effort");
         List<UUID> distinct = effortIds.stream().distinct().toList();
-        if (distinct.size() > 3) throw new IllegalArgumentException("At most 3 efforts can be compared");
+        if (distinct.size() > 3) throw new IllegalArgumentException(Lang.of("Porównać można najwyżej 3 przejazdy.", "At most 3 efforts can be compared."));
         UUID selectedReferenceId = referenceEffortId != null ? referenceEffortId : distinct.getFirst();
         if (!distinct.contains(selectedReferenceId)) throw new IllegalArgumentException("Reference effort must be selected");
         Segment segment = requireSegment(segmentId);

@@ -1,5 +1,6 @@
 package pl.strava.analizator.infrastructure.web;
 
+import pl.strava.analizator.domain.i18n.Lang;
 import pl.strava.analizator.domain.model.DataAvailability;
 
 import java.time.LocalDate;
@@ -63,7 +64,7 @@ public class V2AnalyticsController {
     }
 
     private void validateRange(LocalDate from, LocalDate to) {
-        if (from.isAfter(to)) throw new IllegalArgumentException("'from' must be before 'to'");
+        if (from.isAfter(to)) throw new IllegalArgumentException(Lang.of("Data początkowa nie może być późniejsza niż końcowa.", "The start date must not be later than the end date."));
     }
 
 }

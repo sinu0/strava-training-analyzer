@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.application.NotFoundException;
+import pl.strava.analizator.domain.i18n.Lang;
 import pl.strava.analizator.weather.application.dto.WeatherDto;
 import pl.strava.analizator.weather.application.dto.WeatherGradientDto;
 import pl.strava.analizator.weather.application.dto.WeatherLocationDto;
@@ -98,7 +99,8 @@ public class WeatherService {
     @Transactional
     public WeatherLocationDto addLocation(String name, double latitude, double longitude) {
         if (locations.findByName(name).isPresent()) {
-            throw new IllegalArgumentException("Location already exists: " + name);
+            throw new IllegalArgumentException(Lang.of("To miejsce już jest na liście: " + name,
+                    "Location already exists: " + name));
         }
         boolean first = locations.findAllByName().isEmpty(); // the first location becomes active
         return toDto(locations.save(new WeatherLocation(null, name, latitude, longitude, first)));

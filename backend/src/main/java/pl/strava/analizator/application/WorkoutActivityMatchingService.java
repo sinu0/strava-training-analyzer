@@ -1,5 +1,6 @@
 package pl.strava.analizator.application;
 
+import pl.strava.analizator.domain.i18n.Lang;
 import pl.strava.analizator.domain.model.DataAvailability;
 
 import java.time.Clock;
@@ -143,7 +144,7 @@ public class WorkoutActivityMatchingService {
         Activity activity = activityRepository.findById(activityId)
                 .orElseThrow(() -> new NotFoundException("Activity not found: " + activityId));
         if (!activity.isCycling()) {
-            throw new IllegalArgumentException("Only a cycling activity can be linked to a workout");
+            throw new IllegalArgumentException(Lang.of("Z treningiem można połączyć tylko jazdę na rowerze.", "Only a cycling activity can be linked to a workout."));
         }
         if (finished.isEmpty()) {
             linkPlanWithoutRun(planDoneWithoutPlayer(planId), activity);
@@ -154,10 +155,10 @@ public class WorkoutActivityMatchingService {
             return;
         }
         if (execution.getActivityId() != null) {
-            throw new IllegalStateException("The workout is already linked to another ride");
+            throw new IllegalStateException(Lang.of("Ten trening jest już połączony z inną jazdą.", "The workout is already linked to another ride."));
         }
         if (executionRepository.isActivityLinked(activityId)) {
-            throw new IllegalStateException("The ride is already linked to another workout");
+            throw new IllegalStateException(Lang.of("Ta jazda jest już połączona z innym treningiem.", "The ride is already linked to another workout."));
         }
         link(execution, activity, "MANUAL");
     }
@@ -189,10 +190,10 @@ public class WorkoutActivityMatchingService {
             return;
         }
         if (plan.getActualActivityId() != null) {
-            throw new IllegalStateException("The workout is already linked to another ride");
+            throw new IllegalStateException(Lang.of("Ten trening jest już połączony z inną jazdą.", "The workout is already linked to another ride."));
         }
         if (executionRepository.isActivityLinked(activity.getId()) || ridesHeldByPlans(plan).contains(activity.getId())) {
-            throw new IllegalStateException("The ride is already linked to another workout");
+            throw new IllegalStateException(Lang.of("Ta jazda jest już połączona z innym treningiem.", "The ride is already linked to another workout."));
         }
         trainingPlanRepository.save(plan.toBuilder().actualActivityId(activity.getId()).activityMatchStatus("MANUAL").build());
     }

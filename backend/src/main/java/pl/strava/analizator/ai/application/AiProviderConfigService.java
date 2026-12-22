@@ -14,6 +14,7 @@ import pl.strava.analizator.ai.domain.AiConnectionCheck;
 import pl.strava.analizator.ai.domain.port.AiModelPort;
 import pl.strava.analizator.ai.domain.AiProviderConfig;
 import pl.strava.analizator.ai.domain.port.AiProviderConfigRepository;
+import pl.strava.analizator.domain.i18n.Lang;
 
 /** Address, model and key of the AI provider chosen in Settings. Nothing is sent before the texts are switched on. */
 @Service
@@ -36,7 +37,7 @@ public class AiProviderConfigService {
         String model = oneWord(request.getModel(), "model");
         String apiKey = isBlank(request.getApiKey()) ? savedFor(baseUrl).map(AiProviderConfig::getApiKey).orElse(null) : oneWord(request.getApiKey(), "API key");
         if (apiKey != null && !baseUrl.startsWith("https://")) {
-            throw new IllegalArgumentException("An API key may only be sent over https");
+            throw new IllegalArgumentException(Lang.of("Klucz API można wysłać tylko przez https.", "An API key may only be sent over https."));
         }
         // like the key, the consent to send training data belongs to one address
         boolean textsEnabled = savedFor(baseUrl).map(AiProviderConfig::isTextsEnabled).orElse(false);
@@ -83,7 +84,7 @@ public class AiProviderConfigService {
         } catch (IllegalArgumentException e) {
             // reported below, like every other wrong address
         }
-        throw new IllegalArgumentException("Invalid AI provider address");
+        throw new IllegalArgumentException(Lang.of("Nieprawidłowy adres dostawcy AI.", "Invalid AI provider address."));
     }
 
     private static String oneWord(String value, String name) {

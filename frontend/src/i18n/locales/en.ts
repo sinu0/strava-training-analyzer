@@ -30,6 +30,8 @@ export const en: Messages = {
     pwaHttpsRequired: 'Installable mode and safe offline execution require HTTPS. On your phone open the LAN address configured with a trusted certificate; a plain HTTP address does not provide a Service Worker.',
     noMapData: 'No map data',
     datePlaceholder: 'DD.MM.YYYY',
+    dateRejected: '“{value}” is not a valid date. Type for example 31.01.2026.',
+    dateBeforeStart: 'Earlier than the start date.',
   },
   nav: {
     today: { label: 'Today', description: 'Daily decision and context' },

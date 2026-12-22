@@ -13,6 +13,7 @@ import org.w3c.dom.Element;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 
+import pl.strava.analizator.domain.i18n.Lang;
 import pl.strava.analizator.domain.model.ImportedWorkout;
 import pl.strava.analizator.domain.model.WorkoutStep;
 import pl.strava.analizator.domain.port.WorkoutFileImporter;
@@ -27,7 +28,8 @@ public class ZwoDecoder implements WorkoutFileImporter {
         String sport = text(child(root, "sportType"));
         // run workouts use the same tags, but their numbers are fractions of threshold pace, not of FTP
         if (sport != null && !sport.equalsIgnoreCase("bike")) {
-            throw new IllegalArgumentException("Only bike workouts can be imported (this file is for: " + sport + ").");
+            throw new IllegalArgumentException(Lang.of("Można importować tylko treningi rowerowe (ten plik jest dla: " + sport + ").",
+                    "Only bike workouts can be imported (this file is for: " + sport + ")."));
         }
         Element workout = child(root, "workout");
         List<WorkoutStep> steps = new ArrayList<>();
@@ -39,11 +41,12 @@ public class ZwoDecoder implements WorkoutFileImporter {
             }
         }
         if (steps.isEmpty()) {
-            throw new IllegalArgumentException("The file has no workout steps.");
+            throw new IllegalArgumentException(Lang.of("Plik nie zawiera kroków treningu.", "The file has no workout steps."));
         }
         long total = steps.stream().mapToLong(ZwoDecoder::lengthSec).sum();
         if (total > 2L * MAX_DURATION_SEC) {
-            throw new IllegalArgumentException("The workout is longer than " + (2 * MAX_DURATION_SEC / 3600) + " hours.");
+            throw new IllegalArgumentException(Lang.of("Trening jest dłuższy niż " + (2 * MAX_DURATION_SEC / 3600) + " godz.",
+                    "The workout is longer than " + (2 * MAX_DURATION_SEC / 3600) + " hours."));
         }
         return new ImportedWorkout(text(child(root, "name")), text(child(root, "description")), steps);
     }
@@ -135,13 +138,13 @@ public class ZwoDecoder implements WorkoutFileImporter {
             f.setExpandEntityReferences(false);
             Element root = f.newDocumentBuilder().parse(new ByteArrayInputStream(file)).getDocumentElement();
             if (!root.getTagName().equalsIgnoreCase("workout_file")) {
-                throw new IllegalArgumentException("Not a ZWO workout file.");
+                throw new IllegalArgumentException(Lang.of("To nie jest plik treningu ZWO.", "Not a ZWO workout file."));
             }
             return root;
         } catch (IllegalArgumentException e) {
             throw e;
         } catch (Exception e) {
-            throw new IllegalArgumentException("The file is not valid ZWO (XML) data.", e);
+            throw new IllegalArgumentException(Lang.of("Plik nie jest poprawnym plikiem ZWO (XML).", "The file is not valid ZWO (XML) data."), e);
         }
     }
 
@@ -185,7 +188,8 @@ public class ZwoDecoder implements WorkoutFileImporter {
         try {
             return Double.parseDouble(e.getAttribute(name).trim());
         } catch (NumberFormatException ex) {
-            throw new IllegalArgumentException("Invalid number in " + e.getTagName() + "/" + name + ".");
+            throw new IllegalArgumentException(Lang.of("Nieprawidłowa liczba w " + e.getTagName() + "/" + name + ".",
+                    "Invalid number in " + e.getTagName() + "/" + name + "."));
         }
     }
 

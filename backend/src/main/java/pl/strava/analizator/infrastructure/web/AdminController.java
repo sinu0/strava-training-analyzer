@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.application.StravaConfigPort;
 import pl.strava.analizator.application.dto.StravaConfigDto;
+import pl.strava.analizator.domain.i18n.Lang;
 import pl.strava.analizator.heatmap.application.HeatmapService;
 import pl.strava.analizator.weather.application.WeatherCacheService;
 
@@ -56,7 +57,7 @@ public class AdminController {
     @PostMapping("/heatmap/rebuild")
     public ResponseEntity<Map<String, String>> rebuildHeatmap() {
         if (heatmapService.isRunning()) {
-            throw new IllegalStateException("The heatmap is already being rebuilt");
+            throw new IllegalStateException(Lang.of("Mapa cieplna jest już przebudowywana.", "The heatmap is already being rebuilt."));
         }
         heatmapService.rebuildAll(); // async
         return ResponseEntity.ok(Map.of("status", "ok", "message", "Heatmap rebuild started"));
