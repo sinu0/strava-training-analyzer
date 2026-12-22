@@ -1,12 +1,15 @@
 package pl.strava.analizator.routes.application;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 
@@ -21,6 +24,8 @@ import pl.strava.analizator.routes.domain.RoutePreview;
 
 @ExtendWith(MockitoExtension.class)
 class RouteGeneratorSchedulerTest {
+
+    private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-12-22T03:30:00Z"), ZoneOffset.UTC);
 
     @Mock
     private RouteGeneratorService generatorService;
@@ -61,11 +66,14 @@ class RouteGeneratorSchedulerTest {
                 .updatedAt(Instant.now())
                 .build());
 
-        RouteGeneratorScheduler scheduler = new RouteGeneratorScheduler(generatorService, plannerService, 2, 40, 35);
+        RouteGeneratorScheduler scheduler = new RouteGeneratorScheduler(generatorService, plannerService, CLOCK, 2, 40, 35);
         scheduler.runScheduledGeneration();
 
         verify(generatorService, times(2)).generateHistoricalRoute(any());
-        verify(plannerService, times(2)).createRoute(any());
+        var saved = org.mockito.ArgumentCaptor.forClass(RoutePlannerService.CreateRouteRequest.class);
+        verify(plannerService, times(2)).createRoute(saved.capture());
+        assertThat(saved.getAllValues()).extracting(RoutePlannerService.CreateRouteRequest::name)
+                .containsExactly("Sugestia trasy: Template, 22.12 (1)", "Sugestia trasy: Template, 22.12 (2)");
     }
 
     @Test
@@ -75,7 +83,7 @@ class RouteGeneratorSchedulerTest {
                         .provider("MANUAL").notices(List.of(RoutePreview.NOTICE_STRAIGHT_LINE)).build())
                 .build());
 
-        new RouteGeneratorScheduler(generatorService, plannerService, 2, 40, 35).runScheduledGeneration();
+        new RouteGeneratorScheduler(generatorService, plannerService, CLOCK, 2, 40, 35).runScheduledGeneration();
 
         verify(plannerService, org.mockito.Mockito.never()).createRoute(any());
         // without a routing engine the night stops after the first try (2 were requested)
@@ -87,7 +95,7 @@ class RouteGeneratorSchedulerTest {
         when(plannerService.listRoutes()).thenReturn(java.util.stream.IntStream.range(0, RouteGeneratorScheduler.MAX_STORED_SUGGESTIONS)
                 .mapToObj(i -> PlannedRoute.builder().name(RouteGeneratorScheduler.SUGGESTION_PREFIX + i).build()).toList());
 
-        new RouteGeneratorScheduler(generatorService, plannerService, 2, 40, 35).runScheduledGeneration();
+        new RouteGeneratorScheduler(generatorService, plannerService, CLOCK, 2, 40, 35).runScheduledGeneration();
 
         verify(generatorService, org.mockito.Mockito.never()).generateHistoricalRoute(any());
     }

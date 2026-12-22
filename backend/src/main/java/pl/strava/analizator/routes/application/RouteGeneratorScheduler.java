@@ -2,6 +2,9 @@ package pl.strava.analizator.routes.application;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -24,6 +27,7 @@ public class RouteGeneratorScheduler {
 
     private final RouteGeneratorService generatorService;
     private final RoutePlannerService plannerService;
+    private final Clock clock;
     private final int routesPerDay;
     private final int defaultDistanceKm;
     private final int defaultVariation;
@@ -31,27 +35,16 @@ public class RouteGeneratorScheduler {
     @Autowired
     public RouteGeneratorScheduler(RouteGeneratorService generatorService,
                                    RoutePlannerService plannerService,
+                                   Clock clock,
                                    @Value("${routes.generator.routes-per-day:2}") int routesPerDay,
                                    @Value("${routes.generator.target-distance-km:40}") int defaultDistanceKm,
                                    @Value("${routes.generator.variation-level:35}") int defaultVariation) {
         this.generatorService = generatorService;
         this.plannerService = plannerService;
+        this.clock = clock;
         this.routesPerDay = routesPerDay;
         this.defaultDistanceKm = defaultDistanceKm;
         this.defaultVariation = defaultVariation;
-    }
-
-    // Constructor useful for unit tests (uses boxed Integer types to avoid duplicate signature)
-    public RouteGeneratorScheduler(RouteGeneratorService generatorService,
-                                   RoutePlannerService plannerService,
-                                   Integer routesPerDay,
-                                   Integer defaultDistanceKm,
-                                   Integer defaultVariation) {
-        this.generatorService = generatorService;
-        this.plannerService = plannerService;
-        this.routesPerDay = routesPerDay == null ? 2 : routesPerDay;
-        this.defaultDistanceKm = defaultDistanceKm == null ? 40 : defaultDistanceKm;
-        this.defaultVariation = defaultVariation == null ? 35 : defaultVariation;
     }
 
     /** Name prefix of the nightly suggestions: they are counted and kept out of the generator's templates. */
@@ -110,7 +103,9 @@ public class RouteGeneratorScheduler {
                 }
 
                 var createReq = new RoutePlannerService.CreateRouteRequest(
-                        SUGGESTION_PREFIX + (suggestion.getSourceName() == null ? "generowana" : suggestion.getSourceName()),
+                        SUGGESTION_PREFIX + (suggestion.getSourceName() == null ? "generowana" : suggestion.getSourceName())
+                                // most rides are called "Afternoon Ride": without the date the list shows one name ten times
+                                + ", " + LocalDate.now(clock).format(DateTimeFormatter.ofPattern("d.MM")) + " (" + (i + 1) + ")",
                         suggestion.getStrategy(),
                         waypoints,
                         preview.getPolyline(),
