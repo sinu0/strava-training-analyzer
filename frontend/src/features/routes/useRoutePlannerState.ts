@@ -20,6 +20,7 @@ import type {
   RoutePreview,
   RouteWaypoint,
 } from '@/types/route';
+import { getApiErrorMessage } from '@/utils/errorHandling';
 import { buildRouteWeatherStops } from '@/utils/routePlannerMap';
 
 import {
@@ -123,7 +124,7 @@ export function useRoutePlannerState() {
 
   const generatedAlternatives = useMemo(() => generate.data ?? [], [generate.data]);
   const generationError = generate.isError
-    ? generate.error instanceof Error ? generate.error.message : routePlannerControlsMessages.t('state.generationFailed')
+    ? getApiErrorMessage(generate.error, routePlannerControlsMessages.t('state.generationFailed'))
     : generate.data?.length === 0 ? routePlannerControlsMessages.t('state.noSuggestions') : null;
 
   const weatherStops = useMemo(

@@ -296,7 +296,7 @@ describe('useRoutePlannerState', () => {
     act(() => {
       void result.current.handleGenerateFromHistory();
     });
-    await waitFor(() => expect(result.current.generationError).toBe('Generator down'));
+    await waitFor(() => expect(result.current.generationError).toBe('Nie udało się wygenerować trasy z historii.'));
     expect(result.current.generatedAlternatives).toEqual([]);
   });
 

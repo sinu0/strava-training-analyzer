@@ -17,8 +17,8 @@ interface RetryableRequestConfig extends InternalAxiosRequestConfig {
 }
 
 const { t } = defineMessages({
-  pl: { apiError: 'Wystąpił błąd komunikacji z API.' },
-  en: { apiError: 'Could not communicate with the API.' },
+  pl: { apiError: 'Serwer nie odpowiada albo zgłosił błąd. Spróbuj ponownie za chwilę.' },
+  en: { apiError: 'The server is not responding or reported an error. Try again in a moment.' },
 });
 
 const apiClient = axios.create({

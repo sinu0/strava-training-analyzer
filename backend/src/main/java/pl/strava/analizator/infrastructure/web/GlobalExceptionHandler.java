@@ -17,6 +17,7 @@ import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import pl.strava.analizator.application.NotFoundException;
+import pl.strava.analizator.domain.i18n.Lang;
 import pl.strava.analizator.preferences.application.UiPreferencesConflictException;
 
 @Slf4j
@@ -63,8 +64,11 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(ResourceAccessException.class)
     public ResponseEntity<Map<String, Object>> handleResourceAccess(ResourceAccessException ex) {
+        // the message names the called address: for the log, not for the user
+        log.warn("External service unavailable: {}", ex.getMessage());
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                .body(errorBody(HttpStatus.SERVICE_UNAVAILABLE, "External service unavailable: " + ex.getMessage()));
+                .body(errorBody(HttpStatus.SERVICE_UNAVAILABLE, Lang.of("Usługa zewnętrzna nie odpowiada. Spróbuj ponownie za chwilę.",
+                        "An external service is not responding. Try again in a moment.")));
     }
 
     @ExceptionHandler(NoResourceFoundException.class)

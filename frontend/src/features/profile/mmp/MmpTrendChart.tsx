@@ -39,7 +39,6 @@ export default function MmpTrendChart({ from, to }: MmpTrendChartProps) {
     data: weeklyMmp = [],
     isLoading,
     isError,
-    error,
   } = useWeeklyMmp(from, to);
   const [selectedDurations, setSelectedDurations] = useState<string[]>(STANDARD_DURATIONS);
 
@@ -54,14 +53,11 @@ export default function MmpTrendChart({ from, to }: MmpTrendChartProps) {
     if (newDurations.length > 0) setSelectedDurations(newDurations);
   };
 
-  const renderState = (message: string, detail?: string) => (
+  const renderState = (message: string) => (
     <Box>
       <Stack spacing={0.75}>
         <Typography color="text.secondary" variant="body2">{t('title')}</Typography>
         <Typography color="text.secondary">{message}</Typography>
-        {detail ? (
-          <Typography color="text.secondary" variant="body2">{detail}</Typography>
-        ) : null}
       </Stack>
     </Box>
   );
@@ -71,8 +67,7 @@ export default function MmpTrendChart({ from, to }: MmpTrendChartProps) {
   }
 
   if (isError) {
-    const detail = error instanceof Error ? error.message : undefined;
-    return renderState(t('loadError'), detail);
+    return renderState(t('loadError'));
   }
 
   if (chartData.length === 0) {

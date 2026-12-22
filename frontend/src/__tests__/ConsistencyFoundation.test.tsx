@@ -49,6 +49,7 @@ describe('consistency foundation', () => {
 
     expect(getApiErrorMessage(error, 'fallback')).toBe('Backend exploded');
     expect(getApiErrorMessage(new Error('x'), 'fallback')).toBe('fallback');
+    expect(getApiErrorMessage({ isAxiosError: true, response: { status: 500, data: { error: 'Internal Server Error', message: 'Internal Server Error' } } }, 'fallback')).toBe('fallback');
   });
 
   it('persists local storage state through the shared hook', () => {
