@@ -24,7 +24,7 @@ describe('buildScenarioModel', () => {
     expect(model.verdict.title).toBe('Forma rośnie');
     expect(model.verdict.description).toBe('CTL 60 → 67, TSB na końcu +13. To scenariusz matematyczny, nie obietnica wyniku.');
     expect(model.points[0]).toEqual({ label: '11 lis', ctl: 60, atl: 60, form: 0 });
-    expect(model.chartLabel).toBe('Scenariusz obciążenia od 2026-11-11 do 2026-11-24. Wartości końcowe: CTL 66,5, ATL 54,0, forma 12,5.');
+    expect(model.chartLabel).toBe('Scenariusz obciążenia od 11.11.2026 do 24.11.2026. Wartości końcowe: CTL 66,5, ATL 54,0, forma 12,5.');
   });
 
   it('names no peak week when nothing loads the rider', () => {

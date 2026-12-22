@@ -1,6 +1,6 @@
 import type { PowerCurve } from '@/types/analytics';
 import type { Tone } from '@/ui';
-import { formatDuration } from '@/utils/formatters';
+import { formatDate, formatDuration } from '@/utils/formatters';
 import { dayParam } from '@/utils/localDate';
 
 import type { analysisPageMessages } from './messages';
@@ -244,5 +244,5 @@ export function partialCoverageValues(
   labels: { coverageUnknown: string; temporalUnknown: string; asOfNone: string },
 ) {
   const percent = (value: number | null | undefined, fallback: string) => (value == null ? fallback : `${Math.round(value * 100)}%`);
-  return { coverage: percent(load.coverage, labels.coverageUnknown), temporalDays: percent(load.temporalCoverage, labels.temporalUnknown), asOf: load.asOf ?? labels.asOfNone };
+  return { coverage: percent(load.coverage, labels.coverageUnknown), temporalDays: percent(load.temporalCoverage, labels.temporalUnknown), asOf: load.asOf ? formatDate(load.asOf) : labels.asOfNone };
 }

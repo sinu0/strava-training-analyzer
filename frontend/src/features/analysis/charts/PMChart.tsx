@@ -5,7 +5,7 @@ import { pmChartMessages } from '@/features/analysis/charts/PMChart.messages';
 import { getLocale } from '@/i18n';
 import type { PmcData } from '@/types/analytics';
 import { EmptyValue, PmcChart } from '@/ui';
-import { formatDay } from '@/utils/formatters';
+import { formatDate, formatDay } from '@/utils/formatters';
 
 interface PMChartProps {
   data: PmcData[];
@@ -22,6 +22,7 @@ const PMChart = memo(function PMChart({ data }: PMChartProps) {
   }
   const latest = data[data.length - 1]!;
   const figure = (value: number | null | undefined) => (value == null ? <EmptyValue label={t('noValue')} /> : number(value));
+  const spoken = (value: number | null | undefined) => (value == null ? '—' : number(value));
   return (
     <>
       <PmcChart
@@ -30,7 +31,7 @@ const PMChart = memo(function PMChart({ data }: PMChartProps) {
         legendValues={{ ctl: figure(latest.ctl), atl: figure(latest.atl), form: figure(latest.tsb) }}
         formatLabel={shortDate}
         height={300}
-        ariaLabel={t('ariaLabel', { count: data.length, from: data[0]!.date, to: latest.date, ctl: latest.ctl ?? '—', atl: latest.atl ?? '—', tsb: latest.tsb ?? '—' })}
+        ariaLabel={t('ariaLabel', { from: formatDate(data[0]!.date), to: formatDate(latest.date), ctl: spoken(latest.ctl), atl: spoken(latest.atl), tsb: spoken(latest.tsb) })}
       />
       <Typography color="text.secondary" variant="caption" sx={{ display: 'block', mt: 1 }}>{t('description')}</Typography>
     </>

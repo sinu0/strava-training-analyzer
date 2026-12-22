@@ -6,6 +6,7 @@ import { profileMessages } from '@/features/profile/messages';
 import { useStreakCalendar, useStreakStats } from '@/hooks/useStreak';
 import { localized } from '@/i18n';
 import { Metric, useTokens } from '@/ui';
+import { formatDate } from '@/utils/formatters';
 import { localDate } from '@/utils/localDate';
 
 const MONTH_LABELS = localized({
@@ -109,7 +110,7 @@ export default function StreakHeatmap() {
           {calendar.weeks.map((week, wi) =>
             week.days.map((day, di) => (
               <g key={day.date}>
-                <title>{t('streak.cellTitle', { date: day.date, count: day.level > 0 ? day.level : 0 })}</title>
+                <title>{t('streak.cellTitle', { date: formatDate(day.date), count: day.level > 0 ? day.level : 0 })}</title>
                 <rect
                   x={LEFT_PAD + wi * step}
                   y={TOP_PAD + di * step}

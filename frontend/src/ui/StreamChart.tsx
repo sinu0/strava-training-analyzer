@@ -86,8 +86,8 @@ export default function StreamChart({
   const end = time[time.length - 1] ?? 0;
   const ticks = Array.from({ length: Math.floor(end / 900) + 1 }, (_, i) => i * 900);
   const peakOf = (from: number, to: number) => Math.max(0, ...(active?.values.filter((v, i) => v != null && (time[i] ?? i) >= from && (time[i] ?? i) <= to) as number[] ?? []));
-  // the sheet leaves the upper half free for the value card: top = 2.5 × the peak, eight steps of a round number
-  const step = Math.max(5, Math.ceil((peakOf(0, end) * 2.5) / 8 / 5) * 5);
+  // a little air above the peak, eight steps of a round number (the sheet's 2.5 × the peak flattened real rides)
+  const step = Math.max(5, Math.ceil((peakOf(0, end) * 1.1) / 8 / 5) * 5);
   const yTicks = Array.from({ length: 9 }, (_, i) => i * step);
 
   const toggles = (
