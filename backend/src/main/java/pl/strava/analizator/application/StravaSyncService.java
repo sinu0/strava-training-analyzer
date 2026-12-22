@@ -51,6 +51,9 @@ public class StravaSyncService {
     /** A ride changed sport or indoor status during this run: its records may no longer count (runs hold the run lock). */
     private boolean recordsNeedRebuild;
     private volatile Instant lastAutoSyncCheckAt;
+    /** Every page load asks for new rides and Strava's daily limit is small: an answer this fresh is used again. */
+    private static final java.time.Duration CHECK_REUSE = java.time.Duration.ofMinutes(5);
+    private volatile StravaCheck lastCheck;
 
     /** A ride with a broken clock (future start) must not push the sync anchor past now. */
     private static OffsetDateTime anchor(OffsetDateTime latest) {
@@ -383,16 +386,32 @@ public class StravaSyncService {
         OffsetDateTime latestActivity = anchor(activityRepository.findLatestStartedAtBySource(ActivitySource.STRAVA).orElse(null));
         long afterEpoch = latestActivity != null ? latestActivity.toEpochSecond() : 0;
 
-        int count = 0;
-        try {
-            count = syncDataSource.countNewActivities(profile, afterEpoch);
-        } catch (RateLimitException e) {
-            log.warn("Check for new activities hit rate limit, resets at {}", e.getResetsAt());
-        } catch (Exception e) {
-            log.warn("Failed to check for new activities: {}", e.getMessage());
+        StravaCheck check = lastCheck;
+        if (check != null && check.afterEpoch() != afterEpoch) {
+            check = null; // rides were imported since: its count no longer holds
+        }
+        String failure = null;
+        if (check == null || check.at().isBefore(Instant.now().minus(CHECK_REUSE))) {
+            try {
+                check = askStrava(profile, afterEpoch);
+            } catch (RateLimitException e) {
+                failure = "RATE_LIMITED";
+                log.warn("Check for new activities hit rate limit, resets at {}", e.getResetsAt());
+            } catch (Exception e) {
+                failure = "UNAVAILABLE";
+                log.warn("Failed to check for new activities: {}", e.getMessage());
+            }
         }
 
-        return new NewActivitiesCheck(count > 0, count, latestActivity != null ? latestActivity.toInstant() : null);
+        int count = check != null ? check.count() : 0;
+        return new NewActivitiesCheck(count > 0, count, latestActivity != null ? latestActivity.toInstant() : null,
+                check != null ? check.at() : null, failure);
+    }
+
+    private StravaCheck askStrava(AthleteProfile profile, long afterEpoch) {
+        StravaCheck check = new StravaCheck(afterEpoch, syncDataSource.countNewActivities(profile, afterEpoch), Instant.now());
+        lastCheck = check;
+        return check;
     }
 
     /**
@@ -434,7 +453,7 @@ public class StravaSyncService {
                 return false;
             }
 
-            int count = syncDataSource.countNewActivities(profile, latestActivity.toEpochSecond());
+            int count = askStrava(profile, latestActivity.toEpochSecond()).count();
             if (count == 0) {
                 log.debug("Auto-sync: no new activities found");
                 return false;
@@ -475,6 +494,9 @@ public class StravaSyncService {
         }
     }
 
-    public record NewActivitiesCheck(boolean hasNew, int count, Instant lastSyncedAt) {}
+    /** {@code checkedAt}: Strava's last answer; {@code failure} (RATE_LIMITED, UNAVAILABLE): it could not be asked now. */
+    public record NewActivitiesCheck(boolean hasNew, int count, Instant lastSyncedAt, Instant checkedAt, String failure) {}
+
+    private record StravaCheck(long afterEpoch, int count, Instant at) {}
     public record AutoSyncConfig(int intervalMinutes) {}
 }
