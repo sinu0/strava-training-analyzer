@@ -87,6 +87,15 @@ describe('HistoryPage V2', () => {
     expect(useHistoryActivities).toHaveBeenLastCalledWith(expect.objectContaining({ page: 0, sportType: undefined }), true);
   });
 
+  it('pages the calendar, which shows 100 rides at a time', () => {
+    const one = vi.mocked(useHistoryActivities)({} as never);
+    vi.mocked(useHistoryActivities).mockReturnValue({ ...one, data: { ...one.data!, total: 457, size: 100, totalPages: 5 } } as unknown as ReturnType<typeof useHistoryActivities>);
+    renderPage('/activities?view=calendar');
+
+    expect(screen.getByText(/18 lipca 2026/)).toBeDefined();
+    expect(screen.getByRole('navigation', { name: /pagina|stron/i })).toBeDefined();
+  });
+
   it('passes the global search query to the activities request', () => {
     renderPage('/activities?q=Morning%20Ride');
 

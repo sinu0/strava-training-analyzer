@@ -7,7 +7,7 @@ import MonitorHeartOutlinedIcon from '@mui/icons-material/MonitorHeartOutlined';
 import ShowChartOutlinedIcon from '@mui/icons-material/ShowChartOutlined';
 import SwapHorizRoundedIcon from '@mui/icons-material/SwapHorizRounded';
 import TimelineOutlinedIcon from '@mui/icons-material/TimelineOutlined';
-import { Alert, Box, Checkbox, FormControlLabel, Stack, Typography } from '@mui/material';
+import { Alert, Box, Button, Checkbox, FormControlLabel, Stack, Typography } from '@mui/material';
 import { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
@@ -16,14 +16,16 @@ import PMChart from '@/features/analysis/charts/PMChart';
 import PowerCurveChart from '@/features/analysis/charts/PowerCurveChart';
 import FitnessPanel from '@/features/fitness/FitnessPanel';
 import FormAnalysisPanel from '@/features/form/FormAnalysisPanel';
+import { useHistoryActivities } from '@/features/history/useHistory';
 import { getLocale } from '@/i18n';
 import {
   ChartFrame, EmptyState, EmptyValue, ErrorState, FilterSelect, LoadingState, Metric, Page, RoundAction, SegmentedTabs,
 } from '@/ui';
+import { dayOf, formatDate } from '@/utils/formatters';
 import { localDate } from '@/utils/localDate';
 
 import AnalysisCompareView from './AnalysisCompareView';
-import { baseUpdate, buildCompareModel, partialCoverageValues, powerPeaks, powerSourceValues, rangeLabel, rangeUpdate, readPeriods, swapUpdate, type BasePreset, type RangePreset } from './analysisModel';
+import { baseUpdate, buildCompareModel, lastRidesUpdate, partialCoverageValues, powerPeaks, powerSourceValues, rangeLabel, rangeUpdate, readPeriods, swapUpdate, type BasePreset, type RangePreset } from './analysisModel';
 import AnalysisView from './AnalysisView';
 import { analysisPageMessages } from './messages';
 import { useLoadAnalytics, usePeriodComparison, usePowerAnalytics } from './useAnalyticsQueries';
@@ -51,6 +53,9 @@ export default function AnalysisPage() {
   // Compare always uses verified power only; B shares the power tab's cache entry.
   const powerB = usePowerAnalytics(from, to, compare);
   const powerA = usePowerAnalytics(a.from, a.to, compare);
+
+  const latest = useHistoryActivities({ page: 0, size: 1, sportType: 'rides' }, tab === 'power' || tab === 'form' || tab === 'fitness').data?.items[0];
+  const lastRide = latest ? dayOf(latest.startedAt) : null;
 
   const model = useMemo(() => (comparison.data && comparison.data.availability !== 'UNKNOWN' ? buildCompareModel({
     comparison: comparison.data, loadA: loadA.data, loadB: load.data, powerA: powerA.data, powerB: powerB.data, periods, t, locale,
@@ -179,6 +184,12 @@ export default function AnalysisPage() {
           />
         )}
       >
+        {lastRide && lastRide < from && !compare && tab !== 'load' ? (
+          <Alert severity="info" sx={{ mb: 2.5 }}>
+            {t('noRidesInRange', { date: formatDate(lastRide) })}
+            <Button size="small" variant="outlined" onClick={() => update(lastRidesUpdate(lastRide))} sx={{ display: 'flex', mt: 1 }}>{t('showLastRides')}</Button>
+          </Alert>
+        ) : null}
         {renderContent()}
       </AnalysisView>
     </Page>
