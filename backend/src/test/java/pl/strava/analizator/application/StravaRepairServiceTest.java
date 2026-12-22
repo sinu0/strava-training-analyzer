@@ -29,7 +29,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import pl.strava.analizator.application.dto.SyncStatus;
-import pl.strava.analizator.application.ai.AiActivityNoteService;
 import pl.strava.analizator.heatmap.application.HeatmapService;
 import pl.strava.analizator.domain.metrics.LapMetricsService;
 import pl.strava.analizator.domain.model.Activity;
@@ -55,7 +54,6 @@ class StravaRepairServiceTest {
     @Mock private LapMetricsService lapMetricsService;
     @Mock private WorkoutEvaluationService workoutEvaluationService;
     @Mock private ActivityTrainingEffectRepository trainingEffectRepository;
-    @Mock private AiActivityNoteService aiActivityNoteService;
     @Mock private ActivityDataQualityService dataQualityService;
     @Mock private SegmentAnalysisService segmentAnalysisService;
     @Mock private RouteMatchingService routeMatchingService;
@@ -71,7 +69,7 @@ class StravaRepairServiceTest {
         repairService = new StravaRepairService(profileRepository, activityRepository, syncDataSource,
                 lapMetricsService, dailyMetricsService, statusTracker,
                 new ActivityImportPipeline(metricRegistry, metricPersistenceService, workoutEvaluationService,
-                        trainingEffectRepository, heatmapService, aiActivityNoteService,
+                        trainingEffectRepository, heatmapService,
                         dataQualityService, segmentAnalysisService, routeMatchingService,
                         workoutActivityMatchingService), sensorQualityService,
                 new FtpHistoryService(org.mockito.Mockito.mock(pl.strava.analizator.domain.port.FtpHistoryRepository.class), java.time.Clock.systemUTC()));
@@ -355,7 +353,6 @@ class StravaRepairServiceTest {
         assertThat(status.getImported()).isEqualTo(1);
         verify(workoutEvaluationService).calculateTrainingEffect(any(), any());
         verify(dataQualityService, never()).assessAndSave(any());
-        verify(aiActivityNoteService, never()).enqueueNoteGeneration(any());
     }
 
     @Test

@@ -59,46 +59,6 @@ app:
   encryption-key-previous: ${ENCRYPTION_KEY_PREVIOUS:}
   frontend-url: http://localhost:5173
 
-ai:
-  enabled: ${AI_ENABLED:false}
-  provider: ${AI_PROVIDER:ollama}
-  model: ${AI_MODEL:qwen3.6:27b}
-  ollama:
-    enabled: ${AI_OLLAMA_ENABLED:false}
-    base-url: ${AI_OLLAMA_URL:http://localhost:11434}
-  openai:
-    enabled: ${AI_OPENAI_ENABLED:false}
-    base-url: ${AI_OPENAI_URL:https://api.openai.com/v1}
-    api-key: ${AI_OPENAI_API_KEY:}
-  anthropic:
-    enabled: ${AI_ANTHROPIC_ENABLED:false}
-    base-url: ${AI_ANTHROPIC_URL:https://api.anthropic.com}
-    api-key: ${AI_ANTHROPIC_API_KEY:}
-  azure-openai:
-    enabled: ${AI_AZURE_OPENAI_ENABLED:false}
-    base-url: ${AI_AZURE_OPENAI_URL:}
-    api-key: ${AI_AZURE_OPENAI_API_KEY:}
-    deployment: ${AI_AZURE_OPENAI_DEPLOYMENT:}
-    api-version: ${AI_AZURE_OPENAI_API_VERSION:2024-02-01}
-  gemini:
-    enabled: ${AI_GEMINI_ENABLED:false}
-    api-key: ${AI_GEMINI_API_KEY:}
-  embedding:
-    model: ${AI_EMBEDDING_MODEL:all-minilm}
-  batch:
-    enabled: ${AI_BATCH_ENABLED:true}
-    cron: ${AI_BATCH_CRON:0 0 3 * * *}
-  note-queue:
-    interval-ms: ${AI_NOTE_QUEUE_INTERVAL:30000}
-  knowledge:
-    enabled: ${AI_KNOWLEDGE_ENABLED:false}
-    cron: ${AI_KNOWLEDGE_CRON:0 0 2 * * 0}
-    max-documents: ${AI_KNOWLEDGE_MAX_DOCS:1000}
-    chunk-size: ${AI_KNOWLEDGE_CHUNK_SIZE:800}
-    rag-top-k: ${AI_KNOWLEDGE_RAG_TOP_K:5}
-  validation:
-    minimum-samples: ${AI_VALIDATION_MINIMUM_SAMPLES:20}
-
 # Day-form model (Python sidecar `ml/`, compose profile `ml`); the app works fully without it.
 ml:
   enabled: ${ML_ENABLED:false}

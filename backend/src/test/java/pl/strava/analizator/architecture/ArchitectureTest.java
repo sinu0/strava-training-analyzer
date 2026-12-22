@@ -224,38 +224,10 @@ class ArchitectureTest {
                 .check(classes);
     }
 
-    // --- AI Module specific rules ---
-
     @Test
-    void domain_ai_should_not_depend_on_jackson() {
-        noClasses().that().resideInAPackage("..domain.ai..")
-                .should().dependOnClassesThat().resideInAPackage("com.fasterxml.jackson..")
-                .allowEmptyShould(true)
-                .check(classes);
-    }
-
-    @Test
-    void domain_ai_should_not_depend_on_lombok_annotations_that_add_spring() {
-        // Domain AI should only use pure Java + Lombok value types
-        noClasses().that().resideInAPackage("..domain.ai..")
-                .should().dependOnClassesThat().resideInAPackage("org.springframework..")
-                .allowEmptyShould(true)
-                .check(classes);
-    }
-
-    @Test
-    void infrastructure_ai_should_not_depend_on_persistence() {
-        noClasses().that().resideInAPackage("..infrastructure.ai..")
-                .should().dependOnClassesThat().resideInAPackage("..infrastructure.persistence..")
-                .allowEmptyShould(true)
-                .check(classes);
-    }
-
-    @Test
-    void application_ai_should_not_depend_on_infrastructure_ai() {
-        noClasses().that().resideInAPackage("..application.ai..")
-                .should().dependOnClassesThat().resideInAPackage("..infrastructure.ai..")
-                .allowEmptyShould(true)
+    void ai_adapters_should_only_be_used_inside_ai() {
+        noClasses().that().resideOutsideOfPackage("pl.strava.analizator.ai..")
+                .should().dependOnClassesThat().resideInAPackage("pl.strava.analizator.ai.adapters..")
                 .check(classes);
     }
 }

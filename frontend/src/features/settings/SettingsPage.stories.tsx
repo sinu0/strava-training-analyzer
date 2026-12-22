@@ -10,7 +10,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  *
  * Data per tab (all seeded here via `settingsQueries()`): general `['v2','ui-preferences']`; athlete /
  * integrations `['profile']`, `['stravaConfig']`; sync `['syncStatus']`, `['autoSyncConfig']`; ai
- * `['v2','ai-settings']`, `['aiStatus']`, `['aiValidationReport']`; weather `['weatherJobStatus']`,
+ * `['v2','ai-provider']`; weather `['weatherJobStatus']`,
  * `['weatherLocations']`; equipment `['equipment']`; sensors `['v2','sensors','periods'|'calibration']`.
  * Built from `@/ui` `Page`, `PageHeader` (display title), a tab heading + `SectionNav` + `tabs/*Tab`;
  * tab content is `SettingsSection`s with `StatusList` rows (`@/ui` `SettingsSection`), one primary action per tab.

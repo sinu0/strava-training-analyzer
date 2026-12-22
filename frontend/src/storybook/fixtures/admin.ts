@@ -1,10 +1,9 @@
-import type { AiStatus, AiValidation } from '@/features/settings/admin/AiStatusSection';
 import type { StravaConfig } from '@/features/settings/admin/StravaConfigSection';
 import type { WeatherJobStatus, WeatherLocation } from '@/features/settings/admin/WeatherJobSection';
 import type { Equipment } from '@/hooks/useEquipment';
 import type { SyncStatus } from '@/types/admin';
 
-/** Demo data for the Settings → admin sections (sync, AI, Strava, weather, equipment). */
+/** Demo data for the Settings → admin sections (sync, Strava, weather, equipment). */
 export const syncStatus: SyncStatus = {
   status: 'completed',
   lastSyncAt: '2026-11-11T06:30:00Z',
@@ -19,37 +18,6 @@ export const syncStatusRateLimited: SyncStatus = {
   status: 'rate_limited',
   imported: 120,
   rateLimitResetsAt: '2026-11-11T07:00:00Z',
-};
-
-export const aiStatus: AiStatus = {
-  enabled: true,
-  batchEnabled: true,
-  batchCron: '0 0 3 * * *',
-  activeProvider: 'ollama',
-  modelAvailable: true,
-  providerStatus: 'AVAILABLE',
-  knowledgeStatus: 'AVAILABLE',
-  knowledgeDocuments: 42,
-  knowledgeCorpusVersion: '3f9a1c7be2',
-  noteQueueStatus: 'READY',
-  noteQueueSuspendedUntil: null,
-};
-
-export const aiStatusUnavailable: AiStatus = {
-  enabled: true,
-  batchEnabled: false,
-  activeProvider: null,
-  modelAvailable: false,
-  providerStatus: 'UNAVAILABLE',
-  knowledgeStatus: 'EMPTY',
-  noteQueueStatus: 'PAUSED_PROVIDER_UNAVAILABLE',
-};
-
-export const aiValidation: AiValidation = {
-  status: 'AVAILABLE',
-  validSamples: 58,
-  minimumSamples: 20,
-  meanAccuracy: 0.81,
 };
 
 export const stravaConfig: StravaConfig = {

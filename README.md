@@ -15,7 +15,7 @@ Your data stays on your machine: no subscription, no cloud account, just your St
 - **History & analysis** — list, calendar, map, records, segments, period comparison
 - **Plan** — calendar, workout library, load scenarios; import `.zwo` workouts from Zwift-format libraries
 - **Routes** — a planner on a local Valhalla that prefers roads you already ride (heatmap) and cycle routes
-- **More** — weather windows for riding, health, weight, optional AI notes (Ollama, OpenAI, Anthropic, Gemini)
+- **More** — weather windows for riding, health, weight, optional AI explanation of the day and ride comments (your own API key)
 
 ### Indoor training on a smart trainer
 
@@ -59,7 +59,7 @@ Open **http://localhost** → **Ustawienia** (Settings) → **Połącz ze Strav�
 
 ## Tech stack
 
-Java 21 · Spring Boot 3 · PostgreSQL 16 + PostGIS · React 19 · TypeScript · MUI · TanStack Query · Leaflet · Recharts · optional Ollama / OpenAI / Anthropic / Gemini.
+Java 21 · Spring Boot 3 · PostgreSQL 16 + PostGIS · React 19 · TypeScript · MUI · TanStack Query · Leaflet · Recharts · optional AI through any OpenAI-compatible API.
 
 ## License
 

@@ -10,7 +10,7 @@ Read only the section your task needs. Feature details → `FEATURE_MAP.md`.
 | Database | PostgreSQL 16 + PostGIS + pgvector, Flyway (forward-only; latest: `ls backend/src/main/resources/db/migration | sort -V | tail -1`) | `backend/src/main/resources/db/migration/`, image `db/Dockerfile` |
 | Frontend | React 19, TS, Vite, MUI 9, TanStack Query, Recharts, Leaflet | `frontend/` |
 | ML sidecar (optional) | Python 3.12, FastAPI, LightGBM, PyTorch CPU — stateless walk-forward training of the day-form model | `ml/` (compose profile `ml`, :8000) |
-| AI (optional) | Ollama/OpenAI/Anthropic/Gemini/Azure, prompts as files | `backend/src/main/resources/ai/prompts/` |
+| AI (optional) | any OpenAI-compatible API, set in Settings → AI | `backend/src/main/resources/ai/` (instructions) |
 | Graphics (GPU) | Python + Z-Image-Turbo; Node asset studio (SVG from LLM, Z-Image sets) | `image-gen/` (scripts tracked in git; caches ignored), `tools/llm-svg-studio/` (local, not in git) |
 
 Compose: `db` :5432, `backend` :8080, `frontend` (nginx) :80, `ollama` (profile `ai`) :11435, `ml` (profile `ml`) :8000 — all bound to `127.0.0.1`; `valhalla` (profile `maps`: route planner, elevation, heatmap map matching) internal only, routing + SRTM elevation tiles in volume `valhalla_data`.
@@ -24,14 +24,13 @@ domain/        pure POJOs, no Spring/JPA (enforced by ArchUnit: src/test/.../arc
   model/ vo/     domain entities and value objects
   port/          outbound interfaces (repositories, data sources, export, weather…)
   metrics/calculator/  ActivityMetricCalculator<?> — every calculator is a bean
-  workout/ form/ hrmodel/ state/ quality/ feedback/ ai/ gamification/ equipment/  subdomain logic
+  workout/ form/ hrmodel/ state/ quality/ feedback/ gamification/ equipment/  subdomain logic
 application/   services (orchestration, @Service), DTOs in application/dto (classes, not records),
-               ai/ (predictions, notes, RAG, MCP tools), form/ fitness/ quality/ feedback/ (monitoring)
+               form/ fitness/ quality/ feedback/ (monitoring)
 infrastructure/
   web/           REST controllers, GlobalExceptionHandler
-  persistence/   entity/ jpa/ mapper/ adapter/ (port implementations), ai/
+  persistence/   entity/ jpa/ mapper/ adapter/ (port implementations)
   strava/        OAuth, StravaApiClient, StravaSyncAdapter, mapper
-  ai/            LLM provider adapters (+ v2)
   ml/            ML sidecar adapters
   routing/ export/ (FIT, ZWO) delivery/ config/
 weather/ equipment/ weight/ heatmap/ health/ routes/ gamification/ records/ feedback/ segments/ elevation/ quality/ form/ preferences/   feature packages (see below)
@@ -52,7 +51,7 @@ Dependency rules: `web → application → domain(port)`; `infrastructure.*` imp
 - **Monitoring pipeline** (job `FORM_MODEL`, stages): `ASSESS_QUALITY` (`SensorQualityService`: stream anomalies + climb calibration per ride, again when the detector version or the strictness of its day changes; drift proposals) → `BUILD_FEATURES`/`TRAIN_SCORE`/`PERSIST` (day form, trust-weighted) → `HR_MODEL` (`HrModelService` → sidecar `/v1/hr-model/rolling`) → `TRAINING_STATE` (`TrainingStateService`) → `FORECAST` (`ForecastService` → sidecar `/v1/forecast/walk-forward`). Each later stage fails soft (recorded in `ml_model_runs.metrics`), never discarding earlier results. Validation report of the day form is stored with every run. Science and thresholds: `docs/FORM_MONITORING_SCIENCE.md`.
 - **Route heatmap**: `heatmap_tracks` (one row per activity: `parts` JSONB of polyline6 pieces, `matcher_version`) is the only stored state. `HeatmapService.refreshAsync()` (startup, after sync, after `invalidate(id)`) builds pending tracks in batches: `streams` lat/lng → `TrackCleaner` → `MapMatcher` (`ValhallaMapMatchingAdapter`, `MAP_MATCHING_ENABLED`) → `HeatmapTrackAssembler` (edges ≤ 25 m from GPS, rest raw) → `HeatmapAggregator` in memory (segment = OSM vertex pair, counted once per ride) → published snapshot + `version`. `HeatmapTileController` renders a density map: counts splatted along segments, Gaussian blur of `SIGMA_M` metres (parallel ways and short gaps merge into one band — no geometric merging), colour `log(density)/log(global max)`, padded beyond the tile edge so there are no seams; FE adds `?v=version`. Matcher down → pass aborts, tracks stay pending; matcher off → raw GPS. Bump `HeatmapTrackAssembler.VERSION` to rematch everything.
 - **Route planning**: `RoutePlannerService.previewRoute` → `RouteRoutingPort` = `RoutingChainAdapter`, which tries the engines listed in `ROUTING_ENGINES` in order (default `valhalla`; `brouter` = public brouter.de, opt-in) and picks the best candidate (`alternates`); all fail → straight line. Notices are codes (`ENGINE_FALLBACK`, `STRAIGHT_LINE`, `UNPAVED_SECTIONS`) translated by the frontend. `ValhallaRouteEngine`: `/route` (costing `bicycle`, `elevation_interval` → `ElevationGain.filteredAscent`) + `/trace_attributes` edge walk for surface/cycleway/quiet stats. Candidate scoring also rewards own roads (`RideFamiliarity` port → `HeatmapService` → `HeatmapAggregator.familiarMeters`, 25 m from a ridden segment; 0 until the heatmap is loaded) and OSM cycle routes (`bicycle_network`), per `familiarRoadsPreference` / `cycleRoutePreference`. `RouteGeneratorService` builds loops from ridden templates and penalises `RouteOverlap.repeatedFraction` (out-and-back). The elevation profile comes from `/api/v2/elevation` → Valhalla `/height`.
-- **AI**: only behind `AI_ENABLED` + provider flag. AI never computes metrics — it only explains. Prompts: `resources/ai/prompts/<type>/system.md|few_shot.md`, registry `application/ai/PromptRegistry`.
+- **AI** (package `ai`): `AiTextService` turns facts (`DayFacts`, `RideFacts`) into one saved text through `AiModelPort`; only behind the switch in Settings → AI. AI never computes metrics — it only explains.
 
 ## API contract (OpenAPI → TS)
 

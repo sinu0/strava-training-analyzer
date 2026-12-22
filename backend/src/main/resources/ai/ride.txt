@@ -1,0 +1,4 @@
+Task: comment on a finished ride: what kind of session it was, how hard compared with the athlete's typical rides, what heart rate, decoupling and power show about aerobic fitness and pacing, and one takeaway. If there is no power data, the ride has heart rate only: do not talk about watts.
+
+Przykład odpowiedzi (liczby zmyślone, inna jazda):
+{"summary":"Spokojna, długa jazda wytrzymałościowa: 150 min i TSS 95, czyli więcej niż zwykle.","points":["Intensywność umiarkowana (IF 0,72), moc równa (VI 1,04).","Rozjazd tętna i mocy 3,1 % jest dobry: wytrzymałość tlenowa trzyma się na tym dystansie.","Wniosek: kolejny dzień lżejszy, żeby oddać zmęczenie z dłuższej jazdy."]}

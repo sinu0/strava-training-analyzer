@@ -26,19 +26,16 @@ openssl rand -hex 32      # → ENCRYPTION_KEY (encrypts Strava tokens — keep 
 | `ENCRYPTION_KEY_PREVIOUS` | no | key rotation: the old key for one start — stored secrets are re-encrypted, then remove it. The backend refuses to start with a missing, malformed or the old public default key |
 | `APP_TIMEZONE` | no | default `Europe/Warsaw` |
 | `APP_FRONTEND_URL` | no | CORS origin and return address after Strava authorization (default in Compose `http://localhost`) |
-| `AI_*`, `COMPOSE_PROFILES` | no | AI module — see below |
+| `COMPOSE_PROFILES` | no | optional services: `ai` (local Ollama), `ml`, `maps` |
 
 ### AI (optional)
 
-The app is fully functional without AI. Local Ollama in Docker:
+The app is fully functional without AI. With it, Today explains the day and the ride page comments on the ride (in Polish).
 
-```env
-AI_ENABLED=true
-AI_OLLAMA_ENABLED=true
-COMPOSE_PROFILES=ai
-```
+1. Settings → AI: choose a provider with an OpenAI-compatible API (Claude, OpenAI, Mistral or your own address), enter the model and the API key, then **Save and check**.
+2. Turn on **Day explanation and ride comments** below. From then on the app sends the provider the numbers of the day or ride (no name, ride title or route).
 
-Other providers (OpenAI, Anthropic, Gemini, Azure): set `AI_<PROVIDER>_ENABLED=true` and the API key. Full list of variables: `.env.example`.
+The key is stored encrypted in the database (`ENCRYPTION_KEY`). A local Ollama works without a key: `COMPOSE_PROFILES=ai`, address `http://ollama:11434/v1`. A 7B model was too weak in our tests (`scripts/ai-eval/README.md`).
 
 ### Day-form model (optional)
 

@@ -7,7 +7,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -20,7 +19,6 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
-import pl.strava.analizator.application.ai.AiActivityNoteService;
 import pl.strava.analizator.heatmap.application.HeatmapService;
 import pl.strava.analizator.domain.model.Activity;
 import pl.strava.analizator.domain.model.ActivityTrainingEffect;
@@ -35,13 +33,12 @@ class ActivityImportPipelineTest {
     private final WorkoutEvaluationService evaluation = mock(WorkoutEvaluationService.class);
     private final ActivityTrainingEffectRepository effects = mock(ActivityTrainingEffectRepository.class);
     private final HeatmapService heatmap = mock(HeatmapService.class);
-    private final AiActivityNoteService aiNotes = mock(AiActivityNoteService.class);
     private final ActivityDataQualityService quality = mock(ActivityDataQualityService.class);
     private final SegmentAnalysisService segments = mock(SegmentAnalysisService.class);
     private final RouteMatchingService routes = mock(RouteMatchingService.class);
     private final WorkoutActivityMatchingService workoutMatching = mock(WorkoutActivityMatchingService.class);
     private final ActivityImportPipeline pipeline = new ActivityImportPipeline(metricRegistry, metricPersistence,
-            evaluation, effects, heatmap, aiNotes, quality, segments, routes, workoutMatching);
+            evaluation, effects, heatmap, quality, segments, routes, workoutMatching);
 
     private final AthleteProfile profile = AthleteProfile.builder().id(UUID.randomUUID()).build();
     private final Activity activity = Activity.builder().id(UUID.randomUUID()).externalId("1")
@@ -57,7 +54,7 @@ class ActivityImportPipelineTest {
         boolean ok = pipeline.run(activity, activity, profile, ActivityImportPipeline.AFTER_FETCH, stages::add);
 
         assertThat(ok).isTrue();
-        var order = inOrder(heatmap, segments, routes, metricPersistence, effects, quality, aiNotes, workoutMatching);
+        var order = inOrder(heatmap, segments, routes, metricPersistence, effects, quality, workoutMatching);
         order.verify(heatmap).invalidate(activity.getId());
         order.verify(heatmap).refreshAsync();
         order.verify(segments).importActivity(any(), any(), any());
@@ -65,7 +62,6 @@ class ActivityImportPipelineTest {
         order.verify(metricPersistence).saveActivityMetrics(any(), any());
         order.verify(effects).save(effect);
         order.verify(quality).assessAndSave(activity);
-        order.verify(aiNotes).enqueueNoteGeneration(activity.getId());
         order.verify(workoutMatching).matchImported(activity);
         assertThat(stages).containsExactly(SyncStage.CALCULATE_METRICS, SyncStage.DERIVE_INSIGHTS);
     }
@@ -81,7 +77,6 @@ class ActivityImportPipelineTest {
         assertThat(ok).isFalse();
         verify(routes).matchActivity(activity);
         verify(evaluation).calculateTrainingEffect(any(), any());
-        verify(aiNotes).enqueueNoteGeneration(activity.getId());
         verify(workoutMatching).matchImported(activity);
     }
 
@@ -93,18 +88,17 @@ class ActivityImportPipelineTest {
 
         verify(metricRegistry).calculateAllActivityMetrics(activity, profile);
         verify(evaluation).calculateTrainingEffect(any(), any());
-        verifyNoInteractions(heatmap, segments, routes, quality, aiNotes, workoutMatching);
+        verifyNoInteractions(heatmap, segments, routes, quality, workoutMatching);
     }
 
     @Test
     void optionalServicesThatAreOffAreSkipped() {
         ActivityImportPipeline minimal = new ActivityImportPipeline(metricRegistry, metricPersistence,
-                evaluation, effects, heatmap, null, null, null, null, null);
+                evaluation, effects, heatmap, null, null, null, null);
         when(metricRegistry.calculateAllActivityMetrics(any(), any())).thenReturn(Map.of());
 
         boolean ok = minimal.run(activity, activity, profile, ActivityImportPipeline.AFTER_FETCH, stage -> { });
 
         assertThat(ok).isTrue();
-        verify(aiNotes, never()).enqueueNoteGeneration(any());
     }
 }

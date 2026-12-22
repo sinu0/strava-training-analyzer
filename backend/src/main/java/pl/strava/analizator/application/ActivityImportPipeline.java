@@ -11,7 +11,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 
-import pl.strava.analizator.application.ai.AiActivityNoteService;
 import pl.strava.analizator.heatmap.application.HeatmapService;
 import pl.strava.analizator.domain.model.Activity;
 import pl.strava.analizator.domain.model.AthleteProfile;
@@ -36,7 +35,6 @@ public class ActivityImportPipeline {
         METRICS(SyncStage.CALCULATE_METRICS),
         TRAINING_EFFECT(SyncStage.DERIVE_INSIGHTS),
         DATA_QUALITY(null),
-        AI_NOTE(null),
         WORKOUT_MATCH(null);
 
         private final SyncStage stage;
@@ -58,7 +56,6 @@ public class ActivityImportPipeline {
     private final WorkoutEvaluationService workoutEvaluationService;
     private final ActivityTrainingEffectRepository trainingEffectRepository;
     private final HeatmapService heatmapService;
-    private final AiActivityNoteService aiActivityNoteService;
     private final ActivityDataQualityService dataQualityService;
     private final SegmentAnalysisService segmentAnalysisService;
     private final RouteMatchingService routeMatchingService;
@@ -69,7 +66,6 @@ public class ActivityImportPipeline {
                                   WorkoutEvaluationService workoutEvaluationService,
                                   ActivityTrainingEffectRepository trainingEffectRepository,
                                   HeatmapService heatmapService,
-                                  @Nullable AiActivityNoteService aiActivityNoteService,
                                   @Nullable ActivityDataQualityService dataQualityService,
                                   @Nullable SegmentAnalysisService segmentAnalysisService,
                                   @Nullable RouteMatchingService routeMatchingService,
@@ -79,7 +75,6 @@ public class ActivityImportPipeline {
         this.workoutEvaluationService = workoutEvaluationService;
         this.trainingEffectRepository = trainingEffectRepository;
         this.heatmapService = heatmapService;
-        this.aiActivityNoteService = aiActivityNoteService;
         this.dataQualityService = dataQualityService;
         this.segmentAnalysisService = segmentAnalysisService;
         this.routeMatchingService = routeMatchingService;
@@ -143,9 +138,6 @@ public class ActivityImportPipeline {
             }
             case DATA_QUALITY -> {
                 if (dataQualityService != null) dataQualityService.assessAndSave(activity);
-            }
-            case AI_NOTE -> {
-                if (aiActivityNoteService != null) aiActivityNoteService.enqueueNoteGeneration(activity.getId());
             }
             case WORKOUT_MATCH -> {
                 if (workoutActivityMatchingService != null) workoutActivityMatchingService.matchImported(activity);

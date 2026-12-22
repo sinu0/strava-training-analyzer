@@ -8,7 +8,6 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import SettingsPage from '@/features/settings/SettingsPage';
 import theme from '@/theme/theme';
-import type { AiModuleStatus } from '@/types/ai';
 
 const mutateConnect = vi.fn();
 const mutateSyncRecent = vi.fn();
@@ -19,25 +18,9 @@ let mockAutoSyncMinutes: number | undefined = 30;
 const mutateAutoSync = vi.fn();
 const mutateResetStrava = vi.fn();
 let mockProfileOverrides: Record<string, unknown> = {};
-const mutateAiSettings = vi.fn();
+const mutateAiTexts = vi.fn();
 let syncRecentState: { isPending: boolean; isError: boolean; error: unknown };
 let mockProfileConnected = true;
-let mockAiStatus: AiModuleStatus = {
-  enabled: false,
-  batchEnabled: true,
-  batchCron: '0 0 3 * * *',
-  activeProvider: 'ollama',
-  activeModel: 'qwen3.6:27b',
-  modelAvailable: false,
-  providerStatus: 'DISABLED',
-  knowledgeStatus: 'DISABLED',
-  knowledgeDocuments: 0,
-  knowledgeCorpusVersion: null,
-  noteQueueStatus: 'DISABLED',
-  noteQueueSuspendedUntil: null,
-  availableProviders: [],
-  availablePredictionTypes: [],
-};
 let mockStravaConfig = {
   clientId: '12345',
   clientIdSource: 'env',
@@ -68,25 +51,9 @@ beforeEach(() => {
   mutateAutoSync.mockReset();
   mutateResetStrava.mockReset();
   mockProfileOverrides = {};
-  mutateAiSettings.mockReset();
+  mutateAiTexts.mockReset();
   syncRecentState = { isPending: false, isError: false, error: null };
   mockProfileConnected = true;
-  mockAiStatus = {
-    enabled: false,
-    batchEnabled: true,
-    batchCron: '0 0 3 * * *',
-    activeProvider: 'ollama',
-    activeModel: 'qwen3.6:27b',
-    modelAvailable: false,
-    providerStatus: 'DISABLED',
-    knowledgeStatus: 'DISABLED',
-    knowledgeDocuments: 0,
-    knowledgeCorpusVersion: null,
-    noteQueueStatus: 'DISABLED',
-    noteQueueSuspendedUntil: null,
-    availableProviders: [],
-    availablePredictionTypes: [],
-  };
   mockStravaConfig = {
     clientId: '12345',
     clientIdSource: 'env',
@@ -105,41 +72,9 @@ beforeEach(() => {
   });
 });
 
-vi.mock('@/hooks/useAi', () => ({
-  useAiSettings: () => ({
-    data: {
-      language: 'pl',
-      availableLanguages: ['pl', 'en'],
-      coachingStyle: 'BALANCED_ADVISOR',
-      availableCoachingStyles: ['BALANCED_ADVISOR', 'CONSERVATIVE_SCIENTIST', 'AGGRESSIVE_COACH'],
-    },
-    isLoading: false,
-    isError: false,
-  }),
-  useUpdateAiSettings: () => ({ mutate: mutateAiSettings, isPending: false, isError: false }),
-  useAiStatus: () => ({
-    data: mockAiStatus,
-    isLoading: false,
-  }),
-  useAiValidationReport: () => ({
-    data: {
-      status: 'UNAVAILABLE',
-      validSamples: 0,
-      rejectedSamples: 0,
-      minimumSamples: 20,
-      meanAccuracy: null,
-      meanConfidence: null,
-      calibrationGap: null,
-      samplesByType: {},
-      provenance: 'POST_PREDICTION_VERIFICATION',
-      generatedAt: '2026-09-09T10:00:00Z',
-    },
-  }),
-  useRunAiBatch: () => ({ mutate: vi.fn(), isPending: false }),
-}));
-
 vi.mock('@/features/settings/useAiProvider', () => ({
-  useAiProvider: () => ({ data: { apiKeySaved: false }, isLoading: false, isError: false }),
+  useEnableAiTexts: () => ({ mutate: mutateAiTexts, isPending: false, isError: false }),
+  useAiProvider: () => ({ data: { baseUrl: 'https://api.example.com/v1', model: 'model-1', apiKeySaved: true, textsEnabled: false }, isLoading: false, isError: false }),
   useSaveAiProvider: () => ({ mutate: vi.fn(), reset: vi.fn(), isPending: false, isError: false }),
   useCheckAiProvider: () => ({ mutate: vi.fn(), reset: vi.fn(), isPending: false, isError: false }),
   useDeleteAiProvider: () => ({ mutate: vi.fn(), isPending: false, isError: false }),
@@ -359,38 +294,12 @@ describe('SettingsPage', () => {
     expect(mutateResetStrava).toHaveBeenCalled();
   });
 
-  it('explains unavailable AI capabilities and blocks batch actions', () => {
+  it('switches the AI texts on', () => {
     renderSettings('ai');
 
-    expect(screen.getByText('AI wyłączone')).toBeDefined();
-    expect(within(screen.getByText('Baza wiedzy').closest('li')!).getByText('Wyłączona')).toBeDefined();
-    expect(within(screen.getByText('Walidacja zaleceń').closest('li')!).getByText('Brak danych')).toBeDefined();
-    expect((screen.getByRole('button', { name: 'Generuj wszystkie predykcje' }) as HTMLButtonElement).disabled)
-      .toBe(true);
-    expect((screen.getByRole('button', { name: 'Generuj brakujące (pomiń dzisiejsze)' }) as HTMLButtonElement).disabled)
-      .toBe(true);
-  });
+    fireEvent.click(screen.getByRole('switch', { name: 'Opis dnia i komentarze do jazd' }));
 
-  it('shows the active knowledge corpus version when RAG is ready', () => {
-    mockAiStatus = {
-      ...mockAiStatus,
-      enabled: true,
-      knowledgeStatus: 'AVAILABLE',
-      knowledgeDocuments: 27,
-      knowledgeCorpusVersion: '0123456789abcdef',
-    };
-
-    renderSettings('ai');
-
-    expect(screen.getByText('Gotowa (27, v 01234567)')).toBeDefined();
-  });
-
-  it('saves the AI coaching style', () => {
-    renderSettings('ai');
-
-    fireEvent.click(screen.getByRole('button', { name: /^Ostrożny naukowiec/ }));
-
-    expect(mutateAiSettings).toHaveBeenCalledWith({ coachingStyle: 'CONSERVATIVE_SCIENTIST' });
+    expect(mutateAiTexts).toHaveBeenCalledWith(true);
   });
 
   it('edits athlete thresholds including resting heart rate', () => {

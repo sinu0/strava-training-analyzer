@@ -22,7 +22,7 @@ Java 21/Spring Boot 3 (hexagonal) + React 19/TypeScript/MUI + PostgreSQL/PostGIS
 Context-saving rules (the only copy):
 - Codebase questions → `rg -n`/`rg -l "<symbol>"` first, then read only the lines found; `graphify explain/path` (below) when you need relations across many files.
 - Do not read README, whole directories or files "just in case"; search with `rg -n "<symbol>" <dir>` instead of listing trees.
-- Read large files in ranges (list in `ARCHITECTURE.md`); `api/generated/schema.ts` — grep only; `backend/src/main/resources/ai/prompts/` only for prompt tasks.
+- Read large files in ranges (list in `ARCHITECTURE.md`); `api/generated/schema.ts` — grep only; `backend/src/main/resources/ai/` only for prompt tasks.
 - Delegate broad research (> ~5 files) to a sub-agent if supported.
 - Ignore: `do_usuniecia/`, `node_modules/`, `build/`, `dist/`, `test-results/`, `package-lock.json`, `graphify-out/`.
 
@@ -48,7 +48,7 @@ export JAVA_HOME=/usr/lib/jvm/java-21-openjdk  # in the same shell command as gr
 
 # stack
 docker compose up -d --build backend frontend  # :80 frontend, :8080 backend (db :5432 loopback; rebuild db only on purpose)
-docker compose --profile ai up -d  # + Ollama
+docker compose --profile ai up -d  # + local Ollama
 docker compose --profile ml up -d --build  # + ML sidecar (day-form model; ML_ENABLED=true)
 node scripts/valhalla-regions.mjs --write .env  # OSM regions for map matching: Poland + where you rode
 
@@ -71,7 +71,7 @@ node scripts/check-agent-docs.mjs  # dead-path lint of agent docs (CI)
 - frontend: UI only from `@/ui` and `theme.ts` tokens (`getAppThemeTokens(theme)` / `useTokens()`), `sx` prop; no color literals and no `Card`/`Paper` outside `src/ui`
 - frontend: UI text never hard-coded — feature text in colocated `messages.ts` (`defineMessages({ pl, en })` → `xMessages.useT()` / `.t()`), label maps via `localized({ pl, en })`, shell text in `src/i18n/locales/{pl,en}.ts` (`useI18n().t`); dates/numbers with `getLocale()`
 - frontend: types in `types/` or `features/*/types.ts`, hooks in `hooks/` or `features/*/`, components in `components/` or `features/*/`
-- configuration via environment variables (`.env`, `.env.example`), nothing hardcoded; `AI_ENABLED=true` enables the AI module, `ML_ENABLED=true` (+ profile `ml`) the day-form model
+- configuration via environment variables (`.env`, `.env.example`), nothing hardcoded; AI is set in the app (Settings → AI), `ML_ENABLED=true` (+ profile `ml`) the day-form model
 - commit messages: conventional commits (`feat:`, `fix:`, `chore:`, `docs:`)
 
 ## How to work

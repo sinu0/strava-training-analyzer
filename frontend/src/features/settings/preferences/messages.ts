@@ -29,66 +29,10 @@ export const languageSettingsMessages = defineMessages({
   },
 });
 
-export const aiLanguageSettingsMessages = defineMessages({
-  pl: {
-    title: 'Język AI',
-    description: 'W jakim języku AI pisze notatki do treningów, predykcje i odpowiedzi na pytania.',
-    ariaLabel: 'Język tekstów generowanych przez AI',
-    hint: 'Dotyczy nowo generowanych treści — istniejące notatki i predykcje zostają w dotychczasowym języku (odśwież je, aby wygenerować ponownie).',
-    loadError: 'Nie udało się wczytać ustawień AI.',
-    saveError: 'Nie udało się zapisać języka AI.',
-    pl: {
-      label: 'Polski',
-      description: 'AI odpowiada po polsku',
-    },
-    en: {
-      label: 'English',
-      description: 'AI odpowiada po angielsku',
-    },
-  },
-  en: {
-    title: 'AI language',
-    description: 'The language AI uses for workout notes, predictions and answers to your questions.',
-    ariaLabel: 'Language of AI-generated text',
-    hint: 'Applies to newly generated content — existing notes and predictions keep their language (refresh them to regenerate).',
-    loadError: 'Could not load AI settings.',
-    saveError: 'Could not save the AI language.',
-    pl: {
-      label: 'Polski',
-      description: 'AI answers in Polish',
-    },
-    en: {
-      label: 'English',
-      description: 'AI answers in English',
-    },
-  },
-});
-
-export const aiCoachingStyleMessages = defineMessages({
-  pl: {
-    title: 'Styl coachingu AI',
-    description: 'Jak AI formułuje zalecenia: ton, poziom ostrożności i nacisk na progres.',
-    ariaLabel: 'Styl coachingu AI',
-    saveError: 'Nie udało się zapisać stylu coachingu.',
-    BALANCED_ADVISOR: { label: 'Zrównoważony', description: 'Dane i samopoczucie po równo, bezpieczny progres' },
-    CONSERVATIVE_SCIENTIST: { label: 'Ostrożny naukowiec', description: 'Precyzyjnie, zachowawczo, z naciskiem na regenerację' },
-    AGGRESSIVE_COACH: { label: 'Wymagający trener', description: 'Motywuje i dociska, gdy dane na to pozwalają' },
-  },
-  en: {
-    title: 'AI coaching style',
-    description: 'How AI phrases its advice: tone, caution and emphasis on progression.',
-    ariaLabel: 'AI coaching style',
-    saveError: 'Could not save the coaching style.',
-    BALANCED_ADVISOR: { label: 'Balanced', description: 'Data and how you feel weighed equally, safe progression' },
-    CONSERVATIVE_SCIENTIST: { label: 'Cautious scientist', description: 'Precise, conservative, recovery first' },
-    AGGRESSIVE_COACH: { label: 'Demanding coach', description: 'Motivates and pushes when the data allows' },
-  },
-});
-
 export const aiProviderSettingsMessages = defineMessages({
   pl: {
     title: 'Dostawca AI',
-    description: 'Klucz jest przechowywany w postaci zaszyfrowanej i nigdy nie jest tu pokazywany. Zapisanie nie uruchamia żadnych analiz, a sprawdzenie połączenia nie wysyła danych treningowych.',
+    description: 'Klucz jest przechowywany w postaci zaszyfrowanej i nigdy nie jest tu pokazywany. Zapisanie i sprawdzenie połączenia nie wysyła danych treningowych.',
     provider: 'Dostawca',
     other: 'Inny (API zgodne z OpenAI)',
     baseUrl: 'Adres API',
@@ -116,7 +60,7 @@ export const aiProviderSettingsMessages = defineMessages({
   },
   en: {
     title: 'AI provider',
-    description: 'The key is stored encrypted and is never shown here. Saving starts no analysis, and the connection check sends no training data.',
+    description: 'The key is stored encrypted and is never shown here. Saving and checking the connection sends no training data.',
     provider: 'Provider',
     other: 'Other (OpenAI-compatible API)',
     baseUrl: 'API address',
@@ -141,5 +85,22 @@ export const aiProviderSettingsMessages = defineMessages({
       REJECTED: 'Saved, but the provider rejected the request.',
       UNREACHABLE: 'Saved, but the provider does not respond.',
     },
+  },
+});
+
+export const aiTextsSettingsMessages = defineMessages({
+  pl: {
+    title: 'Teksty AI',
+    description: 'Po włączeniu aplikacja wysyła dostawcy powyżej liczby z danego dnia lub jazdy: obciążenie, moc, tętno, formę i zaplanowany trening z jego opisem. Nie wysyła nazwiska, nazwy jazdy ani trasy. Za każdy nowy tekst płacisz dostawcy.',
+    switch: 'Opis dnia i komentarze do jazd',
+    noProvider: 'Najpierw zapisz dostawcę powyżej.',
+    error: 'Nie udało się zapisać.',
+  },
+  en: {
+    title: 'AI texts',
+    description: 'When this is on, the app sends the provider above the numbers of a day or a ride: load, power, heart rate, form and the planned workout with its description. It does not send your name, the ride\'s name or the route. You pay the provider for every new text.',
+    switch: 'Day explanation and ride comments',
+    noProvider: 'Save a provider above first.',
+    error: 'Could not save.',
   },
 });

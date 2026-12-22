@@ -3,7 +3,6 @@ import type { Equipment } from '@/hooks/useEquipment';
 import { completedImportJob, latestJobKey } from '@/storybook/fixtures/data';
 import { sensorQueries } from '@/storybook/fixtures/sensors';
 import type { AutoSyncConfig, StravaConfig, SyncStatus, WeatherJobStatus } from '@/types/admin';
-import type { AiModuleStatus, AiSettings, AiValidationReport } from '@/types/ai';
 import type { WeatherLocation } from '@/types/analytics';
 import type { AthleteProfile } from '@/types/profile';
 import { DEFAULT_UI_PREFERENCES } from '@/utils/uiPreferences';
@@ -61,44 +60,6 @@ export const weatherLocations: WeatherLocation[] = [
   { id: 'loc-3', name: 'Zakopane', latitude: 49.2992, longitude: 19.9496, active: false },
 ];
 
-export const aiStatus: AiModuleStatus = {
-  enabled: true,
-  batchEnabled: true,
-  batchCron: '0 30 5 * * *',
-  todayTipsReady: true,
-  activeProvider: 'ollama',
-  activeModel: 'qwen3:14b',
-  modelAvailable: true,
-  providerStatus: 'AVAILABLE',
-  knowledgeStatus: 'AVAILABLE',
-  knowledgeDocuments: 42,
-  knowledgeCorpusVersion: '2026.10',
-  noteQueueStatus: 'READY',
-  noteQueueSuspendedUntil: null,
-  availableProviders: ['ollama'],
-  availablePredictionTypes: ['FTP_PREDICTION', 'FATIGUE_PREDICTION', 'TRAINING_COACH_SUMMARY'],
-};
-
-export const aiValidationReport: AiValidationReport = {
-  status: 'AVAILABLE',
-  validSamples: 86,
-  rejectedSamples: 7,
-  minimumSamples: 30,
-  meanAccuracy: 0.74,
-  meanConfidence: 0.69,
-  calibrationGap: -0.05,
-  samplesByType: { FTP_PREDICTION: 31, FATIGUE_PREDICTION: 55 },
-  provenance: 'POST_PREDICTION_VERIFICATION',
-  generatedAt: '2026-11-11T05:30:00Z',
-};
-
-export const aiSettings: AiSettings = {
-  language: 'pl',
-  coachingStyle: 'BALANCED_ADVISOR',
-  availableLanguages: ['pl', 'en'],
-  availableCoachingStyles: ['BALANCED_ADVISOR', 'CONSERVATIVE_SCIENTIST', 'AGGRESSIVE_COACH'],
-};
-
 export const equipment: Equipment[] = [
   {
     id: 'eq-1', name: 'Canyon Ultimate', type: 'BIKE', brand: 'Canyon', model: 'Ultimate CF SLX', purchaseDate: '2023-03-15',
@@ -114,7 +75,7 @@ export const equipment: Equipment[] = [
   },
 ];
 
-/** Query seeds for every Settings tab (keys from settings/useSync, useStravaConfig, profile/useProfile, useAi, useEquipment, useUiPreferences). */
+/** Query seeds for every Settings tab (keys from settings/useSync, useStravaConfig, profile/useProfile, useAiProvider, useEquipment, useUiPreferences). */
 export const settingsQueries = (): Array<[readonly unknown[], unknown]> => [
   [['v2', 'ui-preferences'], DEFAULT_UI_PREFERENCES],
   [['profile'], athleteProfile],
@@ -124,9 +85,6 @@ export const settingsQueries = (): Array<[readonly unknown[], unknown]> => [
   [latestJobKey, completedImportJob],
   [['weatherJobStatus'], weatherJobStatus],
   [['weatherLocations'], weatherLocations],
-  [['aiStatus'], aiStatus],
-  [['aiValidationReport'], aiValidationReport],
-  [['v2', 'ai-settings'], aiSettings],
   [['v2', 'ai-provider'], aiProvider],
   [['equipment'], equipment],
   ...sensorQueries(),

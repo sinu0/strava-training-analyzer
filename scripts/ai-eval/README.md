@@ -1,6 +1,6 @@
 # AI eval (stage 8.1)
 
-Check of LLMs (local or hosted) for two narrow texts: the **day explanation** (why this morning's form is what it is) and the **ride comment** (what a finished ride shows). It prototypes the 8.2 pipeline: facts builder (`facts.mjs`) → prompt (`prompt.mjs`) → any OpenAI-compatible API (`client.mjs`) → number validator (`validator.mjs`).
+Check of LLMs (local or hosted) for two narrow texts: the **day explanation** (why this morning's form is what it is) and the **ride comment** (what a finished ride shows). It sends the app's own instructions (`backend/src/main/resources/ai/*.txt`); run it before changing them or the model. Facts builder (`facts.mjs`, saved cases) → prompt (`prompt.mjs`) → any OpenAI-compatible API (`client.mjs`) → number validator (`validator.mjs`).
 
 ## Run
 
@@ -29,7 +29,7 @@ Output per run in `ai-eval-out/<timestamp>/`: `answers.jsonl` (facts, raw and pa
 
 ## Grade
 
-Open `grading.md` (header "Prompt v3"). For each case read the facts table, then each model's answer and its unsupported numbers, and tick one box in the `ocena:` line (`dobra` = good, `akceptowalna` = acceptable, `zła` = bad); add notes under `uwagi:`. Bad means wrong, invented or useless; a flagged number that is in fact correct does not make an answer bad.
+Open `grading.md`. For each case read the facts table, then each model's answer and its unsupported numbers, and tick one box in the `ocena:` line (`dobra` = good, `akceptowalna` = acceptable, `zła` = bad); add notes under `uwagi:`. Bad means wrong, invented or useless; a flagged number that is in fact correct does not make an answer bad.
 
 Keep the AI feature only if **at least 80 % of the answers** of the chosen model are good or acceptable (16 of 20).
 

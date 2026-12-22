@@ -1,5 +1,6 @@
 import { Route, Routes } from 'react-router-dom';
 
+import { aiRideText } from '@/storybook/fixtures/aiTexts';
 import { fitnessQueries } from '@/storybook/fixtures/fitness';
 import { formQueries } from '@/storybook/fixtures/form';
 import {activityDetail, activityExtrasQueries, activityLaps, activityStreams, DEMO_ACTIVITY_ID,} from '@/storybook/fixtures/history';
@@ -36,6 +37,7 @@ const meta = {
     route: `/activities/${id}`,
     queryData: [
       [['v2', 'activity', id], activityDetail],
+      [['v2', 'ai-texts', `rides/${id}`], aiRideText],
       [['v2', 'activity', id, 'streams', 'analysis', 1000], activityStreams],
       [['v2', 'activity', id, 'laps'], activityLaps],
       [['v2', 'activity', id, 'segments'], activitySegments],

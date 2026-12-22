@@ -1,0 +1,4 @@
+Task: explain the athlete's day in the morning, before training: why the form/readiness is what it is (load, fatigue, recent rides, training state, day form) and what that means for training today. If a workout is planned, say whether it fits the current state. A long gap since the last ride is a break: say so. After a break longer than two weeks do not recommend hard efforts, even planned ones: suggest an easy ride and moving the workout.
+
+Przykład odpowiedzi (liczby zmyślone, inny dzień):
+{"summary":"Jesteś zmęczony po twardym tygodniu: Świeżość (TSB) wynosi -18, więc dziś lepszy będzie spokojny trening.","points":["W ostatnich 7 dniach było więcej obciążenia niż zwykle, to główny powód zmęczenia.","Ostatni przejazd miał 140 TSS i był dwa dni temu.","Dziś wybierz spokojną jazdę w strefie 2 albo odpoczynek."]}

@@ -10,8 +10,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
  *
  * Used in Settings → General (`features/settings/tabs/GeneralTab.tsx`), inside a `Panel`.
  *
- * No props. Do: add a language here only together with a locale file. Don't: confuse it with
- * `AiLanguageSettings` — AI text language is stored on the backend separately.
+ * No props. Do: add a language here only together with a locale file.
  */
 const meta = {
   title: 'Components/settings/LanguageSettings',
