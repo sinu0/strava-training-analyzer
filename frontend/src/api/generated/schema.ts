@@ -735,6 +735,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/activities/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["findActivitiesWithPhotos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/activity-feedback/pending": {
         parameters: {
             query?: never;
@@ -5179,6 +5195,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ActivityStreamsDto"];
+                };
+            };
+        };
+    };
+    findActivitiesWithPhotos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ActivitySummaryDto"][];
                 };
             };
         };

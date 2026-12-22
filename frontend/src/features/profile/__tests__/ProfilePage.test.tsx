@@ -14,6 +14,7 @@ vi.mock('@/features/profile/useProfile', () => ({
 }));
 vi.mock('@/hooks/useSummaries', () => ({
   useRecentActivities: () => ({ data: [{ id: 'a1', name: 'Morning Ride', startedAt: '2025-06-01', photoUrls: ['http://example.com/p1.jpg'] }] }),
+  useActivitiesWithPhotos: () => ({ data: [{ id: 'a1', name: 'Morning Ride', startedAt: '2025-06-01', photoUrls: ['http://example.com/p1.jpg'] }] }),
   useWeeklySummaries: () => ({ data: [] }),
 }));
 vi.mock('@/features/checkin/useReadiness', () => ({

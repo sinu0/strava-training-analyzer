@@ -5,7 +5,7 @@ import { describe, it, expect, vi } from 'vitest';
 import ProfileGallery from '../features/profile/components/ProfileGallery';
 
 vi.mock('@/hooks/useSummaries', () => ({
-  useRecentActivities: () => ({ data: [{ id: 'a1', name: 'Morning Ride', startedAt: '2025-06-01', photoUrls: ['http://example.com/p1.jpg', 'http://example.com/p2.jpg'] }] }),
+  useActivitiesWithPhotos: () => ({ data: [{ id: 'a1', name: 'Morning Ride', startedAt: '2025-06-01', photoUrls: ['http://example.com/p1.jpg', 'http://example.com/p2.jpg'] }] }),
 }));
 
 describe('ProfileGallery', () => {

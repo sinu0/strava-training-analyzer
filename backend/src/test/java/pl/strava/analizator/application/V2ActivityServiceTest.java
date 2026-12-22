@@ -21,6 +21,7 @@ import org.mockito.Mock;
 import org.mockito.ArgumentCaptor;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import pl.strava.analizator.application.dto.ActivitySummaryDto;
 import pl.strava.analizator.domain.model.Activity;
 import pl.strava.analizator.domain.model.ActivityCorePage;
 import pl.strava.analizator.domain.model.ActivityCoreView;
@@ -97,6 +98,20 @@ class V2ActivityServiceTest {
         when(trainingEffectRepository.findByActivityId(id)).thenReturn(Optional.empty());
 
         assertThat(service.findActivity(id).isIndoor()).isTrue();
+    }
+
+    @Test
+    void photosComeNewestFirstWithTheirAddresses() {
+        UUID older = UUID.randomUUID();
+        UUID newer = UUID.randomUUID();
+        when(activityReadRepository.findPhotoUrls()).thenReturn(Map.of(older, List.of("old.jpg"), newer, List.of("new.jpg")));
+        when(activityReadRepository.findCoresByIds(any())).thenReturn(List.of(
+                ActivityCoreView.builder().id(older).startedAt(OffsetDateTime.parse("2019-04-07T08:00:00Z")).build(),
+                ActivityCoreView.builder().id(newer).startedAt(OffsetDateTime.parse("2026-08-30T08:00:00Z")).build()));
+
+        var result = service.findActivitiesWithPhotos();
+
+        assertThat(result).extracting(ActivitySummaryDto::getPhotoUrls).containsExactly(List.of("new.jpg"), List.of("old.jpg"));
     }
 
     @Test

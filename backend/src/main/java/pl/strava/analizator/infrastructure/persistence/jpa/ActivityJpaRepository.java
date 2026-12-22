@@ -134,6 +134,14 @@ public interface ActivityJpaRepository extends JpaRepository<ActivityEntity, UUI
             """)
     List<ActivityCoreProjection> findV2CoresByIdIn(@Param("ids") Collection<UUID> ids);
 
+    interface PhotosProjection {
+        UUID getId();
+        List<String> getPhotoUrls();
+    }
+
+    @Query("SELECT a.id AS id, a.photoUrls AS photoUrls FROM ActivityEntity a WHERE a.photoUrls IS NOT NULL")
+    List<PhotosProjection> findPhotos();
+
     @Query(value = """
             SELECT a.id FROM activities a
             WHERE a.source = 'strava' AND a.deleted_on_source_at IS NULL

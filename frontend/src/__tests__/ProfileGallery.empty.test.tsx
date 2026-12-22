@@ -5,7 +5,7 @@ import { it, expect, vi } from 'vitest';
 import ProfileGallery from '../features/profile/components/ProfileGallery';
 
 vi.mock('@/hooks/useSummaries', () => ({
-  useRecentActivities: () => ({ data: [] }),
+  useActivitiesWithPhotos: () => ({ data: [] }),
 }));
 
 it('shows empty state when no photos', () => {

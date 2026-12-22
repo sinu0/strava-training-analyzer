@@ -121,6 +121,7 @@ export function profileQueries(empty = false): Array<[readonly unknown[], unknow
     [['weeklySummaries', 12], empty ? [] : weeklySummaries],
     [['readiness'], empty ? { availability: 'UNKNOWN' } : readiness],
     [['recentActivities', 200], empty ? [] : recentActivities],
+    [['recentActivities', 'photos'], []],
     [['streak-calendar', year], empty ? { year, weeks: [] } : streakCalendar()],
     [['streak-stats'], empty ? { currentStreak: 0, longestStreak: 0, totalActiveDays: 0 } : streakStats],
     [['achievements'], empty ? achievements.map(achievement => ({ ...achievement, unlocked: false, unlockedAt: undefined })) : achievements],
