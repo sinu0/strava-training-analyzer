@@ -154,7 +154,8 @@ export default function LapCard({
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 0.5 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
             <Typography color="text.secondary" variant="subtitle2" component="p">
-              {lap.name || t('lapCard.lapFallbackName', { index: index + 1 })}
+              {/* "Lap 3" is Strava's automatic name: say it in the app's language */}
+              {lap.name && !/^Lap \d+$/.test(lap.name) ? lap.name : t('lapCard.lapFallbackName', { index: index + 1 })}
             </Typography>
             {!!intensityLabel && <StatusPill size="sm" color={intensityColor} label={intensityLabel} />}
             {!!isBestPower && <StatusPill size="sm" tone="error" icon={<LocalFireDepartmentIcon />} label={t('lapCard.peakPower')} />}
@@ -174,7 +175,7 @@ export default function LapCard({
         <Box sx={{ display: 'flex', gap: 3, flexWrap: 'wrap', alignItems: 'baseline' }}>
           <Metric variant="stat" label={t('lapCard.time')} value={formatDuration(lap.movingTimeSec, 'clock')} />
           <Metric variant="stat" label={deviceWatts === true ? t('lapCard.power') : t('lapCard.powerEstimated')} value={lap.avgPowerW != null ? `${lap.avgPowerW} W` : '-'} />
-          <Metric variant="stat" label="HR" value={lap.avgHeartrate != null ? `${lap.avgHeartrate}` : '-'} />
+          <Metric variant="stat" label={t('lapCard.heartRate')} value={lap.avgHeartrate != null ? `${lap.avgHeartrate}` : '-'} />
         </Box>
 
         {/* Secondary metrics */}

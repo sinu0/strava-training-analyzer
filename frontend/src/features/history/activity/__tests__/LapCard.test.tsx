@@ -45,9 +45,16 @@ describe('LapCard', () => {
     expect(container.textContent).not.toMatch(/NaN|undefined|null/);
   });
 
+  it("says Strava's automatic lap name in the app's language and keeps a given one", () => {
+    renderCard({ lap: { ...lap, name: 'Lap 3' }, index: 2 });
+    expect(screen.getByText('Okrążenie 3')).toBeDefined();
+    renderCard({ lap: { ...lap, name: 'Lap of honour' } });
+    expect(screen.getByText('Lap of honour')).toBeDefined();
+  });
+
   it('marks the best power and NP laps', () => {
     renderCard({ isBestPower: true, isBestNP: true });
-    expect(screen.getByText('Najmoc')).toBeDefined();
+    expect(screen.getByText('Najwyższa moc')).toBeDefined();
     expect(screen.getAllByText('NP').length).toBe(2); // pill + the metric of the collapsed section
   });
 
@@ -67,7 +74,7 @@ describe('LapCard', () => {
 
   it('shows dashes and a fallback name when fields are missing, with no NaN', () => {
     const { container } = renderCard({ lap: empty, index: 2, isExpanded: true });
-    expect(screen.getByText('Okr. 3')).toBeDefined();
+    expect(screen.getByText('Okrążenie 3')).toBeDefined();
     expect(screen.getAllByText('-').length).toBeGreaterThanOrEqual(2);
     expect(container.textContent).not.toMatch(/NaN|undefined|null/);
   });
