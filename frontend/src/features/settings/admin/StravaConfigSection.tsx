@@ -1,7 +1,6 @@
 import KeyIcon from '@mui/icons-material/KeyOutlined';
 import LinkIcon from '@mui/icons-material/Link';
 import PersonIcon from '@mui/icons-material/PersonOutlineOutlined';
-import WebhookIcon from '@mui/icons-material/WebhookOutlined';
 import { Box, Button, CircularProgress, Stack, TextField, Tooltip, Typography } from '@mui/material';
 import { useState } from 'react';
 
@@ -15,8 +14,6 @@ export interface StravaConfig {
   clientIdSource: string;
   hasClientSecret: boolean;
   clientSecretSource: string;
-  hasWebhookToken: boolean;
-  webhookTokenSource: string;
   redirectUri: string;
   redirectUriSource: string;
 }
@@ -27,7 +24,6 @@ export interface StravaConfigSectionProps {
   profileConnected: boolean | undefined;
   clientId: string;
   clientSecret: string;
-  webhookToken: string;
   /** Callback URL shown in the input: the app-stored value (or the user's edit); empty when it comes from env. */
   redirectUri: string;
   connectPending: boolean;
@@ -36,7 +32,6 @@ export interface StravaConfigSectionProps {
   canStartStravaConnect: boolean;
   onClientIdChange: (value: string) => void;
   onClientSecretChange: (value: string) => void;
-  onWebhookTokenChange: (value: string) => void;
   onRedirectUriChange: (value: string) => void;
   onSaveConfig: () => void;
   onConnectStrava: () => void;
@@ -50,7 +45,6 @@ export default function StravaConfigSection({
   profileConnected,
   clientId,
   clientSecret,
-  webhookToken,
   redirectUri,
   connectPending,
   updatePending,
@@ -58,7 +52,6 @@ export default function StravaConfigSection({
   canStartStravaConnect,
   onClientIdChange,
   onClientSecretChange,
-  onWebhookTokenChange,
   onRedirectUriChange,
   onSaveConfig,
   onConnectStrava,
@@ -95,9 +88,6 @@ export default function StravaConfigSection({
               </StatusRow>
               <StatusRow icon={<KeyIcon />} label={t('stravaConfig.clientSecret')} description={source(stravaConfig?.clientSecretSource)}>
                 {secret(stravaConfig?.hasClientSecret)}
-              </StatusRow>
-              <StatusRow icon={<WebhookIcon />} label={t('stravaConfig.webhookToken')} description={source(stravaConfig?.webhookTokenSource)}>
-                {secret(stravaConfig?.hasWebhookToken)}
               </StatusRow>
               <StatusRow icon={<LinkIcon />} label={t('stravaConfig.redirectUri')} description={source(stravaConfig?.redirectUriSource)}>
                 {stravaConfig?.redirectUri
@@ -143,15 +133,6 @@ export default function StravaConfigSection({
             />
             <TextField
               size="small"
-              label={t('stravaConfig.fields.webhookTokenLabel')}
-              placeholder={t('stravaConfig.fields.webhookTokenPlaceholder')}
-              type="password"
-              value={webhookToken}
-              onChange={(e) => onWebhookTokenChange(e.target.value)}
-              fullWidth
-            />
-            <TextField
-              size="small"
               label={t('stravaConfig.fields.redirectUriLabel')}
               placeholder={stravaConfig?.redirectUri}
               helperText={t('stravaConfig.fields.redirectUriHelp')}
@@ -165,7 +146,7 @@ export default function StravaConfigSection({
               variant="outlined"
               startIcon={updatePending ? <CircularProgress size={16} color="inherit" /> : null}
               onClick={onSaveConfig}
-              disabled={updatePending || (!clientId.trim() && !clientSecret.trim() && !webhookToken.trim() && !redirectUriDirty)}
+              disabled={updatePending || (!clientId.trim() && !clientSecret.trim() && !redirectUriDirty)}
             >
               {t('stravaConfig.save')}
             </Button>

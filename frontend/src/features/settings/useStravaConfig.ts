@@ -25,7 +25,7 @@ export function useStravaConnect() {
 export function useUpdateStravaConfig() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (params: { clientId?: string; clientSecret?: string; webhookToken?: string; redirectUri?: string }) => {
+    mutationFn: async (params: { clientId?: string; clientSecret?: string; redirectUri?: string }) => {
       const { data } = await apiClient.put<StravaConfig>('/admin/strava-config', params);
       return data;
     },

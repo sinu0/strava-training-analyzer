@@ -47,6 +47,8 @@ export default function DataTable({ columns, rows, ariaLabel, size = 'md', hideH
   const accent = tokens.action.primary;
   const frame = `1px solid ${accent}`;
   const lg = size === 'lg';
+  // the first cell is long text: it wraps on phones where the table is a list or stands in for hidden columns
+  const wrapFirst = lg || columns.some((c) => c.hideOnPhone);
   const links = rows.some((row) => row.to);
   const active = links || rows.some((row) => row.onClick);
   return (
@@ -78,7 +80,7 @@ export default function DataTable({ columns, rows, ariaLabel, size = 'md', hideH
               {columns.map((c, index) => (
                 <Box component="td" key={c.key} sx={{
                   textAlign: c.align ?? 'left', fontWeight: c.strong ? tokens.type.weight.label : tokens.type.weight.regular,
-                  ...(c.hideOnPhone && HIDE_ON_PHONE), ...(index === 0 && lg && { '&&': { whiteSpace: { xs: 'normal', md: 'nowrap' } } }),
+                  ...(c.hideOnPhone && HIDE_ON_PHONE), ...(index === 0 && wrapFirst && { '&&': { whiteSpace: { xs: 'normal', md: 'nowrap' } } }),
                 }}>
                   {index === 0 && row.to ? (
                     <Box component={RouterLink} to={row.to} sx={{ color: 'inherit', textDecoration: 'none', outline: 'none', '&::after': { content: '""', position: 'absolute', inset: 0 } }}>

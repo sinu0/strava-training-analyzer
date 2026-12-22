@@ -25,8 +25,6 @@ export const stravaConfig: StravaConfig = {
   clientIdSource: 'db',
   hasClientSecret: true,
   clientSecretSource: 'db',
-  hasWebhookToken: false,
-  webhookTokenSource: 'env',
   redirectUri: 'https://strava.example.com/api/auth/strava/callback',
   redirectUriSource: 'db',
 };

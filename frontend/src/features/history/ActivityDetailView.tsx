@@ -15,7 +15,7 @@ import { Box, Button, Divider, Stack, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
 
 import {
-  DataTable, Delta, EmptyState, EmptyValue, KeyNumbersBand, Metric, PageHeader, Panel, ProfileBand, SegmentedTabs, Sparkline,
+  DataTable, Delta, EmptyState, EmptyValue, KeyNumbersBand, Metric, PageHeader, Panel, PhoneOnly, ProfileBand, SegmentedTabs, Sparkline,
   StatusList, StatusPill, StatusRow, StreamChart, ZoneBars, type StreamSeries,
 } from '@/ui';
 
@@ -76,16 +76,21 @@ export default function ActivityDetailView({
   const compareTable = (rows: CompareRow[], links: boolean) => (
     <DataTable ariaLabel={t('detail.compareAriaLabel')} columns={[
       { key: 'date', label: t('detail.columns.date') }, { key: 'time', label: t('detail.columns.time') },
-      { key: 'power', label: t('detail.columns.power'), strong: true }, { key: 'np', label: t('detail.columns.np') },
-      { key: 'hr', label: t('detail.columns.hr') }, { key: 'result', label: t('detail.columns.result'), align: 'right' },
+      { key: 'power', label: t('detail.columns.power'), strong: true }, { key: 'np', label: t('detail.columns.np'), hideOnPhone: true },
+      { key: 'hr', label: t('detail.columns.hr'), hideOnPhone: true }, { key: 'result', label: t('detail.columns.result'), align: 'right' },
     ]} rows={rows.map((r) => ({
       id: r.id,
       highlight: r.current,
       to: links && !r.current ? r.to : undefined,
       cells: {
-        date: r.current
-          ? <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}><span>{r.date}</span><StatusPill size="sm" variant="solid" tone="primary" label={t('detail.now')} /></Stack>
-          : r.date,
+        date: (
+          <>
+            {r.current
+              ? <Stack direction="row" useFlexGap sx={{ gap: 1, flexWrap: 'wrap', alignItems: 'center' }}><span>{r.date}</span><StatusPill size="sm" variant="solid" tone="primary" label={t('detail.now')} /></Stack>
+              : r.date}
+            <PhoneOnly>{[r.np && `NP ${r.np}`, r.hr].filter(Boolean).join(' · ')}</PhoneOnly>
+          </>
+        ),
         time: r.time, power: r.power ?? dash(noData), np: r.np ?? dash(noData), hr: r.hr ?? dash(noData),
         result: result(r.result, '—'),
       },
@@ -164,14 +169,14 @@ export default function ActivityDetailView({
               action={<Button variant="text" endIcon={<EastRoundedIcon />} onClick={() => onTabChange('segments')}>{t('detail.showAll')}</Button>}>
               <DataTable ariaLabel={t('detail.segmentsTitle')} columns={[
                 { key: 'name', label: t('detail.columns.segment') }, { key: 'time', label: t('detail.columns.time'), strong: true },
-                { key: 'power', label: t('detail.columns.power') }, { key: 'result', label: t('detail.columns.result'), align: 'right' },
+                { key: 'power', label: t('detail.columns.power'), hideOnPhone: true }, { key: 'result', label: t('detail.columns.result'), align: 'right' },
               ]} rows={model.segments.rows.map((r) => ({
                 id: r.id,
                 cells: {
                   name: (
                     <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
                       {r.record ? <EmojiEventsRoundedIcon color="warning" fontSize="small" /> : <Box component="span" sx={{ width: 20 }} />}
-                      <span>{r.name}</span>
+                      <span>{r.name}{r.power ? <PhoneOnly>{r.power}</PhoneOnly> : null}</span>
                     </Stack>
                   ),
                   time: r.time, power: r.power ?? dash(noData), result: result(r.result, dash(noData)),

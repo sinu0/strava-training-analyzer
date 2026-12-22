@@ -45,7 +45,7 @@ npm run test:stories       # every story renders in headless Chromium and passes
 | Actions | `RoundAction` (media / accent / bubble / outline = icon action beside buttons / accentOutline = engaged control; `shape`) |
 | States | `LoadingState`, `ErrorState`, `EmptyState`, `SkeletonCard` |
 
-### Redesign v2 mapping (`docs/plans/ui-redesign-v2.md`)
+### Sheet-to-token mapping (redesign v2)
 
 Source of truth: the component sheets `docs/design/redesign/components-sheet.webp` (sheet 1) and `v2/components-sheet-2.webp`
 (sheet 2); the 1:1 reference is Storybook `Reference/Design system`. Dark is the default and the target; light is derived later.

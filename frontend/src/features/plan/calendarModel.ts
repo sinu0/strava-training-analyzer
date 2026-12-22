@@ -117,7 +117,7 @@ function rides(day: CalendarDay | undefined): CalendarActivity[] {
 }
 
 /**
- * State of a calendar day (docs/plans/ui-redesign-v2.md): a ride or a completed plan = done; nothing planned = rest;
+ * State of a calendar day: a ride or a completed plan = done; nothing planned = rest;
  * a past day whose plan has no ride = missed; anything else ahead = planned.
  */
 export function dayState(day: CalendarDay | undefined, date: string, today: string): PlanDayState {

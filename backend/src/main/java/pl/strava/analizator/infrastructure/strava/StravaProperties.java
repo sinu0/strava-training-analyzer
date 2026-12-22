@@ -6,8 +6,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public record StravaProperties(
         String clientId,
         String clientSecret,
-        String redirectUri,
-        String webhookVerifyToken
+        String redirectUri
 ) {
 
     private static final String TOKEN_URL = "https://www.strava.com/oauth/token";

@@ -31,7 +31,7 @@ class StravaConfigProviderRedirectUriTest {
 
     @BeforeEach
     void setUp() {
-        provider = new StravaConfigProvider(new StravaProperties("id", "secret", ENV_URI, "t"),
+        provider = new StravaConfigProvider(new StravaProperties("id", "secret", ENV_URI),
                 new AppConfigStore(repo, new EncryptionUtil("8f3c1a9e0b7d4c62a5e1f09d3b6c7a48")));
     }
 
@@ -60,19 +60,19 @@ class StravaConfigProviderRedirectUriTest {
 
     @Test
     void savesValidUriAndBlankClearsIt() {
-        provider.saveConfig(null, null, null, " https://x.example/cb ");
+        provider.saveConfig(null, null, " https://x.example/cb ");
         verify(repo).save(org.mockito.ArgumentMatchers.argThat(e -> "https://x.example/cb".equals(e.getConfigValue())));
 
         AppConfigEntity existing = row("https://old.example/cb");
         when(repo.findByConfigKey(KEY)).thenReturn(Optional.of(existing));
-        provider.saveConfig(null, null, null, "  ");
+        provider.saveConfig(null, null, "  ");
         verify(repo).delete(existing);
     }
 
     @Test
     void rejectsInvalidUris() {
         for (String bad : new String[] {"ftp://x.example/cb", "/relative", "not a url", "https://x.example/" + "a".repeat(500)}) {
-            assertThatThrownBy(() -> provider.saveConfig(null, null, null, bad))
+            assertThatThrownBy(() -> provider.saveConfig(null, null, bad))
                     .isInstanceOf(ResponseStatusException.class);
         }
     }

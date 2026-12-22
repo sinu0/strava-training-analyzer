@@ -13,7 +13,6 @@ export default function IntegrationsTab() {
   const resetConfig = useResetStravaConfig();
   const [clientId, setClientId] = useState('');
   const [clientSecret, setClientSecret] = useState('');
-  const [webhookToken, setWebhookToken] = useState('');
   // null = untouched; '' = clear the app-stored value (fall back to env)
   const [redirectUriEdit, setRedirectUriEdit] = useState<string | null>(null);
   const storedUri = storedRedirectUri(stravaConfig);
@@ -22,7 +21,6 @@ export default function IntegrationsTab() {
     const params: Record<string, string> = {};
     if (clientId.trim()) params.clientId = clientId.trim();
     if (clientSecret.trim()) params.clientSecret = clientSecret.trim();
-    if (webhookToken.trim()) params.webhookToken = webhookToken.trim();
     if (redirectUriEdit !== null && redirectUriEdit.trim() !== storedUri) params.redirectUri = redirectUriEdit.trim();
     if (Object.keys(params).length === 0) return;
 
@@ -30,11 +28,10 @@ export default function IntegrationsTab() {
       onSuccess: () => {
         setClientId('');
         setClientSecret('');
-        setWebhookToken('');
         setRedirectUriEdit(null);
       },
     });
-  }, [clientId, clientSecret, redirectUriEdit, storedUri, updateConfig, webhookToken]);
+  }, [clientId, clientSecret, redirectUriEdit, storedUri, updateConfig]);
 
   const handleConnectStrava = useCallback(() => {
     connectStrava.mutate(undefined, {
@@ -49,7 +46,6 @@ export default function IntegrationsTab() {
       profileConnected={profile?.stravaConnected}
       clientId={clientId}
       clientSecret={clientSecret}
-      webhookToken={webhookToken}
       redirectUri={redirectUriEdit ?? storedUri}
       connectPending={connectStrava.isPending}
       updatePending={updateConfig.isPending}
@@ -57,7 +53,6 @@ export default function IntegrationsTab() {
       canStartStravaConnect={Boolean(stravaConfig?.clientId && stravaConfig?.hasClientSecret)}
       onClientIdChange={setClientId}
       onClientSecretChange={setClientSecret}
-      onWebhookTokenChange={setWebhookToken}
       onRedirectUriChange={setRedirectUriEdit}
       onSaveConfig={handleSaveConfig}
       onConnectStrava={handleConnectStrava}

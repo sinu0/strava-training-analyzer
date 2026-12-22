@@ -5,7 +5,7 @@ import IntegrationsTab from './IntegrationsTab';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 /**
- * Settings → Integrations: Strava OAuth app (client id / secret / webhook token with their source: env or database), connect and reset.
+ * Settings → Integrations: Strava OAuth app (client id / secret with their source: env or database), connect and reset.
  *
  * Data: `useStravaConfig` → `GET /admin/strava-config` (key `['stravaConfig']`), `useProfile` (key `['profile']`, connected flag); mutations `PUT/DELETE /admin/strava-config`, `POST` Strava connect.
  * Built from `features/settings/admin/StravaConfigSection`.

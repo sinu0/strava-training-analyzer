@@ -10,9 +10,9 @@ import StravaConfigSection from './StravaConfigSection';
 function renderSection(over: Partial<React.ComponentProps<typeof StravaConfigSection>> = {}) {
   const props = {
     configLoading: false, stravaConfig, profileConnected: true,
-    clientId: '', clientSecret: '', webhookToken: '', redirectUri: stravaConfig.redirectUri,
+    clientId: '', clientSecret: '', redirectUri: stravaConfig.redirectUri,
     connectPending: false, updatePending: false, resetPending: false, canStartStravaConnect: true,
-    onClientIdChange: vi.fn(), onClientSecretChange: vi.fn(), onWebhookTokenChange: vi.fn(),
+    onClientIdChange: vi.fn(), onClientSecretChange: vi.fn(),
     onRedirectUriChange: vi.fn(), onSaveConfig: vi.fn(), onConnectStrava: vi.fn(), onResetConfig: vi.fn(),
     ...over,
   };
