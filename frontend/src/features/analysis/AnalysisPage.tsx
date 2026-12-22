@@ -79,7 +79,7 @@ export default function AnalysisPage() {
   );
   const periodControls = (
     <Stack spacing={1.5} sx={{ width: { xs: '100%', md: 'auto' } }}>
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={3} sx={{ alignItems: { sm: 'center' } }}>
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={3} useFlexGap sx={{ alignItems: { sm: 'center' }, flexWrap: { sm: 'wrap' } }}>
         {compare ? (
           <>
             <Box sx={{ width: { xs: '100%', sm: 325 } }}>

@@ -79,7 +79,7 @@ function AddPeriodForm() {
           <MenuItem value="HR">{t('sensor.HR')}</MenuItem>
         </TextField>
         <PolishDateField size="small" label={t('form.from')} value={from} onChange={setFrom} slotProps={{ inputLabel: { shrink: true } }} />
-        <PolishDateField size="small" label={t('form.to')} value={to} notBefore={from} onChange={setTo} slotProps={{ inputLabel: { shrink: true } }} />
+        <PolishDateField size="small" label={t('form.to')} helperText={t('form.toHelp')} value={to} notBefore={from} onChange={setTo} slotProps={{ inputLabel: { shrink: true } }} />
         <TextField select size="small" label={t('form.trust')} value={trust} onChange={e => setTrust(e.target.value as SensorTrust)} sx={{ minWidth: 150 }}>
           {(['TRUSTED', 'SUSPECT', 'UNTRUSTED'] as const).map(value => (
             <MenuItem key={value} value={value}>{t(`trust.${value}`)}</MenuItem>

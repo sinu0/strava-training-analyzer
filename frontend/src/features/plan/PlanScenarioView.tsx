@@ -42,10 +42,10 @@ export default function PlanScenarioView({ model, status, onRetry, range, onPres
   const presets = (['6w', '3m', 'custom'] as const).map((preset) => ({ value: preset, label: t(`ranges.${preset}`) }));
   return (
     <Stack spacing={3.5}>
-      <Box sx={{ display: 'grid', gap: 3, alignItems: 'start', gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 1fr) auto' } }}>
+      <Box sx={{ display: 'grid', gap: 3, alignItems: 'start', gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'minmax(0, 1fr) auto' } }}>
         <PageHeader variant="ruled" eyebrow={t('pageEyebrow')} title={t('scenarioTitle')} description={t('scenarioLead')} />
         <Stack spacing={1.5}>
-          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2.5}>
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2.5} useFlexGap sx={{ flexWrap: { sm: 'wrap' } }}>
             <Box sx={{ width: { xs: '100%', sm: 340 } }}>
               <FilterSelect label={t('rangeLabel')} ariaLabel={t('rangeLabel')} icon={<EventNoteOutlinedIcon />} value={range.preset} valueLabel={range.label}
                 onChange={(value) => onPreset(value as RangePreset)} options={presets} />
