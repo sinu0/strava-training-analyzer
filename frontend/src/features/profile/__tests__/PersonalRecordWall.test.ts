@@ -22,6 +22,7 @@ describe('recordValueText', () => {
     expect(text('LONGEST_DURATION', 307.6)).toBe('5 h 08 min');
     expect(text('LONGEST_RIDE', 120.9)).toBe('120,9 km');
     expect(text('MOST_ELEVATION_SINGLE', 1268.8)).toBe('1269 m');
+    expect(text('BEST_1MIN_POWER', 441.2)).toBe('441 W');
     expect(text('LONGEST_STREAK_DAYS', 6)).toBe('6 dni');
   });
 });

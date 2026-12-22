@@ -1,7 +1,6 @@
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import CircularProgress from '@mui/material/CircularProgress';
-import Grid from '@mui/material/Grid';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 
@@ -9,6 +8,7 @@ import { achievementText } from '@/features/profile/backendLabels';
 import { profileMessages } from '@/features/profile/messages';
 import { useAchievements, useEvaluateAchievements } from '@/hooks/useGamification';
 import type { Achievement } from '@/types/analytics';
+import { formatDate } from '@/utils/formatters';
 
 const BADGE_IMAGE_MAP: Record<string, string> = {
   'weekly-100km': 'badge-100km',
@@ -55,7 +55,7 @@ function AchievementBadge({ achievement }: { achievement: Achievement }) {
           <Typography variant="body2">{achievementText(achievement).description}</Typography>
           {!!unlocked && !!achievement.unlockedAt && (
             <Typography variant="caption" sx={{ opacity: 0.7 }}>
-              {t('achievements.unlocked', { date: achievement.unlockedAt.slice(0, 10) })}
+              {t('achievements.unlocked', { date: formatDate(achievement.unlockedAt) })}
             </Typography>
           )}
         </Box>
@@ -100,17 +100,15 @@ function AchievementBadge({ achievement }: { achievement: Achievement }) {
           {achievement.icon}
         </Typography>
         <Typography
-          variant="caption"
-          noWrap
-          sx={{ maxWidth: 90 }}>
+          variant="caption">
           {achievementText(achievement).name}
         </Typography>
         <Typography variant="caption" color="text.secondary">
           {typeLabels[achievement.type] ?? achievement.type}
         </Typography>
         {!!unlocked && !!achievement.unlockedAt && (
-          <Typography variant="caption" color="text.secondary">
-            {achievement.unlockedAt.slice(0, 10)}
+          <Typography variant="caption" color="text.secondary" noWrap>
+            {formatDate(achievement.unlockedAt)}
           </Typography>
         )}
       </Box>
@@ -136,20 +134,9 @@ export default function AchievementsSection() {
           {isPending ? t('achievements.evaluating') : t('achievements.evaluate')}
         </Button>
       </Box>
-      <Grid container spacing={2}>
-        {(achievements ?? []).map((a) => (
-          <Grid
-            key={a.id}
-            size={{
-              xs: 6,
-              sm: 4,
-              md: 3,
-              lg: 2
-            }}>
-            <AchievementBadge achievement={a} />
-          </Grid>
-        ))}
-      </Grid>
+      <Box sx={{ display: 'grid', gap: 1, gridTemplateColumns: 'repeat(auto-fill, minmax(112px, 1fr))' }}>
+        {(achievements ?? []).map((a) => <AchievementBadge key={a.id} achievement={a} />)}
+      </Box>
     </Box>
   );
 }
