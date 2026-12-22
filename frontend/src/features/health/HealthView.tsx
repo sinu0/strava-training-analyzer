@@ -11,7 +11,7 @@ import TrendingDownIcon from '@mui/icons-material/TrendingDown';
 import TrendingFlatIcon from '@mui/icons-material/TrendingFlat';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import { Alert, Box, Button, CircularProgress, Collapse, Stack, TextField, Typography } from '@mui/material';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { EmptyState, EmptyValue, HeroCallout, PageHeader, Panel, ReadinessGauge, SegmentedTabs, StatusList, StatusPill, StatusRow, TrendChart } from '@/ui';
 
@@ -59,6 +59,8 @@ export default function HealthView({ model, entry }: HealthViewProps) {
   const t = healthMessages.useT();
   const [tab, setTab] = useState<HealthTab>('heart');
   const [formOpen, setFormOpen] = useState(false);
+  const formRef = useRef<HTMLDivElement>(null);
+  const showForm = () => formRef.current?.scrollIntoView({ block: 'start' });
   const { recovery } = model;
   const active = model.tabs[tab];
   const step = (by: number) => setTab((current) => TABS[Math.min(TABS.length - 1, Math.max(0, TABS.indexOf(current) + by))]!);
@@ -78,6 +80,7 @@ export default function HealthView({ model, entry }: HealthViewProps) {
                     eyebrow={t('recovery.title')}
                     title={<Box component="span" sx={{ display: 'inline-block', '&::first-letter': { textTransform: 'uppercase' } }}>{recovery.level}</Box>}
                     body={recovery.description}
+                    actions={recovery.score == null ? <Button variant="outlined" startIcon={<EditNoteIcon />} onClick={() => { setFormOpen(true); showForm(); }}>{t('form.title')}</Button> : undefined}
                     facts={recovery.alerts.length ? (
                       <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 1 }}>
                         {recovery.alerts.map((alert) => <StatusPill key={alert} label={alert} tone="warning" variant="outline" size="sm" />)}
@@ -137,13 +140,14 @@ export default function HealthView({ model, entry }: HealthViewProps) {
         </Box>
       </Box>
 
-      <Box data-section="entry" sx={{ mt: { xs: 4, md: 5 } }}>
+      <Box ref={formRef} data-section="entry" sx={{ scrollMarginTop: 80, mt: { xs: 4, md: 5 } }}>
         <Button variant="text" startIcon={<EditNoteIcon />} endIcon={formOpen ? <ExpandLessIcon /> : <ExpandMoreIcon />}
           aria-expanded={formOpen} aria-controls="health-manual-entry" onClick={() => setFormOpen((open) => !open)}>
           {t('form.title')}
         </Button>
         <Typography variant="body2" color="text.secondary" sx={{ ml: 1 }}>{t('form.subtitle')}</Typography>
-        <Collapse in={formOpen} id="health-manual-entry">
+        {/* scrolled again once unfolded: before that the page ends above the fields */}
+        <Collapse in={formOpen} id="health-manual-entry" onEntered={showForm}>
           <Box sx={{ display: 'grid', gap: 1.5, mt: 2, gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, minmax(0, 1fr))' }, maxWidth: 900 }}>
             {entry.fields.map((field) => (
               <TextField key={field.key} label={field.label} size="small" type="number" value={field.value} onChange={(event) => field.onChange(event.target.value)}

@@ -27,6 +27,11 @@ describe('buildScenarioModel', () => {
     expect(model.chartLabel).toBe('Scenariusz obciążenia od 2026-11-11 do 2026-11-24. Wartości końcowe: CTL 66,5, ATL 54,0, forma 12,5.');
   });
 
+  it('names no peak week when nothing loads the rider', () => {
+    const idle = { ...scenario, points: points.map((point) => ({ ...point, atl: 0.2 })) };
+    expect(buildScenarioModel({ ...base, scenario: idle }).conclusions.map((c) => c.text)).toEqual(['Dni bez planu = 0 TSS.']);
+  });
+
   it('splits the range into weeks with daily TSS bars and end-of-week values', () => {
     const { weeks } = buildScenarioModel(base);
     expect(weeks.map((w) => [w.title, w.range, w.ctl, w.atl, w.form, w.formTone, w.highlight])).toEqual([

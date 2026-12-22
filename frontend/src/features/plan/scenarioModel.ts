@@ -81,7 +81,7 @@ export function buildScenarioModel({ scenario, startCtl, target, t, locale }: Sc
   const tone = (delta: number, higherIsBetter: boolean): Tone => ((higherIsBetter ? delta >= 0 : delta <= 0) ? 'success' : 'error');
 
   const conclusions: ScenarioViewModel['conclusions'] = [];
-  if (weeks.length) conclusions.push({ text: t('peakWeek', { index: peak + 1, atl: fmt(weeks[peak]!.atl) }), tone: 'info' });
+  if (weeks[peak] && Math.round(weeks[peak].atl) > 0) conclusions.push({ text: t('peakWeek', { index: peak + 1, atl: fmt(weeks[peak].atl) }), tone: 'info' });
   if (goal) {
     conclusions.push(goal.form >= -10
       ? { text: t('targetFresh', { date: dayMonth(goal.date), form: signed(goal.form) }), tone: 'success' }
