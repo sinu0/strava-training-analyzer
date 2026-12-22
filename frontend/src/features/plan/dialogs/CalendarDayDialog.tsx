@@ -4,6 +4,7 @@ import { Alert, Dialog, DialogTitle, DialogContent, DialogActions, Button, Typog
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
+import ConfirmDelete from '@/components/common/ConfirmDelete';
 import WorkoutPowerChart from '@/features/workout/chart/WorkoutPowerChart';
 import { scheduledExportUrl } from '@/features/workout/workoutApi';
 import {
@@ -249,7 +250,11 @@ export default function CalendarDayDialog({ day: originalDay, open, onClose }: C
               <Button size="small" color="success" onClick={() => handleStatus('COMPLETED')}>{t('calendarDayDialog.markCompleted')}</Button>
               <Button size="small" color="warning" onClick={() => handleStatus('SKIPPED')}>{t('calendarDayDialog.skip')}</Button>
             </>}
-          {!!planned && <Button size="small" color="error" onClick={handleDelete}>{t('calendarDayDialog.delete')}</Button>}
+          {!!planned && (
+            <ConfirmDelete name={planned.workoutTemplateName ?? planned.plannedDescription ?? t('calendarDayDialog.defaultWorkoutName')} onConfirm={handleDelete}>
+              {(ask) => <Button size="small" color="error" onClick={ask}>{t('calendarDayDialog.delete')}</Button>}
+            </ConfirmDelete>
+          )}
         </Box>
       </DialogActions>
     </Dialog>

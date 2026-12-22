@@ -1,9 +1,13 @@
+import { useMemo } from 'react';
+
+import { useHistoryActivities } from '@/features/history/useHistory';
 import RouteMap from '@/features/routes/map/RouteMap';
 import { routePlannerControlsMessages } from '@/features/routes/messages';
 import MobileShortcutPinButton from '@/features/routes/MobileShortcutPinButton';
 import { useSaveUiPreferences, useUiPreferences } from '@/hooks/useUiPreferences';
 import { useI18n } from '@/i18n';
 import { ElevationProfile, Page } from '@/ui';
+import { decodePolyline } from '@/utils/map';
 
 import RoutePlannerView from './RoutePlannerView';
 import { useRoutePlannerState } from './useRoutePlannerState';
@@ -13,6 +17,10 @@ export default function RoutePlannerPage() {
   const planner = useRoutePlannerState();
   const preferences = useUiPreferences();
   const savePreferences = useSaveUiPreferences();
+  // the empty map opens where the last outdoor ride started
+  const rides = useHistoryActivities({ sportType: 'rides', page: 0, size: 100 });
+  const lastLine = rides.data?.items.find((ride) => !ride.indoor && ride.summaryPolyline)?.summaryPolyline;
+  const home = useMemo(() => (lastLine ? decodePolyline(lastLine)[0] ?? null : null), [lastLine]);
   const { t } = useI18n();
   const tr = routePlannerControlsMessages.useT();
 
@@ -33,6 +41,7 @@ export default function RoutePlannerPage() {
         ) : null}
         map={(
           <RouteMap
+            home={home}
             waypoints={planner.waypoints}
             polyline={planner.polyline}
             mapVariant={planner.mapVariant}

@@ -121,8 +121,6 @@ export const routePlannerControlsMessages = defineMessages({
       delete: 'Usuń',
       actions: 'Akcje',
       hint: 'Wybierz trasę, aby zobaczyć ją na mapie.',
-      confirmDeleteTitle: 'Usunąć trasę?',
-      confirmDelete: '„{name}” zniknie z listy. Tego nie można cofnąć.',
     },
     elevationProfile: {
       emptyHint: 'Dodaj punkty na mapie, aby zobaczyć profil wysokości',
@@ -277,8 +275,6 @@ export const routePlannerControlsMessages = defineMessages({
       delete: 'Delete',
       actions: 'Actions',
       hint: 'Pick a route to see it on the map.',
-      confirmDeleteTitle: 'Delete the route?',
-      confirmDelete: '“{name}” will leave the list. This cannot be undone.',
     },
     elevationProfile: {
       emptyHint: 'Add points on the map to see the elevation profile',

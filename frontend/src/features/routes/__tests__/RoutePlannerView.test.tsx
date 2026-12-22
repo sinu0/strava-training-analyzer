@@ -39,7 +39,7 @@ describe('RoutePlannerView', () => {
     expect(handleExportGpx).toHaveBeenCalledWith('route-1');
     fireEvent.click(screen.getAllByRole('button', { name: 'Usuń' })[1]!);
     expect(handleDeleteRoute).not.toHaveBeenCalled();
-    fireEvent.click(within(screen.getByRole('dialog', { name: 'Usunąć trasę?' })).getByRole('button', { name: 'Usuń' }));
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Usunąć „Ojców valley”?' })).getByRole('button', { name: 'Usuń' }));
     expect(handleDeleteRoute).toHaveBeenCalledWith('route-2');
   });
 

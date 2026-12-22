@@ -3,6 +3,7 @@ import {
 } from '@mui/material';
 import { useState } from 'react';
 
+import ConfirmDelete from '@/components/common/ConfirmDelete';
 import PolishDateField from '@/components/common/PolishDateField';
 import { getLocale } from '@/i18n';
 import { SettingsSection, SettingsStack, ErrorState, LoadingState, StatusItem, StatusList, StatusPill } from '@/ui';
@@ -45,9 +46,10 @@ function PeriodRow({ period }: { period: SensorPeriod }) {
               onClick={() => updateStatus.mutate({ id: period.id as string, status: 'REJECTED' })}>{t('periods.reject')}</Button>
           </>
         ) : (
-          <Button size="small" color="inherit" disabled={busy} onClick={() => remove.mutate(period.id as string)}>
-            {t('periods.remove')}
-          </Button>
+          <ConfirmDelete name={`${t(`sensor.${period.sensor}` as SensorKey)} ${formatDate(period.from)} – ${period.to ? formatDate(period.to) : t('periods.open')}`}
+            onConfirm={() => remove.mutate(period.id as string)}>
+            {(ask) => <Button size="small" color="inherit" disabled={busy} onClick={ask}>{t('periods.remove')}</Button>}
+          </ConfirmDelete>
         )}
       </Stack>
     </StatusItem>

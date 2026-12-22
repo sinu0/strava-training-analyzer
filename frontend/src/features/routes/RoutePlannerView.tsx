@@ -8,11 +8,10 @@ import LandscapeOutlinedIcon from '@mui/icons-material/LandscapeOutlined';
 import SaveOutlinedIcon from '@mui/icons-material/SaveOutlined';
 import UndoIcon from '@mui/icons-material/Undo';
 import { Box, Button, CircularProgress, IconButton, Stack, TextField, Typography } from '@mui/material';
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 
-import ConfirmDialog from '@/components/common/ConfirmDialog';
+import ConfirmDelete from '@/components/common/ConfirmDelete';
 import { routePlannerControlsMessages } from '@/features/routes/messages';
-import type { PlannedRoute } from '@/types/route';
 import { DataTable, EmptyState, EmptyValue, KeyNumbersBand, PageHeader, Panel } from '@/ui';
 
 import { RouteGeneratorPanel, RoutePreferencesPanel, type RouteGeneratorPanelProps, type RoutePreferencesPanelProps } from './RoutePlannerControls';
@@ -46,7 +45,6 @@ const GAP = 2;
 export default function RoutePlannerView({ planner: p, map, elevation, pin }: RoutePlannerViewProps) {
   const t = routePlannerControlsMessages.useT();
   const mapRef = useRef<HTMLDivElement>(null);
-  const [deleting, setDeleting] = useState<PlannedRoute | null>(null);
   const count = p.waypoints.length;
   const summary = count >= 2 ? buildRouteSummary({
     totalDistance: p.totalDistance, totalGain: p.totalGain, estimatedTimeSec: p.estimatedTimeSec, estimatedTss: p.estimatedTss,
@@ -96,9 +94,13 @@ export default function RoutePlannerView({ planner: p, map, elevation, pin }: Ro
                         <IconButton size="small" onClick={() => p.handleExportGpx(row.id)} aria-label={t('savedRoutes.downloadGpx')} title={t('savedRoutes.downloadGpx')}>
                           <DownloadIcon fontSize="small" />
                         </IconButton>
-                        <IconButton size="small" onClick={() => setDeleting(byId.get(row.id) ?? null)} aria-label={t('savedRoutes.delete')} title={t('savedRoutes.delete')}>
-                          <DeleteIcon fontSize="small" />
-                        </IconButton>
+                        <ConfirmDelete name={row.name} onConfirm={() => p.handleDeleteRoute(row.id)}>
+                          {(ask) => (
+                            <IconButton size="small" onClick={ask} aria-label={t('savedRoutes.delete')} title={t('savedRoutes.delete')}>
+                              <DeleteIcon fontSize="small" />
+                            </IconButton>
+                          )}
+                        </ConfirmDelete>
                       </Stack>
                     ),
                   },
@@ -127,16 +129,6 @@ export default function RoutePlannerView({ planner: p, map, elevation, pin }: Ro
           <RoutePreferencesPanel {...p} />
         </Stack>
       </Box>
-      {deleting ? (
-        <ConfirmDialog
-          open
-          title={t('savedRoutes.confirmDeleteTitle')}
-          message={t('savedRoutes.confirmDelete', { name: deleting.name })}
-          confirmLabel={t('savedRoutes.delete')}
-          onConfirm={() => { p.handleDeleteRoute(deleting.id); setDeleting(null); }}
-          onClose={() => setDeleting(null)}
-        />
-      ) : null}
     </Stack>
   );
 }
