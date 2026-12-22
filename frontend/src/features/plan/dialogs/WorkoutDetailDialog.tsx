@@ -82,7 +82,6 @@ export default function WorkoutDetailDialog({ template, open, onClose, onDelete 
           >
             {t('workoutDetailDialog.addToCalendarButton')}
           </Button>
-          <Button onClick={onClose}>{t('workoutDetailDialog.closeButton')}</Button>
         </DialogActions>
       </Dialog>
 

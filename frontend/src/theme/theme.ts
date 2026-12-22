@@ -755,7 +755,7 @@ export function createAppTheme(mode: AppColorMode = 'dark', loadingLabel = 'Load
           dividers: { borderColor: tokens.surfaceBorder },
         },
       },
-      MuiDialogActions: { styleOverrides: { root: { padding: '12px 24px 20px', gap: 8 } } },
+      MuiDialogActions: { styleOverrides: { root: { padding: '12px 24px 20px', gap: 8, flexWrap: 'wrap' } } },
       MuiDrawer: {
         styleOverrides: {
           paper: {

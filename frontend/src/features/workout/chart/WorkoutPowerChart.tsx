@@ -79,9 +79,10 @@ export default function WorkoutPowerChart({ steps, compact = false, actual, play
   // Y axis ticks
   const yTicks = [0, 25, 50, 75, 100, 125].filter((t) => t <= domainMax);
 
-  // X axis ticks – adaptive interval, max ~8 ticks
+  // X axis ticks – adaptive interval, up to 8 labels, fewer where they would touch (phones)
+  const maxTicks = Math.min(8, Math.max(2, Math.floor(contentW / 48)));
   const rawInterval = totalSec <= 3600 ? 300 : 600;
-  const tickInterval = Math.ceil(totalSec / 8 / rawInterval) * rawInterval;
+  const tickInterval = Math.ceil(totalSec / maxTicks / rawInterval) * rawInterval;
   const xTicks: number[] = [];
   for (let t = 0; t <= totalSec; t += tickInterval) xTicks.push(t);
 

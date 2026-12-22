@@ -59,6 +59,14 @@ describe('PlanPage', () => {
     expect(screen.getByText('Forma spada')).toBeDefined();
   });
 
+  it('plans an empty calendar day from the library with that date and the workout length', () => {
+    renderAt('/training?tab=library&date=2099-01-15');
+    fireEvent.click(screen.getByRole('button', { name: /^Próg/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Zaplanuj w planie' }));
+    expect((screen.getByLabelText('Data treningu') as HTMLInputElement).value).toBe('2099-01-15');
+    expect((screen.getByLabelText('Czas docelowy (min)') as HTMLInputElement).value).toBe('70');
+  });
+
   it('filters the library by type and search, with a power profile per tile', () => {
     renderAt('/training?tab=library');
     expect(screen.getByRole('img', { name: 'Tempo 2×20, 75 min' })).toBeDefined();
