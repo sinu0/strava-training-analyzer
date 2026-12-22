@@ -46,7 +46,7 @@ function buildSavedRoutePreview(route: PlannedRoute): RoutePreview {
     estimatedTimeSec: route.estimatedTimeSec,
     estimatedTss: route.estimatedTss,
     provider: 'saved',
-    profile: 'saved-route',
+    profile: '',
     pavedDistanceM: null,
     unpavedDistanceM: null,
     cyclewayDistanceM: null,
@@ -298,13 +298,13 @@ export function useRoutePlannerState() {
           const url = URL.createObjectURL(blob);
           const anchor = document.createElement('a');
           anchor.href = url;
-          anchor.download = 'route.gpx';
+          anchor.download = `${savedRoutes.find((saved) => saved.id === id)?.name ?? 'route'}.gpx`;
           anchor.click();
           URL.revokeObjectURL(url);
         },
       });
     },
-    [exportGpx],
+    [exportGpx, savedRoutes],
   );
 
   const applyAlternative = useCallback(

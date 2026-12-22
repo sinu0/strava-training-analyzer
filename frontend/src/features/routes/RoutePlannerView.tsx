@@ -8,8 +8,11 @@ import LandscapeOutlinedIcon from '@mui/icons-material/LandscapeOutlined';
 import SaveOutlinedIcon from '@mui/icons-material/SaveOutlined';
 import UndoIcon from '@mui/icons-material/Undo';
 import { Box, Button, CircularProgress, IconButton, Stack, TextField, Typography } from '@mui/material';
+import { useRef, useState } from 'react';
 
+import ConfirmDialog from '@/components/common/ConfirmDialog';
 import { routePlannerControlsMessages } from '@/features/routes/messages';
+import type { PlannedRoute } from '@/types/route';
 import { DataTable, EmptyState, EmptyValue, KeyNumbersBand, PageHeader, Panel } from '@/ui';
 
 import { RouteGeneratorPanel, RoutePreferencesPanel, type RouteGeneratorPanelProps, type RoutePreferencesPanelProps } from './RoutePlannerControls';
@@ -42,6 +45,8 @@ const GAP = 2;
  */
 export default function RoutePlannerView({ planner: p, map, elevation, pin }: RoutePlannerViewProps) {
   const t = routePlannerControlsMessages.useT();
+  const mapRef = useRef<HTMLDivElement>(null);
+  const [deleting, setDeleting] = useState<PlannedRoute | null>(null);
   const count = p.waypoints.length;
   const summary = count >= 2 ? buildRouteSummary({
     totalDistance: p.totalDistance, totalGain: p.totalGain, estimatedTimeSec: p.estimatedTimeSec, estimatedTss: p.estimatedTss,
@@ -65,9 +70,9 @@ export default function RoutePlannerView({ planner: p, map, elevation, pin }: Ro
       ) : null}
       <Box sx={{ display: 'grid', gap: GAP, alignItems: 'start', gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'minmax(0, 1fr) 400px' } }}>
         <Stack spacing={GAP} sx={{ minWidth: 0 }}>
-          <Panel sx={{ p: 0, overflow: 'hidden' }}><Box sx={{ height: { xs: 420, lg: 600 } }}>{map}</Box></Panel>
+          <Panel sx={{ p: 0, overflow: 'hidden' }}><Box ref={mapRef} sx={{ scrollMarginTop: 72, height: { xs: 420, lg: 600 } }}>{map}</Box></Panel>
           <Panel title={t('elevation.title')} icon={<LandscapeOutlinedIcon />} iconTone="primary">{elevation}</Panel>
-          <Panel title={t('page.savedRoutesTitle')} icon={<BookmarksOutlinedIcon />} iconTone="primary">
+          <Panel title={t('page.savedRoutesTitle')} description={p.savedRoutes.length ? t('savedRoutes.hint') : undefined} icon={<BookmarksOutlinedIcon />} iconTone="primary">
             {p.routesLoading ? <CircularProgress size={20} /> : p.savedRoutes.length === 0 ? (
               <EmptyState title={t('savedRoutes.emptyTitle')} description={t('savedRoutes.emptyDescription')} />
             ) : (
@@ -77,7 +82,13 @@ export default function RoutePlannerView({ planner: p, map, elevation, pin }: Ro
                 ]} rows={toSavedRouteRows(p.savedRoutes).map((row) => ({
                   id: row.id,
                   highlight: row.id === p.selectedRouteId,
-                  onClick: () => { const route = byId.get(row.id); if (route) p.handleSelectRoute(route); },
+                  onClick: () => {
+                    const route = byId.get(row.id);
+                    if (!route) return;
+                    p.handleSelectRoute(route);
+                    // on a phone the map is a screen above the list
+                    mapRef.current?.scrollIntoView({ block: 'nearest' });
+                  },
                   cells: {
                     name: <Box sx={{ whiteSpace: 'normal' }}>{row.name}<Typography variant="caption" component="div">{row.meta}</Typography></Box>,
                     actions: (
@@ -85,7 +96,7 @@ export default function RoutePlannerView({ planner: p, map, elevation, pin }: Ro
                         <IconButton size="small" onClick={() => p.handleExportGpx(row.id)} aria-label={t('savedRoutes.downloadGpx')} title={t('savedRoutes.downloadGpx')}>
                           <DownloadIcon fontSize="small" />
                         </IconButton>
-                        <IconButton size="small" onClick={() => p.handleDeleteRoute(row.id)} aria-label={t('savedRoutes.delete')} title={t('savedRoutes.delete')}>
+                        <IconButton size="small" onClick={() => setDeleting(byId.get(row.id) ?? null)} aria-label={t('savedRoutes.delete')} title={t('savedRoutes.delete')}>
                           <DeleteIcon fontSize="small" />
                         </IconButton>
                       </Stack>
@@ -116,6 +127,16 @@ export default function RoutePlannerView({ planner: p, map, elevation, pin }: Ro
           <RoutePreferencesPanel {...p} />
         </Stack>
       </Box>
+      {deleting ? (
+        <ConfirmDialog
+          open
+          title={t('savedRoutes.confirmDeleteTitle')}
+          message={t('savedRoutes.confirmDelete', { name: deleting.name })}
+          confirmLabel={t('savedRoutes.delete')}
+          onConfirm={() => { p.handleDeleteRoute(deleting.id); setDeleting(null); }}
+          onClose={() => setDeleting(null)}
+        />
+      ) : null}
     </Stack>
   );
 }

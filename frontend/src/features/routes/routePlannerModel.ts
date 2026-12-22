@@ -4,9 +4,11 @@ import type { PlannedRoute, RoutePreview } from '@/types/route';
 import { formatDuration } from '@/utils/formatters';
 
 type T = ReturnType<typeof routePlannerControlsMessages.useT>;
+type ShareKey = 'stats.pavedChip' | 'stats.unpavedChip' | 'stats.cyclewayChip' | 'stats.quietChip' | 'stats.cycleRouteChip' | 'stats.familiarChip';
 
-function coverage(distance: number | null | undefined, total: number): string {
-  return !distance || total <= 0 ? '—' : `${Math.round((distance / total) * 100)}%`;
+/** Share of the route; null when the router does not know it (saved and hand-drawn routes). */
+function share(key: ShareKey, distance: number | null | undefined, total: number, t: T): string | null {
+  return distance == null || total <= 0 ? null : t(key, { value: `${Math.round((distance / total) * 100)}%` });
 }
 
 export interface RouteSummaryInput {
@@ -36,12 +38,12 @@ export function buildRouteSummary(input: RouteSummaryInput, t: T): RouteSummary 
   const details = preview ? [
     input.routeProviderLabel ? t('stats.routingChip', { label: input.routeProviderLabel }) : null,
     preview.profile ? t('stats.profileChip', { label: formatRoutingProfile(preview.profile, t) }) : null,
-    t('stats.pavedChip', { value: coverage(preview.pavedDistanceM, totalDistance) }),
-    t('stats.unpavedChip', { value: coverage(preview.unpavedDistanceM, totalDistance) }),
-    t('stats.cyclewayChip', { value: coverage(preview.cyclewayDistanceM, totalDistance) }),
-    t('stats.quietChip', { value: coverage(preview.quietDistanceM, totalDistance) }),
-    preview.cycleRouteDistanceM != null ? t('stats.cycleRouteChip', { value: coverage(preview.cycleRouteDistanceM, totalDistance) }) : null,
-    preview.familiarDistanceM != null ? t('stats.familiarChip', { value: coverage(preview.familiarDistanceM, totalDistance) }) : null,
+    share('stats.pavedChip', preview.pavedDistanceM, totalDistance, t),
+    share('stats.unpavedChip', preview.unpavedDistanceM, totalDistance, t),
+    share('stats.cyclewayChip', preview.cyclewayDistanceM, totalDistance, t),
+    share('stats.quietChip', preview.quietDistanceM, totalDistance, t),
+    share('stats.cycleRouteChip', preview.cycleRouteDistanceM, totalDistance, t),
+    share('stats.familiarChip', preview.familiarDistanceM, totalDistance, t),
     input.generationInfo ? t('stats.inspirationChip', { name: input.generationInfo.sourceName }) : null,
   ].filter(Boolean).join(' · ') : null;
   return {
@@ -76,7 +78,9 @@ export function toSavedRouteRows(routes: PlannedRoute[]): SavedRouteRow[] {
     id: route.id,
     name: route.name,
     meta: [
-      `${(route.totalDistanceM / 1000).toFixed(1)} km`, `↑ ${Math.round(route.totalElevationGainM)} m`,
+      `${(route.totalDistanceM / 1000).toFixed(1)} km`,
+      // 0 means saved without elevation data, not a flat route
+      ...(route.totalElevationGainM > 0 ? [`↑ ${Math.round(route.totalElevationGainM)} m`] : []),
       formatDuration(route.estimatedTimeSec, 'text'), `TSS ${route.estimatedTss}`,
     ].join(' · '),
   }));

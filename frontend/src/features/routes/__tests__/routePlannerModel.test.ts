@@ -23,10 +23,12 @@ describe('buildRouteSummary', () => {
     const details = buildRouteSummary(input({ routePreview: { ...preview, cycleRouteDistanceM: 4400, familiarDistanceM: 8300 }, routeProviderLabel: 'Valhalla' }), t).details;
     expect(details).toContain('Routing: Valhalla');
     expect(details).toContain('Profil: Szosowo');
-    expect(details).toContain('Asfalt 80% · Szuter 20% · Infrastruktura rowerowa — · Spokojne odcinki —');
+    expect(details).toContain('Asfalt 80% · Szuter 20% · Infrastruktura rowerowa 0% · Spokojne odcinki 0%');
     expect(details).toContain('Szlaki 44% · Twoje drogi 83%');
     const bare = buildRouteSummary(input({ routePreview: { ...preview, cycleRouteDistanceM: null, familiarDistanceM: null } }), t).details;
     expect(bare).not.toMatch(/Szlaki|Twoje drogi/);
+    const saved = buildRouteSummary(input({ routePreview: { ...preview, profile: '', pavedDistanceM: null, unpavedDistanceM: null, cyclewayDistanceM: null, quietDistanceM: null, cycleRouteDistanceM: null, familiarDistanceM: null }, routeProviderLabel: 'Zapisana trasa' }), t).details;
+    expect(saved).toBe('Routing: Zapisana trasa');
   });
 
   it('translates notices and adds the weather and calculating lines', () => {
@@ -48,6 +50,7 @@ describe('plannerCaption / toSavedRouteRows / formatDuration', () => {
 
   it('summarises saved routes in one line', () => {
     expect(toSavedRouteRows(savedRoutes)[0]).toEqual({ id: 'route-1', name: 'Tyniec loop', meta: '12.4 km · ↑ 118 m · 29 min · TSS 24' });
+    expect(toSavedRouteRows([{ ...savedRoutes[0]!, totalElevationGainM: 0 }])[0]!.meta).toBe('12.4 km · 29 min · TSS 24');
   });
 
   it('formats minutes and hours', () => {

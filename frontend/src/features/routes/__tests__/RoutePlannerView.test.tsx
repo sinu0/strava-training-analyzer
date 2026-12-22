@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -27,14 +27,19 @@ describe('RoutePlannerView', () => {
     const handleSelectRoute = vi.fn();
     const handleExportGpx = vi.fn();
     const handleDeleteRoute = vi.fn();
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView; // missing in jsdom
     renderView({ handleSelectRoute, handleExportGpx, handleDeleteRoute, selectedRouteId: 'route-1' });
     const pick = screen.getByRole('button', { name: /^Ojców valley/ });
     expect(screen.getByRole('button', { name: /^Tyniec loop/ }).getAttribute('aria-pressed')).toBe('true');
     fireEvent.click(pick);
     expect(handleSelectRoute).toHaveBeenCalledWith(savedRoutes[1]);
+    expect(scrollIntoView).toHaveBeenCalled();
     fireEvent.click(screen.getAllByRole('button', { name: 'Pobierz GPX' })[0]!);
     expect(handleExportGpx).toHaveBeenCalledWith('route-1');
     fireEvent.click(screen.getAllByRole('button', { name: 'Usuń' })[1]!);
+    expect(handleDeleteRoute).not.toHaveBeenCalled();
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Usunąć trasę?' })).getByRole('button', { name: 'Usuń' }));
     expect(handleDeleteRoute).toHaveBeenCalledWith('route-2');
   });
 

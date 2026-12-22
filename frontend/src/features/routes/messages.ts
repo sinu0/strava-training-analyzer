@@ -120,6 +120,9 @@ export const routePlannerControlsMessages = defineMessages({
       downloadGpx: 'Pobierz GPX',
       delete: 'Usuń',
       actions: 'Akcje',
+      hint: 'Wybierz trasę, aby zobaczyć ją na mapie.',
+      confirmDeleteTitle: 'Usunąć trasę?',
+      confirmDelete: '„{name}” zniknie z listy. Tego nie można cofnąć.',
     },
     elevationProfile: {
       emptyHint: 'Dodaj punkty na mapie, aby zobaczyć profil wysokości',
@@ -273,6 +276,9 @@ export const routePlannerControlsMessages = defineMessages({
       downloadGpx: 'Download GPX',
       delete: 'Delete',
       actions: 'Actions',
+      hint: 'Pick a route to see it on the map.',
+      confirmDeleteTitle: 'Delete the route?',
+      confirmDelete: '“{name}” will leave the list. This cannot be undone.',
     },
     elevationProfile: {
       emptyHint: 'Add points on the map to see the elevation profile',
@@ -318,7 +324,6 @@ const PROFILE_KEYS = new Map<string, RoutePlannerKey>(Object.entries({
   gravel: 'routingProfile.gravel',
   trekking: 'routingProfile.trekking',
   hillclimb: 'routingProfile.hillclimb',
-  'saved-route': 'routingProfile.savedRoute',
   road: 'routingProfile.road',
   hybrid: 'routingProfile.hybrid',
   mountain: 'routingProfile.mountain',
