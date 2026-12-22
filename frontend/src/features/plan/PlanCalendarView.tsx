@@ -148,7 +148,7 @@ export default function PlanCalendarView({ model, onSelect, onMonth, onComplete,
       </Box>
 
       <Panel sx={{ pt: 2.5 }}>
-        <Box sx={{ display: 'grid', gap: 4, gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 1fr) auto' } }}>
+        <Box sx={{ display: 'grid', gap: 4, gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'minmax(0, 1fr) auto' } }}>
           <Box component="section" aria-label={t('rhythmTitle')} sx={{ minWidth: 0 }}>
             <Stack direction="row" spacing={2.5} sx={{ alignItems: 'flex-start' }}>
               <MonitorHeartOutlinedIcon fontSize="large" />
@@ -162,7 +162,7 @@ export default function PlanCalendarView({ model, onSelect, onMonth, onComplete,
           </Box>
           <Stack direction="row" spacing={4}>
             <Divider orientation="vertical" flexItem />
-            <Box component="section" aria-label={t('aheadTitle')} sx={{ minWidth: 300, pt: 1 }}>
+            <Box component="section" aria-label={t('aheadTitle')} sx={{ minWidth: { xs: 0, sm: 300 }, pt: 1 }}>
               <Typography variant="h4" component="h2">{t('aheadTitle')}</Typography>
               <Stack spacing={2} sx={{ mt: 2.5 }}>
                 {model.ahead.map((fact) => (

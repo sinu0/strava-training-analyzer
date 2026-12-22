@@ -157,14 +157,15 @@ export default function PlanLibraryView({ model, filters, onFilters, onSelect, o
           <Box component="section" aria-label={selected.name} sx={{ gridColumn: { md: '1 / -1', lg: 'auto' }, alignSelf: 'start', minWidth: 0 }}>
           <Panel>
             <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-              <StatusPill variant="outline" tone="primary" label={selected.category} />
-              <StatusPill variant="outline" label={selected.intensity} />
-              <Box sx={{ flex: 1 }} />
+              <Stack direction="row" useFlexGap sx={{ flex: 1, minWidth: 0, flexWrap: 'wrap', gap: 1 }}>
+                <StatusPill variant="outline" tone="primary" label={selected.category} />
+                <StatusPill variant="outline" label={selected.intensity} />
+              </Stack>
               <RoundAction variant="outline" size="md" icon={<MoreHorizRoundedIcon />} aria-label={t('workoutDetails')} onClick={onDetails} />
             </Stack>
             <Typography variant="display" component="h2" sx={{ mt: 2.5 }}>{selected.name}</Typography>
             {selected.description ? <Typography variant="body2" sx={{ mt: 1.5 }}>{selected.description}</Typography> : null}
-            <Stack direction="row" spacing={3} divider={<Divider orientation="vertical" flexItem />} sx={{ my: 3 }}>
+            <Stack direction="row" spacing={{ xs: 1.5, sm: 3 }} divider={<Divider orientation="vertical" flexItem />} sx={{ my: 3 }}>
               {selected.figures.map((figure) => (
                 <Box key={figure.key} sx={{ flex: 1 }}><Metric variant="kpi" label={hidden(figure.label)} value={figure.value} unit={` ${figure.unit}`} hint={figure.label} /></Box>
               ))}
