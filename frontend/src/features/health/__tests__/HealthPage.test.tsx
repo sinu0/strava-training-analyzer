@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
 
 beforeAll(() => {
@@ -146,5 +146,11 @@ describe('HealthPage', () => {
 
     expect(screen.getByText('Brak danych do oceny')).toBeDefined();
     expect(screen.queryByText('0')).toBeNull();
+
+    Element.prototype.scrollIntoView = vi.fn(); // missing in jsdom
+    const [action, toggle] = screen.getAllByRole('button', { name: 'Wprowadź metryki' });
+    expect(toggle!.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(action!);
+    expect(toggle!.getAttribute('aria-expanded')).toBe('true');
   });
 });

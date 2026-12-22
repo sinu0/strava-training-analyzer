@@ -4,6 +4,7 @@ import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YA
 
 import { segmentComponentsMessages } from '@/features/segments/components/messages';
 import SegmentRouteMap from '@/features/segments/components/SegmentRouteMap';
+import { getLocale } from '@/i18n';
 import type { SegmentComparison } from '@/types/segments';
 import { LegendStat, SegmentedTabs, useChartVisuals, useTokens } from '@/ui';
 import { formatDay } from '@/utils/formatters';
@@ -68,6 +69,7 @@ export default function SegmentComparisonVisual({ comparison }: SegmentCompariso
     const index = Number(state.activeTooltipIndex);
     setHoverIndex(Number.isFinite(index) ? index : null);
   };
+  const oneDecimal = (value: unknown) => Number(value).toLocaleString(getLocale(), { maximumFractionDigits: 1 });
   const distanceTick = (value: unknown) => `${Math.round(Number(value))} m`;
   const chartFor = (title: string, ariaLabel: string, key: string, unit: string, height: number, domain?: [string, string]) => (
     <Box>
@@ -77,8 +79,8 @@ export default function SegmentComparisonVisual({ comparison }: SegmentCompariso
           <LineChart data={chart} onMouseMove={onMove} onMouseLeave={() => setHoverIndex(null)} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
             <CartesianGrid {...visuals.grid} />
             <XAxis {...visuals.axis} dataKey="distanceM" tickFormatter={distanceTick} minTickGap={32} />
-            <YAxis {...visuals.axis} width={52} unit={` ${unit}`} domain={domain} />
-            <Tooltip {...visuals.tooltip} labelFormatter={distanceTick} />
+            <YAxis {...visuals.axis} width={52} unit={` ${unit}`} domain={domain} tickFormatter={oneDecimal} />
+            <Tooltip {...visuals.tooltip} labelFormatter={distanceTick} formatter={oneDecimal} />
             {comparison.series.map((series, index) => (
               <Line key={series.effortId} type="monotone" dataKey={`${series.effortId}:${key}`} name={seriesLabel(series.startedAt)}
                 {...lineStyle(index)} strokeWidth={index === 0 ? 2.5 : 1.75} dot={false} connectNulls />

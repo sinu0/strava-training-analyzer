@@ -35,7 +35,7 @@ describe('buildHealthModel', () => {
     const model = buildHealthModel({ overview: emptyHealthOverview, timeline: [], recovery: unknownRecovery, t, locale: 'pl-PL' });
 
     expect(model.recovery.score).toBeNull();
-    expect(model.recovery.description).toBe('Dodaj check-in, aby obliczyć regenerację.');
+    expect(model.recovery.description).toBe('Wpisz przez kilka dni tętno spoczynkowe lub HRV, a zobaczysz ocenę regeneracji.');
     expect(model.metrics.every((m) => m.value == null)).toBe(true);
     expect(Object.values(model.tabs).some((tab) => tab.hasData)).toBe(false);
   });
