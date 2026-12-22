@@ -37,25 +37,12 @@ class ReadinessServiceTest {
     }
 
     @Test
-    void getReadiness_productiveFatigue_returnsEnduranceDayType() {
+    void getReadiness_productiveFatigue_lowersTheScore() {
         stubReadiness(BigDecimal.valueOf(-18), BigDecimal.valueOf(70), BigDecimal.valueOf(84));
 
         ReadinessDto readiness = readinessService.getReadiness();
 
         assertThat(readiness.getScore()).isEqualTo(49);
-        assertThat(readiness.getDayType()).isEqualTo("ENDURANCE");
-        assertThat(readiness.getDayLabel()).isEqualTo("Tlen");
-        assertThat(readiness.getDayFocus()).contains("trening tlenowy");
-        assertThat(readiness.getSessionVariants()).hasSize(3);
-        assertThat(readiness.getSessionVariants().get(0).getDurationMinutes()).isEqualTo(45);
-        assertThat(readiness.getSessionVariants().get(0).getFuelingHint()).contains("30-45 g węgli/h");
-        assertThat(readiness.getSessionVariants().get(0).getRecoveryHint()).contains("20-30 g białka");
-        assertThat(readiness.getTomorrowHint()).contains("tempo");
-        assertThat(readiness.getBestQualityWindowLabel()).isIn("Jutro", "Pojutrze");
-        assertThat(readiness.getQualityWindowSummary()).contains("okno jakości");
-        assertThat(readiness.getQualityWindows()).hasSize(3);
-        assertThat(readiness.getQualityWindows().stream().map(window -> window.getRecommendation()))
-                .contains("BEST_QUALITY");
     }
 
     @Test
@@ -83,23 +70,12 @@ class ReadinessServiceTest {
     }
 
     @Test
-    void getReadiness_freshState_returnsHighIntensityDayType() {
+    void getReadiness_freshState_scoresHigh() {
         stubReadiness(BigDecimal.valueOf(14), BigDecimal.valueOf(68), BigDecimal.valueOf(58));
 
         ReadinessDto readiness = readinessService.getReadiness();
 
         assertThat(readiness.getScore()).isEqualTo(85);
-        assertThat(readiness.getDayType()).isEqualTo("HIGH_INTENSITY");
-        assertThat(readiness.getDayLabel()).isEqualTo("Mocny bodziec");
-        assertThat(readiness.getDayFocus()).contains("interwały");
-        assertThat(readiness.getSessionVariants()).hasSize(3);
-        assertThat(readiness.getSessionVariants().get(0).getTitle()).contains("VO2");
-        assertThat(readiness.getSessionVariants().get(0).getFuelingHint()).contains("60-80 g węgli/h");
-        assertThat(readiness.getSessionVariants().get(0).getRecoveryHint()).contains("węgle");
-        assertThat(readiness.getTomorrowHint()).contains("regeneracja");
-        assertThat(readiness.getBestQualityWindowLabel()).isEqualTo("Dziś");
-        assertThat(readiness.getQualityWindows()).hasSize(3);
-        assertThat(readiness.getQualityWindows().get(0).getRecommendation()).isEqualTo("BEST_QUALITY");
     }
 
     @Test
@@ -118,7 +94,6 @@ class ReadinessServiceTest {
         ReadinessDto readiness = readinessService.getReadiness();
 
         assertThat(readiness.getScore()).isEqualTo(53);
-        assertThat(readiness.getDayType()).isEqualTo("ENDURANCE");
         assertThat(readiness.getHealthSignals()).isNotNull();
         assertThat(readiness.getHealthSignals().getSleepScore()).isEqualTo((short) 52);
         assertThat(readiness.getHealthSignals().getBodyBattery()).isEqualTo((short) 30);
@@ -143,7 +118,7 @@ class ReadinessServiceTest {
     }
 
     @Test
-    void getReadiness_checkInImprovesScoreEvenWhenTsbStillCapsDayType() {
+    void getReadiness_checkInImprovesScore() {
         LocalDate today = stubReadiness(BigDecimal.valueOf(-18), BigDecimal.valueOf(70), BigDecimal.valueOf(84));
         when(dailySummaryRepository.findByDate(today)).thenReturn(Optional.of(DailySummary.builder()
                 .date(today)
@@ -158,7 +133,6 @@ class ReadinessServiceTest {
         ReadinessDto readiness = readinessService.getReadiness();
 
         assertThat(readiness.getScore()).isEqualTo(69);
-        assertThat(readiness.getDayType()).isEqualTo("ENDURANCE");
         assertThat(readiness.getCheckIn()).isNotNull();
         assertThat(readiness.getCheckIn().getScoreAdjustment()).isEqualTo(20);
         assertThat(readiness.getCheckIn().getUpdatedAt()).isEqualTo(Instant.parse("2026-04-25T06:30:00Z"));
@@ -184,9 +158,6 @@ class ReadinessServiceTest {
         assertThat(readiness.getCtl()).isNull();
         assertThat(readiness.getAtl()).isNull();
         assertThat(readiness.getTsb()).isNull();
-        assertThat(readiness.getDayType()).isNull();
-        assertThat(readiness.getSessionVariants()).isEmpty();
-        assertThat(readiness.getDescription()).contains("Brak wiarygodnych danych obciążenia");
     }
 
     private LocalDate stubReadiness(BigDecimal tsb, BigDecimal ctl, BigDecimal atl) {

@@ -33,7 +33,6 @@ export type SegmentEffort = ApiShape<Schemas['SegmentEffortDto'], {
   deviceWatts?: boolean | null;
   differenceToBestSec?: number | null;
   previousBestElapsedTimeSec?: number | null;
-  achievementLabel?: string | null;
   routePolyline?: string | null;
 }>;
 

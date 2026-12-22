@@ -60,7 +60,15 @@ function getInitialLanguage(): Language {
   }
 }
 
-export function I18nProvider({ children }: { children: ReactNode }) {
+let selectedLanguage: Language | undefined;
+
+/** The language the user chose, before its catalog has loaded; the API is asked in this one. */
+export function getSelectedLanguage(): Language {
+  selectedLanguage ??= getInitialLanguage();
+  return selectedLanguage;
+}
+
+export function I18nProvider({ children, onLanguageChange }: { children: ReactNode; onLanguageChange?: () => void }) {
   const [language, setLanguageState] = useState<Language>(getInitialLanguage);
   // The active catalog follows `language` once its messages are loaded (Polish meanwhile).
   const [catalog, setCatalog] = useState<{ language: Language; messages: Messages }>({ language: 'pl', messages: pl });
@@ -72,7 +80,9 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     } catch {
       // The language stays usable for the session in private or restricted browsers.
     }
-  }, []);
+    selectedLanguage = nextLanguage;
+    onLanguageChange?.();
+  }, [onLanguageChange]);
 
   const toggleLanguage = useCallback(() => {
     setLanguage(language === 'pl' ? 'en' : 'pl');

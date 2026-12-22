@@ -23,10 +23,13 @@ const queryClient = new QueryClient({
   },
 });
 
+// the backend writes some texts itself: ask again in the new language
+const refetchTexts = () => void queryClient.invalidateQueries();
+
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <QueryClientProvider client={queryClient}>
-      <I18nProvider>
+      <I18nProvider onLanguageChange={refetchTexts}>
         <ThemeModeProvider>
           <AppUiProvider>
             <CssBaseline />

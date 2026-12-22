@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.application.dto.RideSampleDto;
+import pl.strava.analizator.domain.i18n.Lang;
 import pl.strava.analizator.domain.model.RideSample;
 import pl.strava.analizator.domain.model.WorkoutExecution;
 import pl.strava.analizator.domain.port.ActivityFileEncoder;
@@ -49,14 +50,14 @@ public class RideRecordingService {
                 .sorted(Comparator.comparingLong(RideSample::getElapsedMs))
                 .forEach(sample -> unique.putIfAbsent(sample.getElapsedMs(), sample));
         if (unique.isEmpty()) {
-            throw new RideRecordingNotFoundException("Ten trening nie ma nagrania z aplikacji");
+            throw new RideRecordingNotFoundException(Lang.of("Ten trening nie ma nagrania z aplikacji", "This workout has no recording from the app"));
         }
         return encoder.encode(execution, List.copyOf(unique.values()));
     }
 
     private WorkoutExecution requireExecution(UUID executionId) {
         return executions.findById(executionId)
-                .orElseThrow(() -> new RideRecordingNotFoundException("Nie znaleziono wykonania treningu: " + executionId));
+                .orElseThrow(() -> new RideRecordingNotFoundException(Lang.of("Nie znaleziono wykonania treningu: ", "Workout run not found: ") + executionId));
     }
 
     private static RideSample toDomain(RideSampleDto dto) {

@@ -203,8 +203,6 @@ public class V2ActivityService {
                 .trainingScore(effect.getTrainingScore())
                 .aerobicTe(effect.getAerobicTe())
                 .anaerobicTe(effect.getAnaerobicTe())
-                .aerobicLabel(effect.getAerobicLabel())
-                .anaerobicLabel(effect.getAnaerobicLabel())
                 .primaryBenefit(effect.getPrimaryBenefit())
                 .secondaryBenefit(effect.getSecondaryBenefit())
                 .recoveryTimeHours(effect.getRecoveryTimeHours())

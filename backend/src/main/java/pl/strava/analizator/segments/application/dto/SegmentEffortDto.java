@@ -35,6 +35,5 @@ public class SegmentEffortDto {
     private Integer differenceToBestSec;
     private boolean recordAtTime;
     private Integer previousBestElapsedTimeSec;
-    private String achievementLabel;
     private String routePolyline;
 }

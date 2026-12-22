@@ -2,6 +2,8 @@ package pl.strava.analizator.gamification.application;
 
 import java.math.BigDecimal;
 import java.time.DayOfWeek;
+import java.time.Month;
+import java.time.format.TextStyle;
 import java.time.OffsetDateTime;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -13,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import lombok.RequiredArgsConstructor;
+import pl.strava.analizator.domain.i18n.Lang;
 import pl.strava.analizator.domain.model.ActivityCoreView;
 import pl.strava.analizator.domain.port.ActivityReadRepository;
 
@@ -51,18 +54,17 @@ public class SeasonWrappedService {
                 .orElse(null);
 
         // Best month = most moving hours (no TSS here; hours are known for every ride)
-        Map<String, Double> monthHours = new LinkedHashMap<>();
+        Map<Month, Double> monthHours = new LinkedHashMap<>();
         for (var a : activities) {
             if (a.getStartedAt() != null) {
-                String month = String.format("%02d", a.getStartedAt().atZoneSameInstant(zone).getMonthValue());
+                Month month = a.getStartedAt().atZoneSameInstant(zone).getMonth();
                 monthHours.merge(month, a.getMovingTimeSec() != null ? a.getMovingTimeSec() / 3600.0 : 0, Double::sum);
             }
         }
-        String bestMonth = monthHours.entrySet().stream()
+        String bestMonthLabel = monthHours.entrySet().stream()
                 .max(Map.Entry.comparingByValue())
-                .map(Map.Entry::getKey)
+                .map(best -> capitalized(best.getKey().getDisplayName(TextStyle.FULL_STANDALONE, Lang.locale())))
                 .orElse("—");
-        String bestMonthLabel = getMonthLabel(bestMonth);
 
         // Favorite time of day
         Map<String, Long> hours = activities.stream()
@@ -76,14 +78,14 @@ public class SeasonWrappedService {
                 .orElse("—");
 
         // Favorite day of week
-        Map<String, Long> days = activities.stream()
+        Map<DayOfWeek, Long> days = activities.stream()
                 .filter(a -> a.getStartedAt() != null)
                 .collect(Collectors.groupingBy(
-                        a -> getDayLabel(a.getStartedAt().atZoneSameInstant(zone).getDayOfWeek()),
+                        a -> a.getStartedAt().atZoneSameInstant(zone).getDayOfWeek(),
                         Collectors.counting()));
         String favoriteDay = days.entrySet().stream()
                 .max(Map.Entry.comparingByValue())
-                .map(Map.Entry::getKey)
+                .map(best -> capitalized(best.getKey().getDisplayName(TextStyle.FULL_STANDALONE, Lang.locale())))
                 .orElse("—");
 
         // the year's streak and active days (any activity, as the streak badges); the lifetime figures showed as the year's
@@ -93,8 +95,8 @@ public class SeasonWrappedService {
         int totalActiveDays = activeDays.size();
 
         // Fun facts
-        String distanceFun = String.format("%s × Warszawa–Kraków (300 km)", roundStr(totalKm / 300.0));
-        String elevationFun = String.format("%s × Rysy (2499 m n.p.m.)", roundStr(totalElevation / 2499.0));
+        String distanceFun = String.format(Lang.of("%s × Warszawa–Kraków (300 km)", "%s × Warsaw–Kraków (300 km)"), roundStr(totalKm / 300.0));
+        String elevationFun = String.format(Lang.of("%s × Rysy (2499 m n.p.m.)", "%s × Mount Rysy (2499 m)"), roundStr(totalElevation / 2499.0));
 
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("year", year);
@@ -125,27 +127,10 @@ public class SeasonWrappedService {
 
     private double toDouble(BigDecimal v) { return v != null ? v.doubleValue() : 0.0; }
     private double round(double v) { return Math.round(v * 10.0) / 10.0; }
-    private String roundStr(double v) { return String.format("%.1f", v); }
+    private String roundStr(double v) { return String.format(Lang.locale(), "%.1f", v); }
 
-    private String getDayLabel(DayOfWeek day) {
-        return switch (day) {
-            case MONDAY -> "Poniedziałek";
-            case TUESDAY -> "Wtorek";
-            case WEDNESDAY -> "Środa";
-            case THURSDAY -> "Czwartek";
-            case FRIDAY -> "Piątek";
-            case SATURDAY -> "Sobota";
-            case SUNDAY -> "Niedziela";
-        };
-    }
-
-    private String getMonthLabel(String mm) {
-        return switch (mm) {
-            case "01" -> "Styczeń"; case "02" -> "Luty"; case "03" -> "Marzec";
-            case "04" -> "Kwiecień"; case "05" -> "Maj"; case "06" -> "Czerwiec";
-            case "07" -> "Lipiec"; case "08" -> "Sierpień"; case "09" -> "Wrzesień";
-            case "10" -> "Październik"; case "11" -> "Listopad"; case "12" -> "Grudzień";
-            default -> mm;
-        };
+    /** "Poniedziałek", "Styczeń": the standalone form with a capital letter. */
+    private static String capitalized(String name) {
+        return name.substring(0, 1).toUpperCase(Lang.locale()) + name.substring(1);
     }
 }

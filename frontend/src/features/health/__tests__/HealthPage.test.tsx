@@ -68,10 +68,10 @@ describe('HealthPage', () => {
         remSleepSeconds: 5400,
         awakeSleepSeconds: 1800,
       },
-      hrvTrend: { current: 45.5, periodAvg: 42.0, sevenDayAvg: 44.0, direction: 'rosnący', directionCode: 'RISING' },
+      hrvTrend: { current: 45.5, periodAvg: 42.0, sevenDayAvg: 44.0, directionCode: 'RISING' },
       sleepTrend: { latestScore: 82, avgScore: 78.5, avgDurationSeconds: 27000 },
       stressTrend: { current: 35, avg: 38.0 },
-      restingHrTrend: { current: 52, avg: 53.5, direction: 'malejący', directionCode: 'FALLING' },
+      restingHrTrend: { current: 52, avg: 53.5, directionCode: 'FALLING' },
     };
 
     const recovery = { score: 75, level: 'dobra regeneracja', description: 'Dobry poziom.', alerts: [] };
@@ -99,10 +99,10 @@ describe('HealthPage', () => {
   it('renders alerts when recovery has warnings', () => {
     const overview = {
       latest: null,
-      hrvTrend: { current: null, periodAvg: null, sevenDayAvg: null, direction: 'brak danych' },
+      hrvTrend: { current: null, periodAvg: null, sevenDayAvg: null, directionCode: null },
       sleepTrend: { latestScore: null, avgScore: null, avgDurationSeconds: null },
       stressTrend: { current: null, avg: null },
-      restingHrTrend: { current: null, avg: null, direction: 'stabilny', directionCode: 'FLAT' },
+      restingHrTrend: { current: null, avg: null, directionCode: 'FLAT' },
     };
 
     const recovery = {
@@ -130,10 +130,10 @@ describe('HealthPage', () => {
   it('renders unknown recovery without presenting a zero score', () => {
     const overview = {
       latest: null,
-      hrvTrend: { current: null, periodAvg: null, sevenDayAvg: null, direction: 'brak danych' },
+      hrvTrend: { current: null, periodAvg: null, sevenDayAvg: null, directionCode: null },
       sleepTrend: { latestScore: null, avgScore: null, avgDurationSeconds: null },
       stressTrend: { current: null, avg: null },
-      restingHrTrend: { current: null, avg: null, direction: 'brak danych' },
+      restingHrTrend: { current: null, avg: null, directionCode: null },
     };
     vi.mocked(useHealthModule.useHealthOverview).mockReturnValue({ data: overview, isLoading: false } as any);
     vi.mocked(useHealthModule.useHealthTimeline).mockReturnValue({ data: [], isLoading: false } as any);

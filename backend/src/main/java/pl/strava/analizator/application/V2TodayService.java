@@ -22,6 +22,7 @@ import pl.strava.analizator.application.dto.ActivitySummaryDto;
 import pl.strava.analizator.application.dto.PmcDataDto;
 import pl.strava.analizator.application.dto.TodayDto;
 import pl.strava.analizator.application.dto.TrainingPlanDto;
+import pl.strava.analizator.domain.i18n.Lang;
 import pl.strava.analizator.domain.model.AthleteProfile;
 import pl.strava.analizator.domain.port.AthleteProfileRepository;
 
@@ -54,7 +55,7 @@ public class V2TodayService {
         if (lastActivity != null) {
             evidence.add(TodayDto.EvidenceDto.builder()
                     .code("LAST_ACTIVITY")
-                    .message(lastActivity.getName() != null ? lastActivity.getName() : "Ostatni trening")
+                    .message(lastActivity.getName() != null ? lastActivity.getName() : Lang.of("Ostatni trening", "Last workout"))
                     .source("activities")
                     .asOf(lastActivity.getStartedAt().atZoneSameInstant(clock.getZone()).toLocalDate())
                     .build());
@@ -67,7 +68,7 @@ public class V2TodayService {
         if (load != null) {
             evidence.add(TodayDto.EvidenceDto.builder()
                     .code("TRAINING_LOAD")
-                    .message("Obciążenie 7/42 dni: " + dataLabel(loadAnalytics.getAvailability().name()))
+                    .message(Lang.of("Obciążenie 7/42 dni: ", "7/42-day load: ") + dataLabel(loadAnalytics.getAvailability().name()))
                     .source("daily_metrics")
                     .asOf(load.getAsOf())
                     .build());
@@ -82,12 +83,12 @@ public class V2TodayService {
         boolean healthAvailable = health != null && DataAvailability.AVAILABLE == health.availability();
         if (profileReady) {
             evidence.add(TodayDto.EvidenceDto.builder().code("ATHLETE_PROFILE")
-                    .message("Profil zawiera FTP i próg tętna")
+                    .message(Lang.of("Profil zawiera FTP i próg tętna", "The profile has an FTP and a heart-rate threshold"))
                     .source("athlete_profile").asOf(today).build());
         }
         if (healthAvailable) {
             evidence.add(TodayDto.EvidenceDto.builder().code("HEALTH_RECOVERY")
-                    .message("Dane regeneracji są dostępne")
+                    .message(Lang.of("Dane regeneracji są dostępne", "Recovery data is available"))
                     .source("daily_summaries").asOf(today).build());
         }
         List<TrainingPlanDto> upcoming = trainingPlanService.getPlans(today, today.plusDays(14));
@@ -146,10 +147,10 @@ public class V2TodayService {
 
     static String trainingStateMessage(String state) {
         return switch (state) {
-            case "POSITIVE_ADAPTATION" -> "Niższe tętno przy tej samej mocy i normalne odczucia: organizm się adaptuje";
-            case "OVERREACHING_SUSPECTED" -> "Niższe tętno przy tej samej mocy, ale sesje są odczuwalnie cięższe: możliwe przeciążenie — rozważ 2–3 lżejsze dni";
-            case "ACUTE_FATIGUE" -> "Wyższe tętno przy tej samej mocy i słabsze wyniki: ostre zmęczenie, upał albo infekcja";
-            case "LOWER_HR_UNCONFIRMED" -> "Niższe tętno przy tej samej mocy — oceń RPE, żeby odróżnić formę od przeciążenia";
+            case "POSITIVE_ADAPTATION" -> Lang.of("Niższe tętno przy tej samej mocy i normalne odczucia: organizm się adaptuje", "Lower heart rate at the same power and normal effort: your body is adapting");
+            case "OVERREACHING_SUSPECTED" -> Lang.of("Niższe tętno przy tej samej mocy, ale sesje są odczuwalnie cięższe: możliwe przeciążenie — rozważ 2–3 lżejsze dni", "Lower heart rate at the same power, but sessions feel harder: possible overreaching — consider 2–3 easier days");
+            case "ACUTE_FATIGUE" -> Lang.of("Wyższe tętno przy tej samej mocy i słabsze wyniki: ostre zmęczenie, upał albo infekcja", "Higher heart rate at the same power and weaker results: acute fatigue, heat or an infection");
+            case "LOWER_HR_UNCONFIRMED" -> Lang.of("Niższe tętno przy tej samej mocy — oceń RPE, żeby odróżnić formę od przeciążenia", "Lower heart rate at the same power — rate your RPE to tell fitness from overreaching");
             default -> null;
         };
     }
@@ -166,7 +167,7 @@ public class V2TodayService {
             ActivityDataQualityDto quality = dataQualityService.get(activity.getId());
             evidence.add(TodayDto.EvidenceDto.builder()
                     .code("DATA_QUALITY")
-                    .message("Jakość ostatniej aktywności: " + qualityLabel(quality.getStatus()))
+                    .message(Lang.of("Jakość ostatniej aktywności: ", "Data quality of the last activity: ") + qualityLabel(quality.getStatus()))
                     .source("data_quality")
                     .asOf(activity.getStartedAt().atZoneSameInstant(clock.getZone()).toLocalDate())
                     .build());
@@ -236,18 +237,18 @@ public class V2TodayService {
 
     private static String dataLabel(String availability) {
         return switch (availability == null ? "" : availability) {
-            case "AVAILABLE" -> "dane pełne";
-            case "PARTIAL" -> "dane częściowe";
-            case "UNKNOWN" -> "brak danych";
+            case "AVAILABLE" -> Lang.of("dane pełne", "complete data");
+            case "PARTIAL" -> Lang.of("dane częściowe", "partial data");
+            case "UNKNOWN" -> Lang.of("brak danych", "no data");
             default -> String.valueOf(availability);
         };
     }
 
     private static String qualityLabel(String status) {
         return switch (status == null ? "" : status) {
-            case "AVAILABLE" -> "pełna";
-            case "PARTIAL" -> "częściowa";
-            case "UNKNOWN" -> "nieznana";
+            case "AVAILABLE" -> Lang.of("pełna", "complete");
+            case "PARTIAL" -> Lang.of("częściowa", "partial");
+            case "UNKNOWN" -> Lang.of("nieznana", "unknown");
             default -> String.valueOf(status);
         };
     }
@@ -256,25 +257,25 @@ public class V2TodayService {
                                    TodayDto.LoadSnapshotDto load, BigDecimal loadCoverage,
                                    boolean profileReady, boolean healthAvailable,
                                    TodayDto.RecommendationDto recommendation, List<String> reasons) {
-        if (lastActivity == null) reasons.add("Brak aktywności do porównania");
-        if (quality == null) reasons.add("Brak oceny jakości ostatniej aktywności");
+        if (lastActivity == null) reasons.add(Lang.of("Brak aktywności do porównania", "No activity to compare with"));
+        if (quality == null) reasons.add(Lang.of("Brak oceny jakości ostatniej aktywności", "The last activity has no data-quality rating"));
         else if (!"AVAILABLE".equals(quality.getStatus())) {
-            reasons.add("Jakość ostatniej aktywności: " + qualityLabel(quality.getStatus()));
+            reasons.add(Lang.of("Jakość ostatniej aktywności: ", "Data quality of the last activity: ") + qualityLabel(quality.getStatus()));
         }
-        if (load == null) reasons.add("Brak wiarygodnej historii obciążenia");
-        else if (load.getAvailability() != DataAvailability.AVAILABLE) reasons.add("Historia obciążenia jest niepełna.");
-        if (loadCoverage == null) reasons.add("Brak informacji o pokryciu obciążenia aktywności");
+        if (load == null) reasons.add(Lang.of("Brak wiarygodnej historii obciążenia", "No reliable load history"));
+        else if (load.getAvailability() != DataAvailability.AVAILABLE) reasons.add(Lang.of("Historia obciążenia jest niepełna.", "The load history is incomplete."));
+        if (loadCoverage == null) reasons.add(Lang.of("Brak informacji o pokryciu obciążenia aktywności", "It is not known how many activities have a load"));
         else if (!reliableCoverage(loadCoverage)) {
-            reasons.add("Obciążenie rozpoznane dla " + loadCoverage.multiply(BigDecimal.valueOf(100))
-                    .setScale(0, java.math.RoundingMode.HALF_UP) + "% aktywności");
+            reasons.add(Lang.of("Obciążenie rozpoznane dla ", "Load is known for ") + loadCoverage.multiply(BigDecimal.valueOf(100))
+                    .setScale(0, java.math.RoundingMode.HALF_UP) + Lang.of("% aktywności", "% of activities"));
         }
-        if (!profileReady) reasons.add("Profil wymaga FTP oraz LTHR lub tętna maksymalnego");
-        if (!healthAvailable) reasons.add("Brak pełnych danych zdrowotnych i regeneracyjnych");
-        if (recommendation == null) reasons.add("Rekomendacja nie jest dostępna");
+        if (!profileReady) reasons.add(Lang.of("Profil wymaga FTP oraz LTHR lub tętna maksymalnego", "The profile needs an FTP and an LTHR or maximum heart rate"));
+        if (!healthAvailable) reasons.add(Lang.of("Brak pełnych danych zdrowotnych i regeneracyjnych", "Health and recovery data is incomplete"));
+        if (recommendation == null) reasons.add(Lang.of("Rekomendacja nie jest dostępna", "The recommendation is not available"));
         if (lastActivity != null && quality != null && "AVAILABLE".equals(quality.getStatus())
                 && load != null && DataAvailability.AVAILABLE == load.getAvailability() && reliableCoverage(loadCoverage) && profileReady && healthAvailable
                 && recommendation != null) {
-            reasons.add("Aktywność, obciążenie, profil, regeneracja i rekomendacja mają aktualne źródła");
+            reasons.add(Lang.of("Aktywność, obciążenie, profil, regeneracja i rekomendacja mają aktualne źródła", "Activity, load, profile, recovery and recommendation all have current data"));
             return "HIGH";
         }
         return lastActivity != null && (quality != null || load != null || recommendation != null)

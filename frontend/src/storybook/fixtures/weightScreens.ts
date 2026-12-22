@@ -24,14 +24,13 @@ export const weightOverview: WeightOverview = {
   weeklyTrainingCalories: 5400,
   adjustedDailyTdee: 3420,
   recommendedDailyCalories: 3070,
-  weeklyWeightChange: -0.2,
-  dataConfidence: 'wysoki', dataConfidenceCode: 'HIGH',
+  weeklyWeightChange: -0.2, dataConfidenceCode: 'HIGH',
 };
 
 export const emptyWeightOverview: WeightOverview = {
   currentWeightKg: null, goal: null, energyNeedPartial: false, dailyCaloricNeed: null, dailyDeficitOrSurplus: null, weeksRemaining: null,
   history: [], weeklyTrainingCalories: null, adjustedDailyTdee: null, recommendedDailyCalories: null,
-  weeklyWeightChange: null, dataConfidence: null, dataConfidenceCode: null,
+  weeklyWeightChange: null, dataConfidenceCode: null,
 };
 
 /** Key mirrors hooks/useWeight.ts `useWeightOverview`. */

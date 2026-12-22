@@ -22,6 +22,7 @@ import com.garmin.fit.WktStepTarget;
 import com.garmin.fit.WorkoutMesg;
 import com.garmin.fit.WorkoutStepMesg;
 
+import pl.strava.analizator.domain.i18n.Lang;
 import pl.strava.analizator.domain.model.WorkoutStep;
 import pl.strava.analizator.domain.model.WorkoutTemplate;
 
@@ -95,7 +96,7 @@ public final class FitWorkoutEncoder {
                 step.getOnPowerPctFtpLow(), step.getOnPowerPctFtpHigh(),
                 step.getOnHeartRateBpmLow(), step.getOnHeartRateBpmHigh(),
                 step.getOnCadenceRpmLow(), step.getOnCadenceRpmHigh(),
-                Intensity.ACTIVE, step.getName() != null ? step.getName() : "Interwał",
+                Intensity.ACTIVE, step.getName() != null ? step.getName() : Lang.of("Interwał", "Interval"),
                 step.getInstructions(), false));
         // no rest is no rest: a null one would be an open lap-button step stalling every repeat, 0 a 0 ms step
         if (step.getOffDurationSec() != null && step.getOffDurationSec() > 0) result.add(buildStep(
@@ -108,7 +109,7 @@ public final class FitWorkoutEncoder {
             result.add(new FitStep(
                     (byte) WktStepDuration.REPEAT_UNTIL_STEPS_CMPLT.getValue(), firstStepIndex,
                     (byte) WktStepTarget.OPEN.getValue(), repeat, 0, 0,
-                    (byte) Intensity.ACTIVE.getValue(), "Powtórz ×" + repeat, null,
+                    (byte) Intensity.ACTIVE.getValue(), Lang.of("Powtórz ×", "Repeat ×") + repeat, null,
                     null, null, null, null));
         }
     }

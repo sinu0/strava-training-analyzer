@@ -18,6 +18,7 @@ import pl.strava.analizator.application.dto.LoadScenarioDto;
 import pl.strava.analizator.application.dto.LoadScenarioPointDto;
 import pl.strava.analizator.application.dto.PmcDataDto;
 import pl.strava.analizator.application.dto.TrainingPlanDto;
+import pl.strava.analizator.domain.i18n.Lang;
 
 @Service
 @RequiredArgsConstructor
@@ -41,7 +42,7 @@ public class LoadScenarioService {
         if (baseline == null || isMissingBaseline(baseline)) {
             return LoadScenarioDto.builder()
                     .from(from).to(to).availability(DataAvailability.UNKNOWN)
-                    .assumptions(List.of("Brak bieżących CTL/ATL; scenariusz nie został policzony od sztucznego zera."))
+                    .assumptions(List.of(Lang.of("Brak bieżących CTL/ATL; scenariusz nie został policzony od sztucznego zera.", "No current CTL/ATL; the scenario was not calculated from a made-up zero.")))
                     .points(List.of()).build();
         }
 
@@ -77,9 +78,9 @@ public class LoadScenarioService {
         return LoadScenarioDto.builder()
                 .from(from).to(to).availability(DataAvailability.AVAILABLE)
                 .assumptions(List.of(
-                        "Scenariusz deterministyczny, nie prognoza wyniku.",
-                        "CTL ma stałą czasową 42 dni, ATL 7 dni.",
-                        "Dni bez zaplanowanego TSS przyjmują obciążenie 0."))
+                        Lang.of("Scenariusz deterministyczny, nie prognoza wyniku.", "A calculation from your plan, not a forecast of results."),
+                        Lang.of("CTL ma stałą czasową 42 dni, ATL 7 dni.", "CTL has a time constant of 42 days, ATL 7 days."),
+                        Lang.of("Dni bez zaplanowanego TSS przyjmują obciążenie 0.", "Days without a planned TSS count as 0.")))
                 .points(points).build();
     }
 

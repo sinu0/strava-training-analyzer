@@ -14,6 +14,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import pl.strava.analizator.application.dto.WorkoutExecutionEventRequest;
+import pl.strava.analizator.domain.i18n.Lang;
 import pl.strava.analizator.domain.model.TrainingPlan;
 import pl.strava.analizator.domain.model.TrainingPlanStatus;
 import pl.strava.analizator.domain.model.WorkoutExecution;
@@ -48,7 +49,7 @@ public class WorkoutExecutionService {
             return reconcileAndSave(existing.get(), now(requestedAt));
         }
         executionRepository.findActive().ifPresent(active -> {
-            throw new IllegalStateException("Inne wykonanie treningu jest już aktywne: " + active.getId());
+            throw new IllegalStateException(Lang.of("Inne wykonanie treningu jest już aktywne: ", "Another workout is already running: ") + active.getId());
         });
         TrainingPlan plan = trainingPlanRepository.findById(scheduledWorkoutId)
                 .orElseThrow(() -> new NotFoundException("Scheduled workout not found: " + scheduledWorkoutId));

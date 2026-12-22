@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.application.NotFoundException;
 import pl.strava.analizator.domain.geo.Geo;
+import pl.strava.analizator.domain.i18n.Lang;
 import pl.strava.analizator.routes.domain.PlannedRoute;
 import pl.strava.analizator.routes.domain.RoutePlanningPreferences;
 import pl.strava.analizator.routes.domain.RoutePreview;
@@ -62,7 +63,7 @@ public class RoutePlannerService {
 
     public PlannedRoute getRoute(UUID id) {
         return routeRepository.findById(id)
-                .orElseThrow(() -> new RouteNotFoundException("Trasa nie została znaleziona: " + id));
+                .orElseThrow(() -> new RouteNotFoundException(Lang.of("Trasa nie została znaleziona: ", "Route not found: ") + id));
     }
 
     public RoutePreview previewRoute(List<double[]> waypoints, RoutePlanningPreferences preferences) {

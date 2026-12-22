@@ -4,6 +4,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Locale;
 
+import pl.strava.analizator.domain.i18n.Lang;
 import pl.strava.analizator.domain.model.WorkoutStep;
 import pl.strava.analizator.domain.model.WorkoutTemplate;
 
@@ -52,7 +53,7 @@ public final class ZwoEncoder {
         if (open || power == null || "freeride".equals(type)) {
             // ERG needs a power target: heart-rate or target-less steps ride free, with the target as a cue
             element(sb, "FreeRide", "Duration=\"" + (open ? OPEN_STEP_SEC : step.getDurationSec()) + "\"" + cadence(step.getCadenceRpmLow(), step.getCadenceRpmHigh(), "Cadence"),
-                    cues(step.getInstructions(), hrCue(step.getHeartRateBpmLow(), step.getHeartRateBpmHigh()), open ? OPEN_CUE : null));
+                    cues(step.getInstructions(), hrCue(step.getHeartRateBpmLow(), step.getHeartRateBpmHigh()), open ? Lang.of("Krok otwarty: przejdź dalej, gdy skończysz", "Open step: move on when you are done") : null));
             return;
         }
         int duration = step.getDurationSec();
@@ -104,8 +105,6 @@ public final class ZwoEncoder {
                 repeat, on, off, onPower / 100.0, (offPower != null ? offPower : 50) / 100.0) + cad, cues(step.getInstructions()));
     }
 
-    private static final String OPEN_CUE = "Krok otwarty: przejdź dalej, gdy skończysz";
-
     private static boolean isOpen(String durationType) {
         return durationType != null && (durationType.equalsIgnoreCase("OPEN") || durationType.equalsIgnoreCase("LAP_BUTTON"));
     }
@@ -123,7 +122,7 @@ public final class ZwoEncoder {
 
     private static String hrCue(Integer low, Integer high) {
         if (low == null && high == null) return null;
-        return "Tętno " + (low != null && high != null ? low + "–" + high : low != null ? "≥ " + low : "≤ " + high) + " bpm";
+        return Lang.of("Tętno ", "Heart rate ") + (low != null && high != null ? low + "–" + high : low != null ? "≥ " + low : "≤ " + high) + " bpm";
     }
 
     private static List<String> cues(String... texts) {

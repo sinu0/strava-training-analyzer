@@ -1,12 +1,18 @@
 package pl.strava.analizator.domain.model;
 
+import pl.strava.analizator.domain.i18n.Lang;
+
 /** Training goal kinds. Constant names are the wire/stored values; labels are shown in decision reasons. */
 public enum GoalType {
-    FTP("rozwój FTP"), ENDURANCE("wytrzymałość"), CONSISTENCY("regularność"), EVENT("wydarzenie");
+    FTP("rozwój FTP", "FTP gains"), ENDURANCE("wytrzymałość", "endurance"), CONSISTENCY("regularność", "consistency"), EVENT("wydarzenie", "an event");
 
-    private final String label;
+    private final String polish;
+    private final String english;
 
-    GoalType(String label) { this.label = label; }
+    GoalType(String polish, String english) {
+        this.polish = polish;
+        this.english = english;
+    }
 
-    public String label() { return label; }
+    public String label() { return Lang.of(polish, english); }
 }

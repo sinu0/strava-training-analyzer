@@ -2,6 +2,7 @@ import { Button, Typography } from '@mui/material';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import apiClient from '@/api/client';
 import { defineMessages } from '@/i18n/defineMessages';
 import { I18nProvider, useI18n } from '@/i18n/I18nContext';
 import { en } from '@/i18n/locales/en';
@@ -81,6 +82,21 @@ describe('I18nProvider', () => {
     window.localStorage.setItem('strava-analizator.language', 'en');
     render(<I18nProvider><Probe /></I18nProvider>);
     await waitFor(() => expect(screen.getByTestId('probe').textContent).toBe('en:en-GB:Today'), SWITCH_TIMEOUT);
+  });
+
+  it('asks the API in the chosen language and says when it changed', async () => {
+    const asked: unknown[] = [];
+    const ask = () => apiClient.get('/x', {
+      adapter: async (config) => {
+        asked.push(config.headers.get('Accept-Language'));
+        return { data: null, status: 200, statusText: 'OK', headers: {}, config };
+      },
+    });
+    render(<I18nProvider onLanguageChange={() => void ask()}><Probe /></I18nProvider>);
+    fireEvent.click(screen.getByRole('button', { name: 'toggle' }));
+    await waitFor(() => expect(asked).toEqual(['en']));
+    fireEvent.click(screen.getByRole('button', { name: 'toggle' }));
+    await waitFor(() => expect(asked).toEqual(['en', 'pl']));
   });
 
   it('falls back to Polish without a provider', () => {

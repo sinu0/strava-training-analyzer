@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.application.PolylineCodec;
 import pl.strava.analizator.domain.geo.Geo;
+import pl.strava.analizator.domain.i18n.Lang;
 import pl.strava.analizator.routes.application.dto.RouteGenerationRequestDto;
 import pl.strava.analizator.domain.model.Activity;
 import pl.strava.analizator.routes.domain.GeneratedRouteSuggestion;
@@ -67,7 +68,7 @@ public class RouteGeneratorService {
         }
 
         if (suggestions.isEmpty()) {
-            throw new IllegalArgumentException("Nie udało się wygenerować trasy na bazie historii.");
+            throw new IllegalArgumentException(Lang.of("Nie udało się wygenerować trasy na bazie historii.", "Could not generate a route from your history."));
         }
 
         return suggestions;
@@ -105,14 +106,14 @@ public class RouteGeneratorService {
 
         List<RouteTemplate> templates = collectTemplates();
         if (templates.isEmpty()) {
-            throw new IllegalArgumentException("Brak historycznych tras do wygenerowania nowej propozycji.");
+            throw new IllegalArgumentException(Lang.of("Brak historycznych tras do wygenerowania nowej propozycji.", "There are no past routes to build a new one from."));
         }
 
         double[] requestedStart = request.startPointCoordinates();
         List<RouteTemplate> candidateTemplates = filterTemplatesByStart(templates, requestedStart);
         if (candidateTemplates.isEmpty()) {
             throw new IllegalArgumentException(
-                    "Brak historycznych tras w poblizu wybranego punktu startu. Wybierz start blizej swoich poprzednich przejazdow albo najpierw zapisz kilka tras w tej okolicy.");
+                    Lang.of("Brak historycznych tras w poblizu wybranego punktu startu. Wybierz start blizej swoich poprzednich przejazdow albo najpierw zapisz kilka tras w tej okolicy.", "There are no past routes near this start. Pick a start closer to your earlier rides, or save a few routes in this area first."));
         }
 
         return new GenerationContext(
@@ -213,7 +214,7 @@ public class RouteGeneratorService {
         }
 
         if (bestSuggestion == null) {
-            throw new IllegalArgumentException("Nie udało się wygenerować trasy na bazie historii.");
+            throw new IllegalArgumentException(Lang.of("Nie udało się wygenerować trasy na bazie historii.", "Could not generate a route from your history."));
         }
 
         return bestSuggestion;
@@ -473,10 +474,10 @@ public class RouteGeneratorService {
 
     private String describeStrategy(String style, int targetDistanceKm, int variationLevel, RouteTemplate template) {
         return switch (style) {
-            case "longer" -> "Wariant dłuższej pętli na bazie „" + template.name() + "” (~" + targetDistanceKm + " km, losowość " + variationLevel + "%).";
-            case "harder" -> "Wariant trudniejszy z większym naciskiem na przewyższenia, inspirowany „" + template.name() + "”.";
-            case "easier" -> "Wariant łagodniejszy i spokojniejszy, oparty o „" + template.name() + "”.";
-            default -> "Wariant podobny do historycznej trasy „" + template.name() + "”, lekko zrandomizowany dla świeżości przebiegu.";
+            case "longer" -> Lang.of("Wariant dłuższej pętli na bazie „", "A longer loop based on “") + template.name() + "” (~" + targetDistanceKm + Lang.of(" km, losowość ", " km, randomness ") + variationLevel + "%).";
+            case "harder" -> Lang.of("Wariant trudniejszy z większym naciskiem na przewyższenia, inspirowany „", "A harder version with more climbing, inspired by “") + template.name() + "”.";
+            case "easier" -> Lang.of("Wariant łagodniejszy i spokojniejszy, oparty o „", "An easier, calmer version based on “") + template.name() + "”.";
+            default -> Lang.of("Wariant podobny do historycznej trasy „", "Similar to your past route “") + template.name() + Lang.of("”, lekko zrandomizowany dla świeżości przebiegu.", "”, slightly randomised to keep it fresh.");
         };
     }
 
@@ -493,7 +494,7 @@ public class RouteGeneratorService {
         }
 
         return new RouteTemplate(
-                route.getName() == null || route.getName().isBlank() ? "Zapisana trasa" : route.getName(),
+                route.getName() == null || route.getName().isBlank() ? Lang.of("Zapisana trasa", "Saved route") : route.getName(),
                 "planned-route",
                 route.getPolyline(),
                 distance,
@@ -519,7 +520,7 @@ public class RouteGeneratorService {
         }
 
         return new RouteTemplate(
-                activity.getName() == null || activity.getName().isBlank() ? "Aktywność historyczna" : activity.getName(),
+                activity.getName() == null || activity.getName().isBlank() ? Lang.of("Aktywność historyczna", "Past activity") : activity.getName(),
                 "activity",
                 polyline,
                 distance,

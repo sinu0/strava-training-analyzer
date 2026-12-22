@@ -9,6 +9,7 @@ import java.util.Objects;
 import org.springframework.stereotype.Service;
 import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.application.dto.WeeklyReviewDto;
+import pl.strava.analizator.domain.i18n.Lang;
 import pl.strava.analizator.domain.model.TrainingDecisionEngine;
 import pl.strava.analizator.domain.model.TrainingPlanStatus;
 import pl.strava.analizator.domain.port.ActivityRepository;
@@ -25,7 +26,7 @@ public class WeeklyReviewService {
 
     public WeeklyReviewDto review(LocalDate from) {
         LocalDate to = from.plusDays(6);
-        if (from.isAfter(LocalDate.now(clock))) throw new IllegalArgumentException("Review wymaga rozpoczętego tygodnia");
+        if (from.isAfter(LocalDate.now(clock))) throw new IllegalArgumentException(Lang.of("Review wymaga rozpoczętego tygodnia", "A review needs a week that has started"));
         var scheduled = plans.findByDateRange(from, to);
         var start = from.atStartOfDay(clock.getZone()).toOffsetDateTime();
         var end = to.plusDays(1).atStartOfDay(clock.getZone()).toOffsetDateTime();
@@ -43,15 +44,15 @@ public class WeeklyReviewService {
                 || (p.getStatus() != TrainingPlanStatus.SKIPPED && plansByDay.get(p.getDate()) == 1 && ridesByDay.getOrDefault(p.getDate(), 0L) == 1)).count();
         var rpe = responses.stream().map(r -> r.getRpe()).filter(Objects::nonNull).mapToInt(Integer::intValue).average();
         var reasons = new ArrayList<String>();
-        if (scheduled.isEmpty()) reasons.add("Brak planu: nie oceniono zgodności wykonania.");
-        if (rpe.isEmpty()) reasons.add("Brak odczuć po treningach: reakcja na obciążenie jest nieznana.");
+        if (scheduled.isEmpty()) reasons.add(Lang.of("Brak planu: nie oceniono zgodności wykonania.", "No plan: compliance was not rated."));
+        if (rpe.isEmpty()) reasons.add(Lang.of("Brak odczuć po treningach: reakcja na obciążenie jest nieznana.", "No ratings after workouts: the response to the load is unknown."));
         boolean plannedDurationKnown = scheduled.stream().allMatch(p -> p.getPlannedDurationMin() != null);
         boolean actualDurationKnown = rides.stream().allMatch(a -> a.getMovingTimeSec() != null);
-        if (!plannedDurationKnown || !actualDurationKnown) reasons.add("Brak czasu części sesji: nie podano pozornej sumy minut.");
-        if (!to.isBefore(LocalDate.now(clock))) reasons.add("Tydzień jest w toku; nie oceniono jeszcze niewykonanych sesji.");
+        if (!plannedDurationKnown || !actualDurationKnown) reasons.add(Lang.of("Brak czasu części sesji: nie podano pozornej sumy minut.", "Some sessions have no duration, so the total minutes are not shown."));
+        if (!to.isBefore(LocalDate.now(clock))) reasons.add(Lang.of("Tydzień jest w toku; nie oceniono jeszcze niewykonanych sesji.", "The week is still in progress; sessions not done yet were not rated."));
         String advice = rpe.isPresent() && rpe.getAsDouble() >= 8
-                ? "Zgłoszony wysiłek był wysoki. Przy następnym treningu ogranicz intensywność i sprawdź regenerację."
-                : "Utrzymaj zaplanowaną dostępność; nie nadrabiaj opuszczonych sesji przez kumulowanie obciążenia.";
+                ? Lang.of("Zgłoszony wysiłek był wysoki. Przy następnym treningu ogranicz intensywność i sprawdź regenerację.", "You reported a high effort. Keep the next workout easier and check your recovery.")
+                : Lang.of("Utrzymaj zaplanowaną dostępność; nie nadrabiaj opuszczonych sesji przez kumulowanie obciążenia.", "Keep to the planned time; do not make up missed sessions by piling up load.");
         return WeeklyReviewDto.builder().from(from).to(to).plannedSessions(scheduled.size()).completedSessions(completed)
                 .activityCount(rides.size()).plannedMinutes(plannedDurationKnown ? scheduled.stream().mapToInt(p -> p.getPlannedDurationMin()).sum() : null)
                 .actualMinutes(actualDurationKnown ? rides.stream().mapToInt(a -> a.getMovingTimeSec()).sum()/60 : null)

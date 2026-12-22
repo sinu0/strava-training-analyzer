@@ -171,7 +171,6 @@ class WeightServiceCalibrationTest {
 
         WeightOverviewDto result = weightService.getOverview();
 
-        assertThat(result.getDataConfidence()).isEqualTo("wysoki");
         assertThat(result.getDataConfidenceCode()).isEqualTo("HIGH");
     }
 
@@ -186,7 +185,7 @@ class WeightServiceCalibrationTest {
 
         WeightOverviewDto result = weightService.getOverview();
 
-        assertThat(result.getDataConfidence()).isEqualTo("niski");
+        assertThat(result.getDataConfidenceCode()).isEqualTo("LOW");
     }
 
     @Test

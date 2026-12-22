@@ -1,5 +1,6 @@
 package pl.strava.analizator.application;
 
+import pl.strava.analizator.domain.i18n.Lang;
 import pl.strava.analizator.preferences.application.TrainingPreferencesService;
 import pl.strava.analizator.health.application.HealthService;
 import pl.strava.analizator.domain.model.DataAvailability;
@@ -53,11 +54,11 @@ public class AthleteSnapshotService {
                 .map(a -> a.getMovingTimeSec()).filter(Objects::nonNull).mapToInt(Integer::intValue).sum() / 60);
         var rpe = recent.stream().map(f -> f.getRpe()).filter(Objects::nonNull).mapToInt(Integer::intValue).average();
         List<String> gaps = new ArrayList<>();
-        if (latest == null || latest.getDate().isBefore(date.minusDays(1))) gaps.add("Brak aktualnego obciążenia; sprawdź synchronizację i przeliczenia.");
-        if (load.getAvailability() != DataAvailability.AVAILABLE) gaps.add("Niepełne pokrycie historii obciążenia.");
-        if (recovery == null || recovery.availability() != DataAvailability.AVAILABLE) gaps.add("Brak pełnych danych regeneracji.");
-        if (profile == null || !profile.hasFtp()) gaps.add("Brak potwierdzonego FTP w profilu.");
-        if (settings.getGoalType() == null) gaps.add("Cel treningowy nie został ustawiony.");
+        if (latest == null || latest.getDate().isBefore(date.minusDays(1))) gaps.add(Lang.of("Brak aktualnego obciążenia; sprawdź synchronizację i przeliczenia.", "No current load; check the sync and recalculation."));
+        if (load.getAvailability() != DataAvailability.AVAILABLE) gaps.add(Lang.of("Niepełne pokrycie historii obciążenia.", "The load history has gaps."));
+        if (recovery == null || recovery.availability() != DataAvailability.AVAILABLE) gaps.add(Lang.of("Brak pełnych danych regeneracji.", "Recovery data is incomplete."));
+        if (profile == null || !profile.hasFtp()) gaps.add(Lang.of("Brak potwierdzonego FTP w profilu.", "The profile has no confirmed FTP."));
+        if (settings.getGoalType() == null) gaps.add(Lang.of("Cel treningowy nie został ustawiony.", "No training goal is set."));
         boolean blocked = settings.getConstraints().stream().anyMatch(c -> !date.isBefore(c.getFrom()) && !date.isAfter(c.getTo()) && "BLOCKED".equals(c.getType()));
         boolean returning = settings.getConstraints().stream().anyMatch(c -> !date.isBefore(c.getFrom()) && !date.isAfter(c.getTo()) && "RETURN_TO_TRAINING".equals(c.getType()));
         return AthleteSnapshot.builder().date(date).timezone(clock.getZone().getId())

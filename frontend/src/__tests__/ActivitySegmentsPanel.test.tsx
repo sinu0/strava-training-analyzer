@@ -8,7 +8,7 @@ import theme from '@/theme/theme';
 
 vi.mock('@/features/segments/components/SegmentRouteMap', () => ({ default: () => <div data-testid="activity-segment-map" /> }));
 vi.mock('@/hooks/useSegments', () => ({
-  useActivitySegments: () => ({ data: { activityId: 'activity-1', routePolyline: 'encoded-route', availability: 'AVAILABLE', backfillStatus: 'RUNNING', personalBestConfirmed: false, efforts: [{ id: 'effort-1', segmentId: 7, segmentName: 'Leśny podjazd', activityId: 'activity-1', startedAt: '2026-09-01T08:00:00Z', sequence: 0, elapsedTimeSec: 95, averagePowerW: 240, averageHeartrate: 145, averageSpeedMs: 8, averageCadence: 82, personalRank: 2, differenceToBestSec: 5, recordAtTime: false, achievementLabel: '2. wynik' }] }, isLoading: false, isError: false }),
+  useActivitySegments: () => ({ data: { activityId: 'activity-1', routePolyline: 'encoded-route', availability: 'AVAILABLE', backfillStatus: 'RUNNING', personalBestConfirmed: false, efforts: [{ id: 'effort-1', segmentId: 7, segmentName: 'Leśny podjazd', activityId: 'activity-1', startedAt: '2026-09-01T08:00:00Z', sequence: 0, elapsedTimeSec: 95, averagePowerW: 240, averageHeartrate: 145, averageSpeedMs: 8, averageCadence: 82, personalRank: 2, differenceToBestSec: 5, recordAtTime: false, }] }, isLoading: false, isError: false }),
 }));
 
 describe('ActivitySegmentsPanel', () => {

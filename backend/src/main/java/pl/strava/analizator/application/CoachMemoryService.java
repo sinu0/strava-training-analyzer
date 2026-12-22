@@ -21,6 +21,7 @@ import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.application.dto.CoachMemoryPreferenceDto;
 import pl.strava.analizator.application.dto.CoachMemorySummaryDto;
 import pl.strava.analizator.application.dto.RecordAdjustmentFeedbackRequest;
+import pl.strava.analizator.domain.i18n.Lang;
 import pl.strava.analizator.domain.model.AdjustmentFeedbackDecision;
 import pl.strava.analizator.domain.model.TrainingAdjustmentFeedback;
 import pl.strava.analizator.domain.port.TrainingAdjustmentFeedbackRepository;
@@ -63,11 +64,7 @@ public class CoachMemoryService {
                         OffsetDateTime.now(ZoneOffset.UTC).minusDays(COACH_MEMORY_LOOKBACK_DAYS)))
                 .orElse(List.of());
         if (feedback.isEmpty()) {
-            return CoachMemorySummaryDto.builder()
-                    .headline("Planner dopiero uczy się twoich korekt.")
-                    .coachNote("Brak zapisanej historii decyzji dla sugestii planera.")
-                    .preferences(List.of())
-                    .build();
+            return CoachMemorySummaryDto.builder().preferences(List.of()).build();
         }
 
         List<CoachMemoryPreferenceDto> preferences = feedback.stream()
@@ -79,8 +76,6 @@ public class CoachMemoryService {
                 .toList();
 
         return CoachMemorySummaryDto.builder()
-                .headline(buildCoachMemoryHeadline(preferences))
-                .coachNote(buildCoachMemoryNote(preferences))
                 .preferences(preferences)
                 .build();
     }
@@ -105,12 +100,12 @@ public class CoachMemoryService {
             return null;
         }
         if (preference.getAcceptanceRate() >= COACH_MEMORY_CLEAR_PREFERENCE) {
-            return "Pamięć coacha: zwykle akceptujesz takie korekty — " + preference.getGuidance();
+            return Lang.of("Pamięć coacha: zwykle akceptujesz takie korekty — ", "Coach memory: you usually accept this kind of change — ") + preference.getGuidance();
         }
         if (preference.getAcceptanceRate() <= (1 - COACH_MEMORY_CLEAR_PREFERENCE)) {
-            return "Pamięć coacha: zwykle odrzucasz taki ruch — " + preference.getGuidance();
+            return Lang.of("Pamięć coacha: zwykle odrzucasz taki ruch — ", "Coach memory: you usually reject this kind of change — ") + preference.getGuidance();
         }
-        return "Pamięć coacha: przy tej korekcie decyzje są mieszane.";
+        return Lang.of("Pamięć coacha: przy tej korekcie decyzje są mieszane.", "Coach memory: your answers to this change are mixed.");
     }
 
     private CoachMemoryPreferenceDto toCoachMemoryPreference(String suggestionType, List<TrainingAdjustmentFeedback> feedback) {
@@ -128,62 +123,28 @@ public class CoachMemoryService {
                 .build();
     }
 
-    private String buildCoachMemoryHeadline(List<CoachMemoryPreferenceDto> preferences) {
-        CoachMemoryPreferenceDto strongest = preferences.stream().findFirst().orElse(null);
-        if (strongest == null || feedbackCount(strongest) < COACH_MEMORY_MIN_SIGNALS) {
-            return "Planner dopiero łapie twoje wzorce decyzji.";
-        }
-        if (strongest.getAcceptanceRate() >= COACH_MEMORY_CLEAR_PREFERENCE) {
-            return strongest.getSuggestionType() + " zwykle przechodzi bez tarcia.";
-        }
-        if (strongest.getAcceptanceRate() <= (1 - COACH_MEMORY_CLEAR_PREFERENCE)) {
-            return strongest.getSuggestionType() + " zwykle odbija się od twojej decyzji.";
-        }
-        return "Pamięć korekt jest jeszcze mieszana.";
-    }
-
-    private String buildCoachMemoryNote(List<CoachMemoryPreferenceDto> preferences) {
-        List<String> highlights = preferences.stream()
-                .filter(preference -> feedbackCount(preference) >= COACH_MEMORY_MIN_SIGNALS)
-                .map(preference -> {
-                    if (preference.getAcceptanceRate() >= COACH_MEMORY_CLEAR_PREFERENCE) {
-                        return preference.getSuggestionType() + " zwykle akceptowany";
-                    }
-                    if (preference.getAcceptanceRate() <= (1 - COACH_MEMORY_CLEAR_PREFERENCE)) {
-                        return preference.getSuggestionType() + " częściej odrzucany";
-                    }
-                    return preference.getSuggestionType() + " nadal bez jasnego wzorca";
-                })
-                .limit(3)
-                .toList();
-        if (highlights.isEmpty()) {
-            return "Brakuje jeszcze powtarzalnych decyzji, żeby mocniej personalizować korekty.";
-        }
-        return String.join(". ", highlights) + ".";
-    }
-
     private String buildCoachMemoryGuidance(String suggestionType, double acceptanceRate) {
         if (acceptanceRate >= COACH_MEMORY_CLEAR_PREFERENCE) {
             return switch (suggestionType) {
-                case "LIGHTEN" -> "najpierw tniesz koszt zamiast kasować bodziec.";
-                case "SHIFT" -> "lepiej działa przesunięcie bodźca niż jazda na siłę.";
-                case "RECOVER" -> "regeneracja zwykle ratuje kolejny ważny dzień.";
-                case "AUTO_SWAP" -> "równoważny wariant dnia zwykle ci pasuje.";
-                case "TAPER" -> "ochrona świeżości przed ważnym terminem zwykle się broni.";
-                default -> "ten typ korekty zwykle dobrze trafia.";
+                case "LIGHTEN" -> Lang.of("najpierw tniesz koszt zamiast kasować bodziec.", "you cut the load first instead of dropping the session.");
+                case "SHIFT" -> Lang.of("lepiej działa przesunięcie bodźca niż jazda na siłę.", "moving the session works better than forcing it.");
+                case "RECOVER" -> Lang.of("regeneracja zwykle ratuje kolejny ważny dzień.", "recovery usually saves the next important day.");
+                case "AUTO_SWAP" -> Lang.of("równoważny wariant dnia zwykle ci pasuje.", "an equivalent session usually suits you.");
+                case "TAPER" -> Lang.of("ochrona świeżości przed ważnym terminem zwykle się broni.", "protecting freshness before an important date usually pays off.");
+                default -> Lang.of("ten typ korekty zwykle dobrze trafia.", "this kind of change usually fits.");
             };
         }
         if (acceptanceRate <= (1 - COACH_MEMORY_CLEAR_PREFERENCE)) {
             return switch (suggestionType) {
-                case "LIGHTEN" -> "częściej bronisz pełnego bodźca albo wolisz przesunięcie.";
-                case "SHIFT" -> "rzadko przesuwasz akcent, więc potrzebna jest mocniejsza alternatywa na dziś.";
-                case "RECOVER" -> "pełne odpuszczenie rzadko jest twoim pierwszym wyborem.";
-                case "AUTO_SWAP" -> "automat warto traktować jako awaryjne obejście, nie domyślny ruch.";
-                case "TAPER" -> "zwykle chcesz jeszcze podtrzymać rytm zamiast mocno odcinać koszt.";
-                default -> "ten typ korekty wymaga lepszego uzasadnienia.";
+                case "LIGHTEN" -> Lang.of("częściej bronisz pełnego bodźca albo wolisz przesunięcie.", "you tend to keep the full session or prefer to move it.");
+                case "SHIFT" -> Lang.of("rzadko przesuwasz akcent, więc potrzebna jest mocniejsza alternatywa na dziś.", "you rarely move a hard session, so today needs a stronger alternative.");
+                case "RECOVER" -> Lang.of("pełne odpuszczenie rzadko jest twoim pierwszym wyborem.", "a full day off is rarely your first choice.");
+                case "AUTO_SWAP" -> Lang.of("automat warto traktować jako awaryjne obejście, nie domyślny ruch.", "treat the automatic swap as a fallback, not the default.");
+                case "TAPER" -> Lang.of("zwykle chcesz jeszcze podtrzymać rytm zamiast mocno odcinać koszt.", "you usually want to keep the rhythm rather than cut the load hard.");
+                default -> Lang.of("ten typ korekty wymaga lepszego uzasadnienia.", "this kind of change needs a better reason.");
             };
         }
-        return "przy tym ruchu decyzje są jeszcze mieszane.";
+        return Lang.of("przy tym ruchu decyzje są jeszcze mieszane.", "your answers to this change are still mixed.");
     }
 
     private int feedbackCount(CoachMemoryPreferenceDto preference) {

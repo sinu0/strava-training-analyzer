@@ -8,6 +8,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import pl.strava.analizator.domain.i18n.Lang;
+
 @Getter
 @Setter
 @Builder
@@ -26,8 +28,8 @@ public class WeatherDto {
 
     public static WeatherDto unavailable() {
         return WeatherDto.builder()
-                .weatherDescription("Brak danych pogodowych")
-                .warnings(List.of("Nie udało się pobrać danych pogodowych"))
+                .weatherDescription(Lang.of("Brak danych pogodowych", "No weather data"))
+                .warnings(List.of(Lang.of("Nie udało się pobrać danych pogodowych", "Could not load the weather data")))
                 .build();
     }
 }
