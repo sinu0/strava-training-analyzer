@@ -19,6 +19,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import pl.strava.analizator.domain.model.AthleteProfile;
+import pl.strava.analizator.elevation.application.ElevationService;
 import pl.strava.analizator.routes.domain.PlannedRoute;
 import pl.strava.analizator.routes.domain.RoutePlanningPreferences;
 import pl.strava.analizator.routes.domain.RoutePreview;
@@ -35,6 +36,9 @@ class RoutePlannerServiceTest {
 
     @Mock
     private RouteRoutingPort routeRoutingPort;
+
+    @Mock
+    private ElevationService elevationService;
 
     @InjectMocks
     private RoutePlannerService service;
@@ -59,6 +63,20 @@ class RoutePlannerServiceTest {
 
         // Haversine Kraków→Wieliczka ≈ 11–13 km
         assertThat(result.getTotalDistanceM().doubleValue()).isBetween(10_000.0, 14_000.0);
+    }
+
+    @Test
+    void aRouteSavedWithoutElevationsGetsItsClimbFromTheTerrain() {
+        when(routeRepository.save(any(PlannedRoute.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(elevationService.lookup(any())).thenReturn(List.of(200.0, 260.0, 230.0));
+        var request = new RoutePlannerService.CreateRouteRequest(
+                "Suggested", null, List.of(), List.of(KRAKOW, WIELICZKA, KRAKOW), List.of());
+
+        assertThat(service.createRoute(request).getTotalElevationGainM()).isEqualByComparingTo("60");
+
+        // no terrain data for a point: no climb rather than a wrong one
+        when(elevationService.lookup(any())).thenReturn(java.util.Arrays.asList(200.0, null, 230.0));
+        assertThat(service.createRoute(request).getTotalElevationGainM()).isEqualByComparingTo("0");
     }
 
     @Test
