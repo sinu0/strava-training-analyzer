@@ -65,7 +65,7 @@ export default function Panel({ variant = 'default', title, description, icon, i
             {title ? <Typography id={titleId} variant="h4" component={headingComponent}>{title}</Typography> : null}
             {description ? <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.25 }}>{description}</Typography> : null}
           </Box>
-          {action ? <Box sx={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 1, mt: -0.5, mr: -0.75 }}>{action}</Box> : null}
+          {action ? <Box sx={{ minWidth: 0, display: 'flex', alignItems: 'center', gap: 1, mt: -0.5, mr: -0.75 }}>{action}</Box> : null}
         </Stack>
       ) : null}
       {children ? <Box sx={{ mt: hasHeader ? 1 : 0, minWidth: 0 }}>{children}</Box> : null}

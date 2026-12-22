@@ -24,6 +24,10 @@ function PeriodRow({ period }: { period: SensorPeriod }) {
   const remove = useDeletePeriod();
   const proposed = period.status === 'PROPOSED';
   const busy = updateStatus.isPending || remove.isPending;
+  // the detector stores its finding as an English note
+  const found = period.source === 'DETECTED' ? /^median ratio ([\d.]+) over (\d+) rides$/.exec(period.note ?? '') : null;
+  const off = found ? Math.round((Number(found[1]) - 1) * 100) : 0;
+  const note = found ? t(off < 0 ? 'periods.detectedLow' : 'periods.detectedHigh', { pct: Math.abs(off), count: Number(found[2]) }) : period.note;
   return (
     <StatusItem sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 1, alignItems: { sm: 'center' }, justifyContent: 'space-between' }}>
       <Box sx={{ minWidth: 0 }}>
@@ -35,7 +39,7 @@ function PeriodRow({ period }: { period: SensorPeriod }) {
           {period.status !== 'ACTIVE' ? <StatusPill size="sm" variant="outline" label={t(`status.${period.status}` as StatusKey)} /> : null}
           {period.source === 'DETECTED' ? <StatusPill size="sm" variant="outline" label={t('periods.detected')} /> : null}
         </Stack>
-        {period.note ? <Typography color="text.secondary" variant="body2" sx={{ mt: 0.25 }}>{period.note}</Typography> : null}
+        {note ? <Typography color="text.secondary" variant="body2" sx={{ mt: 0.25 }}>{note}</Typography> : null}
       </Box>
       <Stack direction="row" spacing={0.75}>
         {proposed ? (

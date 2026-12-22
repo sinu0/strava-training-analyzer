@@ -38,7 +38,7 @@ class OutdoorScoreTest {
             index++;
         }
         assertThat(scoreChecksum).isEqualTo(277771024L);
-        assertThat(warningChecksum).isEqualTo(64732141812504L);
+        assertThat(warningChecksum).isEqualTo(21419734806840L);
     }
 
     @Test
@@ -47,7 +47,7 @@ class OutdoorScoreTest {
         assertThat(result.value()).isEqualTo(2);
         assertThat(result.warnings()).containsExactly(
                 "Bardzo zimno (odczuwalne -3°C) — zdecydowanie trenażer",
-                "Opady deszczu (1.0 mm) — śliska nawierzchnia",
+                "Opady deszczu (1,0 mm) — śliska nawierzchnia",
                 "Silny wiatr (25 km/h) — utrudniona jazda");
     }
 }

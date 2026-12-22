@@ -2,6 +2,8 @@ import { Box, Stack, Typography } from '@mui/material';
 import { useId, type ReactNode } from 'react';
 import { Area, CartesianGrid, ComposedChart, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
+import { getLocale } from '@/i18n';
+
 import { useChartVisuals } from './ChartFrame';
 import { useTokens } from './tokens';
 
@@ -56,7 +58,7 @@ export default function PmcChart({ points, legend, marker, ariaLabel, height = 2
             </defs>
             <CartesianGrid {...visuals.grid} vertical />
             <XAxis dataKey="label" interval={Math.max(0, Math.round(points.length / 7) - 1)} tickFormatter={formatLabel} {...visuals.axis} />
-            <YAxis width={40} {...visuals.axis} />
+            <YAxis width={40} tickFormatter={(value: number) => value.toLocaleString(getLocale())} {...visuals.axis} />
             <Tooltip {...visuals.tooltip} labelFormatter={formatLabel ? (label) => formatLabel(String(label)) : undefined} />
             <ReferenceLine y={0} stroke={tokens.surfaceStrongBorder} />
             {KEYS.map((key) => (
