@@ -16,6 +16,7 @@ import { getLocale } from '@/i18n';
 import type { CalendarDay } from '@/types/training';
 import { type WorkoutCategory } from '@/types/training';
 import { Panel } from '@/ui';
+import { formatNumber } from '@/utils/formatters';
 import { localDate, parseLocalDate } from '@/utils/localDate';
 import { CATEGORY_LABELS } from '@/utils/workoutCategory';
 
@@ -116,9 +117,9 @@ export default function CalendarDayDialog({ day: originalDay, open, onClose }: C
           <Box sx={{ mb: 2 }}>
             <Typography variant="subtitle2" gutterBottom>{t('calendarDayDialog.projectionTitle')}</Typography>
             <Stack direction="row" spacing={1} sx={{ mb: 1, flexWrap: 'wrap' }}>
-              <Chip label={`CTL ${day.projection.projectedCtl.toFixed(1)}`} size="small" variant="outlined" />
-              <Chip label={`ATL ${day.projection.projectedAtl.toFixed(1)}`} size="small" variant="outlined" />
-              <Chip label={`TSB ${day.projection.projectedTsb > 0 ? '+' : ''}${day.projection.projectedTsb.toFixed(1)}`} size="small" variant="outlined" />
+              <Chip label={`CTL ${formatNumber(day.projection.projectedCtl)}`} size="small" variant="outlined" />
+              <Chip label={`ATL ${formatNumber(day.projection.projectedAtl)}`} size="small" variant="outlined" />
+              <Chip label={`TSB ${day.projection.projectedTsb > 0 ? '+' : ''}${formatNumber(day.projection.projectedTsb)}`} size="small" variant="outlined" />
               <Chip label={t('calendarDayDialog.readinessChip', { value: day.projection.projectedReadiness })} size="small" variant="outlined" />
               <Chip label={day.projection.dayLabel} size="small" color="primary" />
             </Stack>
@@ -218,7 +219,7 @@ export default function CalendarDayDialog({ day: originalDay, open, onClose }: C
             <Typography variant="subtitle2" gutterBottom>{t('calendarDayDialog.completedActivityTitle')}</Typography>
             <Typography variant="body2">{actual.name}</Typography>
             <Typography color="text.secondary" variant="body2">
-              {actual.durationMin != null ? `${actual.durationMin} min` : t('calendarDayDialog.durationUnknown')} · {actual.distanceKm != null ? `${actual.distanceKm.toFixed(1)} km` : t('calendarDayDialog.distanceUnknown')}
+              {actual.durationMin != null ? `${actual.durationMin} min` : t('calendarDayDialog.durationUnknown')} · {actual.distanceKm != null ? `${formatNumber(actual.distanceKm)} km` : t('calendarDayDialog.distanceUnknown')}
               {actual.tss != null ? ` · ${actual.tss} TSS` : ''}
             </Typography>
           </Box>

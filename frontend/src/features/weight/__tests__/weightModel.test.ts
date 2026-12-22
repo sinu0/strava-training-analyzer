@@ -16,7 +16,7 @@ describe('buildWeightModel', () => {
     expect(model.current.value).toBe(new Intl.NumberFormat('pl-PL', { minimumFractionDigits: 1 }).format(Number(last.weightKg)));
     expect(model.goal?.progress?.scale[1]).toBe('74,0 kg');
     expect(model.goal?.weeksRemaining).toBe('16 tyg. pozostało');
-    expect(model.chart.goal).toEqual({ value: 74, label: 'Cel: 74.0 kg' });
+    expect(model.chart.goal).toEqual({ value: 74, label: 'Cel: 74,0 kg' });
     expect(model.chart.points).toHaveLength(weightOverview.history.length);
     expect(model.history[0]!.id).toBe(last.id);
     // negative deficit = surplus

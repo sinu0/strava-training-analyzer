@@ -1,5 +1,5 @@
 import type { WeightOverview, WeightRecord } from '@/types/weight';
-import { formatDay } from '@/utils/formatters';
+import { formatDay, formatNumber } from '@/utils/formatters';
 
 import type { weightMessages } from './messages';
 
@@ -113,7 +113,7 @@ export function buildWeightModel(overview: WeightOverview | undefined, t: Transl
     rows,
     chart: {
       points: history.map((record) => ({ date: record.recordedDate, weight: Number(record.weightKg) })),
-      goal: target != null ? { value: target, label: t('chart.goalLabel', { weight: target.toFixed(1) }) } : null,
+      goal: target != null ? { value: target, label: t('chart.goalLabel', { weight: formatNumber(target) }) } : null,
     },
     history: [...history].reverse().map((record) => ({
       id: record.id,

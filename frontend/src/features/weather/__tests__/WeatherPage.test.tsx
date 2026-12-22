@@ -2,7 +2,7 @@ import { ThemeProvider } from '@mui/material/styles';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import WeatherPage from '@/features/weather/WeatherPage';
 import theme from '@/theme/theme';
@@ -11,12 +11,9 @@ vi.mock('@/features/weather/components/WeatherStudioMap', () => ({
   default: () => <div>Weather map</div>,
 }));
 
+const saved = vi.hoisted(() => ({ locations: undefined as undefined | Array<{ id: string; name: string; latitude: number; longitude: number; active: boolean }> }));
 vi.mock('@/features/weather/useWeather', () => ({
-  useWeatherLocations: () => ({
-    data: [
-      { id: 'krk', name: 'Kraków', latitude: 50.0614, longitude: 19.9366, active: true },
-    ],
-  }),
+  useWeatherLocations: () => ({ data: saved.locations }),
   useWeatherGradient: () => ({
     data: {
       locationName: 'Kraków',
@@ -106,7 +103,29 @@ function renderPage() {
   );
 }
 
+const KRAKOW = { id: 'krk', name: 'Kraków', latitude: 50.0614, longitude: 19.9366, active: true };
+
 describe('WeatherPage', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    saved.locations = [KRAKOW];
+  });
+
+  it('shows the active location once it loads and does not compare it with itself', () => {
+    saved.locations = undefined;
+    const view = renderPage();
+    view.unmount();
+    saved.locations = [{ ...KRAKOW, name: 'Krosno', latitude: 49.6886, longitude: 21.7706 }];
+    renderPage();
+    expect(screen.getByText('Krosno · 49.6886, 21.7706')).toBeDefined();
+  });
+
+  it('compares a picked point with the active location', () => {
+    localStorage.setItem('weather-studio-point-v2', JSON.stringify({ lat: 49.6886, lon: 21.7706, label: 'Krosno' }));
+    renderPage();
+    expect(screen.getByText(/^Krosno · 49\.6886, 21\.7706 · Tu .*w lokalizacji Kraków/)).toBeDefined();
+  });
+
   it('renders the weather studio with the algorithm controls collapsed', () => {
     renderPage();
 

@@ -67,6 +67,7 @@ export function dayBoundary(day: string, end = false): string | undefined {
   return (formatDay(candidate.getTime(), undefined, 'sv-SE') === day ? candidate : instant(second)).toISOString();
 }
 
+/** Fixed decimals with the separator of the app's language. */
 export function formatNumber(value: number, decimals = 1): string {
-  return value.toFixed(decimals);
+  return value.toLocaleString(getLocale(), { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 }

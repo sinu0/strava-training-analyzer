@@ -16,6 +16,7 @@ import { useState } from 'react';
 import ConfirmDelete from '@/components/common/ConfirmDelete';
 import WorkoutPowerChart from '@/features/workout/chart/WorkoutPowerChart';
 import type { WorkoutTemplate } from '@/types/training';
+import { formatNumber } from '@/utils/formatters';
 import { CATEGORY_LABELS } from '@/utils/workoutCategory';
 
 import AddToCalendarDialog from './AddToCalendarDialog';
@@ -54,8 +55,8 @@ export default function WorkoutDetailDialog({ template, open, onClose, onDelete 
           <Box sx={{ display: 'flex', gap: 3, mt: 2 }}>
             <StatBlock label={t('workoutDetailDialog.durationStat')} value={`${template.targetDurationMin} min`} />
             <StatBlock label="TSS" value={String(template.targetTss)} />
-            <StatBlock label="RPE" value={template.relativeEffort.toFixed(1)} />
-            <StatBlock label="IF" value={template.intensityFactor.toFixed(2)} />
+            <StatBlock label="RPE" value={formatNumber(template.relativeEffort)} />
+            <StatBlock label="IF" value={formatNumber(template.intensityFactor, 2)} />
           </Box>
 
           {!!template.description && (

@@ -1,17 +1,13 @@
 import { Box, MenuItem, TextField } from '@mui/material';
 
-import { getLocale } from '@/i18n';
 import { Panel, StatusList, StatusPill, StatusRow } from '@/ui';
+import { formatNumber } from '@/utils/formatters';
 
 import { sensorMessages } from './messages';
 import { isUnchecked, trustTone, type TrustKey, type VerdictKey } from './sensorFormat';
 import { useActivitySensorQuality, useSetSensorOverride } from './useSensors';
 
 import type { SensorKind, SensorStatus } from './types';
-
-function formatNumber(value: number, digits: number) {
-  return new Intl.NumberFormat(getLocale(), { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value);
-}
 
 function SensorRow({ sensor, status, activityId }: { sensor: SensorKind; status?: SensorStatus; activityId: string }) {
   const t = sensorMessages.useT();

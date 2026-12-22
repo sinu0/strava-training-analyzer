@@ -7,6 +7,7 @@ import {
 
 import { getLocale } from '@/i18n';
 import { ChartFrame, StatusPill, useChartVisuals } from '@/ui';
+import { formatNumber } from '@/utils/formatters';
 
 import { sensorMessages } from './messages';
 import { useCalibration } from './useSensors';
@@ -54,7 +55,7 @@ export default function CalibrationChart() {
         <ScatterChart margin={{ top: 10, right: 12, left: -8, bottom: 0 }}>
           <CartesianGrid {...chart.grid} />
           <XAxis dataKey="time" type="number" domain={['dataMin', 'dataMax']} tickFormatter={formatDate} {...chart.axis} />
-          <YAxis dataKey="ratio" type="number" domain={[0.6, 1.4]} width={44} tickFormatter={(value: number) => value.toFixed(1)} {...chart.axis} />
+          <YAxis dataKey="ratio" type="number" domain={[0.6, 1.4]} width={44} tickFormatter={(value: number) => formatNumber(value)} {...chart.axis} />
           <ReferenceArea y1={1 - BAND} y2={1 + BAND} fill={theme.palette.success.main} fillOpacity={0.08} />
           <ReferenceLine y={1} stroke={theme.palette.divider} />
           <Tooltip
@@ -62,7 +63,7 @@ export default function CalibrationChart() {
             labelFormatter={() => ''}
             formatter={(value, name) => (name === 'time'
               ? [new Date(Number(value)).toLocaleDateString(locale), '']
-              : [Number(value).toFixed(2), t('calibration.ratio')])}
+              : [formatNumber(Number(value), 2), t('calibration.ratio')])}
           />
           <Scatter data={points}>
             {points.map(point => (

@@ -1,4 +1,5 @@
 import { formatDayName } from '@/features/weather/weatherWidgetUtils';
+import { getLocale } from '@/i18n';
 import type { WeatherGradient } from '@/types/analytics';
 import { buildWeatherComparison, buildWeatherDecision } from '@/utils/weatherScoring';
 
@@ -32,7 +33,7 @@ export interface WeatherViewModel {
 export interface WeatherModelInput {
   /** Forecast at the picked point, already rescored with the profile. */
   point?: WeatherGradient;
-  /** Forecast at the active saved location (comparison baseline). */
+  /** Forecast at the active saved location, rescored the same way (comparison baseline); none when the point is that location. */
   active?: WeatherGradient;
   selected: WeatherPoint;
   /** Local date (YYYY-MM-DD) for the "today" row. */
@@ -40,6 +41,7 @@ export interface WeatherModelInput {
   t: Translate;
 }
 
+const rain = (mm: number) => mm.toLocaleString(getLocale(), { maximumFractionDigits: 1 });
 const inWindow = (hour: string, start?: string, end?: string) => !!start && !!end && hour >= start && hour < end;
 
 /** Maps the point and location forecasts onto the display-ready `WeatherViewModel` (pure; `WeatherPage` feeds it). */
@@ -61,7 +63,7 @@ export function buildWeatherModel({ point, active, selected, today, t }: Weather
       score: current.outdoorScore,
       figures: [
         { key: 'wind', label: t('page.wind'), value: String(Math.round(current.windSpeed)), unit: 'km/h' },
-        { key: 'rain', label: t('page.rain'), value: String(current.precipitation), unit: 'mm' },
+        { key: 'rain', label: t('page.rain'), value: rain(current.precipitation), unit: 'mm' },
       ],
     } : null,
     decision: current ? {
@@ -81,7 +83,7 @@ export function buildWeatherModel({ point, active, selected, today, t }: Weather
       score: h.score,
       best: inWindow(h.hour, day0.bestWindowStart, day0.bestWindowEnd),
       ariaLabel: t('forecastViews.hourDetail', {
-        hour: h.hour, score: h.score, temp: Math.round(h.temperature), wind: Math.round(h.windSpeed), rain: h.precipitation,
+        hour: h.hour, score: h.score, temp: Math.round(h.temperature), wind: Math.round(h.windSpeed), rain: rain(h.precipitation),
       }),
     })) : null,
     week: point ? point.days.map((d) => ({
@@ -89,7 +91,7 @@ export function buildWeatherModel({ point, active, selected, today, t }: Weather
       code: d.weatherCode,
       label: d.date === today ? t('forecastViews.today') : formatDayName(d.date),
       description: d.tempMin != null && d.tempMax != null && d.windSpeedMax != null && d.precipitationSum != null
-        ? t('forecastViews.dayDetail', { min: Math.round(d.tempMin), max: Math.round(d.tempMax), wind: Math.round(d.windSpeedMax), rain: d.precipitationSum })
+        ? t('forecastViews.dayDetail', { min: Math.round(d.tempMin), max: Math.round(d.tempMax), wind: Math.round(d.windSpeedMax), rain: rain(d.precipitationSum) })
         : d.weatherDescription ?? '',
       window: d.bestWindowStart ? `${d.bestWindowStart}–${d.bestWindowEnd ?? ''}` : null,
       score: d.dailyScore,
