@@ -5,7 +5,6 @@ import { localDate } from '@/utils/localDate';
 export const readinessWithoutCheckIn: ReadinessData = {
   availability: 'AVAILABLE',
   score: 72,
-  level: 'GOOD',
   tsb: 4.5,
   ctl: 68.2,
   atl: 63.7,

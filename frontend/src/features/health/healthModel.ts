@@ -36,7 +36,7 @@ export interface HealthModelInput {
   locale: string;
 }
 
-/** Backend sends the stable `directionCode` (RISING | FALLING | FLAT); the Polish `direction` text is display-only. */
+/** Backend sends the stable `directionCode` (RISING | FALLING | FLAT). */
 const trend = (code?: string | null): HealthMetric['trend'] => (code === 'RISING' ? 'up' : code === 'FALLING' ? 'down' : 'flat');
 const hours = (seconds: number | null) => (seconds != null ? +(seconds / 3600).toFixed(1) : null);
 

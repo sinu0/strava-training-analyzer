@@ -15,11 +15,9 @@ const mockWeekly: WeeklySummary[] = [
 
 const mockReadiness: ReadinessData = {
   score: 78,
-  level: 'good',
   tsb: 8,
   ctl: 65,
   atl: 57,
-  description: 'Dobra forma',
 };
 
 function renderModal(props: Partial<React.ComponentProps<typeof SummaryStoryModal>> = {}) {

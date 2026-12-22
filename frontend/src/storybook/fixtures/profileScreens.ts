@@ -56,8 +56,7 @@ export const ftpProgress: FtpProgress = {
 };
 
 export const readiness: ReadinessData = {
-  availability: 'AVAILABLE', score: 74, level: 'Gotowy', tsb: 6, ctl: 68, atl: 62,
-  description: 'Forma rośnie, zmęczenie pod kontrolą.',
+  availability: 'AVAILABLE', score: 74, tsb: 6, ctl: 68, atl: 62,
 };
 
 export const personalRecords: PersonalRecord[] = [

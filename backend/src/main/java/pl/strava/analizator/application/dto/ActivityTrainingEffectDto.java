@@ -23,8 +23,6 @@ public class ActivityTrainingEffectDto {
     private Integer trainingScore;
     private BigDecimal aerobicTe;
     private BigDecimal anaerobicTe;
-    private String aerobicLabel;
-    private String anaerobicLabel;
     private String primaryBenefit;
     private String secondaryBenefit;
     private Integer recoveryTimeHours;

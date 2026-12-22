@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service;
 import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.application.dto.AdaptiveCoachRequest;
 import pl.strava.analizator.application.dto.AdaptiveCoachResponse;
+import pl.strava.analizator.domain.i18n.Lang;
 import pl.strava.analizator.domain.model.TrainingDecision;
 import pl.strava.analizator.domain.model.TrainingDecisionEngine;
 
@@ -18,7 +19,7 @@ public class AdaptiveCoachService {
         var snapshot = snapshots.today();
         if (request.getTimeAvailableMinutes() != null) {
             if (request.getTimeAvailableMinutes() < 0 || request.getTimeAvailableMinutes() > 720) {
-                throw new IllegalArgumentException("Dostępny czas: 0–720 minut");
+                throw new IllegalArgumentException(Lang.of("Dostępny czas: 0–720 minut", "Available time: 0–720 minutes"));
             }
             snapshot = snapshot.toBuilder().availableMinutes(request.getTimeAvailableMinutes()).build();
         }
@@ -34,6 +35,6 @@ public class AdaptiveCoachService {
                 .reasoning(decision.getReasons()).insight(decision.getDescription())
                 .confidence(decision.getConfidence()).algorithmVersion(decision.getAlgorithmVersion())
                 .risk(AdaptiveCoachResponse.RiskDto.builder().level("UNKNOWN")
-                        .primaryRisk("Nie oceniono ryzyka fizjologicznego.").build()).build();
+                        .primaryRisk(Lang.of("Nie oceniono ryzyka fizjologicznego.", "Physiological risk was not rated.")).build()).build();
     }
 }

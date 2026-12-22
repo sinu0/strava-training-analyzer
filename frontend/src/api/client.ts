@@ -1,7 +1,7 @@
 import axios, { type InternalAxiosRequestConfig } from 'axios';
 
 import { emitNotification } from '@/hooks/useNotification';
-import { defineMessages } from '@/i18n';
+import { defineMessages, getSelectedLanguage } from '@/i18n';
 import { getApiErrorMessage, isRetryableApiError } from '@/utils/errorHandling';
 
 interface RetryableRequestConfig extends InternalAxiosRequestConfig {
@@ -19,6 +19,11 @@ const apiClient = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
+});
+
+apiClient.interceptors.request.use((config) => {
+  config.headers.set('Accept-Language', getSelectedLanguage());
+  return config;
 });
 
 apiClient.interceptors.response.use(

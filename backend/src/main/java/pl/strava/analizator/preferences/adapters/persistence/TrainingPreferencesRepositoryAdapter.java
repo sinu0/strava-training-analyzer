@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
+import pl.strava.analizator.domain.i18n.Lang;
 import pl.strava.analizator.preferences.domain.TrainingPreferences;
 import pl.strava.analizator.preferences.domain.port.TrainingPreferencesRepository;
 import pl.strava.analizator.infrastructure.persistence.entity.AppConfigEntity;
@@ -33,7 +34,7 @@ public class TrainingPreferencesRepositoryAdapter implements TrainingPreferences
         int changed = value.getRevision() == 1
                 ? jdbc.update("INSERT INTO app_config(id, config_key, config_value, encrypted, updated_at) VALUES (?, ?, ?, false, now()) ON CONFLICT (config_key) DO NOTHING", java.util.UUID.randomUUID(), KEY, serialized)
                 : jdbc.update("UPDATE app_config SET config_value=?, updated_at=now() WHERE config_key=? AND (config_value::jsonb->>'revision')::bigint=?", serialized, KEY, value.getRevision() - 1);
-        if (changed != 1) throw new pl.strava.analizator.preferences.application.UiPreferencesConflictException("Kontekst zmienił się. Odśwież dane przed zapisem.");
+        if (changed != 1) throw new pl.strava.analizator.preferences.application.UiPreferencesConflictException(Lang.of("Kontekst zmienił się. Odśwież dane przed zapisem.", "The training context has changed. Refresh before saving."));
         return value;
     }
 }

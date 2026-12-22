@@ -12,7 +12,7 @@ const effort = (overrides: Partial<SegmentEffort>): SegmentEffort => ({
   activityName: 'Morning tempo', startedAt: '2026-10-18T07:12:00Z', sequence: 0,
   elapsedTimeSec: 248, movingTimeSec: 248, distanceM: 2_140, averagePowerW: 268, averageHeartrate: 158,
   averageSpeedMs: 8.6, averageCadence: 92, elevationGainM: 6, deviceWatts: true, personalRank: 1,
-  differenceToBestSec: 0, recordAtTime: true, achievementLabel: 'PR', routePolyline: riverSprintPolyline,
+  differenceToBestSec: 0, recordAtTime: true, routePolyline: riverSprintPolyline,
   ...overrides,
 });
 
@@ -21,7 +21,7 @@ export const segmentEfforts: SegmentEffort[] = [
   effort({
     id: 'effort-2', segmentId: 102, segmentName: 'Tyniec climb', sequence: 1, elapsedTimeSec: 412,
     distanceM: 2_600, averagePowerW: 301, averageHeartrate: 167, averageSpeedMs: 6.3, averageCadence: 84,
-    elevationGainM: 58, personalRank: 3, differenceToBestSec: 14, recordAtTime: false, achievementLabel: null,
+    elevationGainM: 58, personalRank: 3, differenceToBestSec: 14, recordAtTime: false,
     routePolyline: tyniecClimbPolyline,
   }),
 ];

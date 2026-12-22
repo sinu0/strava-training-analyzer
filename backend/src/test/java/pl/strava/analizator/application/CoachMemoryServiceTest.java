@@ -81,8 +81,6 @@ class CoachMemoryServiceTest {
         assertThat(summary.getPreferences().getFirst().getSuggestionType()).isEqualTo("LIGHTEN");
         assertThat(summary.getPreferences().getFirst().getAcceptedCount()).isEqualTo(2);
         assertThat(summary.getPreferences().getFirst().getRejectedCount()).isEqualTo(1);
-        assertThat(summary.getCoachNote()).contains("LIGHTEN");
-        assertThat(summary.getCoachNote()).contains("SHIFT");
     }
 
     private TrainingAdjustmentFeedback feedback(String suggestionType, AdjustmentFeedbackDecision decision) {

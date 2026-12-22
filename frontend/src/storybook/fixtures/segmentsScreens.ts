@@ -68,7 +68,6 @@ export const segmentEfforts: SegmentEffort[] = Array.from({ length: 8 }, (_, ind
     differenceToBestSec: elapsed - 262,
     recordAtTime: index === 0,
     previousBestElapsedTimeSec: index === 0 ? 268 : null,
-    achievementLabel: index === 0 ? 'PR' : null,
     routePolyline: DEMO_POLYLINE,
   };
 });
@@ -119,7 +118,7 @@ export const activitySegments: ActivitySegments = {
   efforts: segmentEfforts.slice(0, 1).concat(
     segmentSummaries.slice(1, 4).map((segment, index) => ({
       ...(segmentEfforts[3] as SegmentEffort), id: `activity-effort-${index}`, segmentId: segment.id, segmentName: segment.name,
-      activityId: DEMO_ACTIVITY_ID, sequence: index + 2, personalRank: index + 2, recordAtTime: false, achievementLabel: null,
+      activityId: DEMO_ACTIVITY_ID, sequence: index + 2, personalRank: index + 2, recordAtTime: false,
       distanceM: segment.distanceM, elapsedTimeSec: (segment.bestElapsedTimeSec ?? 60) + 9,
     })),
   ),

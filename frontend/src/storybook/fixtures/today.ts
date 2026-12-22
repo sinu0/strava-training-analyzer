@@ -63,7 +63,6 @@ export const emptyToday: TodayResponse = {
 export const readiness: ReadinessData = {
   availability: 'AVAILABLE',
   score: 78,
-  level: 'GOOD',
   tsb: 6.2,
   ctl: 64.3,
   atl: 58.1,

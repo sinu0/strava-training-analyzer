@@ -96,8 +96,8 @@ class SeasonWrappedServiceTest {
                 .containsEntry("longestRideName", "C")
                 .containsEntry("mostElevationM", 2000.0)
                 .containsEntry("mostElevationName", "C")
-                .containsEntry("distanceFun", "1.0 × Warszawa–Kraków (300 km)")
-                .containsEntry("elevationFun", "1.4 × Rysy (2499 m n.p.m.)");
+                .containsEntry("distanceFun", "1,0 × Warszawa–Kraków (300 km)")
+                .containsEntry("elevationFun", "1,4 × Rysy (2499 m n.p.m.)");
     }
 
     @Test

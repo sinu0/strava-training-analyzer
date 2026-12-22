@@ -113,7 +113,7 @@ public class SegmentAnalysisService {
         Map<UUID, Integer> ranks = effortRanker.rank(efforts);
         return SegmentDetailDto.builder().segment(toSummary(segment))
                 .efforts(efforts.stream().sorted(Comparator.comparing(SegmentEffort::getStartedAt).reversed())
-                        .map(effort -> toEffort(effort, segment, names.get(effort.getActivityId()), ranks, complete)).toList())
+                        .map(effort -> toEffort(effort, segment, names.get(effort.getActivityId()), ranks)).toList())
                 .backfillStatus(segmentBackfillStatus()).personalBestConfirmed(complete).build();
     }
 
@@ -132,7 +132,7 @@ public class SegmentAnalysisService {
                 .availability(segmentRepository.findActivityScanCapability(activityId).orElse("PENDING"))
                 .backfillStatus(segmentBackfillStatus()).personalBestConfirmed(complete)
                 .efforts(efforts.stream().map(effort -> toEffort(effort, segments.get(effort.getSegmentId()),
-                        activity.getName(), ranksBySegment.getOrDefault(effort.getSegmentId(), Map.of()), complete)).toList())
+                        activity.getName(), ranksBySegment.getOrDefault(effort.getSegmentId(), Map.of()))).toList())
                 .build();
     }
 
@@ -228,12 +228,10 @@ public class SegmentAnalysisService {
         return segmentRepository.findSegment(id).orElseThrow(() -> new SegmentNotFoundException("Segment not found: " + id));
     }
     private SegmentEffortDto toEffort(SegmentEffort effort, Segment segment, String activityName,
-                                      Map<UUID, Integer> ranks, boolean complete) {
+                                      Map<UUID, Integer> ranks) {
         int rank = ranks.getOrDefault(effort.getId(), 0);
         Integer difference = effort.getElapsedTimeSec() != null && segment.getBestElapsedTimeSec() != null
                 ? effort.getElapsedTimeSec() - segment.getBestElapsedTimeSec() : null;
-        String label = effort.isRecordAtTime() ? (complete ? "Nowy PR" : "Najlepszy w dostępnych danych")
-                : rank > 0 && rank <= 3 ? rank + ". wynik" : null;
         return SegmentEffortDto.builder().id(effort.getId()).externalId(effort.getExternalId())
                 .segmentId(effort.getSegmentId()).segmentName(segment.getName()).activityId(effort.getActivityId())
                 .activityName(activityName).startedAt(effort.getStartedAt()).sequence(effort.getSequence())
@@ -243,7 +241,7 @@ public class SegmentAnalysisService {
                 .averageSpeedMs(effort.getAverageSpeedMs()).averageCadence(effort.getAverageCadence())
                 .elevationGainM(effort.getElevationGainM()).deviceWatts(effort.getDeviceWatts())
                 .personalRank(rank).differenceToBestSec(difference).recordAtTime(effort.isRecordAtTime())
-                .previousBestElapsedTimeSec(effort.getPreviousBestElapsedTimeSec()).achievementLabel(label)
+                .previousBestElapsedTimeSec(effort.getPreviousBestElapsedTimeSec())
                 .routePolyline(segment.getRoutePolyline()).build();
     }
     private SegmentSummaryDto toSummary(Segment value) {

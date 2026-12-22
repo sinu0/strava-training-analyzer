@@ -85,26 +85,12 @@ export type FtpProgress = ApiShape<Schemas['FtpProgressDto'], {
 export type ReadinessData = ApiShape<Schemas['ReadinessDto'], {
   availability?: 'AVAILABLE' | 'PARTIAL' | 'UNKNOWN';
   score?: number | null;
-  level?: string | null;
   tsb?: number | null;
   ctl?: number | null;
   atl?: number | null;
-  description?: string;
-  dayType?: string;
-  dayLabel?: string;
-  dayFocus?: string;
-  sessionVariants?: ReadinessSessionVariant[];
-  tomorrowHint?: string;
-  bestQualityWindowLabel?: string;
-  qualityWindowSummary?: string;
-  qualityWindows?: ReadinessQualityWindow[];
   healthSignals?: ReadinessHealthSignals;
   checkIn?: ReadinessCheckIn;
 }>;
-
-export type ReadinessQualityWindow = ApiShape<Schemas['ReadinessWindowDto']>;
-
-export type ReadinessSessionVariant = ApiShape<Schemas['ReadinessSessionVariantDto']>;
 
 export type ReadinessHealthSignals = ApiShape<Schemas['ReadinessHealthSignalsDto'], {
   sleepScore?: number | null;

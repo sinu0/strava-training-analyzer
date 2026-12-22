@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
 
+import pl.strava.analizator.domain.i18n.Lang;
+
 class DayTypeClassifierTest {
     private static String type(int score, double tsb, double ctl, double atl) {
         return DayTypeClassifier.classify(score, tsb, ctl, atl).type();
@@ -29,10 +31,13 @@ class DayTypeClassifierTest {
     }
 
     @Test
-    void labelsAndFocusAreUnchanged() {
-        var d = DayTypeClassifier.classify(90, 20, 80, 70);
-        assertThat(d.label()).isEqualTo("Mocny bodziec");
-        assertThat(d.focus()).startsWith("Jesteś świeży");
-        assertThat(DayTypeClassifier.classify(0, 0, 0, 0).label()).isEqualTo("Wolne");
+    void labelsFollowTheRequestLanguage() {
+        assertThat(DayTypeClassifier.classify(90, 20, 80, 70).label()).isEqualTo("Mocny bodziec");
+        Lang.use("en");
+        try {
+            assertThat(DayTypeClassifier.classify(90, 20, 80, 70).label()).isEqualTo("Hard session");
+        } finally {
+            Lang.clear();
+        }
     }
 }

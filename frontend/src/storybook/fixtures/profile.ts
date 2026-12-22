@@ -80,7 +80,7 @@ export const weeklySummaries: WeeklySummary[] = WEEKLY_KM.map((km, index) => {
   };
 });
 
-export const readiness: ReadinessData = { availability: 'AVAILABLE', score: 78, level: 'GOOD', tsb: 6.4, ctl: 71.2, atl: 64.8 };
+export const readiness: ReadinessData = { availability: 'AVAILABLE', score: 78, tsb: 6.4, ctl: 71.2, atl: 64.8 };
 export const readinessMissing: ReadinessData = { availability: 'UNKNOWN', score: null, tsb: null, ctl: null, atl: null };
 
 export const streakStats: StreakStats = { currentStreak: 4, longestStreak: 19, totalActiveDays: 186 };

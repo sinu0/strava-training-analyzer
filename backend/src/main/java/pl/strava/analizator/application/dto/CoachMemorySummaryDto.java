@@ -12,7 +12,5 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class CoachMemorySummaryDto {
-    private String headline;
-    private String coachNote;
     private List<CoachMemoryPreferenceDto> preferences;
 }

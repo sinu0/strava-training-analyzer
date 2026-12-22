@@ -19,6 +19,7 @@ import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.application.dto.CoachMemorySummaryDto;
 import pl.strava.analizator.application.dto.TrainingAdjustmentSuggestionDto;
 import pl.strava.analizator.application.dto.TrainingDayProjectionDto;
+import pl.strava.analizator.domain.i18n.Lang;
 import pl.strava.analizator.domain.metrics.calculator.CtlAtlTsbCalculator;
 import pl.strava.analizator.domain.model.TrainingPlan;
 import pl.strava.analizator.domain.model.TrainingPlanStatus;
@@ -141,15 +142,15 @@ public class PlanProjectionService {
         if (projectedTsb < -25 && currentPlan.getPlannedTss().compareTo(BigDecimal.valueOf(80)) >= 0) {
             return buildAdjustmentSuggestion(
                     "LIGHTEN",
-                    "Zdejmij intensywność",
-                    "Prognozowany TSB jest bardzo niski. Zamień ten dzień na tlen albo skróć akcent o 20-30%.",
+                    Lang.of("Zdejmij intensywność", "Lower the intensity"),
+                    Lang.of("Prognozowany TSB jest bardzo niski. Zamień ten dzień na tlen albo skróć akcent o 20-30%.", "The projected TSB is very low. Swap this day for endurance or shorten the hard part by 20–30%."),
                     coachMemory);
         }
         if (projectedReadiness < 35 && currentPlan.getPlannedTss().compareTo(BigDecimal.valueOf(60)) >= 0) {
             return buildAdjustmentSuggestion(
                     "RECOVER",
-                    "Włóż dzień regeneracyjny",
-                    "Świeżość spada za mocno. Warto wstawić lekki spin lub pełne wolne zamiast kolejnego bodźca.",
+                    Lang.of("Włóż dzień regeneracyjny", "Add a recovery day"),
+                    Lang.of("Świeżość spada za mocno. Warto wstawić lekki spin lub pełne wolne zamiast kolejnego bodźca.", "Freshness drops too much. An easy spin or a full day off is better than another hard session."),
                     coachMemory);
         }
         if (previousPlanned != null
@@ -158,8 +159,8 @@ public class PlanProjectionService {
                 && ChronoUnit.DAYS.between(previousPlanned.getDate(), date) == 1) {
             return buildAdjustmentSuggestion(
                     "SHIFT",
-                    "Rozbij dwa mocne dni",
-                    "Dwa ciężkie dni pod rząd pogorszą świeżość. Przesuń ten akcent albo zamień go na spokojny tlen.",
+                    Lang.of("Rozbij dwa mocne dni", "Split two hard days"),
+                    Lang.of("Dwa ciężkie dni pod rząd pogorszą świeżość. Przesuń ten akcent albo zamień go na spokojny tlen.", "Two hard days in a row will cost freshness. Move this session or swap it for easy endurance."),
                     coachMemory);
         }
         return null;

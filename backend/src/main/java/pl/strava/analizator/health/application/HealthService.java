@@ -1,5 +1,6 @@
 package pl.strava.analizator.health.application;
 
+import pl.strava.analizator.domain.i18n.Lang;
 import pl.strava.analizator.health.application.dto.HealthMetricsRequest;
 
 import pl.strava.analizator.domain.model.DataAvailability;
@@ -79,7 +80,7 @@ public class HealthService {
                 .toList();
 
         if (healthData.isEmpty()) {
-            return new RecoveryStatus(null, DataAvailability.UNKNOWN, "brak danych", "Brak danych zdrowotnych.", List.of());
+            return new RecoveryStatus(null, DataAvailability.UNKNOWN, "brak danych", Lang.of("Brak danych zdrowotnych.", "No health data."), List.of());
         }
 
         DailySummary latest = healthData.getLast();
@@ -87,8 +88,8 @@ public class HealthService {
         Integer score = calculateRecoveryScore(healthData, latest);
         if (score == null) {
             // a measure with nothing to score it against (one resting-HR day, HRV without a baseline) is no 50
-            return new RecoveryStatus(null, DataAvailability.PARTIAL, "za mało danych",
-                    "Za mało pomiarów do oceny regeneracji: potrzeba kilku dni tętna spoczynkowego lub HRV.", alerts);
+            return new RecoveryStatus(null, DataAvailability.PARTIAL, Lang.of("za mało danych", "not enough data"),
+                    Lang.of("Za mało pomiarów do oceny regeneracji: potrzeba kilku dni tętna spoczynkowego lub HRV.", "Not enough measurements to rate recovery: a few days of resting heart rate or HRV are needed."), alerts);
         }
         String level = recoveryLevel(score);
         String description = recoveryDescription(score, latest);
@@ -109,7 +110,7 @@ public class HealthService {
                 .toList();
 
         if (values.isEmpty()) {
-            return new HrvTrend(null, null, null, "brak danych", null);
+            return new HrvTrend(null, null, null, null);
         }
 
         BigDecimal current = values.getLast();
@@ -120,7 +121,7 @@ public class HealthService {
                 ? trendDirection(values.subList(Math.max(0, values.size() - 7), values.size()))
                 : Direction.FLAT;
 
-        return new HrvTrend(current, avg, sevenDayAvg, direction.text, direction.name());
+        return new HrvTrend(current, avg, sevenDayAvg, direction.name());
     }
 
     private SleepTrend calculateSleepTrend(List<DailySummary> data) {
@@ -177,7 +178,7 @@ public class HealthService {
                         .subList(Math.max(0, values.size() - 7), values.size()))
                 : Direction.FLAT;
 
-        return new RestingHrTrend(current, avg, direction.text, direction.name());
+        return new RestingHrTrend(current, avg, direction.name());
     }
 
     // --- Recovery score ---
@@ -234,30 +235,30 @@ public class HealthService {
     }
 
     private String recoveryLevel(int score) {
-        if (score >= 80) return "pełna regeneracja";
-        if (score >= 60) return "dobra regeneracja";
-        if (score >= 40) return "umiarkowane zmęczenie";
-        if (score >= 20) return "duże zmęczenie";
-        return "wyczerpanie";
+        if (score >= 80) return Lang.of("pełna regeneracja", "full recovery");
+        if (score >= 60) return Lang.of("dobra regeneracja", "good recovery");
+        if (score >= 40) return Lang.of("umiarkowane zmęczenie", "moderate fatigue");
+        if (score >= 20) return Lang.of("duże zmęczenie", "high fatigue");
+        return Lang.of("wyczerpanie", "exhaustion");
     }
 
     private String recoveryDescription(int score, DailySummary latest) {
         StringBuilder sb = new StringBuilder();
         if (score >= 80) {
-            sb.append("Organizm w pełni zregenerowany. ");
+            sb.append(Lang.of("Organizm w pełni zregenerowany. ", "Fully recovered. "));
         } else if (score >= 60) {
-            sb.append("Dobry poziom regeneracji. ");
+            sb.append(Lang.of("Dobry poziom regeneracji. ", "Good recovery. "));
         } else if (score >= 40) {
-            sb.append("Umiarkowane zmęczenie — rozważ lżejszy trening. ");
+            sb.append(Lang.of("Umiarkowane zmęczenie — rozważ lżejszy trening. ", "Moderate fatigue — consider an easier workout. "));
         } else {
-            sb.append("Wysoki poziom zmęczenia — zalecany odpoczynek. ");
+            sb.append(Lang.of("Wysoki poziom zmęczenia — zalecany odpoczynek. ", "High fatigue — rest is recommended. "));
         }
 
         if (latest.getHrvRmssd() != null) {
-            sb.append(String.format("HRV: %.1f ms. ", latest.getHrvRmssd()));
+            sb.append(String.format(Lang.locale(), "HRV: %.1f ms. ", latest.getHrvRmssd()));
         }
         if (latest.getSleepScore() != null) {
-            sb.append(String.format("Sen: %d/100. ", latest.getSleepScore()));
+            sb.append(String.format(Lang.locale(), Lang.of("Sen: %d/100. ", "Sleep: %d/100. "), latest.getSleepScore()));
         }
 
         return sb.toString().trim();
@@ -281,20 +282,20 @@ public class HealthService {
             // the week before this morning: averaging today in loosened the threshold
             BigDecimal avg = average(hrvValues.subList(0, hrvValues.size() - 1));
             if (latest.getHrvRmssd().compareTo(avg.multiply(BigDecimal.valueOf(0.8))) < 0) {
-                alerts.add("HRV poniżej 80% średniej tygodniowej — możliwe przetrenowanie");
+                alerts.add(Lang.of("HRV poniżej 80% średniej tygodniowej — możliwe przetrenowanie", "HRV below 80% of the weekly average — possible overtraining"));
             }
         }
 
         if (latest.getStressAvg() != null && latest.getStressAvg() > 60) {
-            alerts.add("Wysoki poziom stresu (" + latest.getStressAvg() + ") — rozważ relaksację");
+            alerts.add(Lang.of("Wysoki poziom stresu (", "High stress (") + latest.getStressAvg() + Lang.of(") — rozważ relaksację", ") — consider winding down"));
         }
 
         if (latest.getSleepScore() != null && latest.getSleepScore() < 50) {
-            alerts.add("Niska jakość snu (" + latest.getSleepScore() + "/100) — wpływa na regenerację");
+            alerts.add(Lang.of("Niska jakość snu (", "Poor sleep (") + latest.getSleepScore() + Lang.of("/100) — wpływa na regenerację", "/100) — this affects recovery"));
         }
 
         if (latest.getBodyBattery() != null && latest.getBodyBattery() < 25) {
-            alerts.add("Niski Body Battery (" + latest.getBodyBattery() + ") — organizm wymaga odpoczynku");
+            alerts.add(Lang.of("Niski Body Battery (", "Low Body Battery (") + latest.getBodyBattery() + Lang.of(") — organizm wymaga odpoczynku", ") — your body needs rest"));
         }
 
         return alerts;
@@ -344,23 +345,16 @@ public class HealthService {
             StressTrend stressTrend,
             RestingHrTrend restingHrTrend) {}
 
-    /** Trend direction: the enum name is the stable code, {@code text} the Polish display text. */
-    private enum Direction {
-        RISING("rosnący"), FALLING("malejący"), FLAT("stabilny");
+    private enum Direction { RISING, FALLING, FLAT }
 
-        private final String text;
-
-        Direction(String text) { this.text = text; }
-    }
-
-    /** {@code directionCode}: RISING, FALLING or FLAT (null without data); {@code direction} is display text. */
-    public record HrvTrend(BigDecimal current, BigDecimal periodAvg, BigDecimal sevenDayAvg, String direction, String directionCode) {}
+    /** {@code directionCode}: RISING, FALLING or FLAT (null without data). */
+    public record HrvTrend(BigDecimal current, BigDecimal periodAvg, BigDecimal sevenDayAvg, String directionCode) {}
 
     public record SleepTrend(Short latestScore, BigDecimal avgScore, Integer avgDurationSeconds) {}
 
     public record StressTrend(Short current, BigDecimal avg) {}
 
-    public record RestingHrTrend(Short current, BigDecimal avg, String direction, String directionCode) {}
+    public record RestingHrTrend(Short current, BigDecimal avg, String directionCode) {}
 
     public record HealthDay(
             LocalDate date,

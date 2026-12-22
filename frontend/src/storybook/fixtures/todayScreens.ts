@@ -70,7 +70,7 @@ export const todayAfterBreak: TodayResponse = {
   sync: { status: 'IDLE', lastSyncAt: '2026-11-11T06:30:00Z', imported: 0, skipped: 0 },
 };
 
-export const readinessGood: ReadinessData = { availability: 'AVAILABLE', score: 78, level: 'GOOD', tsb: -9.2, ctl: 73.2, atl: 82.4 };
+export const readinessGood: ReadinessData = { availability: 'AVAILABLE', score: 78, tsb: -9.2, ctl: 73.2, atl: 82.4 };
 export const readinessNoScore: ReadinessData = { availability: 'UNKNOWN', score: null, tsb: null, ctl: null, atl: null };
 
 /** Every query TodayPage reads: today summary, layout, readiness, training state, the next workout's steps. */

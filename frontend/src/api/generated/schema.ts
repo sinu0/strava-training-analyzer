@@ -2039,9 +2039,7 @@ export interface components {
         ActivityTrainingEffectDto: {
             /** Format: uuid */
             activityId?: string;
-            aerobicLabel?: string;
             aerobicTe?: number;
-            anaerobicLabel?: string;
             anaerobicTe?: number;
             /** Format: date-time */
             calculatedAt?: string;
@@ -2725,7 +2723,6 @@ export interface components {
         };
         HrvTrend: {
             current?: number;
-            direction?: string;
             directionCode?: string;
             periodAvg?: number;
             sevenDayAvg?: number;
@@ -3060,22 +3057,12 @@ export interface components {
             atl?: number;
             /** @enum {string} */
             availability?: "AVAILABLE" | "PARTIAL" | "UNKNOWN";
-            bestQualityWindowLabel?: string;
             checkIn?: components["schemas"]["ReadinessCheckInDto"];
             /** Format: double */
             ctl?: number;
-            dayFocus?: string;
-            dayLabel?: string;
-            dayType?: string;
-            description?: string;
             healthSignals?: components["schemas"]["ReadinessHealthSignalsDto"];
-            level?: string;
-            qualityWindows?: components["schemas"]["ReadinessWindowDto"][];
-            qualityWindowSummary?: string;
             /** Format: int32 */
             score?: number;
-            sessionVariants?: components["schemas"]["ReadinessSessionVariantDto"][];
-            tomorrowHint?: string;
             /** Format: double */
             tsb?: number;
         };
@@ -3091,25 +3078,6 @@ export interface components {
             sleepScore?: number;
             /** Format: date */
             sourceDate?: string;
-        };
-        ReadinessSessionVariantDto: {
-            /** Format: int32 */
-            durationMinutes?: number;
-            fuelingHint?: string;
-            recoveryHint?: string;
-            targetPower?: string;
-            /** Format: int32 */
-            targetTss?: number;
-            title?: string;
-        };
-        ReadinessWindowDto: {
-            /** Format: date */
-            date?: string;
-            focus?: string;
-            label?: string;
-            recommendation?: string;
-            /** Format: int32 */
-            score?: number;
         };
         RecommendationDto: {
             algorithmVersion?: string;
@@ -3143,7 +3111,6 @@ export interface components {
             avg?: number;
             /** Format: int32 */
             current?: number;
-            direction?: string;
             directionCode?: string;
         };
         RideCandidateDto: {
@@ -3336,7 +3303,6 @@ export interface components {
             segment?: components["schemas"]["SegmentSummaryDto"];
         };
         SegmentEffortDto: {
-            achievementLabel?: string;
             /** Format: uuid */
             activityId?: string;
             activityName?: string;
@@ -3802,7 +3768,6 @@ export interface components {
             currentWeightKg?: number;
             dailyCaloricNeed?: number;
             dailyDeficitOrSurplus?: number;
-            dataConfidence?: string;
             dataConfidenceCode?: string;
             energyNeedPartial?: boolean;
             goal?: components["schemas"]["WeightGoalDto"];

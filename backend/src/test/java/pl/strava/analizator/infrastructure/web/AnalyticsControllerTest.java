@@ -21,12 +21,9 @@ import pl.strava.analizator.application.dto.PmcDataDto;
 import pl.strava.analizator.application.dto.DurabilityInsightDto;
 import pl.strava.analizator.application.dto.DurabilityWorkoutDto;
 import pl.strava.analizator.application.dto.PowerCurveDto;
-import pl.strava.analizator.application.dto.ProgressionLevelDto;
 import pl.strava.analizator.application.dto.ReadinessCheckInDto;
 import pl.strava.analizator.application.dto.ReadinessDto;
 import pl.strava.analizator.application.dto.ReadinessHealthSignalsDto;
-import pl.strava.analizator.application.dto.ReadinessSessionVariantDto;
-import pl.strava.analizator.application.dto.ReadinessWindowDto;
 import pl.strava.analizator.application.dto.WeeklyMmpDto;
 import pl.strava.analizator.application.dto.WeeklySummaryDto;
 import pl.strava.analizator.infrastructure.config.SecurityConfig;
@@ -92,44 +89,12 @@ class AnalyticsControllerTest {
     }
 
     @Test
-    void readiness_returnsDayTypeFields() throws Exception {
+    void readiness_returnsSignalsAndCheckIn() throws Exception {
         when(readinessService.getReadiness()).thenReturn(ReadinessDto.builder()
                 .score(38)
-                .level("zmęczenie")
                 .tsb(-18.0)
                 .ctl(70.0)
                 .atl(84.0)
-                .description("Umiarkowana gotowość, lżejszy trening lub aktywny odpoczynek")
-                .dayType("ENDURANCE")
-                .dayLabel("Tlen")
-                .dayFocus("Najlepszy będzie spokojny trening tlenowy z kontrolą obciążenia.")
-                .sessionVariants(List.of(
-                        ReadinessSessionVariantDto.builder()
-                                .title("Krótki tlen")
-                                .durationMinutes(45)
-                                .targetPower("60-70% FTP")
-                                .targetTss(35)
-                                .fuelingHint("30-45 g węgli/h")
-                                .recoveryHint("20-30 g białka po treningu")
-                                .build()))
-                .tomorrowHint("Jutro nadal spokojnie albo wejście w tempo, jeśli noga będzie świeża.")
-                .bestQualityWindowLabel("Jutro")
-                .qualityWindowSummary("Najlepsze okno jakości wypada jutro, jeśli dziś utrzymasz kontrolę obciążenia.")
-                .qualityWindows(List.of(
-                        ReadinessWindowDto.builder()
-                                .date(LocalDate.of(2025, 1, 6))
-                                .label("Dziś")
-                                .score(38)
-                                .recommendation("CONTROLLED")
-                                .focus("Trzymaj spokojny tlen.")
-                                .build(),
-                        ReadinessWindowDto.builder()
-                                .date(LocalDate.of(2025, 1, 7))
-                                .label("Jutro")
-                                .score(52)
-                                .recommendation("BEST_QUALITY")
-                                .focus("Najlepsze okno na jakościowy bodziec.")
-                                .build()))
                 .healthSignals(ReadinessHealthSignalsDto.builder()
                         .sourceDate(LocalDate.of(2025, 1, 6))
                         .sleepScore((short) 78)
@@ -149,14 +114,6 @@ class AnalyticsControllerTest {
 
         mockMvc.perform(get("/api/analytics/readiness"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.dayType", is("ENDURANCE")))
-                .andExpect(jsonPath("$.dayLabel", is("Tlen")))
-                .andExpect(jsonPath("$.sessionVariants[0].durationMinutes", is(45)))
-                .andExpect(jsonPath("$.sessionVariants[0].fuelingHint", is("30-45 g węgli/h")))
-                .andExpect(jsonPath("$.sessionVariants[0].recoveryHint", is("20-30 g białka po treningu")))
-                .andExpect(jsonPath("$.tomorrowHint", is("Jutro nadal spokojnie albo wejście w tempo, jeśli noga będzie świeża.")))
-                .andExpect(jsonPath("$.bestQualityWindowLabel", is("Jutro")))
-                .andExpect(jsonPath("$.qualityWindows[1].recommendation", is("BEST_QUALITY")))
                 .andExpect(jsonPath("$.healthSignals.sleepScore", is(78)))
                 .andExpect(jsonPath("$.checkIn.scoreAdjustment", is(14)));
     }
@@ -165,13 +122,9 @@ class AnalyticsControllerTest {
     void readinessCheckIn_updatesReadiness() throws Exception {
         when(readinessService.saveReadinessCheckIn(any())).thenReturn(ReadinessDto.builder()
                 .score(61)
-                .level("dobra")
                 .tsb(-6.0)
                 .ctl(68.0)
                 .atl(74.0)
-                .description("Check-in podnosi gotowość mimo lekkiego zmęczenia.")
-                .dayType("TEMPO")
-                .dayLabel("Tempo")
                 .build());
 
         mockMvc.perform(post("/api/analytics/readiness/check-in")
@@ -185,8 +138,7 @@ class AnalyticsControllerTest {
                                 }
                                 """))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.score", is(61)))
-                .andExpect(jsonPath("$.dayType", is("TEMPO")));
+                .andExpect(jsonPath("$.score", is(61)));
     }
 
 }

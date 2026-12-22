@@ -112,16 +112,12 @@ public class WeightService {
         BigDecimal weeklyWeightChange = weeklyTrend(history);
 
         // Data confidence
-        String dataConfidence;
         String dataConfidenceCode;
         if (history.size() >= 4) {
-            dataConfidence = "wysoki";
             dataConfidenceCode = "HIGH";
         } else if (history.size() >= 2) {
-            dataConfidence = "średni";
             dataConfidenceCode = "MEDIUM";
         } else {
-            dataConfidence = "niski";
             dataConfidenceCode = "LOW";
         }
 
@@ -136,7 +132,6 @@ public class WeightService {
                 .adjustedDailyTdee(adjustedDailyTdee)
                 .recommendedDailyCalories(recommendedDailyCalories)
                 .weeklyWeightChange(weeklyWeightChange)
-                .dataConfidence(dataConfidence)
                 .dataConfidenceCode(dataConfidenceCode)
                 .energyNeedPartial(energyNeedPartial)
                 .build();
