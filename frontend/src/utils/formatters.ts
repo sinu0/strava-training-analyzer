@@ -57,6 +57,16 @@ export function dayOf(timestamp: string): string {
   return formatDay(timestamp, undefined, 'sv-SE');
 }
 
+/** First or last second of the athlete's `YYYY-MM-DD` as an API instant; undefined when it is not a date. */
+export function dayBoundary(day: string, end = false): string | undefined {
+  // Warsaw is UTC+1 or UTC+2 and never changes the clock at midnight, so exactly one offset lands on the asked day
+  const [first, second] = end ? ['+01:00', '+02:00'] : ['+02:00', '+01:00'];
+  const instant = (offset: string) => new Date(`${day}T${end ? '23:59:59' : '00:00:00'}${offset}`);
+  const candidate = instant(first);
+  if (Number.isNaN(candidate.getTime())) return undefined;
+  return (formatDay(candidate.getTime(), undefined, 'sv-SE') === day ? candidate : instant(second)).toISOString();
+}
+
 export function formatNumber(value: number, decimals = 1): string {
   return value.toFixed(decimals);
 }

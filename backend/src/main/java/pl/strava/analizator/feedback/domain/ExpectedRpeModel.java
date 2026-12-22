@@ -19,6 +19,8 @@ public class ExpectedRpeModel {
 
     public static final int MIN_PRIOR_RATINGS = 30;
     static final double RIDGE = 1.0;
+    /** A usual session on either scale; centring keeps the penalised HR offset small. */
+    private static final double USUAL_INTENSITY = 0.7;
 
     /** Residual per activity; sessions with fewer than {@link #MIN_PRIOR_RATINGS} earlier ratings get none. */
     public Map<UUID, Double> residuals(List<RpeSample> samples) {
@@ -36,31 +38,35 @@ public class ExpectedRpeModel {
                 continue;
             }
             double[] coefficients = fit(prior);
-            result.put(sample.activityId(), sample.rpe() - predict(coefficients, sample, meanIntensity(prior)));
+            result.put(sample.activityId(), sample.rpe() - predict(coefficients, sample));
         }
         return result;
     }
 
-    static double[] features(RpeSample sample, double fallbackIntensity) {
+    /** Each intensity scale has its own slope; the offset of the HR scale and of "unknown" is a flag. */
+    static double[] features(RpeSample sample) {
         boolean cycling = SportTypes.isCycling(sample.sport());
         boolean strength = "strength".equals(sample.sport());
-        double intensity = sample.intensity() != null ? sample.intensity() : fallbackIntensity;
-        return new double[] {1.0, Math.log(Math.max(1.0, sample.minutes())), intensity,
-                sample.intensity() == null ? 1.0 : 0.0, cycling ? 1.0 : 0.0, strength ? 1.0 : 0.0};
+        boolean power = sample.intensityFactor() != null;
+        boolean heartRate = !power && sample.hrShare() != null;
+        return new double[] {1.0, Math.log(Math.max(1.0, sample.minutes())),
+                power ? tenths(sample.intensityFactor()) : 0.0,
+                heartRate ? tenths(sample.hrShare()) : 0.0,
+                heartRate ? 1.0 : 0.0, !power && !heartRate ? 1.0 : 0.0,
+                cycling ? 1.0 : 0.0, strength ? 1.0 : 0.0};
     }
 
-    private static double meanIntensity(List<RpeSample> samples) {
-        return samples.stream().filter(sample -> sample.intensity() != null)
-                .mapToDouble(RpeSample::intensity).average().orElse(0.7);
+    /** Steps of 10 % from a usual session: as a plain fraction the spread is so small that the penalty halves the slope. */
+    private static double tenths(double intensity) {
+        return (intensity - USUAL_INTENSITY) * 10;
     }
 
     private static double[] fit(List<RpeSample> samples) {
-        double fallback = meanIntensity(samples);
-        int k = features(samples.get(0), fallback).length;
+        int k = features(samples.get(0)).length;
         double[][] xtx = new double[k][k];
         double[] xty = new double[k];
         for (RpeSample sample : samples) {
-            double[] x = features(sample, fallback);
+            double[] x = features(sample);
             for (int a = 0; a < k; a++) {
                 xty[a] += x[a] * sample.rpe();
                 for (int b = 0; b < k; b++) {
@@ -74,8 +80,8 @@ public class ExpectedRpeModel {
         return solve(xtx, xty);
     }
 
-    private static double predict(double[] coefficients, RpeSample sample, double fallback) {
-        double[] x = features(sample, fallback);
+    private static double predict(double[] coefficients, RpeSample sample) {
+        double[] x = features(sample);
         double value = 0;
         for (int i = 0; i < x.length; i++) {
             value += coefficients[i] * x[i];

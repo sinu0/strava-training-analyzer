@@ -11,9 +11,10 @@ import PolishDateField from '@/components/common/PolishDateField';
 import { getLocale } from '@/i18n';
 import { EmptyState, ErrorState, FilterSelect, LoadingState, Page, StatusList, StatusRow, ToggleGroup } from '@/ui';
 import { getPolishPaginationAriaLabel } from '@/utils/accessibility';
+import { dayBoundary } from '@/utils/formatters';
 import { localDate } from '@/utils/localDate';
 
-import { dateBoundary, groupRowsByDay, presetRange, rangePreset, toHistoryRows, type RangePreset } from './historyModel';
+import { groupRowsByDay, presetRange, rangePreset, toHistoryRows, type RangePreset } from './historyModel';
 import HistoryView from './HistoryView';
 import { historyMessages } from './messages';
 import { useHistoryActivities } from './useHistory';
@@ -38,7 +39,7 @@ export default function HistoryPage() {
   const preset = rangePreset(from, to, today);
   const activities = useHistoryActivities({
     page, size: view === 'calendar' ? 100 : size, sportType: sportType || undefined, query: query || undefined,
-    from: dateBoundary(from), to: dateBoundary(to, true),
+    from: dayBoundary(from), to: dayBoundary(to, true),
   }, view !== 'map');
   const locale = getLocale();
   const rows = useMemo(() => (activities.data ? toHistoryRows(activities.data.items, locale, t('page.virtualRide')) : []), [activities.data, locale, t]);

@@ -78,9 +78,10 @@ public class SegmentRepositoryAdapter implements SegmentRepository {
     @Override
     public SegmentEffort saveEffort(SegmentEffort effort) {
         Optional<SegmentEffortEntity> existing = effort.getExternalId() != null
-                ? efforts.findByExternalId(effort.getExternalId())
-                : efforts.findByActivityIdAndSegmentIdAndStartIndex(
-                        effort.getActivityId(), effort.getSegmentId(), effort.getStartIndex());
+                ? efforts.findByExternalId(effort.getExternalId()) : Optional.empty();
+        // Strava may give the same slice a new effort id on a re-import; a second row would break its unique key
+        existing = existing.or(() -> efforts.findByActivityIdAndSegmentIdAndStartIndex(
+                effort.getActivityId(), effort.getSegmentId(), effort.getStartIndex()));
         SegmentEffort merged = effort.toBuilder()
                 .id(existing.map(SegmentEffortEntity::getId).orElse(effort.getId()))
                 .createdAt(existing.map(SegmentEffortEntity::getCreatedAt)

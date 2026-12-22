@@ -95,9 +95,3 @@ export function groupRowsByDay(items: ActivitySummary[], rows: HistoryRow[], loc
     date, rows: dayRows, label: parseLocalDate(date).toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' }),
   }));
 }
-
-/** URL date → API instant (start or end of that day); undefined when empty. */
-export function dateBoundary(value: string | null, end = false): string | undefined {
-  if (!value) return undefined;
-  return `${value}T${end ? '23:59:59' : '00:00:00'}Z`;
-}

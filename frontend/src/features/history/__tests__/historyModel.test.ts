@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { ActivitySummary } from '@/types/activity';
 
-import { dateBoundary, groupRowsByDay, presetRange, rangePreset, toHistoryRows } from '../historyModel';
+import { groupRowsByDay, presetRange, rangePreset, toHistoryRows } from '../historyModel';
 
 
 const ride: ActivitySummary = {
@@ -47,7 +47,7 @@ describe('date range presets', () => {
   });
 });
 
-describe('calendar grouping and date boundaries', () => {
+describe('calendar grouping', () => {
   it('groups rows under their start day, keeping the order', () => {
     const items = [ride, { ...ride, id: 'a2' }, { ...ride, id: 'a3', startedAt: '2026-11-08T07:00:00Z' }];
     const groups = groupRowsByDay(items, toHistoryRows(items, 'pl-PL', 'Trenażer'), 'pl-PL');
@@ -58,12 +58,5 @@ describe('calendar grouping and date boundaries', () => {
   it('puts a ride started just after midnight under its local day', () => {
     const items = [{ ...ride, startedAt: '2026-06-15T22:30:00Z' }];
     expect(groupRowsByDay(items, toHistoryRows(items, 'pl-PL', 'Trenażer'), 'pl-PL')[0]?.date).toBe('2026-06-16');
-  });
-
-  it('turns a URL date into an API boundary', () => {
-    expect(dateBoundary('2026-11-10')).toBe('2026-11-10T00:00:00Z');
-    expect(dateBoundary('2026-11-10', true)).toBe('2026-11-10T23:59:59Z');
-    expect(dateBoundary('')).toBeUndefined();
-    expect(dateBoundary(null)).toBeUndefined();
   });
 });
