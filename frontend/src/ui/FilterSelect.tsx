@@ -41,7 +41,10 @@ export default function FilterSelect({ value, options, onChange, ariaLabel, icon
           <Box component="span" sx={{ fontSize: '0.75rem', fontWeight: tokens.type.weight.regular }}>{label}</Box>
           <Box component="span" sx={{ fontWeight: tokens.type.weight.label }}>{valueLabel ?? options.find((o) => o.value === selected)?.label}</Box>
         </Box>
-      ) : valueLabel ? () => valueLabel : undefined}
+      ) : (selected) => (
+        // its own box, so a long name ends in "…" before the arrow
+        <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{valueLabel ?? options.find((o) => o.value === selected)?.label}</Box>
+      )}
       startAdornment={icon ? <Box aria-hidden sx={{ display: 'flex', mr: 2, color: 'text.primary', '& svg': { fontSize: tokens.icon.md + 2 } }}>{icon}</Box> : undefined}
       sx={{
         width: '100%', height: label ? 54 : tokens.control.input, pl: 2,

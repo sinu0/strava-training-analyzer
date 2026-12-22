@@ -36,6 +36,21 @@ describe('simulated rig', () => {
     rig.dispose();
   });
 
+  it('rides slower with more power uphill in slope mode', async () => {
+    const rig = createSimulatedRig({ seed: 3 });
+    const trainer = await rig.connectTrainer();
+    const last: { powerWatts?: number | null; speedKph?: number | null } = {};
+    trainer.onReading((reading) => Object.assign(last, reading));
+    await trainer.setSimulation(0);
+    await vi.advanceTimersByTimeAsync(20_000);
+    const flat = { ...last };
+    await trainer.setSimulation(6);
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(last.powerWatts!).toBeGreaterThan(flat.powerWatts! + 80);
+    expect(last.speedKph!).toBeLessThan(flat.speedKph! - 8);
+    rig.dispose();
+  });
+
   it('is deterministic for a seed', async () => {
     const run = async () => {
       const rig = createSimulatedRig({ seed: 42 });

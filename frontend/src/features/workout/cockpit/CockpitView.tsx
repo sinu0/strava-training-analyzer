@@ -48,6 +48,8 @@ export interface CockpitViewProps {
   model: CockpitViewModel;
   /** Device pairing sheet (owns the trainer session). */
   sheet?: ReactNode;
+  /** Route picker, profile and map, shown in route mode. */
+  routePanel?: ReactNode;
   onBack(): void;
   onOpenDevices(): void;
   /** Opens the media mode; no button without it. */
@@ -71,13 +73,15 @@ export interface CockpitViewProps {
  * Fullscreen, read from 1–2 m. Props only — `TrainerCockpit` maps the runner and the trainer session.
  */
 export default function CockpitView({
-  model, sheet, onBack, onOpenDevices, onOpenMedia, floating, onTogglePause, onPrevious, onSkip, onIntensity, onAbort, onMode, onHrTarget, onResistance,
+  model, sheet, routePanel, onBack, onOpenDevices, onOpenMedia, floating, onTogglePause, onPrevious, onSkip, onIntensity, onAbort, onMode, onHrTarget, onResistance,
 }: CockpitViewProps) {
   const t = cockpitMessages.useT();
   const resistanceId = useId();
   const profileId = useId();
   const { live, step, control, dock } = model;
   const pause = dock.paused ? t('controlDock.resume') : t('controlDock.pause');
+  // a free ride is one open step: no profile to draw and no time left to show
+  const timed = model.profile.segments.length > 0;
   const wide = useMediaQuery((theme: Theme) => theme.breakpoints.up('sm'));
 
   return (
@@ -197,6 +201,7 @@ export default function CockpitView({
                     { value: 'erg', label: t('deviceSheet.capabilities.erg'), disabled: !control.canErg },
                     { value: 'resistance', label: t('controlMode.resistance'), disabled: !control.canResistance },
                     { value: 'hr', label: t('controlMode.hr'), disabled: !control.canHr },
+                    { value: 'route', label: t('controlMode.route'), disabled: !control.canRoute },
                     { value: 'free', label: t('controlMode.free') },
                   ]} />
               </Box>
@@ -219,14 +224,15 @@ export default function CockpitView({
                 <RoundAction aria-label={t('controlMode.hrUp')} variant="bubble" size="md" icon={<AddRoundedIcon />} onClick={() => onHrTarget(HR_STEP_BPM)} />
               </Stack>
             ) : null}
+            {control.mode === 'route' ? routePanel : null}
           </Box>
 
-          <Panel title={t('intervalList.title')} action={<Typography variant="body2" component="span">{model.plan.remaining}</Typography>}
+          <Panel title={t('intervalList.title')} action={timed ? <Typography variant="body2" component="span">{model.plan.remaining}</Typography> : undefined}
             sx={{ gridArea: 'plan', alignSelf: 'start', minWidth: 0 }}>
             <StepList items={model.plan.steps} ariaLabel={t('intervalList.ariaLabel')} sx={{ maxHeight: { md: 320 } }} />
           </Panel>
 
-          <Box component="section" aria-labelledby={profileId} sx={{ gridArea: 'profile', minWidth: 0 }}>
+          {timed ? <Box component="section" aria-labelledby={profileId} sx={{ gridArea: 'profile', minWidth: 0 }}>
             <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', justifyContent: 'flex-end', mb: { xs: 0.5, md: -1.5 }, pr: 1 }}>
               <ShowChartRoundedIcon />
               <Typography id={profileId} variant="h4" component="h2">{t('trainerCockpit.trainingProfile')}</Typography>
@@ -235,7 +241,7 @@ export default function CockpitView({
               <PowerProfileThumb segments={model.profile.segments} ariaLabel={`${t('trainerCockpit.trainingProfile')}: ${model.title}`} height={120}
                 max={130} ticks={PROFILE_TICKS} progress={model.profile.progress} trace={model.profile.trace} />
             </Box>
-          </Box>
+          </Box> : null}
         </Box>
       </Box>
 

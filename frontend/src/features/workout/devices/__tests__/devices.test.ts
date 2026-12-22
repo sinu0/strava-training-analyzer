@@ -71,6 +71,15 @@ describe('FTMS trainer (Elite Suito)', () => {
     expect(trainer.status().targetWatts).toBeNull();
   });
 
+  it('writes the gradient as simulation parameters (wind, grade, rolling, drag)', async () => {
+    const transport = new FakeBleTransport();
+    const suito = transport.add(fakeFtmsTrainer());
+    transport.chooser = suito.id;
+    const trainer = await connectTrainer(transport);
+    await trainer.setSimulation(-3.5);
+    expect(suito.writes[suito.writes.length - 1]?.bytes).toEqual([0x11, 0, 0, 0xa2, 0xfe, 40, 51]);
+  });
+
   it('resumes the trainer after a pause before the next target (FTMS may ignore targets while paused)', async () => {
     const transport = new FakeBleTransport();
     const suito = transport.add(fakeFtmsTrainer());

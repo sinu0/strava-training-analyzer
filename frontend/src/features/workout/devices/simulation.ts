@@ -8,6 +8,8 @@ const HEART_INTERVAL_MS = 1_000;
 const POWER_TIME_CONSTANT_S = 1.6;
 const HEART_TIME_CONSTANT_S = 18;
 const FREE_RIDE_WATTS = 150;
+/** Weight of rider and bike (85 kg). */
+const RIDER_NEWTONS = 834;
 const SPIN_DOWN_STEP_MS = 4_000;
 
 /** Small deterministic PRNG (mulberry32) so demo rides and e2e runs repeat exactly. */
@@ -52,8 +54,9 @@ class SimulatedDevice implements FitnessDevice {
 }
 
 class SimulatedTrainer extends SimulatedDevice implements Trainer {
-  mode: 'erg' | 'resistance' | 'free' = 'free';
+  mode: 'erg' | 'resistance' | 'slope' | 'free' = 'free';
   resistancePct = 30;
+  gradePct = 0;
 
   constructor() {
     super('trainer', devicesMessages.t('simulatedTrainerName'), { power: true, cadence: true, speed: true, erg: true, resistance: true, simulation: true, spinDown: true }, 72);
@@ -67,6 +70,12 @@ class SimulatedTrainer extends SimulatedDevice implements Trainer {
   async setResistance(percent: number) {
     this.mode = 'resistance';
     this.resistancePct = percent;
+    this.update({ targetWatts: null });
+  }
+
+  async setSimulation(gradePct: number) {
+    this.mode = 'slope';
+    this.gradePct = gradePct;
     this.update({ targetWatts: null });
   }
 
@@ -85,7 +94,20 @@ class SimulatedTrainer extends SimulatedDevice implements Trainer {
   desiredWatts(): number {
     if (this.mode === 'erg' && this.current.targetWatts != null) return this.current.targetWatts;
     if (this.mode === 'resistance') return 80 + this.resistancePct * 2.6;
+    // a rider pushes harder uphill and eases off downhill
+    if (this.mode === 'slope') return Math.max(60, Math.min(330, FREE_RIDE_WATTS + this.gradePct * 22));
     return FREE_RIDE_WATTS;
+  }
+
+  /** Speed (km/h) at this power: air drag only, plus rolling and climbing in slope mode. */
+  speedKph(watts: number): number {
+    if (this.mode !== 'slope') return Math.cbrt(Math.max(watts, 1) / 0.32) * 3.6;
+    let [low, high] = [0, 25];
+    for (let i = 0; i < 20; i += 1) {
+      const v = (low + high) / 2;
+      if (v * (RIDER_NEWTONS * (0.004 + this.gradePct / 100) + 0.32 * v * v) < watts) low = v; else high = v;
+    }
+    return low * 3.6;
   }
 }
 
@@ -123,7 +145,7 @@ export function createSimulatedRig({ seed = 1 }: { seed?: number } = {}): Simula
       power = pedalling ? power + (trainer.desiredWatts() - power) * (1 - Math.exp(-dt / POWER_TIME_CONSTANT_S)) : 0;
       const watts = pedalling ? Math.max(0, Math.round(power + (rand() - 0.5) * 8)) : 0;
       const cadence = pedalling ? Math.round(86 + (rand() - 0.5) * 6 + (trainer.mode === 'erg' ? 2 : 0)) : 0;
-      const speed = Math.round(Math.cbrt(Math.max(watts, 1) / 0.32) * 3.6 * 10) / 10;
+      const speed = Math.round(trainer.speedKph(watts) * 10) / 10;
       trainer.emit({ powerWatts: watts, cadenceRpm: cadence, speedKph: speed });
     }, TRAINER_INTERVAL_MS));
   };

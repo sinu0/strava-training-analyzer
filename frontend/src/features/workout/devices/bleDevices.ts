@@ -2,7 +2,7 @@ import { GATT } from './ble/gatt';
 import { parseBatteryLevel } from './ble/protocol/battery';
 import { crankCadence, parseCyclingPower, type CrankRevolutions } from './ble/protocol/cyclingPower';
 import {
-  encodeRequestControl, encodeSetTargetPower, encodeSetTargetResistance, encodeSpinDownStart, encodeStartOrResume, encodeStopOrPause,
+  encodeRequestControl, encodeSetIndoorBikeSimulation, encodeSetTargetPower, encodeSetTargetResistance, encodeSpinDownStart, encodeStartOrResume, encodeStopOrPause,
   FtmsOpCode, FtmsResult, parseControlPointResponse, parseSpinDownStatus, parseSpinDownTargets,
 } from './ble/protocol/ftmsControlPoint';
 import { parseFitnessMachineFeature, parseSupportedRange, type SupportedRange } from './ble/protocol/ftmsFeature';
@@ -29,6 +29,8 @@ const RECONNECT_DELAYS_MS = [1_000, 2_000, 4_000, 8_000, 16_000, 30_000];
 const COMMAND_TIMEOUT_MS = 3_000;
 /** Speeding up plus coasting takes well under a minute; no result after this means the trainer gave up silently. */
 const SPIN_DOWN_TIMEOUT_MS = 90_000;
+/** Air and tyres of a road bike on asphalt without wind; the trainer adds the gradient. */
+const ROAD = { windSpeedMps: 0, crr: 0.004, cwKgPerM: 0.51 };
 const CADENCE_STALE_MS = 3_000;
 /** FTMS encodes the target resistance as UINT8 with 0.1 resolution. */
 const MAX_RESISTANCE_LEVEL = 25.5;
@@ -238,6 +240,17 @@ class TrainerBleDevice extends BleDevice implements Trainer {
     this.update({ targetWatts: null });
   }
 
+  async setSimulation(gradePct: number): Promise<void> {
+    this.requireControlSupport('simulation');
+    // shortcut: like resistance, a gradient sent during a spin-down is dropped; the next change of slope sends a new one
+    if (!spinDownActive(this.status().spinDown)) {
+      await this.resumeIfPaused();
+      await this.command(encodeSetIndoorBikeSimulation({ gradePct, ...ROAD }));
+    }
+    this.lastTarget = null;
+    this.update({ targetWatts: null });
+  }
+
   async release(): Promise<void> {
     this.lastTarget = null;
     this.update({ targetWatts: null });
@@ -274,9 +287,9 @@ class TrainerBleDevice extends BleDevice implements Trainer {
     if (restoreTarget && !spinDownActive(state) && this.lastTarget != null) void this.setTargetPower(this.lastTarget).catch(() => undefined);
   }
 
-  private requireControlSupport(kind: 'erg' | 'resistance') {
+  private requireControlSupport(kind: 'erg' | 'resistance' | 'simulation') {
     if (!this.status().capabilities[kind]) {
-      throw new Error(kind === 'erg' ? devicesMessages.t('ergNotSupported') : devicesMessages.t('resistanceNotSupported'));
+      throw new Error(devicesMessages.t(`${kind}NotSupported`));
     }
   }
 

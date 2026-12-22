@@ -190,6 +190,12 @@ function toElevationProfile(line: RoutePoint[], elevations: number[]): RouteElev
   return { elevations, points, gain };
 }
 
+/** Elevation profile of a line thinned to `maxPoints` (the lookup takes up to 500), with the thinned line. */
+export async function fetchElevationProfile(line: RoutePoint[], maxPoints: number, signal?: AbortSignal) {
+  const sampled = samplePoints(line, maxPoints);
+  return { line: sampled, ...toElevationProfile(sampled, await fetchElevation(sampled, signal)) };
+}
+
 /** Elevation profile of the drawn line (sampled to 100 points), keyed by that line; the previous profile stays while loading. */
 export function useRouteElevation(line: RoutePoint[]): RouteElevationProfile {
   const sampled = useMemo(() => samplePoints(line, 100), [line]);

@@ -5,13 +5,14 @@ import type { WorkoutExecution } from '@/types/training';
 
 import { resolveDeviceSource, type DeviceSource } from './deviceSource';
 import { devicesMessages } from './messages';
-import { TrainerSession, type ControlMode, type RideSample, type SessionSnapshot } from './trainerSession';
+import { TrainerSession, type ControlMode, type RideSample, type RoutePosition, type SessionSnapshot } from './trainerSession';
 import { isTrainer, type DeviceKind } from './types';
 
 import type { LiveMetricsState } from './liveMetrics';
+import type { RideRoute } from '../routeRide';
 
 const TICK_MS = 1_000;
-const CONTROL_MODES: ControlMode[] = ['erg', 'resistance', 'free', 'hr'];
+const CONTROL_MODES: ControlMode[] = ['erg', 'resistance', 'free', 'hr', 'route'];
 /** Fallback timer; trainer notifications usually tick first (they are not throttled in a hidden tab, timers are). */
 const FALLBACK_MS = 250;
 
@@ -25,6 +26,13 @@ export interface TrainerSessionApi {
   disconnect(kind: DeviceKind): Promise<void>;
   setMode(mode: ControlMode): void;
   setResistance(percent: number): void;
+  /** Route of the route mode; null (none picked, still loading) lets the trainer spin freely. */
+  setRoute(route: RideRoute | null): void;
+  /** Share of the real gradient the trainer reproduces (%). */
+  setRouteDifficulty(percent: number): void;
+  restartRoute(): void;
+  /** Place on the route to persist with the ride trace. */
+  routeState(): RoutePosition | null;
   /** Starts the trainer's spin-down; progress is in `snapshot.devices.trainer.spinDown`. */
   startSpinDown(): Promise<void>;
   /** Session totals (NP, TSS, kJ…) to persist with the ride trace. */
@@ -43,10 +51,12 @@ function describeError(error: unknown): string | null {
  */
 export function useTrainerSession(
   execution: WorkoutExecution | null,
-  { search = typeof window === 'undefined' ? '' : window.location.search, onSample, onHeartbeat, hrTargetBpm, restoredMetrics }: {
+  { search = typeof window === 'undefined' ? '' : window.location.search, onSample, onHeartbeat, hrTargetBpm, restoredMetrics, restoredRoute }: {
     search?: string;
     /** Session totals saved before a reload, read once. */
     restoredMetrics?: LiveMetricsState | null;
+    /** Place on the route saved before a reload, read once. */
+    restoredRoute?: RoutePosition | null;
     /** Pulse the heart-rate mode holds. */
     hrTargetBpm?: number;
     onSample?: (sample: RideSample) => void;
@@ -60,9 +70,9 @@ export function useTrainerSession(
   const heartbeatRef = useRef(onHeartbeat);
   heartbeatRef.current = onHeartbeat;
   const ftpWatts = execution?.ftpWatts ?? null;
-  const restoredRef = useRef(restoredMetrics);
+  const restoredRef = useRef({ restoredMetrics, restoredRoute });
   const session = useMemo(
-    () => new TrainerSession({ ftpWatts, onSample: (sample) => sampleRef.current?.(sample), restoredMetrics: restoredRef.current }),
+    () => new TrainerSession({ ftpWatts, onSample: (sample) => sampleRef.current?.(sample), ...restoredRef.current }),
     [ftpWatts],
   );
   const [, rerender] = useReducer((count: number) => count + 1, 0);
@@ -74,13 +84,13 @@ export function useTrainerSession(
 
   useEffect(() => session.subscribe(rerender), [session]);
   // the rider's last control mode carries over to the next ride (e.g. heart-rate mode for easy weeks), except that
-  // heart-rate mode never starts a ride with power targets: a ramp test or intervals would be capped at 85 % FTP
+  // heart-rate and route modes never start a ride with power targets, which they ignore (a ramp test would be capped at 85 % FTP)
   const [storedMode, setStoredMode] = useLocalStorage<ControlMode>('workout-control-mode', 'erg');
   const [rideMode, setRideMode] = useState<ControlMode | null>(null);
   const remembered = CONTROL_MODES.includes(storedMode) ? storedMode : 'erg';
   const structured = (execution?.stepsSnapshot ?? []).some((step) =>
     step.powerPctFtpLow != null || step.powerPctFtpHigh != null || step.onPowerPctFtpLow != null || step.onPowerPctFtpHigh != null);
-  const mode = rideMode ?? (remembered === 'hr' && structured ? 'erg' : remembered);
+  const mode = rideMode ?? ((remembered === 'hr' || remembered === 'route') && structured ? 'erg' : remembered);
   useEffect(() => { session.setMode(mode); }, [session, mode]);
   const chooseMode = useCallback((next: ControlMode) => { setRideMode(next); setStoredMode(next); }, [setStoredMode]);
   useEffect(() => { if (hrTargetBpm != null) session.setHrTarget(hrTargetBpm); }, [session, hrTargetBpm]);
@@ -190,6 +200,10 @@ export function useTrainerSession(
     disconnect,
     setMode: chooseMode,
     setResistance: useCallback((percent: number) => session.setResistance(percent), [session]),
+    setRoute: useCallback((route: RideRoute | null) => session.setRoute(route), [session]),
+    setRouteDifficulty: useCallback((percent: number) => session.setRouteDifficulty(percent), [session]),
+    restartRoute: useCallback(() => session.restartRoute(), [session]),
+    routeState: useCallback(() => session.routeState(), [session]),
     startSpinDown,
     metricsState: useCallback(() => session.metricsState(), [session]),
   };

@@ -37,7 +37,7 @@ Approved by the user 2026-12-20 (plan by Fable; full assessment below). Branch `
 - [x] Send player actions one at a time (a slow PAUSE then RESUME → 409 → dropped; `useWorkoutExecution.ts` ~164)
 - [x] Manual ride link for a plan done without the player (FIT export on the head unit): `finishedFor` needs a run today
 - [x] F6 floating HUD: `cockpit/media/floatingHud.ts`
-- [ ] F7 own route in slope mode
+- [x] F7 own route in slope mode (simulator only; not tried on the Suito yet; positions in the FIT file left out)
 
 ---
 

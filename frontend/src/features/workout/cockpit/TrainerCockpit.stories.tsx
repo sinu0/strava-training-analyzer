@@ -52,6 +52,11 @@ export const ControlError: Story = {
 /** The last 3 s of a step: the step block blinks with the 3-2-1 beeps (steady ring when motion is reduced). */
 export const StepCountdown: Story = { args: { execution: { ...workoutExecution, stepElapsedMs: 598_000 } } };
 
+/** Route mode before a route is picked (picker, profile and map come from `RoutePanel`). */
+export const RouteMode: Story = {
+  args: { api: fakeSessionApi({ ...sessionSnapshot, target: null, compliance: 'unknown', mode: 'route', route: null }) },
+};
+
 /** Heart-rate mode: the target pill under power shows the pulse target, ± moves it, the ERG badge shows the controller's power. */
 export const HeartRateMode: Story = {
   args: {
