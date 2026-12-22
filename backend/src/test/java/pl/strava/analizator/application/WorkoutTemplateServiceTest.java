@@ -7,10 +7,12 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -19,6 +21,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import pl.strava.analizator.application.dto.WorkoutTemplateDto;
+import pl.strava.analizator.domain.i18n.Lang;
 import pl.strava.analizator.domain.model.WorkoutCategory;
 import pl.strava.analizator.domain.model.WorkoutStep;
 import pl.strava.analizator.domain.model.WorkoutTemplate;
@@ -58,6 +61,30 @@ class WorkoutTemplateServiceTest {
 
         assertThat(result).hasSize(1);
         assertThat(result.get(0).getCategory()).isEqualTo("THRESHOLD");
+    }
+
+    @Test
+    void everyBuiltInWorkoutReadsInEnglishAndOwnOnesStayAsWritten() throws Exception {
+        String seed = new String(getClass().getResourceAsStream("/db/migration/V26__seed_workout_templates.sql").readAllBytes(),
+                StandardCharsets.UTF_8);
+        List<String> descriptions = Pattern.compile("(?m)^ +'[^']+', '[A-Z0-9_]+', '([^']+)'").matcher(seed)
+                .results().map(match -> match.group(1)).toList();
+        assertThat(descriptions).hasSize(11);
+        Lang.use("en");
+        try {
+            for (String description : descriptions) {
+                assertThat(WorkoutTemplateDto.fromDomain(described("system", description)).getDescription()).isNotEqualTo(description);
+                assertThat(WorkoutTemplateDto.fromDomain(described("import", description)).getDescription()).isEqualTo(description);
+            }
+            assertThat(WorkoutTemplateDto.fromDomain(described("system", null)).getName()).isEqualTo("Recovery");
+        } finally {
+            Lang.clear();
+        }
+    }
+
+    private static WorkoutTemplate described(String createdBy, String description) {
+        return WorkoutTemplate.builder().id(UUID.randomUUID()).name("Regeneracja").category(WorkoutCategory.RECOVERY)
+                .description(description).steps(List.of()).createdBy(createdBy).build();
     }
 
     @Test
