@@ -44,12 +44,12 @@ export function currentBests(records: PersonalRecord[]): PersonalRecord[] {
   return [...best.values()];
 }
 
-/** "5 h 08 min", "120,9 km", "1269 m": times as a duration, climbing in whole metres, the rest with at most one decimal. */
+/** "5 h 08 min", "120,9 km", "1269 m": times as a duration, climbing and power in whole units, the rest with at most one decimal. */
 export function recordValueText(r: PersonalRecord): string {
   const { unit } = recordLabel(r);
   if (r.recordType === 'LONGEST_DURATION') return formatDuration(r.recordValue * 60, 'text');
   if (r.recordType === 'MOST_WEEKLY_HOURS') return formatDuration(r.recordValue * 3600, 'text');
-  return `${r.recordValue.toLocaleString(getLocale(), { maximumFractionDigits: unit === 'm' ? 0 : 1 })} ${unit}`;
+  return `${r.recordValue.toLocaleString(getLocale(), { maximumFractionDigits: unit === 'm' || unit === 'W' ? 0 : 1 })} ${unit}`;
 }
 
 /** Personal records as a divided list (up to three per kind); a row opens the ride that set it. */

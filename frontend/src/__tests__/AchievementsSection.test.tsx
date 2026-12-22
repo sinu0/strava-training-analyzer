@@ -58,7 +58,7 @@ describe('AchievementsSection', () => {
     expect(badge).toBeDefined();
     expect(badge.getAttribute('data-unlocked')).toBe('true');
     expect(screen.getByText('FTP 200 W')).toBeDefined();
-    expect(screen.getByText('2024-06-01')).toBeDefined();
+    expect(screen.getByText('01.06.2024')).toBeDefined();
   });
 
   it('shows achievement name and type label', () => {
