@@ -22,6 +22,7 @@ Your data stays on your machine: no subscription, no cloud account, just your St
 The browser is the head unit: Web Bluetooth to an FTMS trainer and a heart-rate strap (tested target: Elite Suito + Garmin HRM), installable as a PWA on Android.
 
 - **ERG, resistance, free ride and heart-rate mode** — in heart-rate mode a slow controller moves the ERG power so your pulse settles at the bpm you choose: ideal for easy zone 2 rides
+- **Your own routes indoors** — pick a saved route or a past ride and the trainer follows its gradient, with your place on the profile and the map (tested on the simulator, not yet on a real trainer)
 - **Clock that follows the pedals** — starts and pauses with your power, 3-2-1 step cues, trainer spin-down calibration
 - **Watch or read while you ride** — YouTube, local video or a web page fills the screen under a translucent, auto-hiding overlay with power, heart rate and target; pages that refuse to be embedded open in a large-text reader mode; a floating picture-in-picture window keeps the numbers on top of other apps
 - **Ramp test** with an FTP suggestion, ride recording with FIT export, workouts matched to the Strava activity afterwards
