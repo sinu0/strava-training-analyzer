@@ -1,10 +1,12 @@
-import { Box, Typography, Button } from '@mui/material';
+import { Box, ButtonBase, Typography } from '@mui/material';
 import React from 'react';
 
 import { createCoreTranslator } from '@/i18n';
 
 interface Props {
   children: React.ReactNode;
+  /** A change of this value (e.g. the path) gives the subtree another try. */
+  resetKey?: string;
 }
 
 interface State {
@@ -29,6 +31,10 @@ export default class ErrorBoundary extends React.Component<Props, State> {
     console.error('ErrorBoundary caught error:', error, info);
   }
 
+  componentDidUpdate(previous: Props) {
+    if (this.state.hasError && previous.resetKey !== this.props.resetKey) this.setState({ hasError: false, error: null });
+  }
+
   handleReload = () => {
     this.setState({ hasError: false, error: null });
     // optionally reload the page to recover
@@ -49,11 +55,12 @@ export default class ErrorBoundary extends React.Component<Props, State> {
           />
           <Typography variant="h6">{t('common.unexpectedError')}</Typography>
           <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 400 }}>
-            {this.state.error?.message ?? t('common.somethingWentWrong')}
+            {t('common.somethingWentWrong')}
           </Typography>
-          <Button variant="outlined" size="small" onClick={this.handleReload} sx={{ mt: 1 }}>
-            {t('common.reloadPage')}
-          </Button>
+          {/* ButtonBase, not Button: this is in the initial bundle, where Button alone adds 1.6 kB */}
+          <ButtonBase onClick={this.handleReload} sx={{ mt: 1, px: 2, minHeight: 40 }}>
+            <Typography variant="button" color="primary">{t('common.reloadPage')}</Typography>
+          </ButtonBase>
         </Box>
       );
     }

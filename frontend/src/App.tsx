@@ -1,6 +1,7 @@
-import { lazy, Suspense, type ComponentType, type LazyExoticComponent } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { lazy, Suspense, type ComponentType, type LazyExoticComponent, type ReactNode } from 'react';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 
+import ErrorBoundary from '@/components/common/ErrorBoundary';
 import AppLayout from '@/components/layout/AppLayout';
 import { useI18n } from '@/i18n';
 import LoadingState from '@/ui/feedback/LoadingState';
@@ -32,11 +33,18 @@ function PageLoading() {
   return <LoadingState message={t('common.loadingPage')} />;
 }
 
+/** One broken screen keeps the menu, and going to another screen clears the error. */
+function PageBoundary({ children }: { children: ReactNode }) {
+  return <ErrorBoundary resetKey={useLocation().pathname}>{children}</ErrorBoundary>;
+}
+
 function renderLazyPage(Page: LazyPageComponent) {
   return (
-    <Suspense fallback={<PageLoading />}>
-      <Page />
-    </Suspense>
+    <PageBoundary>
+      <Suspense fallback={<PageLoading />}>
+        <Page />
+      </Suspense>
+    </PageBoundary>
   );
 }
 
