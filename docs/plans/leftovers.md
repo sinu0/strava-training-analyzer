@@ -16,7 +16,7 @@ Open items collected on 2026-12-22 from four finished plans (`close-out`, `ui-re
 - [x] Ramp test without an FTP: the trainer ramps from 92 W, 12 W more a minute
 - [x] Replace the README collage with shots of the current screens, then delete `Showcase.stories.tsx`
 - [x] Show the tables on the ride page (matched rides, segments) without sideways scrolling on phones, as History does (`hideOnPhone`, `PhoneOnly`)
-- [ ] Check on real routes that harder/easier/longer still differ when a climb target is set
+- [x] Check on real routes that harder/easier/longer still differ when a climb target is set: they do; the generator now tries several past routes per style, which brought the length close to the target
 - [x] Move `components/common` parts used by one feature into that feature
 - [ ] Record visual baselines (`npm run test:visual -- --update-snapshots`); git-ignored, none on this machine
 
