@@ -163,6 +163,16 @@ class TrainingPlanServiceTest {
     }
 
     @Test
+    void createPlan_refusesAnImpossibleDuration() {
+        for (int minutes : new int[] {-30, 0, 1441}) {
+            CreateTrainingPlanRequest request = CreateTrainingPlanRequest.builder()
+                    .date(LocalDate.of(2026, 12, 23)).plannedDurationMin(minutes).build();
+            org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.createPlan(request))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+    }
+
+    @Test
     void createPlan_withoutTemplate_usesRawFields() {
         when(trainingPlanRepository.save(any(TrainingPlan.class))).thenAnswer(inv -> {
             TrainingPlan p = inv.getArgument(0);

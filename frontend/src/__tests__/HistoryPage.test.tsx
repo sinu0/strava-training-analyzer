@@ -77,6 +77,16 @@ describe('HistoryPage V2', () => {
     expect(screen.getByLabelText('Brak śladu GPS').querySelector('svg path[d^="M "]')).toBeNull();
   });
 
+  it('goes to the last page when the asked one is past it', () => {
+    const last = vi.mocked(useHistoryActivities)({} as never);
+    vi.mocked(useHistoryActivities).mockImplementation(({ page }) => (page === 0 ? last
+      : { ...last, data: { ...last.data!, items: [], page } }) as unknown as ReturnType<typeof useHistoryActivities>);
+    renderPage('/activities?page=999&sportType=all');
+
+    expect(screen.getByRole('link', { name: /Morning Ride/ })).toBeDefined();
+    expect(useHistoryActivities).toHaveBeenLastCalledWith(expect.objectContaining({ page: 0, sportType: undefined }), true);
+  });
+
   it('passes the global search query to the activities request', () => {
     renderPage('/activities?q=Morning%20Ride');
 
