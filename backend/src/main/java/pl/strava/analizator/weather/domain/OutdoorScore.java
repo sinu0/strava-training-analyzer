@@ -44,6 +44,7 @@ public record OutdoorScore(int value, List<String> warnings) {
             warnings.add(Lang.of("Uwaga: ekstremalny upał (", "Extreme heat (") + Math.round(temp) + "°C)");
         }
 
+        String mm = String.format(Lang.locale(), "%.1f", precip);
         int precipScore;
         if (precip == 0 && code < 51) {
             precipScore = 30;
@@ -52,13 +53,13 @@ public record OutdoorScore(int value, List<String> warnings) {
             warnings.add(Lang.of("Możliwe opady — ", "Rain or snow possible — ") + WeatherCodes.describe(code));
         } else if (precip <= 0.5) {
             precipScore = 10;
-            warnings.add(Lang.of("Mżawka (", "Drizzle (") + precip + Lang.of(" mm) — mokro i nieprzyjemnie", " mm) — wet and unpleasant"));
+            warnings.add(Lang.of("Mżawka (", "Drizzle (") + mm + Lang.of(" mm) — mokro i nieprzyjemnie", " mm) — wet and unpleasant"));
         } else if (precip <= 2) {
             precipScore = 5;
-            warnings.add(Lang.of("Opady deszczu (", "Rain (") + precip + Lang.of(" mm) — śliska nawierzchnia", " mm) — slippery roads"));
+            warnings.add(Lang.of("Opady deszczu (", "Rain (") + mm + Lang.of(" mm) — śliska nawierzchnia", " mm) — slippery roads"));
         } else {
             precipScore = 0;
-            warnings.add(Lang.of("Intensywne opady (", "Heavy rain (") + precip + Lang.of(" mm) — lepiej zostać w domu", " mm) — better stay home"));
+            warnings.add(Lang.of("Intensywne opady (", "Heavy rain (") + mm + Lang.of(" mm) — lepiej zostać w domu", " mm) — better stay home"));
         }
 
         int windScore;

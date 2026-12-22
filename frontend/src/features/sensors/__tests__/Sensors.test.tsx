@@ -46,6 +46,7 @@ describe('SensorPeriodsSection', () => {
     renderUi(<SensorPeriodsSection />);
 
     expect(screen.getByText('Wykryte okresy do sprawdzenia')).toBeDefined();
+    expect(screen.getByText('Moc o 21% wyższa niż zwykle (mediana z 9 jazd).')).toBeDefined();
     expect(screen.getByText('Wiarygodny')).toBeDefined();
     expect(screen.getByText(/–\s*bez końca/)).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: 'Zatwierdź' }));

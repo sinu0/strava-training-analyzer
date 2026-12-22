@@ -63,7 +63,7 @@ export default function SegmentsView({ filters, onFilterChange, total, jobs, row
         <Box sx={{ flex: '1 1 280px', minWidth: 0 }}>
           <SearchField value={filters.query} onChange={(value) => onFilterChange('q', value)} placeholder={t('list.searchLabel')} />
         </Box>
-        <Box sx={{ width: { xs: '100%', sm: 240 } }}>
+        <Box sx={{ width: { xs: '100%', sm: 270 } }}>
           <FilterSelect label={t('list.sortLabel')} ariaLabel={t('list.sortLabel')} icon={<SortRoundedIcon />} value={filters.sort}
             onChange={(value) => onFilterChange('sort', value)} options={SORTS.map((value) => ({ value, label: t(`list.sortOptions.${value}`) }))} />
         </Box>

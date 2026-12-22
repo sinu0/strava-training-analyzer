@@ -53,7 +53,7 @@ export default function LoadBars({ bars, height = 64, tone = 'neutral', ariaLabe
             }} />
           </Box>
           {labelled ? (
-            <Typography aria-hidden variant="caption" noWrap sx={{
+            <Typography aria-hidden variant="caption" sx={{
               mt: 1.25, textAlign: 'center', color: bar.current ? 'text.primary' : 'text.secondary',
               fontWeight: bar.current ? tokens.type.weight.display : tokens.type.weight.regular,
             }}>
