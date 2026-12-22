@@ -29,14 +29,15 @@ public final class HeatmapAggregator {
     public static final double BEARING_BUCKET_DEG = 15;
     /** Spatial index cell size (≈ 1.1 km north–south). */
     static final double CELL_DEG = 0.01;
+    /** Side of the squares compared to find where most riding happens (≈ 28 km north–south). */
+    private static final double AREA_DEG = 0.25;
 
     private final Map<Key, Segment> segments;
     private final Map<UUID, Set<Key>> keysByActivity;
     private final Map<Long, Set<Key>> index;
     private double totalMeters;
     private int maxCount;
-    private Bounds bounds;
-    /** max/bounds may be stale (too large) after a remove; recomputed on the next query. */
+    /** max may be stale (too large) after a remove; recomputed on the next query. */
     private boolean stale;
 
     public HeatmapAggregator() {
@@ -86,10 +87,40 @@ public final class HeatmapAggregator {
         return maxCount;
     }
 
-    /** Bounding box of all segments, or null when empty. */
+    /**
+     * Box around the area with the most ridden kilometres (its square and the eight around it), or null when empty:
+     * one far trip must not open the map on a whole country.
+     */
     public Bounds bounds() {
-        refresh();
-        return bounds;
+        Map<Area, Double> ridden = new HashMap<>();
+        for (Segment s : segments.values()) {
+            ridden.merge(Area.of(s), s.count * s.lengthMeters, Double::sum);
+        }
+        Area main = ridden.entrySet().stream().max(Map.Entry.comparingByValue()).map(Map.Entry::getKey).orElse(null);
+        Bounds box = null;
+        for (Segment s : segments.values()) {
+            if (Area.of(s).touches(main)) {
+                double minLat = Math.min(s.lat1, s.lat2);
+                double maxLat = Math.max(s.lat1, s.lat2);
+                double minLng = Math.min(s.lng1, s.lng2);
+                double maxLng = Math.max(s.lng1, s.lng2);
+                box = box == null
+                        ? new Bounds(minLat, minLng, maxLat, maxLng)
+                        : new Bounds(Math.min(box.minLat, minLat), Math.min(box.minLng, minLng),
+                                Math.max(box.maxLat, maxLat), Math.max(box.maxLng, maxLng));
+            }
+        }
+        return box;
+    }
+
+    private record Area(int row, int col) {
+        static Area of(Segment s) {
+            return new Area((int) Math.floor(s.lat1 / AREA_DEG), (int) Math.floor(s.lng1 / AREA_DEG));
+        }
+
+        boolean touches(Area other) {
+            return Math.abs(row - other.row) <= 1 && Math.abs(col - other.col) <= 1;
+        }
     }
 
     public double uniqueKm() {
@@ -179,7 +210,6 @@ public final class HeatmapAggregator {
         HeatmapAggregator copy = new HeatmapAggregator(segmentsCopy, activitiesCopy, indexCopy);
         copy.totalMeters = totalMeters;
         copy.maxCount = maxCount;
-        copy.bounds = bounds;
         copy.stale = stale;
         return copy;
     }
@@ -232,7 +262,6 @@ public final class HeatmapAggregator {
             segments.put(key, segment);
             totalMeters += segment.lengthMeters;
             forEachCell(segment, cell -> index.computeIfAbsent(cell, c -> new HashSet<>()).add(key));
-            extendBounds(segment);
         } else if (length(geometry) > segment.lengthMeters) {
             // shortcut: the longest partial stays after its rider is removed (until the count drops to zero);
             // fine visually, keep per-activity geometry if it ever matters
@@ -242,7 +271,6 @@ public final class HeatmapAggregator {
             totalMeters += longer.lengthMeters - segment.lengthMeters;
             segments.put(key, longer);
             forEachCell(longer, cell -> index.computeIfAbsent(cell, c -> new HashSet<>()).add(key));
-            extendBounds(longer);
             segment = longer;
         }
         segment.count++;
@@ -259,26 +287,13 @@ public final class HeatmapAggregator {
         });
     }
 
-    private void extendBounds(Segment s) {
-        double minLat = Math.min(s.lat1, s.lat2);
-        double maxLat = Math.max(s.lat1, s.lat2);
-        double minLng = Math.min(s.lng1, s.lng2);
-        double maxLng = Math.max(s.lng1, s.lng2);
-        bounds = bounds == null
-                ? new Bounds(minLat, minLng, maxLat, maxLng)
-                : new Bounds(Math.min(bounds.minLat, minLat), Math.min(bounds.minLng, minLng),
-                        Math.max(bounds.maxLat, maxLat), Math.max(bounds.maxLng, maxLng));
-    }
-
     private void refresh() {
         if (!stale) {
             return;
         }
         maxCount = 0;
-        bounds = null;
         for (Segment segment : segments.values()) {
             maxCount = Math.max(maxCount, segment.count);
-            extendBounds(segment);
         }
         stale = false;
     }

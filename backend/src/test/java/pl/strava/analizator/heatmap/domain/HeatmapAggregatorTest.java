@@ -31,6 +31,15 @@ class HeatmapAggregatorTest {
     }
 
     @Test
+    void boundsShowTheAreaRiddenMostNotAFarTrip() {
+        aggregator.add(track(raw(A, B, C, D)));
+        aggregator.add(track(raw(A, B, C, D)));
+        aggregator.add(track(raw(new GeoPoint(14.000, 25.000), new GeoPoint(14.004, 25.000)))); // longer, but once
+
+        assertThat(aggregator.bounds()).isEqualTo(new HeatmapAggregator.Bounds(10.000, 20.000, 10.003, 20.000));
+    }
+
+    @Test
     void sameRideThroughSegmentTwiceCountsOnce() {
         aggregator.add(track(raw(A, B, C, B, A)));
 
