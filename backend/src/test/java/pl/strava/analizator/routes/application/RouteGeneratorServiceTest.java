@@ -393,6 +393,22 @@ class RouteGeneratorServiceTest {
         assertThat(suggestion.getPreview().getElevationGainM()).isEqualByComparingTo("420");
     }
 
+    @Test
+    void triesSeveralPastRoutesAndKeepsTheOneWhoseRoadsFitTheTarget() {
+        when(plannedRouteRepository.findAll()).thenReturn(List.of(
+                loopTemplate("Loop A", 40_000, 400), loopTemplate("Loop B", 41_000, 400), loopTemplate("Loop C", 42_000, 400)));
+        when(activityRepository.findRecentActivities(anyInt())).thenReturn(List.of());
+        // the router brings only the third past route near the climb that was asked for
+        when(routePlannerService.previewRoute(any(), any()))
+                .thenReturn(previewWithGain(60), previewWithGain(80), previewWithGain(410), previewWithGain(60));
+
+        GeneratedRouteSuggestion suggestion = service.generateHistoricalRoute(new RouteGenerationRequestDto(
+                startPoint(KRAKOW), 40, "balanced", 20, 0L, RoutePlanningPreferences.defaults(), 400));
+
+        assertThat(suggestion.getSourceName()).isEqualTo("Loop C");
+        assertThat(suggestion.getPreview().getElevationGainM()).isEqualByComparingTo("410");
+    }
+
     private RoutePreview previewWithGain(int gainM) {
         return preview("Valhalla", "bicycle").toBuilder().elevationGainM(BigDecimal.valueOf(gainM)).build();
     }

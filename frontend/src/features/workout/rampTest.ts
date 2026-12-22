@@ -1,4 +1,4 @@
-import type { WorkoutStep } from '@/types/training';
+import type { WorkoutExecution, WorkoutStep } from '@/types/training';
 
 import type { ActualPowerPoint } from './chart/WorkoutPowerChart';
 
@@ -16,6 +16,8 @@ const MIN_WINDOW_SAMPLES = 55;
 /** Stopped earlier than this the ramp never got hard (46 → 70 % FTP), so the best minute says nothing about FTP. */
 const MIN_TEST_SAMPLES = 300;
 const FTP_SHARE = 0.75;
+/** Ramp of a rider without an FTP: 92 W and 12 W more each minute, up to 380 W. */
+const FTP_WITHOUT_PROFILE = 200;
 
 export const isRampTest = (name: string | null | undefined) => name === RAMP_TEST_NAMES.pl || name === RAMP_TEST_NAMES.en;
 
@@ -25,6 +27,12 @@ export function rampTestSteps(): WorkoutStep[] {
     // steady, not interval: an interval is an on/off pair with repeats, which exporters and the player expand
     return { type: 'steady', name: `${pct}%`, durationType: 'TIME', durationSec: STEP_SEC, powerPctFtpLow: pct, powerPctFtpHigh: pct };
   });
+}
+
+/** Without an FTP the %FTP steps have no watts for the trainer to hold; the result is measured in watts, so any ramp will do. */
+export function withRampFtp(execution: WorkoutExecution | null): WorkoutExecution | null {
+  if (!execution || execution.ftpWatts || !isRampTest(execution.workoutNameSnapshot)) return execution;
+  return { ...execution, ftpWatts: FTP_WITHOUT_PROFILE };
 }
 
 export interface RampTestResult {

@@ -3,7 +3,7 @@
 A private, self-hosted app for cycling training analysis. It imports activities from Strava, calculates metrics (NP, TSS, IF, CTL/ATL/TSB, power curve, zones), helps plan training and runs workouts on a smart trainer.
 
 ![Dashboard, analysis and workout screens in light and dark mode, desktop and mobile](docs/images/showcase-collage.webp)
-<sub>Composed from the design-system components with demo data — Storybook `Showcase/*` ([design system](docs/DESIGN_SYSTEM.md)).</sub>
+<sub>Today, a ride and the trainer cockpit with demo data — Storybook `Reference/Screens/*` ([design system](docs/DESIGN_SYSTEM.md)).</sub>
 
 Your data stays on your machine: no subscription, no cloud account, just your Strava history in your own PostgreSQL.
 

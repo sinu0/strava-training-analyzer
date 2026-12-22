@@ -1,5 +1,5 @@
 import { Alert, Box, CircularProgress, Container } from '@mui/material';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 
 import ConfirmDialog from '@/components/common/ConfirmDialog';
@@ -14,7 +14,7 @@ import { hrControlMode, hrModeSummary, SETTLE_SECONDS, type HrModeSample } from 
 import { workoutMessages } from './messages';
 import { clearActiveExecution } from './offlineStore';
 import { PEDALLING_MIN_WATTS, usePedalClock } from './pedalClock';
-import { isRampTest, rampTestResult } from './rampTest';
+import { isRampTest, rampTestResult, withRampFtp } from './rampTest';
 import { useRideRecording } from './recording/useRideRecording';
 import { useStepCues } from './stepCues';
 import { clearTrace, loadTrace, saveTrace } from './traceStore';
@@ -36,7 +36,8 @@ export default function WorkoutPlayerPage() {
   const navigate = useNavigate();
   // HR samples are recorded only while the trainer follows a heart-rate target
   const player = useWorkoutExecution(executionId, () => hrControlMode(hrSamples.current.length, riddenMs.current / 1000));
-  const { execution } = player;
+  const execution = useMemo(() => withRampFtp(player.execution), [player.execution]);
+  const profileFtp = player.execution?.ftpWatts ?? null;
   const riddenMs = useRef(0);
   riddenMs.current = execution?.workoutElapsedMs ?? 0;
   const recording = useRideRecording(execution);
@@ -114,9 +115,9 @@ export default function WorkoutPlayerPage() {
     return (
       <WorkoutSummary
         execution={execution}
-        rampTest={isRampTest(execution.workoutNameSnapshot) ? { result: rampTestResult(actualPower, ftpWatts), currentFtp: ftpWatts } : undefined}
+        rampTest={isRampTest(execution.workoutNameSnapshot) ? { result: rampTestResult(actualPower, ftpWatts), currentFtp: profileFtp } : undefined}
         hrMode={hrModeSummary(hrSamples.current)}
-        ride={ride.durationSec > 0 ? ride : null}
+        ride={ride.durationSec > 0 ? { ...ride, ...(!profileFtp && { intensityFactor: null, tss: null }) } : null}
         fitDownloadUrl={recording.fitUrl}
         recordingState={recording.state}
         saving={player.saving}

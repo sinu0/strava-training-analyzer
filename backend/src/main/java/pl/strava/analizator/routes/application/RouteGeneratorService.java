@@ -2,6 +2,7 @@ package pl.strava.analizator.routes.application;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -149,7 +150,8 @@ public class RouteGeneratorService {
         return loops.isEmpty() ? templates : loops;
     }
 
-    private RouteTemplate selectTemplate(
+    /** Past routes worth building on, best first by score, rotated by the seed so "generate again" starts elsewhere. */
+    private List<RouteTemplate> selectTemplates(
             List<RouteTemplate> templates,
             double[] requestedStart,
             double targetDistanceM,
@@ -167,11 +169,13 @@ public class RouteGeneratorService {
                 .filter(template -> templateScore(template, requestedStart, targetDistanceM, style, targetElevationM) <= bestScore + competitiveWindow)
                 .toList();
         List<RouteTemplate> pool = competitive.isEmpty() ? List.of(ranked.getFirst()) : competitive;
-        return pool.get((int) Math.floorMod(seed, pool.size()));
+        List<RouteTemplate> rotated = new ArrayList<>(pool);
+        Collections.rotate(rotated, (int) -Math.floorMod(seed, pool.size()));
+        return rotated;
     }
 
     private GeneratedRouteSuggestion generateSuggestion(GenerationContext context, String style, long seed) {
-        RouteTemplate selectedTemplate = selectTemplate(
+        List<RouteTemplate> selectedTemplates = selectTemplates(
                 context.candidateTemplates(),
                 context.requestedStart(),
                 context.targetDistanceM(),
@@ -184,6 +188,8 @@ public class RouteGeneratorService {
         GeneratedRouteSuggestion bestSuggestion = null;
         double bestScore = Double.MAX_VALUE;
         for (int attempt = 0; attempt < ATTEMPTS_PER_STYLE; attempt++) {
+            // roads found today can be far from the past ride in length and climb, so no single one is trusted
+            RouteTemplate selectedTemplate = selectedTemplates.get(attempt % selectedTemplates.size());
             List<double[]> candidateWaypoints = buildCandidateWaypoints(
                     selectedTemplate,
                     context.requestedStart(),

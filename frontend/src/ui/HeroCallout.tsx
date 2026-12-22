@@ -33,7 +33,7 @@ export default function HeroCallout({ eyebrow, title, badge, body, facts, visual
       {body ? <Typography variant="body1" sx={{ maxWidth: 440 }}>{body}</Typography> : null}
       {facts ? <Box sx={{ pt: 1 }}>{facts}</Box> : null}
       {visual ? <Box sx={{ pt: 1 }}>{visual}</Box> : null}
-      {actions ? <Stack direction="row" spacing={1.5} sx={{ pt: 1.5, flexWrap: 'wrap', alignItems: 'center' }}>{actions}</Stack> : null}
+      {actions ? <Stack direction="row" spacing={1.5} useFlexGap sx={{ pt: 1.5, flexWrap: 'wrap', alignItems: 'center' }}>{actions}</Stack> : null}
     </Stack>
   );
   return framed ? <Panel variant="hero" sx={{ p: 3.5 }}>{content}</Panel> : content;
