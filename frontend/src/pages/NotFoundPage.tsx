@@ -15,7 +15,7 @@ export default function NotFoundPage() {
           <Typography variant="eyebrow" component="p">404</Typography>
           <Typography variant="display" component="h1">{t('common.notFoundTitle')}</Typography>
           <Typography variant="body1" color="text.secondary" sx={{ maxWidth: 440 }}>{t('common.notFoundDescription')}</Typography>
-          <Button variant="contained" component={RouterLink} to="/" sx={{ mt: 1 }}>{t('common.backToDashboard')}</Button>
+          <Button variant="contained" component={RouterLink} to="/" sx={{ mt: 1 }}>{t('common.backToToday')}</Button>
         </Stack>
       </Panel>
     </Page>

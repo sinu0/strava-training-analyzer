@@ -1,12 +1,13 @@
 import DirectionsBikeOutlinedIcon from '@mui/icons-material/DirectionsBikeOutlined';
 import EmojiEventsOutlinedIcon from '@mui/icons-material/EmojiEventsOutlined';
+import FitnessCenterOutlinedIcon from '@mui/icons-material/FitnessCenterOutlined';
 import NorthRoundedIcon from '@mui/icons-material/NorthRounded';
 import PedalBikeOutlinedIcon from '@mui/icons-material/PedalBikeOutlined';
 import { Box, Pagination, Stack, Typography } from '@mui/material';
 import { visuallyHidden } from '@mui/utils';
 
 import { activityMessages } from '@/features/history/activityMessages';
-import { DataTable, EmptyValue, PageHeader, Panel, RouteTrace, StatusPill } from '@/ui';
+import { DataTable, EmptyValue, PageHeader, Panel, PhoneOnly, RouteTrace, StatusPill } from '@/ui';
 
 import { historyMessages } from './messages';
 
@@ -34,15 +35,15 @@ export default function HistoryView({ title, subtitle, filters, total, views, ro
   const ta = activityMessages.useT();
   const columns = [
     { key: 'activity', label: t('page.columns.activity') },
-    { key: 'distance', label: t('page.columns.distance') },
-    { key: 'time', label: t('page.columns.time') },
-    { key: 'power', label: t('page.columns.power') },
-    { key: 'hr', label: t('page.columns.hr') },
-    { key: 'elevation', label: t('page.columns.elevation') },
-    { key: 'score', label: t('page.columns.score'), align: 'center' as const },
-    { key: 'type', label: t('page.columns.type') },
-    { key: 'segments', label: <Box component="span" sx={visuallyHidden}>{t('page.columns.segments')}</Box> },
-    { key: 'route', label: <Box component="span" sx={visuallyHidden}>{t('page.columns.route')}</Box> },
+    { key: 'distance', label: t('page.columns.distance'), hideOnPhone: true },
+    { key: 'time', label: t('page.columns.time'), hideOnPhone: true },
+    { key: 'power', label: t('page.columns.power'), hideOnPhone: true },
+    { key: 'hr', label: t('page.columns.hr'), hideOnPhone: true },
+    { key: 'elevation', label: t('page.columns.elevation'), hideOnPhone: true },
+    { key: 'score', label: t('page.columns.score'), align: 'center' as const, hideOnPhone: true },
+    { key: 'type', label: t('page.columns.type'), hideOnPhone: true },
+    { key: 'segments', label: <Box component="span" sx={visuallyHidden}>{t('page.columns.segments')}</Box>, hideOnPhone: true },
+    { key: 'route', label: <Box component="span" sx={visuallyHidden}>{t('page.columns.route')}</Box>, hideOnPhone: true },
   ];
   return (
     <Stack spacing={3}>
@@ -65,10 +66,11 @@ export default function HistoryView({ title, subtitle, filters, total, views, ro
             cells: {
               activity: (
                 <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
-                  {row.virtual ? <PedalBikeOutlinedIcon /> : <DirectionsBikeOutlinedIcon color={index === 0 ? 'primary' : 'inherit'} />}
+                  {!row.ride ? <FitnessCenterOutlinedIcon /> : row.virtual ? <PedalBikeOutlinedIcon /> : <DirectionsBikeOutlinedIcon color={index === 0 ? 'primary' : 'inherit'} />}
                   <Box sx={{ minWidth: 0 }}>
                     <Typography variant="displaySmall" component="span" sx={{ display: 'block' }}>{row.name}</Typography>
                     <Typography variant="body2" component="span">{row.meta}</Typography>
+                    <PhoneOnly>{row.summary}</PhoneOnly>
                   </Box>
                 </Stack>
               ),

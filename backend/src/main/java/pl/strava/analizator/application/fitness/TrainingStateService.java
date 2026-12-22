@@ -141,14 +141,15 @@ public class TrainingStateService {
             if (activity == null || activity.getMovingTimeSec() == null) {
                 continue;
             }
-            Double intensity = null;
+            Double intensityFactor = null;
+            Double hrShare = null;
             if (Boolean.TRUE.equals(activity.getDeviceWatts()) && intensityFactors.get(rating.activityId()) != null) {
-                intensity = intensityFactors.get(rating.activityId()).doubleValue();
+                intensityFactor = intensityFactors.get(rating.activityId()).doubleValue();
             } else if (activity.getAvgHeartrate() != null && hrMax != null && hrMax > 0) {
-                intensity = activity.getAvgHeartrate() / hrMax;
+                hrShare = activity.getAvgHeartrate() / hrMax;
             }
             samples.add(new RpeSample(rating.activityId(), localDate(activity), activity.getSportType(),
-                    activity.getMovingTimeSec() / 60.0, intensity, rating.rpe()));
+                    activity.getMovingTimeSec() / 60.0, intensityFactor, hrShare, rating.rpe()));
         }
         return samples;
     }

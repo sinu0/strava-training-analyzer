@@ -15,7 +15,7 @@ export interface ProfileViewModel {
   since: string | null;
   /** Subtitle: the streak verdict. */
   lead: string;
-  /** Consecutive weeks with a ride, newest week first. */
+  /** Consecutive weeks with a ride up to now; the running week does not break it while it is still empty. */
   streak: number;
   hero: Array<{ key: 'wkg' | 'ctl' | 'weekDistance' | 'streak'; label: string; value: string | null; unit?: string }>;
   thresholds: Array<{ key: ThresholdKey; label: string; description: string; value: string | null; current: number | null }>;
@@ -34,9 +34,9 @@ export interface ProfileModelInput {
 /** Maps the profile hooks onto the display-ready `ProfileViewModel` (pure; `ProfilePage` feeds it). */
 export function buildProfileModel({ profile, ftpProgress, weekly, readiness, t, locale }: ProfileModelInput): ProfileViewModel {
   let streak = 0;
-  for (const week of weekly) {
+  for (const [index, week] of weekly.entries()) {
     if (week.activityCount > 0) streak++;
-    else break;
+    else if (index > 0) break;
   }
   const name = profile?.name ?? t('page.defaultName');
   const latestWeek = weekly[0];
@@ -49,7 +49,7 @@ export function buildProfileModel({ profile, ftpProgress, weekly, readiness, t, 
     initials: name.split(' ').map((part) => part[0]).slice(0, 2).join('').toUpperCase(),
     strava: { connected: Boolean(profile?.stravaConnected), label: profile?.stravaConnected ? t('page.stravaConnected') : t('page.stravaDisconnected') },
     since: profile?.createdAt ? t('page.since', { year: new Date(profile.createdAt).getFullYear() }) : null,
-    lead: weekly.length && streak > 0 ? t('page.verdictStreak', { count: streak }) : t('page.verdictEmpty'),
+    lead: streak > 0 ? t('page.verdictStreak', { count: streak }) : ftp != null && weekly.length ? t('page.verdictBreak') : t('page.verdictEmpty'),
     streak,
     hero: [
       { key: 'wkg', label: t('stats.wkg'), value: wkg, unit: wkg ? 'W/kg' : undefined },

@@ -6,9 +6,9 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 
 /**
  * Fixed bottom tab bar on phones (hidden from `md` up): four shortcuts the user picks on the More page
- * (`['v2', 'ui-preferences'].mobileNavigation`, defaults when missing or invalid) plus "Profil", which
+ * (`['v2', 'ui-preferences'].mobileNavigation`, defaults when missing or invalid) plus "Więcej", which
  * opens the `/more` hub. Active tab = orange icon and label; routes outside the shortcuts select
- * "Profil". Used by `AppLayout`.
+ * "Więcej". Used by `AppLayout`.
  *
  * Do: keep exactly four shortcuts — invalid saved lists fall back to the defaults.
  * Don't: add destinations here; they come from `PRIMARY_NAVIGATION` in `appNavigation.tsx`.
@@ -28,14 +28,14 @@ export const Default: Story = {};
 
 export const AnalysisActive: Story = { parameters: { route: '/analytics/power' } };
 
-/** A route outside the four shortcuts highlights "Profil" (the `/more` hub). */
+/** A route outside the four shortcuts highlights "Więcej" (the `/more` hub). */
 export const MoreActive: Story = { parameters: { route: '/weather' } };
 
 export const CustomShortcuts: Story = {
   parameters: { route: '/routes', queryData: shellQueries({ preferences: customMobileNavigation }) },
 };
 
-/** The redesign set (`today-mobile.webp`): Dzisiaj, Plan, Analiza, Trasy + Profil. */
+/** The redesign set (`today-mobile.webp`): Dzisiaj, Plan, Analiza, Trasy + Więcej. */
 export const RedesignShortcuts: Story = {
   parameters: {
     queryData: shellQueries({ preferences: { ...customMobileNavigation, mobileNavigation: ['/', '/training', '/analytics', '/routes'] } }),

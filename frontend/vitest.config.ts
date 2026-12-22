@@ -1,3 +1,4 @@
+import { availableParallelism } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -24,7 +25,8 @@ export default defineConfig({
           environment: 'jsdom',
           globals: true,
           exclude: ['**/e2e/**', 'node_modules'],
-          maxWorkers: 4,
+          // 4 on small CI machines; more only where the cores (and the memory that comes with them) are there
+          maxWorkers: Math.min(10, Math.max(4, Math.floor(availableParallelism() / 2))),
           setupFiles: ['./test/setup.ts'],
           testTimeout: 15_000,
         },

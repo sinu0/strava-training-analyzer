@@ -3,6 +3,7 @@ import CloudOutlinedIcon from '@mui/icons-material/CloudOutlined';
 import DataObjectOutlinedIcon from '@mui/icons-material/DataObjectOutlined';
 import DirectionsBikeIcon from '@mui/icons-material/DirectionsBike';
 import FitnessCenterIcon from '@mui/icons-material/FitnessCenter';
+import FlagOutlinedIcon from '@mui/icons-material/FlagOutlined';
 import MonitorHeartOutlinedIcon from '@mui/icons-material/MonitorHeartOutlined';
 import PersonOutlineIcon from '@mui/icons-material/PersonOutlineOutlined';
 import RouteOutlinedIcon from '@mui/icons-material/RouteOutlined';
@@ -31,7 +32,7 @@ export const PRIMARY_NAVIGATION: AppNavigationItem[] = [
 ];
 
 export const SECONDARY_NAVIGATION: AppNavigationItem[] = [
-  { key: 'segments', path: '/segments', icon: <RouteOutlinedIcon /> },
+  { key: 'segments', path: '/segments', icon: <FlagOutlinedIcon /> },
   { key: 'weather', path: '/weather', icon: <CloudOutlinedIcon /> },
   { key: 'health', path: '/health', icon: <MonitorHeartOutlinedIcon /> },
   { key: 'profile', path: '/profile', icon: <PersonOutlineIcon /> },

@@ -6,7 +6,7 @@ import ShowChartRoundedIcon from '@mui/icons-material/ShowChartRounded';
 import { Box, Button, Checkbox, Link, Radio, Stack, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
 
-import { DataTable, EmptyState, EmptyValue, KeyNumbersBand, PageHeader, Panel, RankTrophy, StatusPill } from '@/ui';
+import { DataTable, EmptyState, EmptyValue, KeyNumbersBand, PageHeader, Panel, PhoneOnly, RankTrophy, StatusPill } from '@/ui';
 
 import { segmentsMessages } from './messages';
 
@@ -72,9 +72,9 @@ export default function SegmentDetailView({
         {model.efforts.length === 0 ? <EmptyState title={t('detail.emptyEfforts')} /> : (
           <DataTable ariaLabel={t('detail.historyTitle')} columns={[
             { key: 'compare', label: t('detail.compareLabel') }, { key: 'reference', label: t('detail.referenceLabel') },
-            { key: 'date', label: t('detail.columns.date') }, { key: 'time', label: t('detail.columns.time'), strong: true },
-            { key: 'power', label: t('detail.columns.power') }, { key: 'hr', label: t('detail.columns.hr') },
-            { key: 'cadence', label: t('detail.columns.cadence') }, { key: 'activity', label: t('detail.columns.activity') },
+            { key: 'date', label: t('detail.columns.date') }, { key: 'time', label: t('detail.columns.time'), strong: true, hideOnPhone: true },
+            { key: 'power', label: t('detail.columns.power'), hideOnPhone: true }, { key: 'hr', label: t('detail.columns.hr'), hideOnPhone: true },
+            { key: 'cadence', label: t('detail.columns.cadence'), hideOnPhone: true }, { key: 'activity', label: t('detail.columns.activity'), hideOnPhone: true },
           ]} rows={model.efforts.map((e) => {
             const picked = selected.includes(e.id);
             return {
@@ -89,7 +89,12 @@ export default function SegmentDetailView({
                   <Radio checked={reference === e.id} disabled={!picked} onChange={() => onReference(e.id)}
                     slotProps={{ input: { 'aria-label': t('detail.referenceEffort', { date: e.date }) } }} />
                 ),
-                date: <Link component={RouterLink} to={e.to} color="inherit" underline="hover">{e.date}</Link>,
+                date: (
+                  <>
+                    <Link component={RouterLink} to={e.to} color="inherit" underline="hover">{e.date}</Link>
+                    <PhoneOnly>{[e.trophy && `${e.trophy.rank}.`, e.time, e.power, e.hr].filter(Boolean).join(' · ')}</PhoneOnly>
+                  </>
+                ),
                 time: (
                   <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
                     {e.trophy ? <RankTrophy rank={e.trophy.rank} label={e.trophy.label} /> : <Box component="span" sx={{ width: 34 }} />}

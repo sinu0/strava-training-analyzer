@@ -159,12 +159,9 @@ export function buildTodayModel(input: TodayModelInput): TodayViewModel {
     to: '/weather',
   } : null;
 
-  const reasons = [
-    t(`confidence.${data.confidence.level}`),
-    ...(data.dataStatus === 'AVAILABLE' ? [] : [t(`status.${data.dataStatus}`)]),
-    ...data.evidence.map((item) => item.message),
-    ...data.confidence.reasons,
-  ];
+  // the coach's own reasons already name the gaps in the data; the generic list only fills in when there are none
+  const coachReasons = data.evidence.filter((item) => item.code === 'COACH_REASON' || item.code.startsWith('TRAINING_STATE_')).map((item) => item.message);
+  const reasons = [...new Set(coachReasons.length ? coachReasons : data.confidence.reasons)];
   const afterBreak = weeksOff != null && form == null;
   const list: TodayViewModel['list'] = [
     {
@@ -182,7 +179,7 @@ export function buildTodayModel(input: TodayModelInput): TodayViewModel {
       value: `${signed(locale, forecast.nextValue)} bpm`,
       to: '/analysis?tab=fitness',
     }] : []),
-    { key: 'decision', icon: 'decision' as const, label: t('widgetTitles.decision'), description: (reasons.length > 1 ? reasons : [...reasons, t('evidence.empty')]).join(' · ') },
+    { key: 'decision', icon: 'decision' as const, label: t('widgetTitles.decision'), description: t(`confidence.${data.confidence.level}`), items: reasons.length ? reasons : [t('evidence.empty')] },
   ];
 
   return {

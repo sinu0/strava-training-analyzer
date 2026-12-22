@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 
 import {
+  dayBoundary,
   dayOf,
   formatDateTime,
   formatDay,
@@ -82,5 +83,24 @@ describe('formatNumber', () => {
   });
   it('formats with custom decimals', () => {
     expect(formatNumber(3.456, 2)).toBe('3.46');
+  });
+});
+
+describe('dayBoundary', () => {
+  it('covers the whole Warsaw day in summer and in winter', () => {
+    expect(dayBoundary('2026-06-16')).toBe('2026-06-15T22:00:00.000Z');
+    expect(dayBoundary('2026-06-16', true)).toBe('2026-06-16T21:59:59.000Z');
+    expect(dayBoundary('2026-11-10')).toBe('2026-11-09T23:00:00.000Z');
+    expect(dayBoundary('2026-11-10', true)).toBe('2026-11-10T22:59:59.000Z');
+  });
+
+  it('follows the clock change within one day', () => {
+    expect(dayBoundary('2026-03-29')).toBe('2026-03-28T23:00:00.000Z');
+    expect(dayBoundary('2026-03-29', true)).toBe('2026-03-29T21:59:59.000Z');
+  });
+
+  it('is undefined without a valid date', () => {
+    expect(dayBoundary('')).toBeUndefined();
+    expect(dayBoundary('abc')).toBeUndefined();
   });
 });

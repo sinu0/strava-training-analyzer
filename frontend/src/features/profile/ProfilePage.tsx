@@ -69,7 +69,7 @@ export default function ProfilePage() {
     <Page
       maxWidth={1480}
       breadcrumbs={[
-        { label: t('page.breadcrumbDashboard'), href: '/' },
+        { label: t('page.breadcrumbToday'), href: '/' },
         { label: t('page.title') },
       ]}
     >

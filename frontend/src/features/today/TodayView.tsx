@@ -108,7 +108,7 @@ export default function TodayView({ model, checkIn, explanation, route }: TodayV
                 </Box>
               </Stack>
               <Figures items={state.figures} />
-              {state.verdict ? <StatusPill variant="outline" tone={state.verdict.tone} label={state.verdict.label} /> : null}
+              {state.verdict ? <Box><StatusPill variant="outline" tone={state.verdict.tone} label={state.verdict.label} /></Box> : null}
             </Box>
             {state.trendLabel ? <Box sx={{ mt: 1 }}><ProfileBand values={state.trend} markerIndex={state.trend.length > 1 ? Math.round(state.trend.length * 0.62) : undefined} height={86} ariaLabel={state.trendLabel} /></Box> : null}
           </Box>
@@ -139,7 +139,8 @@ export default function TodayView({ model, checkIn, explanation, route }: TodayV
         {model.list.length ? (
           <Box data-section="list" id="today-list">
             <StatusList ariaLabel={t('todayList')}>
-              {model.list.map((row) => <StatusRow key={row.key} icon={LIST_ICON[row.icon]} label={row.label} description={row.description} to={row.to}>
+              {model.list.map((row) => <StatusRow key={row.key} icon={LIST_ICON[row.icon]} label={row.label} to={row.to}
+                description={row.items ? <>{row.description}{row.items.map((item) => <Box key={item} component="span" sx={{ display: 'block', mt: 0.5 }}>• {item}</Box>)}</> : row.description}>
                 {row.progress != null ? (
                   <Box sx={{ width: 250 }}><Typography variant="body2">{row.value}</Typography><ProgressTrack value={row.progress} ariaLabel={row.label} /></Box>
                 ) : row.value === undefined ? null : row.value === null ? <EmptyValue label={t('lastActivity.noValue')} /> : <Typography variant="body2">{row.value}</Typography>}

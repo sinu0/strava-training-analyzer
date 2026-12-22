@@ -49,6 +49,22 @@ class SegmentRepositoryAdapterTest {
     }
 
     @Test
+    void newStravaIdForTheSameSliceUpdatesTheStoredEffort() {
+        UUID activityId = UUID.randomUUID();
+        SegmentEffortEntity existing = SegmentEffortEntity.builder().id(UUID.randomUUID()).externalId(99L).build();
+        when(efforts.findByExternalId(100L)).thenReturn(Optional.empty());
+        when(efforts.findByActivityIdAndSegmentIdAndStartIndex(activityId, 7L, 3)).thenReturn(Optional.of(existing));
+        when(efforts.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        var adapter = new SegmentRepositoryAdapter(segments, efforts, imports, activities);
+
+        SegmentEffort saved = adapter.saveEffort(SegmentEffort.builder().externalId(100L).segmentId(7L)
+                .activityId(activityId).startIndex(3).build());
+
+        assertThat(saved.getId()).isEqualTo(existing.getId());
+        assertThat(saved.getExternalId()).isEqualTo(100L);
+    }
+
+    @Test
     void activityCapabilityPreservesUnavailableState() {
         UUID activityId = UUID.randomUUID();
         when(imports.findById(activityId)).thenReturn(Optional.of(SegmentActivityImportEntity.builder()

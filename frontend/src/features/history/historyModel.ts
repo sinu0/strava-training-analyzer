@@ -13,6 +13,10 @@ export interface HistoryRow {
   /** "10.11.2026, 10:49 · Trenażer". */
   meta: string;
   virtual: boolean;
+  /** A bike ride; anything else (gym, run, walk) gets a neutral icon. */
+  ride: boolean;
+  /** The figures a phone shows under the name: "34,4 km · 1:37:01 · 150 W"; a gym session has only its time. */
+  summary: string;
   distance: string;
   time: string;
   power: string;
@@ -27,6 +31,9 @@ export interface HistoryRow {
 
 /** Training-effect codes the list shows; endurance and recovery read as calm blue, the rest in the accent. */
 const BENEFIT_TONE: Record<string, Tone> = { RECOVERY: 'info', ENDURANCE: 'info' };
+
+/** Stored sport types of bike rides (backend `SportTypes`). */
+const CYCLING = new Set(['cycling', 'ride', 'virtual_ride', 'virtualride']);
 
 const clock = (seconds: number) => formatDuration(seconds, 'clock');
 
@@ -43,15 +50,20 @@ export function toHistoryRows(items: ActivitySummary[], locale: string, virtualL
     const virtual = !!item.indoor || item.sportType.toLowerCase().includes('virtual');
     const date = formatDateTime(item.startedAt, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }, locale);
     const benefit = item.primaryBenefit && item.primaryBenefit in CATEGORY_LABELS ? item.primaryBenefit as keyof typeof CATEGORY_LABELS : null;
+    const distance = item.distanceM > 0 ? `${decimal.format(item.distanceM / 1000)} km` : '—';
+    const time = clock(item.movingTimeSec);
+    const power = item.avgPowerW != null ? `${Math.round(item.avgPowerW)} W` : '—';
     return {
       id: item.id,
       to: `/activities/${item.id}`,
       name: item.name,
       meta: virtual ? `${date}  •  ${virtualLabel}` : date,
       virtual,
-      distance: `${decimal.format(item.distanceM / 1000)} km`,
-      time: clock(item.movingTimeSec),
-      power: item.avgPowerW != null ? `${Math.round(item.avgPowerW)} W` : '—',
+      ride: CYCLING.has(item.sportType.toLowerCase()),
+      summary: [distance, time, power].filter((figure) => figure !== '—').join(' · '),
+      distance,
+      time,
+      power,
       hr: item.avgHeartrate != null ? `${Math.round(item.avgHeartrate)} bpm` : '—',
       elevation: item.elevationGainM != null ? `${Math.round(item.elevationGainM)} m` : '—',
       score: item.trainingScore != null ? String(Math.round(item.trainingScore)) : null,
@@ -94,10 +106,4 @@ export function groupRowsByDay(items: ActivitySummary[], rows: HistoryRow[], loc
   return [...grouped.entries()].map(([date, dayRows]) => ({
     date, rows: dayRows, label: parseLocalDate(date).toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' }),
   }));
-}
-
-/** URL date → API instant (start or end of that day); undefined when empty. */
-export function dateBoundary(value: string | null, end = false): string | undefined {
-  if (!value) return undefined;
-  return `${value}T${end ? '23:59:59' : '00:00:00'}Z`;
 }

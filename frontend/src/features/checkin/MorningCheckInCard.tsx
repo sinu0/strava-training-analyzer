@@ -59,12 +59,12 @@ export default function MorningCheckInCard() {
 
   const complete = QUESTIONS.every(question => values[question] != null);
   return (
-    <Panel icon={<MonitorHeartOutlinedIcon />} title={t('title')} description={t('subtitle')} headingComponent="h2"
-      action={<Typography variant="body2" sx={{ mt: 1 }}>{t('scaleLegend')}</Typography>}>
+    <Panel icon={<MonitorHeartOutlinedIcon />} title={t('title')} description={t('subtitle')} headingComponent="h2">
       <Stack divider={<Divider />} sx={{ mt: 0.5 }}>
         {QUESTIONS.map(question => (
           <Box key={question} sx={{ py: 0.75 }}>
             <CheckInScale label={t(`questions.${question}.label`)} value={values[question] ?? null}
+              ends={{ low: t(`questions.${question}.low`), high: t(`questions.${question}.high`) }}
               onChange={value => setValues(current => ({ ...current, [question]: value }))} />
           </Box>
         ))}

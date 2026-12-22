@@ -24,7 +24,7 @@ export const pl = {
     stravaConnected: 'Konto Strava zostało połączone. Możesz teraz uruchomić synchronizację aktywności.',
     notFoundTitle: 'Strona nie znaleziona',
     notFoundDescription: 'Wygląda na to, że ta trasa prowadzi donikąd. Sprawdź adres URL lub wróć na dashboard.',
-    backToDashboard: 'Wróć na dashboard',
+    backToToday: 'Wróć do ekranu Dzisiaj',
     pwaHttpsRequired: 'Tryb instalowalny i bezpieczne wykonanie offline wymagają HTTPS. Na telefonie otwórz adres LAN skonfigurowany z zaufanym certyfikatem; zwykły adres HTTP nie udostępnia Service Workera.',
     noMapData: 'Brak danych mapy',
     datePlaceholder: 'DD.MM.RRRR',

@@ -78,6 +78,8 @@ tasks.withType<Test> {
 
 tasks.test {
     useJUnitPlatform { excludeTags("integration") }
+    // unit tests share nothing; the integration tests share one database container and stay in one JVM
+    maxParallelForks = (Runtime.getRuntime().availableProcessors() / 4).coerceIn(1, 6)
 }
 
 tasks.register<Test>("integrationTest") {
