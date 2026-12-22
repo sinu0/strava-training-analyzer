@@ -18,6 +18,7 @@ import { useCalendarView, useCreateWorkoutEntry, useDeleteWorkoutTemplate, useIm
 import { getLanguage, getLocale } from '@/i18n';
 import type { CalendarDay, WorkoutTemplate } from '@/types/training';
 import { LoadingState, Page, SegmentedTabs } from '@/ui';
+import { getApiErrorMessage } from '@/utils/errorHandling';
 import { dayParam, localDate } from '@/utils/localDate';
 
 import { buildCalendarModel, loadWindow, monthRange } from './calendarModel';
@@ -77,11 +78,6 @@ export default function PlanPage() {
       {tab === 'review' && <ReviewTab />}
     </Page>
   );
-}
-
-/** The backend's readable reason for a rejected file, when it sent one. */
-function importError(error: unknown): string {
-  return (error as { response?: { data?: { message?: string } } })?.response?.data?.message ?? '';
 }
 
 function CalendarTab() {
@@ -156,7 +152,7 @@ function LibraryTab() {
   return (
     <>
       {createEntry.isError ? <Alert severity="error" sx={{ mb: 2 }}>{t('startFailed')}</Alert> : null}
-      {importZwo.isError ? <Alert severity="error" sx={{ mb: 2 }}>{t('importFailed')} {importError(importZwo.error)}</Alert> : null}
+      {importZwo.isError ? <Alert severity="error" sx={{ mb: 2 }}>{t('importFailed')} {getApiErrorMessage(importZwo.error, '')}</Alert> : null}
       <PlanLibraryView model={model} filters={filters} onFilters={setFilters} onSelect={setSelectedId}
         onImportZwo={(file) => importZwo.mutate(file, { onSuccess: (created) => setSelectedId(created.id) })} importing={importZwo.isPending}
         onSchedule={() => setScheduling(picked)} onStart={start} onFreeRide={freeRide} onRampTest={rampTest} starting={createEntry.isPending} onDetails={() => setDetail(picked)} />

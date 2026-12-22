@@ -43,6 +43,7 @@ export function useImportZwo() {
       body.append('file', file);
       const { data } = await apiClient.post<WorkoutTemplate>('/v2/workouts/templates/import', body, {
         headers: { 'Content-Type': 'multipart/form-data' }, // the client default is JSON
+        skipErrorNotification: true, // the library shows the reason
       });
       return data;
     },
