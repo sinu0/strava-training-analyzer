@@ -1,5 +1,6 @@
 import type { WeightOverview, WeightRecord } from '@/types/weight';
 import { formatDay, formatNumber } from '@/utils/formatters';
+import { localDate } from '@/utils/localDate';
 
 import type { weightMessages } from './messages';
 
@@ -44,7 +45,7 @@ function goalProgress(history: WeightRecord[], current: number | null, target: n
 }
 
 /** Maps the weight overview onto the display-ready `WeightViewModel` (pure; `WeightPage` feeds it from `useWeightOverview`). */
-export function buildWeightModel(overview: WeightOverview | undefined, t: Translate, locale: string): WeightViewModel {
+export function buildWeightModel(overview: WeightOverview | undefined, t: Translate, locale: string, today = localDate()): WeightViewModel {
   const kgFormat = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const kg = (value: number) => kgFormat.format(value);
   const signed = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 2, signDisplay: 'exceptZero' });
@@ -59,12 +60,14 @@ export function buildWeightModel(overview: WeightOverview | undefined, t: Transl
   const latest = history[history.length - 1];
   const recentChange = history.length >= 2 ? Number(latest!.weightKg) - Number(history[history.length - 2]!.weightKg) : null;
 
+  const overdue = goal != null && goal.targetDate < today;
   let verdict: string;
   if (current == null) verdict = t('page.verdictEmpty');
   else if (target == null) verdict = t('page.verdictNoGoal');
   else {
     const remaining = Math.abs(current - target);
     if (remaining < 0.05) verdict = t('page.verdictGoalReached', { target: kg(target) });
+    else if (overdue) verdict = t('page.verdictGoalOverdue', { target: kg(target), remaining: kg(remaining) });
     else if (weeklyChange != null) {
       const pace = new Intl.NumberFormat(locale, { maximumFractionDigits: 2, signDisplay: 'exceptZero' }).format(weeklyChange);
       verdict = t('page.verdictGoalPace', { target: kg(target), remaining: kg(remaining), pace });
@@ -101,14 +104,14 @@ export function buildWeightModel(overview: WeightOverview | undefined, t: Transl
       ].filter(Boolean).join(' · '),
     },
     goal: goal && target != null ? {
-      summary: t('page.goalSummary', { weight: kg(target), date: date(goal.targetDate) }),
+      summary: t(overdue ? 'page.goalOverdue' : 'page.goalSummary', { weight: kg(target), date: date(goal.targetDate) }),
       progress: progress != null ? {
         value: progress,
         label: `${progress.toFixed(0)}%`,
         ariaLabel: t('overview.goalProgressAria', { value: progress.toFixed(0) }),
         scale: [`${kg(Number(history[0]!.weightKg))} kg`, `${kg(target)} kg`],
       } : null,
-      weeksRemaining: overview?.weeksRemaining != null ? t('overview.weeksRemaining', { count: Number(overview.weeksRemaining).toFixed(0) }) : null,
+      weeksRemaining: !overdue && overview?.weeksRemaining != null ? t('overview.weeksRemaining', { count: Number(overview.weeksRemaining).toFixed(0) }) : null,
     } : null,
     rows,
     chart: {

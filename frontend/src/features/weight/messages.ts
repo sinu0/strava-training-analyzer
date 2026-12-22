@@ -8,6 +8,7 @@ export const weightMessages = defineMessages({
       verdictNoGoal: 'Ustaw cel, aby zobaczyć tempo zmian i zapotrzebowanie kaloryczne.',
       verdictGoal: 'Do celu {target} kg zostało {remaining} kg.',
       verdictGoalPace: 'Do celu {target} kg zostało {remaining} kg · tempo {pace} kg na tydzień.',
+      verdictGoalOverdue: 'Termin celu {target} kg minął, zostało {remaining} kg — ustaw nową datę.',
       verdictGoalReached: 'Cel {target} kg osiągnięty — utrzymuj wagę.',
       breadcrumbToday: 'Dzisiaj',
       changeGoal: 'Zmień cel',
@@ -18,6 +19,7 @@ export const weightMessages = defineMessages({
       lastMeasurement: 'Ostatni pomiar: {date}',
       noData: 'brak danych',
       goalSummary: 'Cel: {weight} kg do {date}',
+      goalOverdue: 'Cel: {weight} kg · termin minął {date}',
     },
     addDialog: {
       title: 'Dodaj pomiar wagi',
@@ -86,6 +88,7 @@ export const weightMessages = defineMessages({
       verdictNoGoal: 'Set a goal to see the rate of change and caloric need.',
       verdictGoal: '{remaining} kg left to the {target} kg goal.',
       verdictGoalPace: '{remaining} kg left to the {target} kg goal · pace {pace} kg per week.',
+      verdictGoalOverdue: 'The date for the {target} kg goal has passed with {remaining} kg left — set a new one.',
       verdictGoalReached: 'Goal of {target} kg reached — hold the weight.',
       breadcrumbToday: 'Today',
       changeGoal: 'Change goal',
@@ -96,6 +99,7 @@ export const weightMessages = defineMessages({
       lastMeasurement: 'Last measurement: {date}',
       noData: 'no data',
       goalSummary: 'Goal: {weight} kg by {date}',
+      goalOverdue: 'Goal: {weight} kg · was due {date}',
     },
     addDialog: {
       title: 'Add weight measurement',

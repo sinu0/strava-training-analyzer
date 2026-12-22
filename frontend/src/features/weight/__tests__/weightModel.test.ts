@@ -8,7 +8,7 @@ const t = weightMessages.t;
 
 describe('buildWeightModel', () => {
   it('maps a rider with a goal: verdict with pace, goal progress, rows, chart goal line, newest measurement first', () => {
-    const model = buildWeightModel(weightOverview, t, 'pl-PL');
+    const model = buildWeightModel(weightOverview, t, 'pl-PL', '2026-11-11');
     const last = weightOverview.history[weightOverview.history.length - 1]!;
 
     expect(model.verdict).toContain('Do celu 74,0 kg');
@@ -25,7 +25,7 @@ describe('buildWeightModel', () => {
   });
 
   it('keeps missing values missing (no zeros) and asks for the first measurement', () => {
-    const model = buildWeightModel(emptyWeightOverview, t, 'pl-PL');
+    const model = buildWeightModel(emptyWeightOverview, t, 'pl-PL', '2026-11-11');
 
     expect(model.verdict).toBe('Dodaj pierwszy pomiar, aby zobaczyć trend i zapotrzebowanie kaloryczne.');
     expect(model.current.value).toBeNull();
@@ -35,8 +35,15 @@ describe('buildWeightModel', () => {
     expect(model.chart).toEqual({ points: [], goal: null });
   });
 
+  it('says when the date of the goal has passed', () => {
+    const model = buildWeightModel(weightOverview, t, 'pl-PL', '2027-03-02');
+    expect(model.verdict).toMatch(/^Termin celu 74,0 kg minął, zostało .* kg — ustaw nową datę\.$/);
+    expect(model.goal?.summary).toBe('Cel: 74,0 kg · termin minął 1.03.2027');
+    expect(model.goal?.weeksRemaining).toBeNull();
+  });
+
   it('reports a reached goal', () => {
-    const model = buildWeightModel({ ...weightOverview, currentWeightKg: 74.02 }, t, 'pl-PL');
+    const model = buildWeightModel({ ...weightOverview, currentWeightKg: 74.02 }, t, 'pl-PL', '2026-11-11');
     expect(model.verdict).toBe('Cel 74,0 kg osiągnięty — utrzymuj wagę.');
   });
 });

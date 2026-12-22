@@ -18,8 +18,8 @@ const RECORDS = localized<Record<string, RecordLabel>>({
     FASTEST_40KM: { label: 'Najszybsze 40 km', unit: 'km/h' },
     LONGEST_DURATION: { label: 'Najdłuższy czas', unit: 'min' },
     MOST_WEEKLY_HOURS: { label: 'Najwięcej godzin w tygodniu', unit: 'h' },
-    LONGEST_STREAK_DAYS: { label: 'Seria dni', unit: 'dni' },
-    LONGEST_STREAK_WEEKS: { label: 'Seria tygodni', unit: 'tyg.' },
+    LONGEST_STREAK_DAYS: { label: 'Seria dni na rowerze', unit: 'dni' },
+    LONGEST_STREAK_WEEKS: { label: 'Seria tygodni na rowerze', unit: 'tyg.' },
     HIGHEST_TSS_SESSION: { label: 'Najwyższy TSS', unit: 'TSS' },
   },
   en: {
@@ -34,8 +34,8 @@ const RECORDS = localized<Record<string, RecordLabel>>({
     FASTEST_40KM: { label: 'Fastest 40 km', unit: 'km/h' },
     LONGEST_DURATION: { label: 'Longest time', unit: 'min' },
     MOST_WEEKLY_HOURS: { label: 'Most hours in a week', unit: 'h' },
-    LONGEST_STREAK_DAYS: { label: 'Day streak', unit: 'days' },
-    LONGEST_STREAK_WEEKS: { label: 'Week streak', unit: 'wk' },
+    LONGEST_STREAK_DAYS: { label: 'Riding day streak', unit: 'days' },
+    LONGEST_STREAK_WEEKS: { label: 'Riding week streak', unit: 'wk' },
     HIGHEST_TSS_SESSION: { label: 'Highest TSS', unit: 'TSS' },
   },
 });
