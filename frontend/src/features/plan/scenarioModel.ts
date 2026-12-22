@@ -1,5 +1,5 @@
 import type { LoadBar, PmcPoint, Tone } from '@/ui';
-import { formatNumber } from '@/utils/formatters';
+import { formatDate, formatNumber } from '@/utils/formatters';
 import { parseLocalDate } from '@/utils/localDate';
 
 import { addDays, formatDateRange, scenarioVerdict, scenarioWeeks } from './planMath';
@@ -118,6 +118,6 @@ export function buildScenarioModel({ scenario, startCtl, target, t, locale }: Sc
       };
     }),
     conclusions,
-    chartLabel: `${t('chartAriaLabelBase', { from: scenario.from, to: scenario.to })}${t('chartAriaLabelValues', { ctl: formatNumber(last.ctl), atl: formatNumber(last.atl), form: formatNumber(last.form) })}`,
+    chartLabel: `${t('chartAriaLabelBase', { from: formatDate(scenario.from), to: formatDate(scenario.to) })}${t('chartAriaLabelValues', { ctl: formatNumber(last.ctl), atl: formatNumber(last.atl), form: formatNumber(last.form) })}`,
   };
 }

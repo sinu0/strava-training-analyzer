@@ -155,7 +155,7 @@ describe('analysis tab summaries', () => {
   it('formats partial-load coverage as percent with fallbacks', () => {
     const labels = { coverageUnknown: '?', temporalUnknown: '??', asOfNone: '-' };
     expect(partialCoverageValues({ coverage: 0.456, temporalCoverage: 0.5, asOf: '2026-11-10' }, labels))
-      .toEqual({ coverage: '46%', temporalDays: '50%', asOf: '2026-11-10' });
+      .toEqual({ coverage: '46%', temporalDays: '50%', asOf: '10.11.2026' });
     expect(partialCoverageValues({}, labels)).toEqual({ coverage: '?', temporalDays: '??', asOf: '-' });
   });
 });
