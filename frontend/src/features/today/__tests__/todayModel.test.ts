@@ -78,6 +78,18 @@ describe('buildTodayModel', () => {
     expect(model.list[0]?.value).toBeNull();
   });
 
+  it('explains the decision with the coach reasons once each, not with every data source', () => {
+    const evidence = [
+      { code: 'LAST_ACTIVITY', message: 'Morning Ride' },
+      { code: 'COACH_REASON', message: 'Cel treningowy: regularność.' },
+      { code: 'COACH_REASON', message: 'Cel treningowy: regularność.' },
+    ].map((item) => ({ ...today.evidence[0]!, ...item }));
+    const decision = (data: typeof today) => buildTodayModel({ ...base, data }).list.find((row) => row.key === 'decision');
+
+    expect(decision({ ...today, evidence })?.items).toEqual(['Cel treningowy: regularność.']);
+    expect(decision({ ...today, evidence: [], confidence: { ...today.confidence, reasons: ['Brak oceny jakości'] } })?.items).toEqual(['Brak oceny jakości']);
+  });
+
   it('lists the day-form forecast only when a model clearly wins', () => {
     const trusted = buildTodayModel({ ...base, data: today, forecast });
     const row = trusted.list.find((item) => item.key === 'forecast');

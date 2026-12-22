@@ -73,7 +73,7 @@ describe('TodayPage', () => {
           targetTss: 45,
           description: 'Spokojna jazda Z2.',
         },
-        evidence: [{ code: 'LOAD', message: 'Obciążenie jest stabilne', source: 'daily_metrics', asOf: '2026-07-18' }],
+        evidence: [{ code: 'COACH_REASON', message: 'Obciążenie jest stabilne', source: 'daily_metrics', asOf: '2026-07-18' }],
         confidence: { level: 'HIGH', reasons: ['Aktualne źródła'] },
         lastActivity: {
           id: 'activity-1',

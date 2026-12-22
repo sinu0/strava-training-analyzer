@@ -31,14 +31,15 @@ export default function HistoryPage() {
   const view: HistoryView = rawView === 'calendar' || rawView === 'map' ? rawView : 'list';
   const page = Math.max(0, Number(params.get('page') ?? 0));
   const size = PAGE_SIZES.includes(params.get('size') ?? '') ? Number(params.get('size')) : 20;
-  const sportType = params.get('sportType') ?? '';
   const query = params.get('q')?.trim() ?? '';
+  // a search from the top bar looks through everything, the plain list shows rides
+  const sportType = params.get('sportType') ?? (query ? 'all' : 'rides');
   const from = params.get('from') ?? '';
   const to = params.get('to') ?? '';
   const today = localDate();
   const preset = rangePreset(from, to, today);
   const activities = useHistoryActivities({
-    page, size: view === 'calendar' ? 100 : size, sportType: sportType || undefined, query: query || undefined,
+    page, size: view === 'calendar' ? 100 : size, sportType: sportType === 'all' ? undefined : sportType, query: query || undefined,
     from: dayBoundary(from), to: dayBoundary(to, true),
   }, view !== 'map');
   const locale = getLocale();
@@ -56,7 +57,10 @@ export default function HistoryPage() {
       <Box sx={{ width: { xs: '100%', sm: 340 } }}>
         <FilterSelect label={t('page.sport')} ariaLabel={t('page.sport')} icon={<DirectionsBikeOutlinedIcon />} value={sportType}
           onChange={(value) => update({ sportType: value })}
-          options={[{ value: '', label: t('page.sportCyclingAll') }, { value: 'cycling', label: t('page.sportCycling') }, { value: 'virtual_ride', label: t('page.sportVirtualRide') }]} />
+          options={[
+            { value: 'rides', label: t('page.sportCyclingAll') }, { value: 'cycling', label: t('page.sportCycling') }, { value: 'virtual_ride', label: t('page.sportVirtualRide') },
+            { value: 'strength', label: t('page.sportStrength') }, { value: 'running', label: t('page.sportRunning') }, { value: 'all', label: t('page.sportAll') },
+          ]} />
       </Box>
       <Box sx={{ width: { xs: '100%', sm: 340 } }}>
         <FilterSelect label={t('page.range')} ariaLabel={t('page.range')} icon={<EventNoteOutlinedIcon />} value={preset}

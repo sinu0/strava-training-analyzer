@@ -30,7 +30,7 @@ describe('MorningCheckInCard', () => {
     expect(save.disabled).toBe(true);
     fireEvent.click(screen.getByRole('radio', { name: 'Sen 4' }));
     fireEvent.click(screen.getByRole('radio', { name: 'Nogi 3' }));
-    fireEvent.click(screen.getByRole('radio', { name: 'Motywacja 5' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Motywacja 5: Wysoka' }));
     fireEvent.click(screen.getByRole('radio', { name: 'Bolesność mięśni 2' }));
     fireEvent.click(save);
     expect(hooks.save.mutate).toHaveBeenCalledWith(

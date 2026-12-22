@@ -11,7 +11,7 @@ import TerrainOutlinedIcon from '@mui/icons-material/TerrainOutlined';
 import TrackChangesRoundedIcon from '@mui/icons-material/TrackChangesRounded';
 import { Box, Divider, Stack, Typography } from '@mui/material';
 
-import { CompareChart, DataTable, Delta, EmptyState, EmptyValue, LoadingState, Panel, StatusPill } from '@/ui';
+import { CompareChart, DataTable, Delta, EmptyState, EmptyValue, LoadingState, Panel, PhoneOnly, StatusPill } from '@/ui';
 
 import { durationLabel, type AnalysisCompareModel, type DifferenceKey } from './analysisModel';
 import { analysisPageMessages } from './messages';
@@ -49,14 +49,14 @@ export default function AnalysisCompareView({ model, loading = {} }: AnalysisCom
       />
       <Panel title={t('keyDifferences')} icon={<TrackChangesRoundedIcon />} iconTone="primary">
         <DataTable hideHeader ariaLabel={t('keyDifferences')}
-          columns={[{ key: 'metric', label: t('columnMetric') }, { key: 'values', label: t('columnValues') }, { key: 'change', label: t('columnChange'), align: 'right' }]}
+          columns={[{ key: 'metric', label: t('columnMetric') }, { key: 'values', label: t('columnValues') }, { key: 'change', label: t('columnChange'), align: 'right', hideOnPhone: true }]}
           rows={model.differences.map((row) => {
             const Icon = ROW_ICON[row.key];
             return {
               id: row.key,
               cells: {
                 metric: <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}><Icon fontSize="small" color="action" /><span>{row.label}</span></Stack>,
-                values: row.a == null || row.b == null ? missing : <>{row.a} → <strong>{row.b}</strong></>,
+                values: row.a == null || row.b == null ? missing : <>{row.a} → <strong>{row.b}</strong>{row.change ? <PhoneOnly>{row.change.label}</PhoneOnly> : null}</>,
                 change: row.change ? <StatusPill size="sm" variant="outline" tone={row.change.tone} label={row.change.label} />
                   : <EmptyValue label={t('noComparableBase')} />,
               },

@@ -11,6 +11,7 @@ import pl.strava.analizator.domain.model.ActivityCoreView;
 
 public interface ActivityReadRepository {
 
+    /** @param sportType a stored type, {@code SportTypes.RIDES} for every bike ride, or null for any sport */
     ActivityCorePage findSummaries(String sportType, String query, OffsetDateTime from, OffsetDateTime to,
                                    int page, int size);
 

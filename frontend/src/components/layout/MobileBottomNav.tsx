@@ -1,4 +1,4 @@
-import PersonOutlineIcon from '@mui/icons-material/PersonOutlineOutlined';
+import MoreHorizRoundedIcon from '@mui/icons-material/MoreHorizRounded';
 import { useLocation, useNavigate } from 'react-router-dom';
 
 import { useUiPreferences } from '@/hooks/useUiPreferences';
@@ -22,7 +22,7 @@ function resolveCurrentValue(pathname: string, items: MobileNavigationItem[]) {
 }
 
 /**
- * Phone tab bar: four saved shortcuts plus "Profil", which opens the `/more` hub
+ * Phone tab bar: four saved shortcuts plus "Więcej", which opens the `/more` hub
  * (profile, health, data, settings and the shortcut picker).
  */
 export default function MobileBottomNav() {
@@ -39,7 +39,7 @@ export default function MobileBottomNav() {
     : DEFAULT_UI_PREFERENCES.mobileNavigation.map((path) => PRIMARY_NAVIGATION_BY_PATH.get(path)!);
   const navigationItems: MobileNavigationItem[] = [
     ...primaryItems.map((item) => ({ label: t(`nav.${item.key}.label`), path: item.path, icon: item.icon })),
-    { label: t('nav.profile.label'), path: '/more', icon: <PersonOutlineIcon /> },
+    { label: t('nav.more'), path: '/more', icon: <MoreHorizRoundedIcon /> },
   ];
 
   return (

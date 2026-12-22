@@ -25,6 +25,9 @@ describe('buildProfileModel', () => {
     expect(model.streak).toBe(2);
     expect(model.lead).toBe('2 tygodnie z rzędu na rowerze — trzymasz rytm.');
     expect(model.hero.find((f) => f.key === 'streak')?.value).toBe('2');
+    // the running week is still empty on Monday: the streak holds
+    expect(buildProfileModel({ profile: athleteProfile, weekly: [week(0), week(1), week(2), week(0)], t, locale: 'pl-PL' }).streak).toBe(2);
+    expect(buildProfileModel({ profile: athleteProfile, weekly: [week(0), week(0)], t, locale: 'pl-PL' }).lead).toMatch(/progi są gotowe/);
   });
 
   it('keeps missing numbers missing for a new athlete and falls back to the FTP estimate', () => {

@@ -50,7 +50,7 @@ export const emptyHistoryPage: HistoryPageResponse = { items: [], total: 0, page
 
 /** Filters HistoryPage sends with no search params (list view / calendar view). */
 export const historyFilters = (view: 'list' | 'calendar' = 'list'): HistoryFilters => ({
-  page: 0, size: view === 'calendar' ? 100 : 20, sportType: undefined, query: undefined, from: undefined, to: undefined,
+  page: 0, size: view === 'calendar' ? 100 : 20, sportType: 'rides', query: undefined, from: undefined, to: undefined,
 });
 
 export const activityDetail: ActivityV2Detail = {

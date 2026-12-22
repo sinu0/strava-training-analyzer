@@ -4,12 +4,13 @@ import apiClient from '@/api/client';
 import type { ActivitySummary, ActivitySummaryPage } from '@/types/activity';
 import type { WeeklySummary } from '@/types/analytics';
 
+/** Newest week first; the API answers oldest first. */
 export function useWeeklySummaries(weeks = 8) {
   return useQuery<WeeklySummary[]>({
     queryKey: ['weeklySummaries', weeks],
     queryFn: async () => {
       const { data } = await apiClient.get<WeeklySummary[]>('/analytics/weekly', { params: { weeks } });
-      return data;
+      return data.sort((a, b) => b.weekStart.localeCompare(a.weekStart));
     },
   });
 }

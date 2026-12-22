@@ -6,7 +6,7 @@ import TerrainOutlinedIcon from '@mui/icons-material/TerrainOutlined';
 import { Box, Button, FormControlLabel, IconButton, Pagination, Stack, Switch, Typography } from '@mui/material';
 import { visuallyHidden } from '@mui/utils';
 
-import { DataTable, EmptyValue, PageHeader, Panel, SearchField, FilterSelect, StatusList, StatusRow } from '@/ui';
+import { DataTable, EmptyValue, PageHeader, Panel, PhoneOnly, SearchField, FilterSelect, StatusList, StatusRow } from '@/ui';
 
 import { segmentsMessages } from './messages';
 
@@ -49,10 +49,10 @@ export default function SegmentsView({ filters, onFilterChange, total, jobs, row
   const t = segmentsMessages.useT();
   const columns = [
     { key: 'segment', label: t('list.columnSegment') },
-    { key: 'distance', label: t('list.metricDistance') },
-    { key: 'grade', label: t('list.metricGrade') },
-    { key: 'attempts', label: t('list.columnAttempts') },
-    { key: 'best', label: t('list.metricBest'), strong: true },
+    { key: 'distance', label: t('list.metricDistance'), hideOnPhone: true },
+    { key: 'grade', label: t('list.metricGrade'), hideOnPhone: true },
+    { key: 'attempts', label: t('list.columnAttempts'), hideOnPhone: true },
+    { key: 'best', label: t('list.metricBest'), strong: true, hideOnPhone: true },
     { key: 'favorite', label: <Box component="span" sx={visuallyHidden}>{t('list.columnFavorite')}</Box>, align: 'right' as const },
   ];
   const empty = <EmptyValue label={t('detail.noValue')} />;
@@ -107,6 +107,7 @@ export default function SegmentsView({ filters, onFilterChange, total, jobs, row
                     <Box sx={{ minWidth: 0 }}>
                       <Typography variant="displaySmall" component="span" sx={{ display: 'block' }}>{row.name}</Typography>
                       {row.city ? <Typography variant="body2" component="span">{row.city}</Typography> : null}
+                      <PhoneOnly>{[row.distance, row.grade, row.best && t('list.bestShort', { time: row.best })].filter(Boolean).join(' · ')}</PhoneOnly>
                     </Box>
                   </Stack>
                 ),

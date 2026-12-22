@@ -123,7 +123,7 @@ export interface TodayViewModel {
   lastRide: { eyebrow: string; title: string; figures: TodayFigure[]; details: TodayAction } | null;
   /** `value`: text; `null` = no value (view shows the empty marker); omitted = nothing. */
   /** `progress` 0–100 draws a track under the value (how far the data is from complete). */
-  list: Array<{ key: string; icon: TodayListIcon; label: string; description?: string; value?: string | null; progress?: number; to?: string }>;
+  list: Array<{ key: string; icon: TodayListIcon; label: string; description?: string; items?: string[]; value?: string | null; progress?: number; to?: string }>;
   load: {
     title: string;
     verdict?: TodayVerdict;

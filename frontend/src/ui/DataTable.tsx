@@ -8,12 +8,16 @@ import { toneSwatch, useTokens, type Tone } from './tokens';
 
 import type { ReactNode } from 'react';
 
+const HIDE_ON_PHONE = { display: { xs: 'none', md: 'table-cell' } } as const;
+
 export interface DataTableColumn {
   key: string;
   label: ReactNode;
   align?: 'left' | 'right' | 'center';
   /** Bold figures (the column the comparison is about). */
   strong?: boolean;
+  /** Dropped on phones, where the first cell carries its figure instead (see `PhoneOnly`). */
+  hideOnPhone?: boolean;
 }
 
 export interface DataTableRow {
@@ -64,7 +68,7 @@ export default function DataTable({ columns, rows, ariaLabel, size = 'md', hideH
       }}>
         <Box component="thead" sx={hideHeader ? visuallyHidden : undefined}>
           <tr>
-            {columns.map((c) => <th key={c.key} scope="col" style={{ textAlign: c.align ?? 'left' }}>{c.label}</th>)}
+            {columns.map((c) => <Box component="th" key={c.key} scope="col" style={{ textAlign: c.align ?? 'left' }} sx={c.hideOnPhone ? HIDE_ON_PHONE : undefined}>{c.label}</Box>)}
             {links ? <th aria-hidden /> : null}
           </tr>
         </Box>
@@ -72,7 +76,10 @@ export default function DataTable({ columns, rows, ariaLabel, size = 'md', hideH
           {rows.map((row) => (
             <tr key={row.id} data-highlight={row.highlight || undefined}>
               {columns.map((c, index) => (
-                <Box component="td" key={c.key} sx={{ textAlign: c.align ?? 'left', fontWeight: c.strong ? tokens.type.weight.label : tokens.type.weight.regular }}>
+                <Box component="td" key={c.key} sx={{
+                  textAlign: c.align ?? 'left', fontWeight: c.strong ? tokens.type.weight.label : tokens.type.weight.regular,
+                  ...(c.hideOnPhone && HIDE_ON_PHONE), ...(index === 0 && lg && { '&&': { whiteSpace: { xs: 'normal', md: 'nowrap' } } }),
+                }}>
                   {index === 0 && row.to ? (
                     <Box component={RouterLink} to={row.to} sx={{ color: 'inherit', textDecoration: 'none', outline: 'none', '&::after': { content: '""', position: 'absolute', inset: 0 } }}>
                       {row.cells[c.key]}
@@ -92,6 +99,11 @@ export default function DataTable({ columns, rows, ariaLabel, size = 'md', hideH
       </Box>
     </Box>
   );
+}
+
+/** A line of the first cell that stands in for `hideOnPhone` columns. */
+export function PhoneOnly({ children }: { children: ReactNode }) {
+  return <Typography variant="body2" component="span" sx={{ display: { xs: 'block', md: 'none' }, color: 'text.secondary' }}>{children}</Typography>;
 }
 
 /** A signed difference in a table or next to a figure: green better, red worse. */

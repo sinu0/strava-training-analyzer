@@ -21,7 +21,7 @@ export { default as CheckInScale } from './CheckInScale';
 export { default as ColorRamp } from './ColorRamp';
 export type { ColorRampProps } from './ColorRamp';
 export type { CheckInScaleProps } from './CheckInScale';
-export { default as DataTable, Delta } from './DataTable';
+export { default as DataTable, Delta, PhoneOnly } from './DataTable';
 export type { DataTableColumn, DataTableProps, DataTableRow } from './DataTable';
 export { default as DayDot } from './DayDot';
 export type { DayDotProps } from './DayDot';

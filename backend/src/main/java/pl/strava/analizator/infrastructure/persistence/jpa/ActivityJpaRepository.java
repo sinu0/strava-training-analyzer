@@ -89,7 +89,7 @@ public interface ActivityJpaRepository extends JpaRepository<ActivityEntity, UUI
                    a.summaryPolyline AS summaryPolyline, a.createdAt AS createdAt,
                    a.updatedAt AS updatedAt
             FROM ActivityEntity a
-            WHERE (:sportType IS NULL OR a.sportType = :sportType)
+            WHERE (:anySport = TRUE OR LOWER(a.sportType) IN :sportTypes)
               AND (:searchQuery IS NULL
                    OR LOWER(COALESCE(a.name, '')) LIKE CONCAT('%', :searchQuery, '%')
                    OR LOWER(COALESCE(a.description, '')) LIKE CONCAT('%', :searchQuery, '%')
@@ -100,7 +100,7 @@ public interface ActivityJpaRepository extends JpaRepository<ActivityEntity, UUI
             """,
             countQuery = """
             SELECT COUNT(a) FROM ActivityEntity a
-            WHERE (:sportType IS NULL OR a.sportType = :sportType)
+            WHERE (:anySport = TRUE OR LOWER(a.sportType) IN :sportTypes)
               AND (:searchQuery IS NULL
                    OR LOWER(COALESCE(a.name, '')) LIKE CONCAT('%', :searchQuery, '%')
                    OR LOWER(COALESCE(a.description, '')) LIKE CONCAT('%', :searchQuery, '%')
@@ -109,7 +109,8 @@ public interface ActivityJpaRepository extends JpaRepository<ActivityEntity, UUI
               AND a.startedAt < :toDate
             """)
     Page<ActivityCoreProjection> findV2Summaries(
-            @Param("sportType") String sportType,
+            @Param("anySport") boolean anySport,
+            @Param("sportTypes") Collection<String> sportTypes,
             @Param("searchQuery") String searchQuery,
             @Param("fromDate") OffsetDateTime from,
             @Param("toDate") OffsetDateTime to,

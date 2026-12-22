@@ -13,6 +13,7 @@ import org.springframework.stereotype.Component;
 import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.domain.model.ActivityCorePage;
 import pl.strava.analizator.domain.model.ActivityCoreView;
+import pl.strava.analizator.domain.model.SportTypes;
 import pl.strava.analizator.domain.port.ActivityReadRepository;
 import pl.strava.analizator.infrastructure.persistence.jpa.ActivityCoreProjection;
 import pl.strava.analizator.infrastructure.persistence.jpa.ActivityJpaRepository;
@@ -26,7 +27,8 @@ public class ActivityReadRepositoryAdapter implements ActivityReadRepository {
     @Override
     public ActivityCorePage findSummaries(String sportType, String query, OffsetDateTime from, OffsetDateTime to,
                                           int page, int size) {
-        var result = jpaRepository.findV2Summaries(sportType, query, from, to, PageRequest.of(page, size));
+        var result = jpaRepository.findV2Summaries(sportType == null, SportTypes.matching(sportType), query, from, to,
+                PageRequest.of(page, size));
         return new ActivityCorePage(
                 result.getContent().stream().map(this::toDomain).toList(),
                 result.getTotalElements(), result.getNumber(), result.getSize(), result.getTotalPages());
@@ -44,7 +46,7 @@ public class ActivityReadRepositoryAdapter implements ActivityReadRepository {
 
     @Override
     public List<ActivityCoreView> findCoresBetween(OffsetDateTime from, OffsetDateTime to) {
-        return jpaRepository.findV2Summaries(null, null, from, to, Pageable.unpaged()).getContent().stream()
+        return jpaRepository.findV2Summaries(true, SportTypes.matching(null), null, from, to, Pageable.unpaged()).getContent().stream()
                 .map(this::toDomain).toList();
     }
 

@@ -123,7 +123,7 @@ export default function WeightPage() {
         maxWidth={1200}
         title={t('page.title')}
         breadcrumbs={[
-          { label: t('page.breadcrumbDashboard'), href: '/' },
+          { label: t('page.breadcrumbToday'), href: '/' },
           { label: t('page.title') },
         ]}
       >
@@ -155,7 +155,7 @@ export default function WeightPage() {
     <Page
       maxWidth={1200}
       breadcrumbs={[
-        { label: t('page.breadcrumbDashboard'), href: '/' },
+        { label: t('page.breadcrumbToday'), href: '/' },
         { label: t('page.title') },
       ]}
     >
