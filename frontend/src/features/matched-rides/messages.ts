@@ -4,7 +4,7 @@ export const matchedRidesPageMessages = defineMessages({
   pl: {
     loading: 'Ładowanie dopasowanych przejazdów…',
     notFoundTitle: 'Nie znaleziono grupy tras',
-    notFoundMessage: 'Nie udało się wczytać dopasowanych przejazdów.',
+    backToList: 'Historia',
     pageTitle: 'Dopasowane przejazdy',
     pageSubtitle: {
       one: '{count} przejazd · algorytm v{version}',
@@ -41,7 +41,7 @@ export const matchedRidesPageMessages = defineMessages({
   en: {
     loading: 'Loading matched rides…',
     notFoundTitle: 'Route group not found',
-    notFoundMessage: 'Could not load matched rides.',
+    backToList: 'History',
     pageTitle: 'Matched rides',
     pageSubtitle: {
       one: '{count} ride · algorithm v{version}',

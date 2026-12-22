@@ -1,6 +1,7 @@
 import type { PowerCurve } from '@/types/analytics';
 import type { Tone } from '@/ui';
 import { formatDuration } from '@/utils/formatters';
+import { dayParam } from '@/utils/localDate';
 
 import type { analysisPageMessages } from './messages';
 import type { LoadAnalytics, PeriodComparison, PowerAnalytics } from './types';
@@ -31,12 +32,12 @@ function previousRange(b: Range): Range {
 
 /** Reads both periods from the URL; defaults to the last 12 weeks against the 12 weeks before. */
 export function readPeriods(params: URLSearchParams, today: string): Periods {
-  const to = params.get('to') ?? today;
-  const b = { from: params.get('from') ?? dateOffset(to, -83), to };
+  const to = dayParam(params, 'to') ?? today;
+  const b = { from: dayParam(params, 'from') ?? dateOffset(to, -83), to };
   const preset = params.get('range') === 'custom' ? 'custom'
     : RANGE_PRESETS.find((p) => { const r = presetRange(p, today); return r.from === b.from && r.to === b.to; }) ?? 'custom';
-  const aFrom = params.get('aFrom');
-  const aTo = params.get('aTo');
+  const aFrom = dayParam(params, 'aFrom');
+  const aTo = dayParam(params, 'aTo');
   const base = params.get('base') === 'custom' && aFrom && aTo ? 'custom' : 'previous';
   return { a: base === 'custom' ? { from: aFrom!, to: aTo! } : previousRange(b), b, preset, base };
 }

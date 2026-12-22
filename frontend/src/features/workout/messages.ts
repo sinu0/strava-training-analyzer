@@ -3,6 +3,7 @@ import { defineMessages } from '@/i18n';
 /** Workout player, summary and scheduled-workout page strings. */
 export const workoutMessages = defineMessages({
   pl: {
+    backToPlan: 'Wróć do planu',
     player: {
       loading: 'Wczytywanie treningu',
       restoreFailed: 'Nie udało się odtworzyć aktywnego treningu z serwera ani pamięci urządzenia.',
@@ -53,8 +54,7 @@ export const workoutMessages = defineMessages({
     },
     scheduled: {
       loading: 'Wczytuję zaplanowany trening…',
-      loadErrorTitle: 'Nie udało się wczytać treningu',
-      loadErrorMessage: 'Sprawdź połączenie i spróbuj ponownie.',
+      notFoundTitle: 'Tego treningu nie ma w planie',
       untitled: 'Zaplanowany trening',
       subtitle: '{date} · wersja {revision}',
       startError: 'Nie udało się rozpocząć treningu. Sprawdź, czy inne wykonanie nie jest aktywne.',
@@ -85,6 +85,7 @@ export const workoutMessages = defineMessages({
     },
   },
   en: {
+    backToPlan: 'Back to the plan',
     player: {
       loading: 'Loading workout',
       restoreFailed: 'Could not restore the active workout from the server or the device storage.',
@@ -135,8 +136,7 @@ export const workoutMessages = defineMessages({
     },
     scheduled: {
       loading: 'Loading the scheduled workout…',
-      loadErrorTitle: 'Could not load the workout',
-      loadErrorMessage: 'Check your connection and try again.',
+      notFoundTitle: 'This workout is not in the plan',
       untitled: 'Scheduled workout',
       subtitle: '{date} · version {revision}',
       startError: 'Could not start the workout. Check that no other execution is active.',
