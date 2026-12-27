@@ -100,7 +100,7 @@ export default function WorkoutPlayerPage() {
   const coasting = mode === 'route' && (speedKph ?? 0) >= COASTING_MIN_KPH;
   const onAction = usePedalClock(execution, {
     powerWatts: coasting ? Math.max(powerWatts ?? 0, PEDALLING_MIN_WATTS) : powerWatts,
-    trainerAttached: trainer.snapshot.devices.trainer != null,
+    trainerAttached: trainer.snapshot.devices.trainer != null || trainer.snapshot.devices.powerMeter != null,
     // pedalling through a spin-down must not start the ride clock
     enabled: autoPause && !spinDownActive(trainer.snapshot.devices.trainer?.spinDown),
     sendAction: player.sendAction,

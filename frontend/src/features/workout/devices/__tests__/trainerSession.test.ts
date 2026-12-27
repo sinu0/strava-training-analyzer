@@ -40,6 +40,28 @@ describe('TrainerSession', () => {
     expect(session.live(1_500).heartRateBpm).toBe(150);
   });
 
+  it('takes power and cadence from the pedals while the trainer holds ERG, and falls back when they go silent', async () => {
+    const samples: Array<{ powerWatts: number | null }> = [];
+    const session = new TrainerSession({ ftpWatts: 250, onSample: (sample) => samples.push(sample) });
+    const trainer = stubDevice('trainer', { erg: true, power: true });
+    const pedals = stubDevice('powerMeter', { power: true });
+    session.attach(trainer);
+    session.attach(pedals);
+    pedals.push({ powerWatts: 210, cadenceRpm: 91 }, 1_000);
+    trainer.push({ powerWatts: 200, cadenceRpm: 88, speedKph: 32 }, 1_200);
+
+    expect(session.live(1_500)).toEqual({ powerWatts: 210, cadenceRpm: 91, heartRateBpm: null, speedKph: 32 });
+    expect(session.snapshot(1_500).power).toEqual({ trainer: 200, powerMeter: 210 });
+    session.tick(0, 1_000, 1_500);
+    expect(samples[0]?.powerWatts).toBe(210);
+    await session.syncControl(controlInput({ nowMs: 1_500 }));
+    expect(trainer.setTargetPower).toHaveBeenCalledWith(200);
+    expect(pedals.setTargetPower).not.toHaveBeenCalled();
+
+    trainer.push({ powerWatts: 198, cadenceRpm: 88 }, 5_000);
+    expect(session.live(5_000)).toMatchObject({ powerWatts: 198, cadenceRpm: 88 });
+  });
+
   it('drops values that are older than 3 s so stale data is never shown', () => {
     const session = new TrainerSession({ ftpWatts: 250 });
     const trainer = stubDevice('trainer');

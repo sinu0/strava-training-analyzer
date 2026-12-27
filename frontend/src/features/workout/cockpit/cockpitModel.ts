@@ -163,6 +163,7 @@ export function buildCockpitModel(input: CockpitModelInput): CockpitViewModel {
 
   const trainer = devices.trainer;
   const strap = devices.heartRate;
+  const pedals = devices.powerMeter;
   const connected = trainer?.state === 'CONNECTED';
   const hrMode = snapshot.mode === 'hr';
   const hrTarget = snapshot.hr.targetBpm;
@@ -192,9 +193,12 @@ export function buildCockpitModel(input: CockpitModelInput): CockpitViewModel {
         label: deviceLabel(trainer, t('deviceBar.trainerFallback'), t('deviceBar.trainerStatus', { status: deviceStateText(trainer) })) },
       { kind: 'heartRate', key: 'heartRate', tone: deviceTone(strap),
         label: deviceLabel(strap, t('deviceBar.hrFallback'), t('deviceBar.hrStatus', { status: deviceStateText(strap) })) },
+      // optional extra: no "not connected" chip for riders without power pedals
+      ...(pedals ? [{ kind: 'powerMeter' as const, key: 'powerMeter', tone: deviceTone(pedals),
+        label: deviceLabel(pedals, t('deviceBar.powerMeterFallback'), t('deviceBar.powerMeterStatus', { status: deviceStateText(pedals) })) }] : []),
     ],
     recording: input.recording,
-    noDevices: !trainer && !strap,
+    noDevices: !trainer && !strap && !pedals,
     controlError: snapshot.controlError,
     live: {
       cadence: { value: dash(live.cadenceRpm), hint: t('liveMetrics.avg', { value: dash(metrics.step.avgCadence) }) },

@@ -25,6 +25,14 @@ export const TRAINER_REQUEST: DeviceRequest = {
   namePrefixes: ['SUITO', 'Elite'],
 };
 
+/** Pedals or a crank with the standard Cycling Power Service (e.g. Favero Assioma). */
+export const POWER_METER_REQUEST: DeviceRequest = {
+  anyOfServices: [GATT.cyclingPowerService],
+  // the trainer advertises Cycling Power too: FTMS access lets us tell it apart
+  optionalServices: [GATT.batteryService, GATT.fitnessMachineService],
+  namePrefixes: ['ASSIOMA'],
+};
+
 const RECONNECT_DELAYS_MS = [1_000, 2_000, 4_000, 8_000, 16_000, 30_000];
 const COMMAND_TIMEOUT_MS = 3_000;
 /** Speeding up plus coasting takes well under a minute; no result after this means the trainer gave up silently. */
@@ -50,6 +58,7 @@ abstract class BleDevice implements FitnessDevice {
   private reconnectAttempt = 0;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private closedByUser = false;
+  private lastCrank: { sample: CrankRevolutions; changedAt: number } | null = null;
 
   protected constructor(
     readonly kind: DeviceKind,
@@ -117,6 +126,26 @@ abstract class BleDevice implements FitnessDevice {
   /** Subscribes, reads capabilities and restores state on the fresh connection. */
   protected abstract setup(connection: BleConnection): Promise<void>;
 
+  protected async subscribeCyclingPower(connection: BleConnection) {
+    this.lastCrank = null;
+    this.update({ capabilities: { ...NO_CAPABILITIES, power: true, cadence: true } });
+    this.track(await connection.subscribe(GATT.cyclingPowerService, GATT.cyclingPowerMeasurement, (value) => {
+      const measurement = parseCyclingPower(value);
+      const reading: DeviceReading = { powerWatts: Math.max(0, measurement.powerWatts) };
+      const now = Date.now();
+      if (measurement.crank) {
+        const last = this.lastCrank;
+        const cadence = last ? crankCadence(last.sample, measurement.crank) : null;
+        const stale = last != null && now - last.changedAt > CADENCE_STALE_MS;
+        if (!last || cadence != null) this.lastCrank = { sample: measurement.crank, changedAt: now };
+        // after a stop the 16-bit event time may have wrapped: the first turn only restarts the measurement
+        if (stale) reading.cadenceRpm = 0;
+        else if (cadence != null) reading.cadenceRpm = cadence;
+      }
+      this.emit(reading);
+    }));
+  }
+
   private async open() {
     const connection = await this.transport.connect(this.handle);
     this.connection = connection;
@@ -176,6 +205,18 @@ class HeartRateBleDevice extends BleDevice {
   }
 }
 
+/** Read-only power source that takes precedence over the trainer's own power. */
+class PowerMeterBleDevice extends BleDevice {
+  constructor(transport: BleTransport, handle: BleDeviceHandle) {
+    super('powerMeter', transport, handle);
+  }
+
+  protected async setup(connection: BleConnection) {
+    if (await connection.hasService(GATT.fitnessMachineService)) throw new Error(devicesMessages.t('trainerNotPowerMeter'));
+    await this.subscribeCyclingPower(connection);
+  }
+}
+
 interface PendingCommand {
   opCode: number;
   resolve: (ok: boolean) => void;
@@ -189,7 +230,6 @@ class TrainerBleDevice extends BleDevice implements Trainer {
   private powerRange: SupportedRange | null = null;
   private pending: PendingCommand | null = null;
   private queue: Promise<unknown> = Promise.resolve();
-  private lastCrank: { sample: CrankRevolutions; changedAt: number } | null = null;
   private lastTarget: number | null = null;
   /** Stop/Pause was sent: FTMS trainers may ignore targets until Start/Resume. */
   private paused = false;
@@ -207,7 +247,7 @@ class TrainerBleDevice extends BleDevice implements Trainer {
     if (this.ftms) {
       await this.setupFtms(connection);
     } else if (await connection.hasService(GATT.cyclingPowerService)) {
-      await this.setupCyclingPower(connection);
+      await this.subscribeCyclingPower(connection);
     } else {
       throw new Error(devicesMessages.t('noPowerData'));
     }
@@ -354,29 +394,6 @@ class TrainerBleDevice extends BleDevice implements Trainer {
     }
   }
 
-  private async setupCyclingPower(connection: BleConnection) {
-    this.update({ capabilities: { ...NO_CAPABILITIES, power: true, cadence: true } });
-    this.track(await connection.subscribe(GATT.cyclingPowerService, GATT.cyclingPowerMeasurement, (value) => {
-      const measurement = parseCyclingPower(value);
-      const reading: DeviceReading = { powerWatts: Math.max(0, measurement.powerWatts) };
-      const now = Date.now();
-      if (measurement.crank) {
-        if (this.lastCrank) {
-          const cadence = crankCadence(this.lastCrank.sample, measurement.crank);
-          if (cadence != null) {
-            reading.cadenceRpm = cadence;
-            this.lastCrank = { sample: measurement.crank, changedAt: now };
-          } else if (now - this.lastCrank.changedAt > CADENCE_STALE_MS) {
-            reading.cadenceRpm = 0;
-          }
-        } else {
-          this.lastCrank = { sample: measurement.crank, changedAt: now };
-        }
-      }
-      this.emit(reading);
-    }));
-  }
-
   private async takeControl() {
     const ok = await this.send(encodeRequestControl());
     this.hasControl = ok;
@@ -435,6 +452,13 @@ export async function connectHeartRate(transport: BleTransport, handle?: BleDevi
 /** Opens the browser chooser (or reuses a granted device) and connects a smart trainer. */
 export async function connectTrainer(transport: BleTransport, handle?: BleDeviceHandle): Promise<Trainer> {
   const device = new TrainerBleDevice(transport, handle ?? await transport.requestDevice(TRAINER_REQUEST));
+  await device.start();
+  return device;
+}
+
+/** Opens the browser chooser (or reuses a granted device) and connects power pedals. */
+export async function connectPowerMeter(transport: BleTransport, handle?: BleDeviceHandle): Promise<FitnessDevice> {
+  const device = new PowerMeterBleDevice(transport, handle ?? await transport.requestDevice(POWER_METER_REQUEST));
   await device.start();
   return device;
 }

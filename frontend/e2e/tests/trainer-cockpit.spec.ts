@@ -48,6 +48,19 @@ async function connectSimulatedDevices(page: Page) {
 }
 
 test.describe('Tryb trenażera', () => {
+  test('pokazuje moc z pedałów, gdy trenażer steruje oporem', async ({ page }) => {
+    await mockWorkoutApi(page);
+    await page.goto('/workout/exec-e2e?devices=sim');
+    await connectSimulatedDevices(page);
+    await page.getByRole('button', { name: 'Urządzenia' }).click();
+    const sheet = page.getByRole('presentation');
+    await sheet.getByRole('button', { name: 'Połącz' }).click();
+    await expect(sheet.getByText(/Teraz: pedały \d+ W, trenażer \d+ W/)).toBeVisible();
+    await page.getByRole('button', { name: 'Zamknij panel urządzeń' }).click();
+    await expect(page.getByText('ASSIOMA (symulator) · 91%', { exact: true })).toBeVisible();
+    await expect(page.getByText(/^ERG \d+ W$/)).toBeVisible();
+  });
+
   test('łączy symulowany Suito i pasek, trzyma ERG i reaguje na sterowanie', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.addInitScript(() => localStorage.setItem('strava-analizator.color-mode', 'dark'));

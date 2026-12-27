@@ -114,6 +114,7 @@ class SimulatedTrainer extends SimulatedDevice implements Trainer {
 export interface SimulatedRig {
   connectTrainer(): Promise<Trainer>;
   connectHeartRate(): Promise<FitnessDevice>;
+  connectPowerMeter(): Promise<FitnessDevice>;
   /** Simulates a lost Bluetooth link that recovers after `forMs`. */
   drop(kind: DeviceKind, forMs: number): void;
   /** The rider stops (power and cadence fall to 0 at once) or starts pedalling again. */
@@ -130,6 +131,7 @@ export function createSimulatedRig({ seed = 1 }: { seed?: number } = {}): Simula
   const rand = random(seed);
   const trainer = new SimulatedTrainer();
   const strap = new SimulatedDevice('heartRate', devicesMessages.t('simulatedHrName'), { heartRate: true }, 88);
+  const pedals = new SimulatedDevice('powerMeter', devicesMessages.t('simulatedPowerMeterName'), { power: true, cadence: true }, 91);
   let power = FREE_RIDE_WATTS;
   let heartRate = 72;
   const timers: Array<ReturnType<typeof setInterval>> = [];
@@ -147,6 +149,8 @@ export function createSimulatedRig({ seed = 1 }: { seed?: number } = {}): Simula
       const cadence = pedalling ? Math.round(86 + (rand() - 0.5) * 6 + (trainer.mode === 'erg' ? 2 : 0)) : 0;
       const speed = Math.round(trainer.speedKph(watts) * 10) / 10;
       trainer.emit({ powerWatts: watts, cadenceRpm: cadence, speedKph: speed });
+      // pedals sit before the drivetrain losses, so they read a little more
+      pedals.emit({ powerWatts: Math.round(watts * 1.03), cadenceRpm: cadence });
     }, TRAINER_INTERVAL_MS));
   };
 
@@ -164,8 +168,9 @@ export function createSimulatedRig({ seed = 1 }: { seed?: number } = {}): Simula
   return {
     async connectTrainer() { trainer.update({ state: 'CONNECTED' }); startTrainer(); return trainer; },
     async connectHeartRate() { strap.update({ state: 'CONNECTED' }); startStrap(); return strap; },
+    async connectPowerMeter() { pedals.update({ state: 'CONNECTED' }); startTrainer(); return pedals; },
     drop(kind, forMs) {
-      const device = kind === 'trainer' ? trainer : strap;
+      const device = { trainer, heartRate: strap, powerMeter: pedals }[kind];
       device.update({ state: 'RECONNECTING' });
       timers.push(setTimeout(() => device.update({ state: 'CONNECTED' }), forMs) as unknown as ReturnType<typeof setInterval>);
     },

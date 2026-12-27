@@ -60,6 +60,7 @@ export const connectedDevices = { trainer: FULL_TRAINER, heartRate: HR_STRAP };
 
 export const sessionSnapshot: SessionSnapshot = {
   live: { powerWatts: 271, cadenceRpm: 91, heartRateBpm: 156, speedKph: 34.2 },
+  power: { trainer: 271, powerMeter: null },
   metrics: {
     session: sessionMetrics,
     step: { durationSec: 252, avgPower: 268, maxPower: 289, avgHeartRate: 151, maxHeartRate: 158, avgCadence: 91 },
@@ -86,6 +87,7 @@ export const belowTargetSnapshot: SessionSnapshot = {
 export const noDevicesSnapshot: SessionSnapshot = {
   ...sessionSnapshot,
   live: { powerWatts: null, cadenceRpm: null, heartRateBpm: null, speedKph: null },
+  power: { trainer: null, powerMeter: null },
   metrics: {
     session: { ...sessionMetrics, durationSec: 0, avgPower: null, maxPower: null, avgHeartRate: null, maxHeartRate: null, avgCadence: null, kilojoules: 0, distanceKm: 0, normalizedPower: null, intensityFactor: null, tss: null },
     step: { durationSec: 0, avgPower: null, maxPower: null, avgHeartRate: null, maxHeartRate: null, avgCadence: null },

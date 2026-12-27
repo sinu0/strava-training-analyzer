@@ -96,7 +96,7 @@ export default function CockpitView({
         <Stack direction="row" spacing={1.25} useFlexGap sx={{ flexWrap: 'wrap', alignItems: 'center', justifyContent: { md: 'flex-end' }, order: { xs: 3, md: 0 }, flexBasis: { xs: '100%', md: 'auto' } }}>
           {model.status.map((s) => <StatusPill key={s.key} tone={s.tone} title={s.hint} icon={s.key === 'offline' ? <WifiOffRoundedIcon /> : undefined} label={s.label} />)}
           {model.devices.map((d) => (
-            <StatusPill key={d.key} tone={d.tone} icon={d.kind === 'trainer' ? <DirectionsBikeOutlinedIcon /> : <FavoriteRoundedIcon />} label={d.label} />
+            <StatusPill key={d.key} tone={d.tone} icon={d.kind === 'trainer' ? <DirectionsBikeOutlinedIcon /> : d.kind === 'powerMeter' ? <BoltRoundedIcon /> : <FavoriteRoundedIcon />} label={d.label} />
           ))}
           {model.recording ? <StatusPill variant="solid" tone="error" icon={<FiberManualRecordIcon />} label={t('deviceBar.rec')} /> : null}
         </Stack>

@@ -5,6 +5,7 @@ export const devicesMessages = defineMessages({
   pl: {
     notConnected: 'Urządzenie nie jest połączone',
     noPowerData: 'Urządzenie nie udostępnia danych mocy (FTMS ani Cycling Power)',
+    trainerNotPowerMeter: 'To jest trenażer, a nie pedały. Wybierz z listy pedały z pomiarem mocy.',
     ergNotSupported: 'Ten trenażer nie obsługuje trybu ERG przez Bluetooth',
     resistanceNotSupported: 'Ten trenażer nie obsługuje sterowania oporem',
     simulationNotSupported: 'Ten trenażer nie obsługuje symulacji nachylenia',
@@ -23,10 +24,12 @@ export const devicesMessages = defineMessages({
     connectFailed: 'Nie udało się połączyć z urządzeniem',
     simulatedTrainerName: 'SUITO (symulator)',
     simulatedHrName: 'HRM-Pro (symulator)',
+    simulatedPowerMeterName: 'ASSIOMA (symulator)',
   },
   en: {
     notConnected: 'The device is not connected',
     noPowerData: 'This device does not provide power data (neither FTMS nor Cycling Power)',
+    trainerNotPowerMeter: 'This is a trainer, not pedals. Pick the power pedals from the list.',
     ergNotSupported: 'This trainer does not support ERG mode over Bluetooth',
     resistanceNotSupported: 'This trainer does not support resistance control',
     simulationNotSupported: 'This trainer does not support slope simulation',
@@ -45,5 +48,6 @@ export const devicesMessages = defineMessages({
     connectFailed: 'Could not connect to the device',
     simulatedTrainerName: 'SUITO (simulator)',
     simulatedHrName: 'HRM-Pro (simulator)',
+    simulatedPowerMeterName: 'ASSIOMA (simulator)',
   },
 });

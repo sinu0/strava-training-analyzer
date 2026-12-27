@@ -6,8 +6,8 @@ import { cockpitMessages } from './messages';
 import type { DeviceStatus } from '../devices/types';
 
 export const DEVICE_TITLE = localized({
-  pl: { trainer: 'Trenażer', heartRate: 'Pasek HR' },
-  en: { trainer: 'Trainer', heartRate: 'HR strap' },
+  pl: { trainer: 'Trenażer', heartRate: 'Pasek HR', powerMeter: 'Pedały z pomiarem mocy' },
+  en: { trainer: 'Trainer', heartRate: 'HR strap', powerMeter: 'Power pedals' },
 });
 
 export function deviceTone(status: DeviceStatus | undefined): Tone {

@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { GATT } from '../ble/gatt';
 import { FtmsResult } from '../ble/protocol/ftmsControlPoint';
-import { connectHeartRate, connectTrainer, HEART_RATE_REQUEST, TRAINER_REQUEST } from '../bleDevices';
+import { connectHeartRate, connectPowerMeter, connectTrainer, HEART_RATE_REQUEST, POWER_METER_REQUEST, TRAINER_REQUEST } from '../bleDevices';
 import { FakeBleTransport } from '../testing/FakeBleTransport';
-import { fakeFtmsTrainer, fakeHeartRateStrap, fakePowerOnlyTrainer } from '../testing/peripherals';
+import { fakeFtmsTrainer, fakeHeartRateStrap, fakePowerOnlyTrainer, fakePowerPedals } from '../testing/peripherals';
 
 async function flush() {
   for (let i = 0; i < 5; i += 1) await Promise.resolve();
@@ -238,5 +238,39 @@ describe('automatic reconnection', () => {
     await vi.advanceTimersByTimeAsync(60_000);
     expect(device.status().state).toBe('IDLE');
     expect(transport.connectCount).toBe(1);
+  });
+});
+
+describe('power pedals', () => {
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+  // power 210 W (0x00d2) with crank data: flags 0x0020
+  const notify = (pedals: ReturnType<typeof fakePowerPedals>, revolutions: number, time: number) => pedals.notify(
+    GATT.cyclingPowerService, GATT.cyclingPowerMeasurement, 0x20, 0, 0xd2, 0, revolutions & 0xff, revolutions >> 8, time & 0xff, time >> 8);
+
+  it('reads power, cadence and battery, and shows no cadence spike on the first turn after a stop', async () => {
+    const transport = new FakeBleTransport();
+    const pedals = transport.add(fakePowerPedals());
+    transport.chooser = pedals.id;
+    const device = await connectPowerMeter(transport);
+    expect(transport.requests).toEqual([POWER_METER_REQUEST]);
+    expect(device.status()).toMatchObject({ kind: 'powerMeter', state: 'CONNECTED', batteryPct: 91 });
+    const readings: unknown[] = [];
+    device.onReading((reading) => readings.push(reading));
+
+    notify(pedals, 10, 1_000);
+    await vi.advanceTimersByTimeAsync(1_000);
+    notify(pedals, 12, 2_365); // 2 turns in 1.333 s
+    await vi.advanceTimersByTimeAsync(65_000);
+    notify(pedals, 13, 2_400); // the event time wrapped during the stop
+    await vi.advanceTimersByTimeAsync(1_000);
+    notify(pedals, 14, 3_083);
+    expect(readings).toEqual([{ powerWatts: 210 }, { powerWatts: 210, cadenceRpm: 90 }, { powerWatts: 210, cadenceRpm: 0 }, { powerWatts: 210, cadenceRpm: 90 }]);
+  });
+
+  it('refuses a trainer picked as pedals', async () => {
+    const transport = new FakeBleTransport();
+    transport.chooser = transport.add(fakeFtmsTrainer()).id;
+    await expect(connectPowerMeter(transport)).rejects.toThrow('To jest trenażer');
   });
 });

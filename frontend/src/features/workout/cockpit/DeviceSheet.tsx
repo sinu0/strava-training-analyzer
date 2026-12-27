@@ -1,4 +1,5 @@
 import BluetoothDisabledIcon from '@mui/icons-material/BluetoothDisabled';
+import BoltIcon from '@mui/icons-material/Bolt';
 import CloseIcon from '@mui/icons-material/Close';
 import DirectionsBikeIcon from '@mui/icons-material/DirectionsBike';
 import FavoriteIcon from '@mui/icons-material/Favorite';
@@ -27,19 +28,23 @@ function capabilityPills(status: DeviceStatus) {
   ].filter((value): value is string => Boolean(value));
 }
 
+const DEVICE_ICON = { trainer: <DirectionsBikeIcon />, heartRate: <FavoriteIcon />, powerMeter: <BoltIcon /> };
+const FALLBACK_NAME = { trainer: 'deviceSheet.trainerFallbackName', heartRate: 'deviceSheet.hrFallbackName', powerMeter: 'deviceSheet.powerMeterFallbackName' } as const;
+
 function DeviceCard({ kind, api, calibrationLocked = false }: { kind: DeviceKind; api: TrainerSessionApi; calibrationLocked?: boolean }) {
   const t = cockpitMessages.useT();
   const status = api.snapshot.devices[kind];
+  const { power } = api.snapshot;
   const connected = status && status.state !== 'IDLE';
   const busy = Boolean(api.connecting[kind]);
   return (
     <Panel variant="inset">
       <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-        <IconBubble tone={deviceTone(status)}>{kind === 'trainer' ? <DirectionsBikeIcon /> : <FavoriteIcon />}</IconBubble>
+        <IconBubble tone={deviceTone(status)}>{DEVICE_ICON[kind]}</IconBubble>
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography variant="subtitle1" component="h3">{DEVICE_TITLE[kind]}</Typography>
           <Typography variant="body2" color="text.secondary" noWrap>
-            {status?.name ?? (kind === 'trainer' ? t('deviceSheet.trainerFallbackName') : t('deviceSheet.hrFallbackName'))} · {deviceStateText(status)}
+            {status?.name ?? t(FALLBACK_NAME[kind])} · {deviceStateText(status)}
           </Typography>
         </Box>
         {connected ? (
@@ -57,6 +62,13 @@ function DeviceCard({ kind, api, calibrationLocked = false }: { kind: DeviceKind
         </Stack>
       ) : null}
       {status?.error ? <Alert severity="warning" sx={{ mt: 1.25 }}>{status.error}</Alert> : null}
+      {kind === 'powerMeter' ? (
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 1.25 }}>
+          {power.powerMeter != null && power.trainer != null
+            ? t('deviceSheet.powerCompare', { pedals: power.powerMeter, trainer: power.trainer })
+            : t('deviceSheet.powerMeterHint')}
+        </Typography>
+      ) : null}
       {kind === 'trainer' ? <TrainerCalibration api={api} locked={calibrationLocked} /> : null}
     </Panel>
   );
@@ -142,6 +154,7 @@ export default function DeviceSheet({ open, onClose, api, recording, onRecording
       <Stack spacing={1.5}>
         <DeviceCard kind="trainer" api={api} calibrationLocked={calibrationLocked} />
         <DeviceCard kind="heartRate" api={api} />
+        <DeviceCard kind="powerMeter" api={api} />
       </Stack>
       {api.connectError ? <Alert severity="error" sx={{ mt: 2 }}>{api.connectError}</Alert> : null}
       <Alert severity="info" variant="outlined" sx={{ mt: 2 }}>

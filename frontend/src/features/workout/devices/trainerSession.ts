@@ -39,6 +39,8 @@ export interface ControlInput {
 
 export interface SessionSnapshot {
   live: LiveValues;
+  /** Power (3 s) of each source; `live.powerWatts` is the pedals' when they send, else the trainer's. */
+  power: { trainer: number | null; powerMeter: number | null };
   metrics: ReturnType<LiveMetrics['snapshot']>;
   target: ErgTarget | null;
   compliance: Compliance;
@@ -74,8 +76,8 @@ const POWER_HISTORY_MS = 5_000;
 export class TrainerSession {
   private readonly devices = new Map<DeviceKind, { device: FitnessDevice; unsubscribe: () => void }>();
   private readonly listeners = new Set<() => void>();
-  private powerHistory: PowerSample[] = [];
-  private readonly latest: Partial<Record<'cadence' | 'speed' | 'strapHeartRate' | 'trainerHeartRate', Latest>> = {};
+  private readonly powerHistory: Record<'trainer' | 'powerMeter', PowerSample[]> = { trainer: [], powerMeter: [] };
+  private readonly latest: Partial<Record<'pedalCadence' | 'cadence' | 'speed' | 'strapHeartRate' | 'trainerHeartRate', Latest>> = {};
   private readonly metrics: LiveMetrics;
   private mode: ControlMode = 'erg';
   private resistancePct = 30;
@@ -174,8 +176,8 @@ export class TrainerSession {
   live(nowMs: number): LiveValues {
     const fresh = (entry: Latest | undefined) => (entry && nowMs - entry.at <= STALE_MS ? entry.value : null);
     return {
-      powerWatts: smoothPower(this.powerHistory, nowMs),
-      cadenceRpm: fresh(this.latest.cadence),
+      powerWatts: smoothPower(this.powerHistory.powerMeter, nowMs) ?? smoothPower(this.powerHistory.trainer, nowMs),
+      cadenceRpm: fresh(this.latest.pedalCadence) ?? fresh(this.latest.cadence),
       heartRateBpm: fresh(this.latest.strapHeartRate) ?? fresh(this.latest.trainerHeartRate),
       speedKph: fresh(this.latest.speed),
     };
@@ -199,6 +201,7 @@ export class TrainerSession {
     this.devices.forEach(({ device }, kind) => { devices[kind] = device.status(); });
     return {
       live,
+      power: { trainer: smoothPower(this.powerHistory.trainer, nowMs), powerMeter: smoothPower(this.powerHistory.powerMeter, nowMs) },
       metrics: this.metrics.snapshot(),
       target: this.target,
       compliance: complianceOf(live.powerWatts, this.target),
@@ -314,10 +317,10 @@ export class TrainerSession {
 
   private ingest(kind: DeviceKind, reading: DeviceReading, at: number) {
     if (reading.powerWatts != null) {
-      this.powerHistory.push({ at, watts: reading.powerWatts });
-      this.powerHistory = this.powerHistory.filter((sample) => sample.at > at - POWER_HISTORY_MS);
+      const source = kind === 'powerMeter' ? 'powerMeter' : 'trainer';
+      this.powerHistory[source] = [...this.powerHistory[source], { at, watts: reading.powerWatts }].filter((sample) => sample.at > at - POWER_HISTORY_MS);
     }
-    if (reading.cadenceRpm != null) this.latest.cadence = { value: reading.cadenceRpm, at };
+    if (reading.cadenceRpm != null) this.latest[kind === 'powerMeter' ? 'pedalCadence' : 'cadence'] = { value: reading.cadenceRpm, at };
     if (reading.speedKph != null) this.latest.speed = { value: reading.speedKph, at };
     if (reading.heartRateBpm != null) {
       this.latest[kind === 'heartRate' ? 'strapHeartRate' : 'trainerHeartRate'] = { value: reading.heartRateBpm, at };

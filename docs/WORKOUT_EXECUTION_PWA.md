@@ -62,14 +62,19 @@ Devices connect via Web Bluetooth:
 - trainer — Fitness Machine Service (FTMS 0x1826), e.g. Elite Suito: data from Indoor Bike Data,
   control via Control Point (ERG, resistance); Cycling Power (0x1818) fallback is read-only;
 - HR strap — Heart Rate Service (0x180D), e.g. Garmin HRM-Dual / HRM-Pro / HRM 600
-  (older ANT+-only straps are not visible to the browser).
+  (older ANT+-only straps are not visible to the browser);
+- power pedals (optional) — Cycling Power Service (0x1818), e.g. Favero Assioma, next to the trainer: their
+  power and cadence go to the screen, the metrics and the FIT recording, the trainer still holds the resistance.
+  When the pedals are silent for 3 s the trainer's values take over. ERG is held by the trainer's own meter, so
+  the pedals may read a few watts off the target. One connection is read, so Assioma DUO needs "Unified Channel L"
+  (Favero app) and the left pedal; the devices panel shows both powers side by side — half means one side only.
 
 After a disconnect the app reconnects with backoff (1 → 30 s) and restores the ERG target.
 Pause and workout end release the trainer resistance.
 
 The clock follows the pedals (`pedalClock.ts`): a new execution starts paused, ≥ 10 W for 3 s
 starts it, and 5 s without power (stopped or link lost) pauses it. A pause the rider pressed
-stays until the rider resumes; without a paired trainer the clock is manual. "Auto-pauza" in
+stays until the rider resumes; without a paired trainer or pedals the clock is manual. "Auto-pauza" in
 the devices panel switches it off. "Zakończ" completes the workout when the step is open-ended
 or ≥ 90 % of the planned time is ridden, otherwise it asks and aborts. The plan then becomes
 COMPLETED, PARTIAL (an abort after 5 min of riding) or SKIPPED (a shorter abort); a plan already
@@ -128,6 +133,12 @@ The film button in the cockpit header opens media mode: the content fills the pa
 - pause releases resistance, resume restores the target;
 - remove the strap / turn off the trainer for ~10 s — status "utracono — ponawiam…" (lost — retrying), then automatic recovery;
 - enable recording, ride a few minutes, finish, download the FIT and open it in Garmin Connect or upload it to Strava.
+
+### Power pedals (Favero Assioma DUO + Suito)
+
+- connect the Suito first, then the pedals (left, name ends with L): the pedals card shows both powers; note the difference at steady ERG;
+- unclip the left foot and pedal with the right one: power must not fall to 0, else only the left side is sent;
+- turn the pedals off mid-ride: the figure goes on from the Suito after ~3 s and returns with the pedals.
 
 ### First rides on Android (tablet/phone over LAN HTTPS)
 
