@@ -274,7 +274,11 @@ class ApplicationCoherenceIntegrationTest {
     @Test void sensorPeriodsOverridesAndRideMetadataRoundTrip() throws Exception {
         Activity ride = activities.save(Activity.builder().source("integration").sportType("cycling")
                 .externalId(UUID.randomUUID().toString()).name("Zwift").startedAt(OffsetDateTime.parse("2023-05-10T07:00:00Z"))
-                .stravaSportType("VirtualRide").trainer(true).deviceName("Zwift").build());
+                .stravaSportType("VirtualRide").trainer(true).deviceName("Zwift")
+                // healthy power: a new period starts a background check, and it marks a ride without streams UNTRUSTED
+                .timeStream(java.util.stream.IntStream.range(0, 120).toArray())
+                .velocityStream(java.util.stream.IntStream.range(0, 120).mapToDouble(i -> 9.0).toArray())
+                .powerStream(java.util.stream.IntStream.range(0, 120).map(i -> 200 + i % 7).toArray()).build());
         assertThat(activities.findById(ride.getId()).orElseThrow().isVirtualRide()).isTrue();
 
         mvc.perform(post("/api/v2/sensors/periods").contentType(MediaType.APPLICATION_JSON)
