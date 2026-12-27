@@ -16,7 +16,7 @@ export interface PedalInput {
   /** The current pause was made by this rule (or by the start), not by the rider. */
   autoPaused: boolean;
   enabled: boolean;
-  /** A trainer is paired (in any link state); without one the clock is manual. */
+  /** A trainer or power pedals are paired (in any link state); without one the clock is manual. */
   trainerAttached: boolean;
   /** 3 s power, null when the trainer sends nothing. */
   powerWatts: number | null;

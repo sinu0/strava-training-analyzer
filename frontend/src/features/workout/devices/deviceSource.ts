@@ -1,5 +1,5 @@
 import { WebBluetoothTransport } from './ble/WebBluetoothTransport';
-import { connectHeartRate, connectTrainer, HEART_RATE_REQUEST, TRAINER_REQUEST } from './bleDevices';
+import { connectHeartRate, connectPowerMeter, connectTrainer, HEART_RATE_REQUEST, POWER_METER_REQUEST, TRAINER_REQUEST } from './bleDevices';
 import { createSimulatedRig, type SimulatedRig } from './simulation';
 
 import type { BleTransport } from './ble/BleTransport';
@@ -13,6 +13,7 @@ export interface DeviceSource {
   isAvailable(): Promise<boolean>;
   connectTrainer(): Promise<Trainer>;
   connectHeartRate(): Promise<FitnessDevice>;
+  connectPowerMeter(): Promise<FitnessDevice>;
   /** Reconnects devices remembered from earlier rides without the chooser, when the browser allows it. */
   reconnectKnown(kind: DeviceKind): Promise<FitnessDevice | null>;
   dispose(): void;
@@ -46,13 +47,18 @@ export function bluetoothSource(transport: BleTransport = new WebBluetoothTransp
       const handle = await transport.requestDevice(HEART_RATE_REQUEST);
       return remember<FitnessDevice>('heartRate')(await connectHeartRate(transport, handle), handle.id);
     },
+    async connectPowerMeter() {
+      const handle = await transport.requestDevice(POWER_METER_REQUEST);
+      return remember<FitnessDevice>('powerMeter')(await connectPowerMeter(transport, handle), handle.id);
+    },
     async reconnectKnown(kind) {
       const id = readStorage(STORAGE_KEY(kind));
       if (!id) return null;
       const handle = (await transport.knownDevices()).find((candidate) => candidate.id === id);
       if (!handle) return null;
       try {
-        return kind === 'trainer' ? await connectTrainer(transport, handle) : await connectHeartRate(transport, handle);
+        const open = { trainer: connectTrainer, heartRate: connectHeartRate, powerMeter: connectPowerMeter }[kind];
+        return await open(transport, handle);
       } catch {
         return null;
       }
@@ -69,6 +75,7 @@ export function simulationSource(seed = 7): DeviceSource {
     isAvailable: async () => true,
     connectTrainer: () => rig.connectTrainer(),
     connectHeartRate: () => rig.connectHeartRate(),
+    connectPowerMeter: () => rig.connectPowerMeter(),
     reconnectKnown: async () => null,
     dispose: () => rig.dispose(),
   };

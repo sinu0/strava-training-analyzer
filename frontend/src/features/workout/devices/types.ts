@@ -1,6 +1,8 @@
 /** Contract between the workout player and any source of live data (Bluetooth or simulation). */
 
-export type DeviceKind = 'trainer' | 'heartRate';
+export type DeviceKind = 'trainer' | 'heartRate' | 'powerMeter';
+
+export const DEVICE_KINDS: DeviceKind[] = ['trainer', 'heartRate', 'powerMeter'];
 
 export type DeviceState = 'IDLE' | 'CONNECTING' | 'CONNECTED' | 'RECONNECTING' | 'ERROR';
 

@@ -6,7 +6,7 @@ import type { WorkoutExecution } from '@/types/training';
 import { resolveDeviceSource, type DeviceSource } from './deviceSource';
 import { devicesMessages } from './messages';
 import { TrainerSession, type ControlMode, type RideSample, type RoutePosition, type SessionSnapshot } from './trainerSession';
-import { isTrainer, type DeviceKind } from './types';
+import { DEVICE_KINDS, isTrainer, type DeviceKind } from './types';
 
 import type { LiveMetricsState } from './liveMetrics';
 import type { RideRoute } from '../routeRide';
@@ -104,7 +104,7 @@ export function useTrainerSession(
     void source.isAvailable().then((available) => { if (active) setBluetoothAvailable(available); });
     return () => {
       active = false;
-      (['trainer', 'heartRate'] as const).forEach((kind) => {
+      DEVICE_KINDS.forEach((kind) => {
         const device = session.device(kind);
         void device?.disconnect();
       });
@@ -117,7 +117,7 @@ export function useTrainerSession(
   useEffect(() => {
     if (!hasExecution) return;
     let active = true;
-    (['trainer', 'heartRate'] as const).forEach((kind) => {
+    DEVICE_KINDS.forEach((kind) => {
       // shown as connecting, so "Połącz" cannot start a second instance on the same GATT meanwhile
       setConnecting((current) => ({ ...current, [kind]: true }));
       void source.reconnectKnown(kind).then((device) => {
@@ -164,7 +164,8 @@ export function useTrainerSession(
     setConnectError(null);
     setConnecting((current) => ({ ...current, [kind]: true }));
     try {
-      const device = kind === 'trainer' ? await source.connectTrainer() : await source.connectHeartRate();
+      const device = kind === 'trainer' ? await source.connectTrainer()
+        : kind === 'heartRate' ? await source.connectHeartRate() : await source.connectPowerMeter();
       const previous = session.device(kind);
       session.attach(device);
       // a replaced instance would keep its listeners and reconnect logic on the same device

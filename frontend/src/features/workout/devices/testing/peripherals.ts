@@ -40,6 +40,13 @@ export function fakeFtmsTrainer({ id = 'suito', name = 'SUITO 12345', result = F
   return peripheral;
 }
 
+/** Favero Assioma-like pedals: Cycling Power + battery, no FTMS. */
+export function fakePowerPedals(id = 'pedals', name = 'ASSIOMA12345L') {
+  return new FakePeripheral(id, name)
+    .characteristic(GATT.cyclingPowerService, GATT.cyclingPowerMeasurement)
+    .characteristic(GATT.batteryService, GATT.batteryLevel, { value: bytes(91) });
+}
+
 /** A power-meter-only trainer (Cycling Power Service, no FTMS control). */
 export function fakePowerOnlyTrainer(id = 'cps', name = 'Smart Trainer') {
   return new FakePeripheral(id, name).characteristic(GATT.cyclingPowerService, GATT.cyclingPowerMeasurement);
