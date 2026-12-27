@@ -12,10 +12,10 @@ import WorkoutPlayerPage from '../WorkoutPlayerPage';
 
 
 const store = vi.hoisted(() => ({
-  load: vi.fn(), save: vi.fn(), clear: vi.fn(), lock: vi.fn(),
+  load: vi.fn(), save: vi.fn(), clear: vi.fn(), lock: vi.fn(), takeLock: vi.fn(),
 }));
 const api = vi.hoisted(() => ({
-  active: vi.fn(), get: vi.fn(), send: vi.fn(), flush: vi.fn(),
+  active: vi.fn(), get: vi.fn(), send: vi.fn(), flush: vi.fn(), claim: vi.fn(), takeOver: vi.fn(), end: vi.fn(),
 }));
 
 vi.mock('../offlineStore', () => ({
@@ -23,12 +23,16 @@ vi.mock('../offlineStore', () => ({
   saveActiveExecution: store.save,
   clearActiveExecution: store.clear,
   acquireExecutionLock: store.lock,
+  takeExecutionLock: store.takeLock,
 }));
 vi.mock('../workoutApi', () => ({
   getActiveExecution: api.active,
   getExecution: api.get,
   sendExecutionMutation: api.send,
   flushWorkoutQueue: api.flush,
+  claimExecution: api.claim,
+  takeOverExecution: api.takeOver,
+  endExecution: api.end,
 }));
 
 function execution(status: WorkoutExecution['status'] = 'RUNNING'): WorkoutExecution {
@@ -72,6 +76,7 @@ describe('WorkoutPlayerPage', () => {
     api.get.mockRejectedValue(new Error('Execution unavailable'));
     api.send.mockResolvedValue(null);
     api.flush.mockResolvedValue(0);
+    api.claim.mockResolvedValue(null);
     Object.defineProperty(navigator, 'onLine', { configurable: true, value: true });
   });
 
@@ -87,6 +92,28 @@ describe('WorkoutPlayerPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Pauza' }));
     await waitFor(() => expect(api.send).toHaveBeenCalledWith('execution-1', 'events', expect.objectContaining({ type: 'PAUSE' })));
     expect(screen.getByRole('button', { name: 'Wznów' })).toBeInTheDocument();
+  });
+
+  it('names the device that holds the workout and opens the player after taking it over', async () => {
+    store.load.mockResolvedValue(null);
+    api.active.mockResolvedValue(execution('PAUSED'));
+    api.claim.mockResolvedValue({ ...execution('PAUSED'), deviceId: 'phone', deviceName: 'Android · Chrome', deviceSeenAt: new Date(Date.now() - 600_000).toISOString() });
+    api.takeOver.mockImplementation(async () => { api.claim.mockResolvedValue(execution('PAUSED')); return execution('PAUSED'); });
+    renderPlayer();
+    expect(await screen.findByText('Otwarty na innym urządzeniu: Android · Chrome · ostatnio widziany 10 minut temu')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Próg' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Przejmij na to urządzenie' }));
+    expect(await screen.findByRole('heading', { name: 'Próg' })).toBeInTheDocument();
+    expect(api.takeOver).toHaveBeenCalledWith('execution-1');
+  });
+
+  it('takes the workout over from another tab', async () => {
+    store.load.mockResolvedValue(execution());
+    store.lock.mockReturnValue(null);
+    store.takeLock.mockImplementation(() => { store.lock.mockReturnValue(() => undefined); });
+    renderPlayer();
+    fireEvent.click(await screen.findByRole('button', { name: 'Prowadź w tej karcie' }));
+    expect(await screen.findByRole('heading', { name: 'Próg' })).toBeInTheDocument();
   });
 
   it('does not end a ride another device paused when only this device\'s timer ran out', async () => {

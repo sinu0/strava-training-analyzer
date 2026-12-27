@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 
@@ -7,6 +7,7 @@ import ItemError from '@/components/common/ItemError';
 import PwaCapabilityBanner from '@/pwa/PwaCapabilityBanner';
 import { LoadingState, Page } from '@/ui';
 
+import ActiveWorkoutNotice from './ActiveWorkoutNotice';
 import { workoutMessages } from './messages';
 import { buildScheduledWorkoutModel } from './scheduledWorkoutModel';
 import ScheduledWorkoutView from './ScheduledWorkoutView';
@@ -18,15 +19,22 @@ export default function ScheduledWorkoutPage() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
   const workout = useQuery({ queryKey: ['scheduled-workout', id], queryFn: () => getScheduledWorkout(id), enabled: !!id });
-  const active = useQuery({ queryKey: ['active-workout-execution'], queryFn: getActiveExecution });
+  const queryClient = useQueryClient();
+  // always fresh: which device holds the workout, and since when it is silent, changes while the app stays open
+  const active = useQuery({ queryKey: ['active-workout-execution'], queryFn: getActiveExecution, staleTime: 0 });
   const [confirmRestart, setConfirmRestart] = useState(false);
   const capabilities = useQuery({ queryKey: ['workout-delivery-capabilities'], queryFn: deliveryCapabilities });
   const start = useMutation({
     mutationFn: async () => {
       const keyStorage = `workout-start-key:${id}`;
-      const key = localStorage.getItem(keyStorage) ?? (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}`);
-      localStorage.setItem(keyStorage, key);
-      return startExecution(id, key);
+      const newKey = () => {
+        const key = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}`;
+        localStorage.setItem(keyStorage, key);
+        return key;
+      };
+      const started = await startExecution(id, localStorage.getItem(keyStorage) ?? newKey());
+      // the key of a run that ended meanwhile (from another device) brings that run back: start a new one
+      return started.status === 'COMPLETED' || started.status === 'ABORTED' ? startExecution(id, newKey()) : started;
     },
     onSuccess: execution => navigate(`/workout/${execution.id}`),
     onError: () => void active.refetch(),
@@ -54,6 +62,16 @@ export default function ScheduledWorkoutPage() {
         startFailed={start.isError}
         fitUrl={scheduledExportUrl(plan.id, 'fit')}
         zwoUrl={scheduledExportUrl(plan.id, 'zwo')}
+        activeNotice={model.blocked && active.data ? (
+          <ActiveWorkoutNotice
+            execution={active.data}
+            onOpen={(execution) => navigate(`/workout/${execution.id}`)}
+            onEnded={() => {
+              queryClient.setQueryData(['active-workout-execution'], null);
+              void workout.refetch();
+            }}
+          />
+        ) : null}
         banner={<PwaCapabilityBanner />}
       />
       <ConfirmDialog

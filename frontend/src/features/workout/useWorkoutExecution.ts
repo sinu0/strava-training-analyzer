@@ -2,12 +2,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { WorkoutExecution } from '@/types/training';
 
-import { acquireExecutionLock, loadActiveExecution, saveActiveExecution } from './offlineStore';
-import { flushWorkoutQueue, getActiveExecution, getExecution, sendExecutionMutation } from './workoutApi';
+import { heldElsewhere } from './deviceIdentity';
+import { acquireExecutionLock, clearActiveExecution, loadActiveExecution, saveActiveExecution } from './offlineStore';
+import { claimExecution, flushWorkoutQueue, getActiveExecution, getExecution, sendExecutionMutation } from './workoutApi';
 import { createMonotonicClock, reconcileWorkout, workoutReducer } from './workoutRunner';
 
 type WakeSentinel = { release: () => Promise<void>; released?: boolean };
 type WakeNavigator = Navigator & { wakeLock?: { request: (type: 'screen') => Promise<WakeSentinel> } };
+
+/** How often this player tells the server it holds the workout, and learns that another device took it. */
+const CLAIM_MS = 5_000;
 
 export type WorkoutAction = 'PAUSE' | 'RESUME' | 'SKIP_STEP' | 'PREVIOUS_STEP' | 'INTENSITY';
 export type WakeMode = 'ACTIVE' | 'FALLBACK' | 'OFF';
@@ -19,12 +23,15 @@ export type WakeMode = 'ACTIVE' | 'FALLBACK' | 'OFF';
 /** `controlMode` is read when the ride ends: set when the trainer followed the pulse or a route instead of power targets (no power compliance). */
 export function useWorkoutExecution(executionId: string, controlMode?: () => 'hr' | 'route' | undefined) {
   const monotonicNow = useMemo(() => createMonotonicClock(), []);
-  const [execution, setExecution] = useState<WorkoutExecution | null>(null);
+  const [current, setExecution] = useState<WorkoutExecution | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [online, setOnline] = useState(navigator.onLine);
   const [saving, setSaving] = useState(false);
   const [locked, setLocked] = useState(false);
+  const [takenBy, setTakenBy] = useState<WorkoutExecution | null>(null);
+  // without control this player has no workout: the clock, the trainer, the recording and the finish all stop
+  const execution = loading || locked || takenBy ? null : current;
   const [wakeMode, setWakeMode] = useState<WakeMode>('OFF');
   const persistedBucket = useRef('');
   const finalized = useRef(false);
@@ -81,6 +88,11 @@ export function useWorkoutExecution(executionId: string, controlMode?: () => 'hr
             restored = server;
             if (active) setExecution(restored);
             await saveActiveExecution(server);
+            const claimed = await claimExecution(server.id).catch(() => null);
+            if (heldElsewhere(claimed)) {
+              if (active) setTakenBy(claimed);
+              await clearActiveExecution();
+            }
           }
         } catch {
           if (active) setOnline(false);
@@ -94,7 +106,7 @@ export function useWorkoutExecution(executionId: string, controlMode?: () => 'hr
 
   useEffect(() => {
     if (!activeExecutionId) return;
-    const release = acquireExecutionLock(activeExecutionId);
+    const release = acquireExecutionLock(activeExecutionId, () => setLocked(true));
     if (!release) {
       setLocked(true);
       return;
@@ -116,9 +128,31 @@ export function useWorkoutExecution(executionId: string, controlMode?: () => 'hr
     };
   }, [track]);
 
+  const claimedAt = useRef(0);
+  const claim = useCallback(async () => {
+    if (!navigator.onLine) return;
+    claimedAt.current = Date.now();
+    const server = await claimExecution(executionId).catch(() => null);
+    if (!server) return; // no answer: the ride goes on
+    if (heldElsewhere(server)) {
+      setTakenBy(server);
+      await clearActiveExecution();
+    } else if (server.status === 'COMPLETED' || server.status === 'ABORTED') {
+      setExecution(server); // ended from another screen
+    }
+  }, [executionId]);
+  const holding = executionStatus === 'RUNNING' || executionStatus === 'PAUSED';
+  useEffect(() => {
+    if (!holding) return;
+    const timer = window.setInterval(() => void claim(), CLAIM_MS);
+    return () => window.clearInterval(timer);
+  }, [holding, claim]);
+
   const reconcile = useCallback(() => {
+    // trainer readings call this also in a hidden tab, where the claim timer is throttled
+    if (Date.now() - claimedAt.current > 2 * CLAIM_MS) void claim();
     setExecution((current) => (current?.status === 'RUNNING' ? reconcileWorkout(current, monotonicNow()) : current));
-  }, [monotonicNow]);
+  }, [monotonicNow, claim]);
 
   useEffect(() => {
     if (executionStatus !== 'RUNNING') return;
@@ -163,13 +197,12 @@ export function useWorkoutExecution(executionId: string, controlMode?: () => 'hr
     }));
   }, [execution, enqueue, track]);
 
-  // paused counts too: rides start paused until the pedals turn, and pairing or a spin-down must not let the screen sleep
-  const holdWake = executionStatus === 'RUNNING' || executionStatus === 'PAUSED';
+  // `holding` counts a pause too: rides start paused until the pedals turn, and pairing or a spin-down must not let the screen sleep
   useEffect(() => {
     let sentinel: WakeSentinel | null = null;
     let cancelled = false;
     const request = async () => {
-      if (!holdWake) return;
+      if (!holding) return;
       try {
         const wakeLock = (navigator as WakeNavigator).wakeLock;
         if (!wakeLock) {
@@ -197,7 +230,7 @@ export function useWorkoutExecution(executionId: string, controlMode?: () => 'hr
       void sentinel?.release();
       setWakeMode('OFF');
     };
-  }, [holdWake]);
+  }, [holding]);
 
   const sendAction = useCallback((type: WorkoutAction, delta?: number) => {
     if (!execution) return;
@@ -224,5 +257,5 @@ export function useWorkoutExecution(executionId: string, controlMode?: () => 'hr
     setExecution((current) => (current ? workoutReducer(current, { type: 'COMPLETE', nowMs: monotonicNow() }) : current));
   }, [monotonicNow]);
 
-  return { execution, setExecution, loading, loadError, locked, online, saving, setSaving, wakeMode, sendAction, abort, complete, reconcile };
+  return { execution, setExecution, loading, loadError, locked, takenBy, online, saving, setSaving, wakeMode, sendAction, abort, complete, reconcile };
 }

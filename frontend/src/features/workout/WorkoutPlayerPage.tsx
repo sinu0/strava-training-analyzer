@@ -6,13 +6,14 @@ import ConfirmDialog from '@/components/common/ConfirmDialog';
 import type { ActualPowerPoint } from '@/features/workout/chart/WorkoutPowerChart';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 
+import ActiveWorkoutNotice from './ActiveWorkoutNotice';
 import TrainerCockpit from './cockpit/TrainerCockpit';
 import { clampHrTarget, defaultHrTarget } from './devices/hrController';
 import { spinDownActive } from './devices/types';
 import { useTrainerSession } from './devices/useTrainerSession';
 import { hrModeSummary, rideControlMode, SETTLE_SECONDS, type HrModeSample } from './hrModeSummary';
 import { workoutMessages } from './messages';
-import { clearActiveExecution } from './offlineStore';
+import { clearActiveExecution, takeExecutionLock } from './offlineStore';
 import { PEDALLING_MIN_WATTS, usePedalClock } from './pedalClock';
 import { isRampTest, rampTestResult, withRampFtp } from './rampTest';
 import { useRideRecording } from './recording/useRideRecording';
@@ -30,7 +31,13 @@ const HR_GAP_MS = 60_000;
 /** Flywheel speed that still counts as rolling downhill in route mode. */
 const COASTING_MIN_KPH = 8;
 
+/** Taking the workout over (from a device or a tab) mounts the player afresh, so it loads the ride as it is now. */
 export default function WorkoutPlayerPage() {
+  const [attempt, setAttempt] = useState(0);
+  return <WorkoutPlayer key={attempt} onTaken={() => setAttempt((count) => count + 1)} />;
+}
+
+function WorkoutPlayer({ onTaken }: { onTaken: () => void }) {
   const t = workoutMessages.useT();
   const { executionId = '' } = useParams();
   const navigate = useNavigate();
@@ -40,7 +47,7 @@ export default function WorkoutPlayerPage() {
   const profileFtp = player.execution?.ftpWatts ?? null;
   const riddenMs = useRef(0);
   riddenMs.current = execution?.workoutElapsedMs ?? 0;
-  const recording = useRideRecording(execution);
+  const recording = useRideRecording(execution ?? player.takenBy, player.takenBy != null);
   const [restored] = useState(() => loadTrace(executionId));
   const [actualPower, setActualPower] = useState<ActualPowerPoint[]>(restored.power);
   const ftpWatts = execution?.ftpWatts ?? null;
@@ -109,11 +116,20 @@ export default function WorkoutPlayerPage() {
   if (player.loading) {
     return <Box sx={{ minHeight: '100dvh', display: 'grid', placeItems: 'center' }}><CircularProgress aria-label={t('player.loading')} /></Box>;
   }
-  if (player.loadError || !execution) {
-    return <Container sx={{ py: 6 }}><Alert severity="error" action={<Button color="inherit" size="small" onClick={() => navigate('/training')}>{t('backToPlan')}</Button>}>{t('player.restoreFailed')}</Alert></Container>;
+  if (player.takenBy) {
+    const { takenBy } = player;
+    return (
+      <Container sx={{ py: 6 }}>
+        <ActiveWorkoutNotice execution={takenBy} onOpen={onTaken} onEnded={() => navigate(`/training/workouts/${takenBy.scheduledWorkoutId}`)} />
+      </Container>
+    );
   }
   if (player.locked) {
-    return <Container sx={{ py: 6 }}><Alert severity="warning">{t('player.lockedByOther')}</Alert></Container>;
+    const takeTab = () => { takeExecutionLock(executionId); onTaken(); };
+    return <Container sx={{ py: 6 }}><Alert severity="warning" action={<Button color="inherit" size="small" onClick={takeTab}>{t('player.takeTab')}</Button>}>{t('player.lockedByOther')}</Alert></Container>;
+  }
+  if (player.loadError || !execution) {
+    return <Container sx={{ py: 6 }}><Alert severity="error" action={<Button color="inherit" size="small" onClick={() => navigate('/training')}>{t('backToPlan')}</Button>}>{t('player.restoreFailed')}</Alert></Container>;
   }
 
   if (execution.status === 'COMPLETED' || execution.status === 'ABORTED') {

@@ -2,6 +2,8 @@ import { toProfileSegments } from '@/features/workout/chart/workoutChartUtils';
 import type { TrainingPlan, WorkoutDeliveryCapability, WorkoutExecution } from '@/types/training';
 import type { PowerProfileSegment } from '@/ui';
 
+import { heldElsewhere } from './deviceIdentity';
+
 import type { workoutMessages } from './messages';
 
 type T = ReturnType<typeof workoutMessages.useT>;
@@ -17,8 +19,8 @@ export interface ScheduledWorkoutModel {
   profileAriaLabel: string;
   /** This workout's execution is running or paused: the main button resumes it. */
   resumeExecutionId: string | null;
-  /** Another workout's execution is active: start is blocked. */
-  anotherActive: boolean;
+  /** Another workout is active, or this one runs on another device: start is blocked. */
+  blocked: boolean;
   /** Garmin delivery; null while the capabilities load. */
   garmin: { available: boolean; reason: string | null } | null;
 }
@@ -41,7 +43,7 @@ export function buildScheduledWorkoutModel({ plan, active, capabilities, t }: {
     profile: toProfileSegments(plan.workoutStepsSnapshot ?? []),
     profileAriaLabel: t('scheduled.profileAriaLabel', { name: title, minutes: plan.plannedDurationMin ?? '—' }),
     resumeExecutionId: resumable && active ? active.id : null,
-    anotherActive: Boolean(active && active.scheduledWorkoutId !== plan.id),
+    blocked: Boolean(active && (active.scheduledWorkoutId !== plan.id || heldElsewhere(active))),
     garmin: garmin ? { available: garmin.status === 'AVAILABLE', reason: garmin.reason } : null,
   };
 }

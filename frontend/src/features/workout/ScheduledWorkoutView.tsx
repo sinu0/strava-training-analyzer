@@ -23,6 +23,8 @@ export interface ScheduledWorkoutViewProps {
   startFailed: boolean;
   fitUrl: string;
   zwoUrl: string;
+  /** Active workout that blocks the start (`ActiveWorkoutNotice`), with its way out. */
+  activeNotice?: ReactNode;
   /** PWA capability notice above the panels. */
   banner?: ReactNode;
 }
@@ -33,7 +35,7 @@ const GAP = 2;
  * Scheduled workout on the ride detail pattern: header with the start/resume action, key numbers band, the power profile
  * of the immutable snapshot and the delivery panel (FIT/ZWO files, Garmin). Props only — `ScheduledWorkoutPage` maps the queries.
  */
-export default function ScheduledWorkoutView({ model, onStart, starting, startFailed, fitUrl, zwoUrl, banner }: ScheduledWorkoutViewProps) {
+export default function ScheduledWorkoutView({ model, onStart, starting, startFailed, fitUrl, zwoUrl, activeNotice, banner }: ScheduledWorkoutViewProps) {
   const t = workoutMessages.useT();
   const resume = model.resumeExecutionId != null;
   const { garmin } = model;
@@ -46,14 +48,14 @@ export default function ScheduledWorkoutView({ model, onStart, starting, startFa
         description={model.subtitle}
         actions={(
           <Button variant="contained" size="large" startIcon={resume ? <RestartAltIcon /> : <PlayArrowIcon />}
-            disabled={model.anotherActive || starting} onClick={onStart} sx={{ minHeight: 48 }}>
+            disabled={model.blocked || starting} onClick={onStart} sx={{ minHeight: 48 }}>
             {resume ? t('scheduled.resume') : t('scheduled.start')}
           </Button>
         )}
       />
       {banner}
       {startFailed ? <Alert severity="error">{t('scheduled.startError')}</Alert> : null}
-      {model.anotherActive ? <Alert severity="info">{t('scheduled.anotherActive')}</Alert> : null}
+      {activeNotice}
       <KeyNumbersBand ariaLabel={t('scheduled.keyNumbers')} items={model.keyNumbers.map((k) => ({
         key: k.key, label: k.label, value: k.value ?? <EmptyValue label={t('scheduled.noValue')} />, tone: k.primary && k.value ? 'primary' : undefined,
       }))} />

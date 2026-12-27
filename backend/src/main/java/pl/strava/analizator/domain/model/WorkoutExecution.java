@@ -42,6 +42,10 @@ public class WorkoutExecution {
     private final String startIdempotencyKey;
     private final String finishIdempotencyKey;
     private final String deliveryMethod;
+    /** Browser holding the active workout; written only by {@code WorkoutExecutionRepository.claim}. */
+    private final String deviceId;
+    private final String deviceName;
+    private final Instant deviceSeenAt;
     private final long stateVersion;
     private final Instant createdAt;
     private final Instant updatedAt;

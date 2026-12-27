@@ -15,17 +15,17 @@ describe('buildScheduledWorkoutModel', () => {
     expect(model.keyNumbers.map((k) => k.value)).toEqual(['45 min', '280 W', '52']);
     expect(model.profile.length).toBeGreaterThan(0);
     expect(model.resumeExecutionId).toBeNull();
-    expect(model.anotherActive).toBe(false);
+    expect(model.blocked).toBe(false);
     expect(model.garmin).toEqual({ available: false, reason: 'Garmin Training API wymaga klucza partnerskiego.' });
   });
 
   it('resumes its own running execution and blocks start while another one is active', () => {
     const own = buildScheduledWorkoutModel({ plan: scheduledWorkout, active: { ...workoutExecution, scheduledWorkoutId: 'plan-1', status: 'PAUSED' }, t });
     expect(own.resumeExecutionId).toBe(workoutExecution.id);
-    expect(own.anotherActive).toBe(false);
+    expect(own.blocked).toBe(false);
     const other = buildScheduledWorkoutModel({ plan: scheduledWorkout, active: { ...workoutExecution, scheduledWorkoutId: 'plan-other' }, t });
     expect(other.resumeExecutionId).toBeNull();
-    expect(other.anotherActive).toBe(true);
+    expect(other.blocked).toBe(true);
     const finished = buildScheduledWorkoutModel({ plan: scheduledWorkout, active: { ...workoutExecution, scheduledWorkoutId: 'plan-1', status: 'COMPLETED' }, t });
     expect(finished.resumeExecutionId).toBeNull();
   });

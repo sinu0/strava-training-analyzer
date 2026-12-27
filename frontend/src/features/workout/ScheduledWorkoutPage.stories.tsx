@@ -53,12 +53,12 @@ export const Resume: Story = {
   },
 };
 
-/** Another workout is running: start is disabled with a warning. */
+/** Another workout is running on a phone: start is disabled, the notice names the device and offers to take over or end it. */
 export const AnotherActive: Story = {
   parameters: {
     queryData: [
       [WORKOUT_KEY, scheduledWorkout],
-      [['active-workout-execution'], { ...workoutExecution, scheduledWorkoutId: 'plan-other' }],
+      [['active-workout-execution'], { ...workoutExecution, scheduledWorkoutId: 'plan-other', workoutNameSnapshot: 'Tempo 3 × 12 min', deviceId: 'phone', deviceName: 'Android Pixel 9 · Chrome', deviceSeenAt: '2026-11-11T17:44:12Z' }],
       [['workout-delivery-capabilities'], deliveryCapabilities],
     ],
   },

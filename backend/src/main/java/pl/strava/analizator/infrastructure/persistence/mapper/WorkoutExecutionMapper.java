@@ -37,7 +37,8 @@ public class WorkoutExecutionMapper {
                 .complianceAlgorithmVersion(entity.getComplianceAlgorithmVersion())
                 .startIdempotencyKey(entity.getStartIdempotencyKey())
                 .finishIdempotencyKey(entity.getFinishIdempotencyKey())
-                .deliveryMethod(entity.getDeliveryMethod()).stateVersion(entity.getStateVersion())
+                .deliveryMethod(entity.getDeliveryMethod()).deviceId(entity.getDeviceId())
+                .deviceName(entity.getDeviceName()).deviceSeenAt(entity.getDeviceSeenAt()).stateVersion(entity.getStateVersion())
                 .createdAt(entity.getCreatedAt()).updatedAt(entity.getUpdatedAt()).build();
     }
 
@@ -61,7 +62,8 @@ public class WorkoutExecutionMapper {
                 .complianceAlgorithmVersion(execution.getComplianceAlgorithmVersion())
                 .startIdempotencyKey(execution.getStartIdempotencyKey())
                 .finishIdempotencyKey(execution.getFinishIdempotencyKey())
-                .deliveryMethod(execution.getDeliveryMethod()).stateVersion(execution.getStateVersion())
+                .deliveryMethod(execution.getDeliveryMethod()).deviceId(execution.getDeviceId())
+                .deviceName(execution.getDeviceName()).deviceSeenAt(execution.getDeviceSeenAt()).stateVersion(execution.getStateVersion())
                 .createdAt(execution.getCreatedAt()).updatedAt(execution.getUpdatedAt()).build();
     }
 

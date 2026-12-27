@@ -23,6 +23,7 @@ import lombok.RequiredArgsConstructor;
 import pl.strava.analizator.application.RideRecordingService;
 import pl.strava.analizator.application.WorkoutActivityMatchingService;
 import pl.strava.analizator.application.WorkoutExecutionService;
+import pl.strava.analizator.application.dto.ClaimWorkoutExecutionRequest;
 import pl.strava.analizator.application.dto.RideCandidateDto;
 import pl.strava.analizator.application.dto.LinkRideRequest;
 import pl.strava.analizator.application.WorkoutExportService;
@@ -91,6 +92,12 @@ public class WorkoutExecutionController {
         return WorkoutExecutionDto.fromDomain(executionService.get(id));
     }
 
+    @PostMapping("/executions/{id}/claim")
+    public WorkoutExecutionDto claim(@PathVariable UUID id, @RequestBody ClaimWorkoutExecutionRequest request) {
+        return WorkoutExecutionDto.fromDomain(executionService.claim(id, request.getDeviceId(),
+                request.getDeviceName(), request.isTakeover()));
+    }
+
     @PostMapping("/executions/{id}/events")
     public WorkoutExecutionDto event(@PathVariable UUID id, @RequestBody WorkoutExecutionEventRequest request) {
         return WorkoutExecutionDto.fromDomain(executionService.applyEvent(id, request));
@@ -99,13 +106,13 @@ public class WorkoutExecutionController {
     @PostMapping("/executions/{id}/complete")
     public WorkoutExecutionDto complete(@PathVariable UUID id, @RequestBody FinishWorkoutExecutionRequest request) {
         return WorkoutExecutionDto.fromDomain(executionService.finish(id, request.getIdempotencyKey(),
-                request.getOccurredAt(), false, request.getControlMode()));
+                request.getOccurredAt(), false, request.getControlMode(), request.getDeviceId()));
     }
 
     @PostMapping("/executions/{id}/abort")
     public WorkoutExecutionDto abort(@PathVariable UUID id, @RequestBody FinishWorkoutExecutionRequest request) {
         return WorkoutExecutionDto.fromDomain(executionService.finish(id, request.getIdempotencyKey(),
-                request.getOccurredAt(), true, request.getControlMode()));
+                request.getOccurredAt(), true, request.getControlMode(), request.getDeviceId()));
     }
 
     @PutMapping("/executions/{id}/feedback")

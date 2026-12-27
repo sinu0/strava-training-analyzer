@@ -48,6 +48,23 @@ async function connectSimulatedDevices(page: Page) {
 }
 
 test.describe('Tryb trenażera', () => {
+  test('pokazuje, że trening przejęło inne urządzenie, i pozwala go odebrać', async ({ page }) => {
+    let holder: string | null = null;
+    await mockWorkoutApi(page);
+    await page.route('**/api/v2/workouts/executions/exec-e2e/claim', (route) => {
+      const body = route.request().postDataJSON() as { deviceId: string; takeover: boolean };
+      if (holder == null || body.takeover) holder = body.deviceId;
+      return route.fulfill({ json: execution({ deviceId: holder, deviceName: 'Android Pixel 9 · Chrome', deviceSeenAt: new Date().toISOString() }) });
+    });
+    await page.goto('/workout/exec-e2e?devices=sim');
+    await connectSimulatedDevices(page);
+    holder = 'phone';
+    await expect(page.getByText('Otwarty na innym urządzeniu: Android Pixel 9 · Chrome · działa teraz')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(/^ERG \d+ W$/)).toHaveCount(0);
+    await page.getByRole('button', { name: 'Przejmij na to urządzenie' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Rozgrzewka' })).toBeVisible();
+  });
+
   test('pokazuje moc z pedałów, gdy trenażer steruje oporem', async ({ page }) => {
     await mockWorkoutApi(page);
     await page.goto('/workout/exec-e2e?devices=sim');

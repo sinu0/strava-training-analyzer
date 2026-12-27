@@ -127,7 +127,15 @@ export function useTrainerSession(
         else if (session.device(kind) !== device) void device.disconnect();
       }).finally(() => { if (active) setConnecting((current) => ({ ...current, [kind]: false })); });
     });
-    return () => { active = false; };
+    return () => {
+      active = false;
+      // the workout went to another device or tab: free the trainer and the sensors for it
+      DEVICE_KINDS.forEach((kind) => {
+        const device = session.device(kind);
+        session.detach(kind);
+        void device?.disconnect();
+      });
+    };
   }, [hasExecution, session, source]);
 
   const running = execution?.status === 'RUNNING';

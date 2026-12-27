@@ -5,13 +5,19 @@ import { getSelectedLanguage } from '@/i18n';
 import type { TrainingPlan, WorkoutDeliveryCapability, WorkoutExecution } from '@/types/training';
 import { isRetryableApiError } from '@/utils/errorHandling';
 
+import { deviceId, deviceName } from './deviceIdentity';
 import {
+  clearActiveExecution,
   enqueueWorkoutMutation,
+  loadActiveExecution,
   queuedWorkoutMutations,
   removeQueuedWorkoutMutation,
   saveActiveExecution,
 } from './offlineStore';
 import { markAutoPaused } from './pedalClock';
+import { isRampTest } from './rampTest';
+import { startRecordingApart } from './recording/rideRecorder';
+import { finishCompletes } from './workoutRunner';
 
 function isTransportUnavailable(error: unknown): boolean {
   if (typeof navigator !== 'undefined' && !navigator.onLine) return true;
@@ -60,6 +66,36 @@ export async function startExecution(planId: string, idempotencyKey: string): Pr
   return paused ?? data;
 }
 
+/** Heartbeat of this device's player, or a takeover; the answer names the device that holds the workout now. */
+export async function claimExecution(executionId: string, takeover = false): Promise<WorkoutExecution> {
+  return (await apiClient.post<WorkoutExecution>(`/v2/workouts/executions/${executionId}/claim`, {
+    deviceId: deviceId(), deviceName: await deviceName(), takeover,
+  }, { skipErrorNotification: !takeover })).data;
+}
+
+/** Takes the workout from the device that holds it. Like a new ride it waits paused: devices are paired here first. */
+export async function takeOverExecution(executionId: string): Promise<WorkoutExecution> {
+  const data = await claimExecution(executionId, true);
+  if (data.status !== 'RUNNING' && data.status !== 'PAUSED') return data;
+  startRecordingApart(executionId);
+  markAutoPaused(executionId);
+  await saveActiveExecution(data);
+  if (data.status === 'PAUSED') return data;
+  return await sendExecutionMutation(executionId, 'events', {
+    type: 'PAUSE', idempotencyKey: `takeover-${Date.now()}-${deviceId()}`, occurredAt: new Date().toISOString(),
+  }) ?? data;
+}
+
+/** Ends the active workout from any screen, whichever device holds it: sent without a device id, never queued. */
+export async function endExecution(execution: WorkoutExecution): Promise<WorkoutExecution> {
+  const completes = finishCompletes(execution) || isRampTest(execution.workoutNameSnapshot);
+  const { data } = await apiClient.post<WorkoutExecution>(`/v2/workouts/executions/${execution.id}/${completes ? 'complete' : 'abort'}`, {
+    idempotencyKey: `end-${execution.id}`, occurredAt: new Date().toISOString(),
+  });
+  if ((await loadActiveExecution())?.id === execution.id) await clearActiveExecution();
+  return data;
+}
+
 export async function deliveryCapabilities(): Promise<WorkoutDeliveryCapability[]> {
   return (await apiClient.get<WorkoutDeliveryCapability[]>('/v2/workouts/delivery-capabilities')).data;
 }
@@ -67,9 +103,11 @@ export async function deliveryCapabilities(): Promise<WorkoutDeliveryCapability[
 export async function sendExecutionMutation(
   executionId: string,
   suffix: string,
-  body: Record<string, unknown>,
+  fields: Record<string, unknown>,
   method: 'POST' | 'PUT' = 'POST',
 ): Promise<WorkoutExecution | null> {
+  // names the sender: the server refuses a ride action from a device that lost the workout, also a late queued one
+  const body = method === 'POST' ? { ...fields, deviceId: deviceId() } : fields;
   const url = `/v2/workouts/executions/${executionId}/${suffix}`;
   const queueId = String(body.idempotencyKey ?? `${method}:${url}:${JSON.stringify(body)}`);
   const queue = () => enqueueWorkoutMutation({ id: queueId, url, method, body, createdAt: new Date().toISOString() });

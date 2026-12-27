@@ -58,6 +58,19 @@ describe('useTrainerSession', () => {
     expect(source.reconnectKnown).not.toHaveBeenCalled();
   });
 
+  it('frees the trainer when the workout goes to another device, also without an FTP', async () => {
+    const trainer = stubDevice('trainer');
+    source.reconnectKnown.mockImplementation(async (kind: string) => (kind === 'trainer' ? trainer : null));
+    const held = { ...execution, ftpWatts: null } as WorkoutExecution;
+    const { result, rerender } = renderHook(({ current }: { current: WorkoutExecution | null }) => useTrainerSession(current, { search: '' }),
+      { initialProps: { current: held as WorkoutExecution | null } });
+    await waitFor(() => expect(result.current.snapshot.devices.trainer).toBeDefined());
+    expect(trainer.disconnect).not.toHaveBeenCalled();
+    rerender({ current: null });
+    expect(trainer.disconnect).toHaveBeenCalledTimes(1);
+    expect(result.current.snapshot.devices.trainer).toBeUndefined();
+  });
+
   it('disconnects a device whose reconnect finished after the player was closed', async () => {
     let finish: (device: FitnessDevice) => void = () => undefined;
     const trainer = stubDevice('trainer');

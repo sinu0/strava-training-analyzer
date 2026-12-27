@@ -182,6 +182,37 @@ class WorkoutExecutionServiceTest {
     }
 
     @Test
+    void aPlayerThatLostTheWorkoutCannotSteerOrEndItButAnyScreenCanEndIt() {
+        WorkoutExecution taken = execution(UUID.randomUUID(), WorkoutExecutionStatus.RUNNING).toBuilder()
+                .deviceId("phone").deviceName("Android").build();
+        when(executionRepository.findById(taken.getId())).thenReturn(Optional.of(taken));
+        WorkoutExecutionEventRequest pause = new WorkoutExecutionEventRequest();
+        pause.setType("PAUSE");
+        pause.setIdempotencyKey("late-pause");
+        pause.setDeviceId("laptop");
+
+        assertThatThrownBy(() -> service.applyEvent(taken.getId(), pause)).isInstanceOf(IllegalStateException.class).hasMessageContaining("Android");
+        assertThatThrownBy(() -> service.finish(taken.getId(), "late-end", NOW, false, null, "laptop")).isInstanceOf(IllegalStateException.class);
+        verify(executionRepository, never()).save(any());
+
+        pause.setDeviceId("phone");
+        assertThat(service.applyEvent(taken.getId(), pause).getStatus()).isEqualTo(WorkoutExecutionStatus.PAUSED);
+        assertThat(service.finish(taken.getId(), "remote-end", NOW, true).getStatus()).isEqualTo(WorkoutExecutionStatus.ABORTED);
+    }
+
+    @Test
+    void claimNeedsADeviceAndLeavesTheWorkoutStateAlone() {
+        WorkoutExecution running = execution(UUID.randomUUID(), WorkoutExecutionStatus.RUNNING);
+        when(executionRepository.findById(running.getId())).thenReturn(Optional.of(running));
+
+        assertThatThrownBy(() -> service.claim(running.getId(), " ", "Android", false)).isInstanceOf(IllegalArgumentException.class);
+        service.claim(running.getId(), "phone", "x".repeat(100), true);
+
+        verify(executionRepository).claim(running.getId(), "phone", "x".repeat(80), NOW, true);
+        verify(executionRepository, never()).save(any());
+    }
+
+    @Test
     void aMistakenRunOnADonePlanLeavesThePlanDone() {
         UUID planId = UUID.randomUUID();
         WorkoutExecution running = execution(planId, WorkoutExecutionStatus.RUNNING);
