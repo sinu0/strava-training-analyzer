@@ -32,6 +32,18 @@ The Service Worker caches a minimal app shell and visited static assets. A new w
 call skipWaiting while an active workout is stored, so an update never reloads the player
 mid-session.
 
+## One device at a time
+
+The server allows one active workout and remembers which browser holds it (`device_id`, name, last
+seen; V80). The player claims it on opening and every 5 s (`POST …/executions/{id}/claim`). When
+another device has it, the player and the scheduled-workout page name that device and offer to take
+the workout over or end it. After a takeover the old player lets go within about 5 s (up to a minute
+in a hidden tab without trainer readings): its clock stops, it disconnects the trainer and sensors
+and uploads its part of the recording; actions it still sends or had queued offline are refused
+(409). The new device starts paused and pairs the devices itself. Bluetooth pairing, the power trace
+and the recording switch belong to the browser, so the summary there counts from the takeover.
+Between tabs of one browser the lock is in localStorage and can be taken the same way.
+
 ## Garmin and export
 
 FIT is encoded with the official com.garmin:fit SDK. File ID has a random unique serial,
@@ -159,4 +171,5 @@ The film button in the cockpit header opens media mode: the content fills the pa
 - Ramp test (Plan → Library → "Test rampowy (FTP)"): ERG climbs 6 % FTP a minute; ride to failure, press Zakończ — the summary shows the suggested FTP (best minute × 0.75) and saves it only with the button.
 - Floating window (PiP button in the cockpit header): does it open on this Android, keep updating power/HR/target while you browse the YouTube app for 5+ min, and does ERG still follow the steps meanwhile?
 - Calibration (devices panel, ride paused): does the Suito advertise spin-down (button shown, not the "not supported" note)? If yes, run it after a 10 min warm-up — note the speed window it asks for and whether it ends in "Kalibracja zakończona".
+- Takeover: start on the phone, open the same workout on the tablet and take it over; does the phone let go of the Suito and the pedals so the tablet can connect, and how long does it take? Repeat with the phone's screen locked.
 - Edge 530 records in parallel: confirm it only reads the Suito (the app controls ERG) and the ride is matched after the Strava sync.

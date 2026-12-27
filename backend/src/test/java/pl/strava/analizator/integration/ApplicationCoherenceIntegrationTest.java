@@ -90,13 +90,15 @@ class ApplicationCoherenceIntegrationTest {
     private final AiTextRepository aiTexts;
     private final UiPreferencesRepository uiPreferences;
     private final RideRecordingRepository rideRecordings;
+    private final pl.strava.analizator.domain.port.WorkoutExecutionRepository workoutExecutions;
+    private final org.springframework.transaction.support.TransactionTemplate transaction;
     private final SegmentRepository segments;
     private final FormScoreRepository formScores;
     private final ActivityWeatherRepository activityWeather;
     private final pl.strava.analizator.domain.port.HrModelRepository hrModels;
 
     @Test void migratesAndExportsRealOpenApi() throws Exception {
-        assertThat(jdbc.queryForObject("SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank DESC LIMIT 1", String.class)).isEqualTo("79");
+        assertThat(jdbc.queryForObject("SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank DESC LIMIT 1", String.class)).isEqualTo("80");
         String schema = mvc.perform(get("/api-docs")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertThat(json.readTree(schema).at("/paths/~1api~1v2~1training~1context").isMissingNode()).isFalse();
         Files.createDirectories(Path.of("build"));
@@ -202,6 +204,34 @@ class ApplicationCoherenceIntegrationTest {
         jdbc.update("DELETE FROM training_plans WHERE id = ?", plan);
     }
 
+    @Test void oneDeviceHoldsTheWorkoutUntilAnotherTakesItOver() {
+        UUID plan = jdbc.queryForObject("INSERT INTO training_plans (date) VALUES (DATE '2026-09-24') RETURNING id", UUID.class);
+        UUID id = jdbc.queryForObject("""
+                INSERT INTO workout_executions (training_plan_id, workout_name_snapshot, workout_steps_snapshot, started_at, status, start_idempotency_key)
+                VALUES (?, 'Próg', '[]'::jsonb, NOW(), 'PAUSED', ?) RETURNING id
+                """, UUID.class, plan, "claim-" + UUID.randomUUID());
+        Instant at = Instant.parse("2026-09-24T17:00:00Z");
+
+        claim(id, "laptop", at, false);
+        var beforeTakeover = workoutExecutions.findById(id).orElseThrow();
+        claim(id, "phone", at.plusSeconds(5), false);
+        assertThat(workoutExecutions.findById(id).orElseThrow().getDeviceId()).isEqualTo("laptop");
+        claim(id, "phone", at.plusSeconds(10), true);
+        workoutExecutions.save(beforeTakeover.toBuilder().stateVersion(9).build()); // an event read before the takeover, saved after it
+        claim(id, "laptop", at.plusSeconds(15), false);
+
+        var held = workoutExecutions.findById(id).orElseThrow();
+        assertThat(held.getDeviceId()).isEqualTo("phone");
+        assertThat(held.getDeviceName()).isEqualTo("phone name");
+        assertThat(held.getDeviceSeenAt()).isEqualTo(at.plusSeconds(10));
+        assertThat(held.getStateVersion()).isEqualTo(9);
+        jdbc.update("DELETE FROM training_plans WHERE id = ?", plan);
+    }
+
+    private void claim(UUID id, String device, Instant at, boolean takeover) {
+        transaction.executeWithoutResult(status -> workoutExecutions.claim(id, device, device + " name", at, takeover));
+    }
+
     @Test void formScoresAndWeatherHistoryRoundTrip() throws Exception {
         OffsetDateTime start = OffsetDateTime.parse("2026-05-10T07:00:00Z");
         Activity ride = activities.save(Activity.builder().source("integration").sportType("cycling")
@@ -244,7 +274,11 @@ class ApplicationCoherenceIntegrationTest {
     @Test void sensorPeriodsOverridesAndRideMetadataRoundTrip() throws Exception {
         Activity ride = activities.save(Activity.builder().source("integration").sportType("cycling")
                 .externalId(UUID.randomUUID().toString()).name("Zwift").startedAt(OffsetDateTime.parse("2023-05-10T07:00:00Z"))
-                .stravaSportType("VirtualRide").trainer(true).deviceName("Zwift").build());
+                .stravaSportType("VirtualRide").trainer(true).deviceName("Zwift")
+                // healthy power: a new period starts a background check, and it marks a ride without streams UNTRUSTED
+                .timeStream(java.util.stream.IntStream.range(0, 120).toArray())
+                .velocityStream(java.util.stream.IntStream.range(0, 120).mapToDouble(i -> 9.0).toArray())
+                .powerStream(java.util.stream.IntStream.range(0, 120).map(i -> 200 + i % 7).toArray()).build());
         assertThat(activities.findById(ride.getId()).orElseThrow().isVirtualRide()).isTrue();
 
         mvc.perform(post("/api/v2/sensors/periods").contentType(MediaType.APPLICATION_JSON)

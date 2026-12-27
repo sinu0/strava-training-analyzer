@@ -101,6 +101,9 @@ export type WorkoutExecution = ApiShape<Schemas['WorkoutExecutionDto'], {
   feeling: string | null;
   notes: string | null;
   activityId: string | null;
+  deviceId?: string | null;
+  deviceName?: string | null;
+  deviceSeenAt?: string | null;
   complianceStatus: 'UNKNOWN' | 'PARTIAL' | 'COMPLETE';
   complianceScore: number | null;
 }>;

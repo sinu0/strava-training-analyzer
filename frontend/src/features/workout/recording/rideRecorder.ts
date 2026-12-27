@@ -107,6 +107,21 @@ export function fallbackRecordingStorage(primary: RecordingStorage, onDegraded: 
   };
 }
 
+const firstChunkKey = (executionId: string) => `ride-recording-first-chunk:${executionId}`;
+
+/**
+ * After a takeover two devices hold parts of one recording and the server stores chunks by index: this device numbers
+ * its chunks from a block of its own, so neither part overwrites the other.
+ */
+export function startRecordingApart(executionId: string) {
+  // shortcut: a random block of 1000 (16 h), 1 in 99 for a second takeover to hit the same one; number them on the server if it matters
+  try { localStorage.setItem(firstChunkKey(executionId), String(1_000 * (1 + Math.floor(Math.random() * 99)))); } catch { /* a recording needs storage anyway */ }
+}
+
+function firstChunk(executionId: string): number {
+  try { return Number(localStorage.getItem(firstChunkKey(executionId))) || 0; } catch { return 0; }
+}
+
 /**
  * Appends 1 Hz samples into fixed-size chunks. The open chunk is rewritten
  * every `persistEvery` samples, so a reload loses at most that many seconds.
@@ -119,7 +134,7 @@ export async function createRideRecorder(
   const last = existing[existing.length - 1];
   let current: RecordedChunk = last && last.samples.length < chunkSize && !last.uploaded
     ? last
-    : { executionId, chunkIndex: last ? last.chunkIndex + 1 : 0, samples: [], uploaded: false };
+    : { executionId, chunkIndex: last ? last.chunkIndex + 1 : firstChunk(executionId), samples: [], uploaded: false };
   let total = existing.reduce((sum, chunk) => sum + chunk.samples.length, 0);
   let unsaved = 0;
   let lastElapsed = existing.flatMap((chunk) => chunk.samples).reduce((max, item) => Math.max(max, item.elapsedMs), -1);

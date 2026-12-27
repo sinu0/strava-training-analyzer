@@ -18,10 +18,13 @@ function readFlag(executionId: string | undefined): boolean {
   try { return localStorage.getItem(flagKey(executionId)) === '1'; } catch { return false; }
 }
 
-/** Optional in-app recording of the ride (1 Hz), uploaded after the workout for FIT export. */
-export function useRideRecording(execution: WorkoutExecution | null) {
+/**
+ * Optional in-app recording of the ride (1 Hz), uploaded after the workout for FIT export, or when another device takes
+ * the workout over (`handedOver`).
+ */
+export function useRideRecording(execution: WorkoutExecution | null, handedOver = false) {
   const executionId = execution?.id;
-  const finished = execution?.status === 'COMPLETED' || execution?.status === 'ABORTED';
+  const finished = handedOver || execution?.status === 'COMPLETED' || execution?.status === 'ABORTED';
   const [enabled, setEnabledState] = useState(() => readFlag(executionId));
   const [state, setState] = useState<RecordingState>('none');
   const [storageDegraded, setStorageDegraded] = useState(false);

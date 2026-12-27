@@ -1503,6 +1503,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/workouts/executions/{id}/claim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["claim"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/workouts/executions/{id}/complete": {
         parameters: {
             query?: never;
@@ -2242,6 +2258,11 @@ export interface components {
             execution?: components["schemas"]["TrainingExecutionAssessmentDto"];
             planned?: components["schemas"]["TrainingPlanDto"];
         };
+        ClaimWorkoutExecutionRequest: {
+            deviceId?: string;
+            deviceName?: string;
+            takeover?: boolean;
+        };
         ConfidenceDto: {
             level?: string;
             reasons?: string[];
@@ -2464,6 +2485,7 @@ export interface components {
         };
         FinishWorkoutExecutionRequest: {
             controlMode?: string;
+            deviceId?: string;
             idempotencyKey?: string;
             /** Format: date-time */
             occurredAt?: string;
@@ -3819,6 +3841,10 @@ export interface components {
             /** Format: int32 */
             currentStepIndex?: number;
             deliveryMethod?: string;
+            deviceId?: string;
+            deviceName?: string;
+            /** Format: date-time */
+            deviceSeenAt?: string;
             feeling?: string;
             /** Format: date-time */
             finishedAt?: string;
@@ -3860,6 +3886,7 @@ export interface components {
             workoutTemplateRevision?: number;
         };
         WorkoutExecutionEventRequest: {
+            deviceId?: string;
             idempotencyKey?: string;
             /** Format: int32 */
             intensityDeltaPct?: number;
@@ -6465,6 +6492,32 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["FinishWorkoutExecutionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkoutExecutionDto"];
+                };
+            };
+        };
+    };
+    claim: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClaimWorkoutExecutionRequest"];
             };
         };
         responses: {

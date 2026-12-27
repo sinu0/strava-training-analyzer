@@ -82,6 +82,13 @@ public class WorkoutExecutionEntity {
     private String finishIdempotencyKey;
     @Column(name = "delivery_method", nullable = false)
     private String deliveryMethod;
+    // written only by the claim query: saving an event read before a takeover must not hand the workout back
+    @Column(name = "device_id", insertable = false, updatable = false)
+    private String deviceId;
+    @Column(name = "device_name", insertable = false, updatable = false)
+    private String deviceName;
+    @Column(name = "device_seen_at", insertable = false, updatable = false)
+    private Instant deviceSeenAt;
     @Column(name = "state_version", nullable = false)
     private long stateVersion;
     @Column(name = "created_at", nullable = false)

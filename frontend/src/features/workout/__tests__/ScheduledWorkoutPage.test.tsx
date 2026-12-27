@@ -8,10 +8,12 @@ import ScheduledWorkoutPage from '@/features/workout/ScheduledWorkoutPage';
 import { deliveryCapabilities, scheduledWorkout, workoutExecution } from '@/storybook/fixtures/workout';
 import theme from '@/theme/theme';
 
-const api = vi.hoisted(() => ({ start: vi.fn(), plan: vi.fn() }));
+const api = vi.hoisted(() => ({ start: vi.fn(), plan: vi.fn(), active: vi.fn(), end: vi.fn() }));
 vi.mock('@/features/workout/workoutApi', () => ({
   getScheduledWorkout: api.plan,
-  getActiveExecution: async () => null,
+  getActiveExecution: api.active,
+  endExecution: api.end,
+  takeOverExecution: vi.fn(),
   deliveryCapabilities: async () => deliveryCapabilities,
   startExecution: api.start,
   scheduledExportUrl: () => '#',
@@ -39,6 +41,32 @@ describe('ScheduledWorkoutPage', () => {
     vi.clearAllMocks();
     localStorage.clear();
     api.start.mockResolvedValue(workoutExecution);
+    api.active.mockResolvedValue(null);
+  });
+
+  it('ends the workout that blocks the start, whichever device holds it', async () => {
+    api.plan.mockResolvedValue({ ...scheduledWorkout, status: 'PLANNED', actualActivityId: null });
+    api.active.mockResolvedValue({ ...workoutExecution, scheduledWorkoutId: 'plan-other', deviceId: 'phone', deviceName: 'Android · Chrome', deviceSeenAt: new Date().toISOString() });
+    api.end.mockResolvedValue({ ...workoutExecution, status: 'ABORTED' });
+    show();
+    expect(await screen.findByText('Otwarty na innym urządzeniu: Android · Chrome · działa teraz')).toBeTruthy();
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Rozpocznij na tym urządzeniu' }).disabled).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Zakończ trening' }));
+    expect(api.end).not.toHaveBeenCalled();
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Zakończ trening' }));
+    await waitFor(() => expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Rozpocznij na tym urządzeniu', hidden: true }).disabled).toBe(false));
+    expect(api.end).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts a new run when the stored key brings back one that already ended', async () => {
+    api.plan.mockResolvedValue({ ...scheduledWorkout, status: 'SKIPPED', actualActivityId: null });
+    localStorage.setItem(`workout-start-key:${scheduledWorkout.id}`, 'old');
+    api.start.mockResolvedValueOnce({ ...workoutExecution, status: 'ABORTED' });
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Rozpocznij na tym urządzeniu' }));
+    await waitFor(() => expect(api.start).toHaveBeenCalledTimes(2));
+    expect(api.start.mock.calls[0]?.[1]).toBe('old');
+    expect(api.start.mock.calls[1]?.[1]).not.toBe('old');
   });
 
   it('starts a planned workout at once', async () => {

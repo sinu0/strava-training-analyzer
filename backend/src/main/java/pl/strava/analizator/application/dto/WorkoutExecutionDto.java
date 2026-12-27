@@ -40,6 +40,9 @@ public class WorkoutExecutionDto {
     private Integer complianceScore;
     private String complianceAlgorithmVersion;
     private String deliveryMethod;
+    private String deviceId;
+    private String deviceName;
+    private Instant deviceSeenAt;
     private long stateVersion;
     private Instant updatedAt;
 
@@ -73,6 +76,9 @@ public class WorkoutExecutionDto {
         dto.complianceScore = execution.getComplianceScore();
         dto.complianceAlgorithmVersion = execution.getComplianceAlgorithmVersion();
         dto.deliveryMethod = execution.getDeliveryMethod();
+        dto.deviceId = execution.getDeviceId();
+        dto.deviceName = execution.getDeviceName();
+        dto.deviceSeenAt = execution.getDeviceSeenAt();
         dto.stateVersion = execution.getStateVersion();
         dto.updatedAt = execution.getUpdatedAt();
         return dto;

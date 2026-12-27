@@ -12,4 +12,6 @@ public class WorkoutExecutionEventRequest {
     private String idempotencyKey;
     private Instant occurredAt;
     private Integer intensityDeltaPct;
+    /** Sending player; refused once another device has taken the workout over. */
+    private String deviceId;
 }

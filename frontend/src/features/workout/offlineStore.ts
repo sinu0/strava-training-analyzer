@@ -118,17 +118,39 @@ function playerClientId(): string {
   return created;
 }
 
-export function acquireExecutionLock(executionId: string): (() => void) | null {
-  const owner = playerClientId();
-  const current = JSON.parse(localStorage.getItem(LOCK_KEY) ?? 'null') as { owner: string; executionId: string; at: number } | null;
-  if (current && current.owner !== owner && Date.now() - current.at < 15_000) return null;
-  const heartbeat = () => localStorage.setItem(LOCK_KEY, JSON.stringify({ owner, executionId, at: Date.now() }));
-  heartbeat();
-  const timer = window.setInterval(heartbeat, 5_000);
-  return () => {
+type PlayerLock = { owner: string; executionId: string; at: number };
+
+function lockOfAnotherTab(): boolean {
+  const lock = JSON.parse(localStorage.getItem(LOCK_KEY) ?? 'null') as PlayerLock | null;
+  return lock != null && lock.owner !== playerClientId() && Date.now() - lock.at < 15_000;
+}
+
+/** Makes this tab the player; the tab that held the lock is told by its `onLost`. */
+export function takeExecutionLock(executionId: string): void {
+  localStorage.setItem(LOCK_KEY, JSON.stringify({ owner: playerClientId(), executionId, at: Date.now() } satisfies PlayerLock));
+}
+
+/** One player per browser: null when another tab holds the lock, `onLost` when another tab takes it later. */
+export function acquireExecutionLock(executionId: string, onLost: () => void): (() => void) | null {
+  if (lockOfAnotherTab()) return null;
+  const stop = () => {
     window.clearInterval(timer);
-    const lock = JSON.parse(localStorage.getItem(LOCK_KEY) ?? 'null') as { owner?: string } | null;
-    if (lock?.owner === owner) localStorage.removeItem(LOCK_KEY);
+    window.removeEventListener('storage', onStorage);
+  };
+  const lost = () => {
+    if (!lockOfAnotherTab()) return false;
+    stop();
+    onLost();
+    return true;
+  };
+  // timers of a hidden tab are throttled, the storage event is not
+  const onStorage = (event: StorageEvent) => { if (event.key === LOCK_KEY) lost(); };
+  const timer = window.setInterval(() => { if (!lost()) takeExecutionLock(executionId); }, 5_000);
+  window.addEventListener('storage', onStorage);
+  takeExecutionLock(executionId);
+  return () => {
+    stop();
+    if (!lockOfAnotherTab()) localStorage.removeItem(LOCK_KEY);
   };
 }
 

@@ -1,9 +1,9 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { WorkoutExecution } from '@/types/training';
 
 import {
-  acquireExecutionLock, clearActiveExecution, enqueueWorkoutMutation, loadActiveExecution,
+  acquireExecutionLock, takeExecutionLock, clearActiveExecution, enqueueWorkoutMutation, loadActiveExecution,
   queuedWorkoutMutations, saveActiveExecution,
 } from '../offlineStore';
 
@@ -71,10 +71,23 @@ describe('offline workout persistence', () => {
   });
 
   it('prevents two device players from owning one active execution', () => {
-    const release = acquireExecutionLock('execution-1');
+    const release = acquireExecutionLock('execution-1', () => undefined);
     expect(release).not.toBeNull();
     sessionStorage.clear();
-    expect(acquireExecutionLock('execution-1')).toBeNull();
+    expect(acquireExecutionLock('execution-1', () => undefined)).toBeNull();
     release?.();
+  });
+
+  it('tells the tab that lost the lock and does not take it back', () => {
+    const lost = vi.fn();
+    const release = acquireExecutionLock('execution-1', lost);
+    sessionStorage.clear(); // from here on: another tab
+    takeExecutionLock('execution-1');
+    const taken = localStorage.getItem('workout-player-lock');
+    sessionStorage.clear(); // back in a tab that is not the new owner
+    window.dispatchEvent(new StorageEvent('storage', { key: 'workout-player-lock' }));
+    expect(lost).toHaveBeenCalledTimes(1);
+    release?.();
+    expect(localStorage.getItem('workout-player-lock')).toBe(taken);
   });
 });

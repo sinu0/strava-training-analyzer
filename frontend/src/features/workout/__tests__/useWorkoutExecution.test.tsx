@@ -5,12 +5,12 @@ import type { WorkoutExecution } from '@/types/training';
 
 import { useWorkoutExecution } from '../useWorkoutExecution';
 
-const store = vi.hoisted(() => ({ load: vi.fn(), save: vi.fn(), lock: vi.fn() }));
-const api = vi.hoisted(() => ({ active: vi.fn(), get: vi.fn(), send: vi.fn(), flush: vi.fn() }));
+const store = vi.hoisted(() => ({ load: vi.fn(), save: vi.fn(), lock: vi.fn(), clear: vi.fn() }));
+const api = vi.hoisted(() => ({ active: vi.fn(), get: vi.fn(), send: vi.fn(), flush: vi.fn(), claim: vi.fn() }));
 
-vi.mock('../offlineStore', () => ({ loadActiveExecution: store.load, saveActiveExecution: store.save, acquireExecutionLock: store.lock }));
+vi.mock('../offlineStore', () => ({ loadActiveExecution: store.load, saveActiveExecution: store.save, acquireExecutionLock: store.lock, clearActiveExecution: store.clear }));
 vi.mock('../workoutApi', () => ({
-  getActiveExecution: api.active, getExecution: api.get, sendExecutionMutation: api.send, flushWorkoutQueue: api.flush,
+  getActiveExecution: api.active, getExecution: api.get, sendExecutionMutation: api.send, flushWorkoutQueue: api.flush, claimExecution: api.claim,
 }));
 
 const running = {
@@ -25,6 +25,7 @@ describe('useWorkoutExecution', () => {
     store.lock.mockReturnValue(() => undefined);
     api.flush.mockResolvedValue(undefined);
     api.active.mockResolvedValue(running);
+    api.claim.mockResolvedValue(running);
   });
   afterEach(() => { vi.clearAllMocks(); Reflect.deleteProperty(navigator, 'wakeLock'); });
 
@@ -37,6 +38,49 @@ describe('useWorkoutExecution', () => {
     unmount();
     await act(async () => { grant({ release }); });
     expect(release).toHaveBeenCalledTimes(1);
+  });
+
+  it('lets go of the workout when another device holds it', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const { result } = renderHook(() => useWorkoutExecution('execution-1'));
+      await waitFor(() => expect(result.current.execution?.status).toBe('RUNNING'));
+      expect(result.current.takenBy).toBeNull();
+      api.claim.mockResolvedValue({ ...running, deviceId: 'phone', deviceName: 'Android · Chrome' });
+      await act(async () => { await vi.advanceTimersByTimeAsync(5_000); });
+      expect(result.current.takenBy?.deviceName).toBe('Android · Chrome');
+      expect(result.current.execution).toBeNull();
+      expect(store.clear).toHaveBeenCalled();
+      // the clock that ran here must not end the ride on the other device
+      await act(async () => { await vi.advanceTimersByTimeAsync(700_000); });
+      expect(api.send).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('does not take the workout on opening when another device holds it', async () => {
+    api.claim.mockResolvedValue({ ...running, deviceId: 'phone', deviceName: null });
+    const { result } = renderHook(() => useWorkoutExecution('execution-1'));
+    await waitFor(() => expect(result.current.takenBy?.deviceId).toBe('phone'));
+    expect(api.claim).toHaveBeenCalledWith('execution-1');
+    expect(result.current.execution).toBeNull();
+  });
+
+  it('keeps riding when the server does not answer the heartbeat, and stops when the workout was ended elsewhere', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const { result } = renderHook(() => useWorkoutExecution('execution-1'));
+      await waitFor(() => expect(result.current.execution?.status).toBe('RUNNING'));
+      api.claim.mockRejectedValue(new Error('offline'));
+      await act(async () => { await vi.advanceTimersByTimeAsync(5_000); });
+      expect(result.current.execution?.status).toBe('RUNNING');
+      api.claim.mockResolvedValue({ ...running, status: 'ABORTED', finishedAt: new Date().toISOString() });
+      await act(async () => { await vi.advanceTimersByTimeAsync(5_000); });
+      expect(result.current.execution?.status).toBe('ABORTED');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('keeps saving on until the last queued action is done', async () => {

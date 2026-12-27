@@ -101,6 +101,21 @@ public class WorkoutExecutionService {
         return reconcileAndSave(find(id), clock.instant());
     }
 
+    /**
+     * Heartbeat of the player holding the workout, or a takeover from it. The answer names the device that holds it
+     * now; the workout state is left alone, so a heartbeat can never overwrite an event sent at the same moment.
+     */
+    @Transactional
+    public WorkoutExecution claim(UUID id, String deviceId, String deviceName, boolean takeover) {
+        if (deviceId == null || deviceId.isBlank() || deviceId.length() > 64) {
+            throw new IllegalArgumentException("A valid deviceId is required");
+        }
+        String name = deviceName == null || deviceName.isBlank() ? null
+                : deviceName.strip().substring(0, Math.min(80, deviceName.strip().length()));
+        executionRepository.claim(id, deviceId, name, clock.instant(), takeover);
+        return find(id);
+    }
+
     @Transactional
     public WorkoutExecution applyEvent(UUID id, WorkoutExecutionEventRequest request) {
         requireKey(request.getIdempotencyKey());
@@ -108,6 +123,7 @@ public class WorkoutExecutionService {
         if (eventRepository.findByExecutionIdAndIdempotencyKey(id, request.getIdempotencyKey()).isPresent()) {
             return reconcileAndSave(execution, now(request.getOccurredAt()));
         }
+        requireHolder(execution, request.getDeviceId());
         Instant at = now(request.getOccurredAt());
         // a device clock behind the server: an event before the server's own last reconcile would count that time twice
         if (execution.getRunningSince() != null && at.isBefore(execution.getRunningSince())) {
@@ -136,10 +152,11 @@ public class WorkoutExecutionService {
 
     @Transactional
     public WorkoutExecution finish(UUID id, String idempotencyKey, Instant requestedAt, boolean abort) {
-        return finish(id, idempotencyKey, requestedAt, abort, null);
+        return finish(id, idempotencyKey, requestedAt, abort, null, null);
     }
 
-    public WorkoutExecution finish(UUID id, String idempotencyKey, Instant requestedAt, boolean abort, String controlMode) {
+    public WorkoutExecution finish(UUID id, String idempotencyKey, Instant requestedAt, boolean abort, String controlMode,
+                                   String deviceId) {
         requireKey(idempotencyKey);
         var existing = executionRepository.findByFinishIdempotencyKey(idempotencyKey);
         if (existing.isPresent()) {
@@ -149,6 +166,7 @@ public class WorkoutExecutionService {
             return existing.get();
         }
         WorkoutExecution execution = find(id);
+        requireHolder(execution, deviceId);
         Instant at = now(requestedAt);
         WorkoutExecution finished;
         if (execution.getStatus() == WorkoutExecutionStatus.COMPLETED && !abort) {
@@ -235,6 +253,14 @@ public class WorkoutExecutionService {
     private WorkoutExecution reconcileAndSave(WorkoutExecution execution, Instant at) {
         WorkoutExecution reconciled = WorkoutRunner.reconcile(execution, at);
         return reconciled == execution ? execution : executionRepository.save(reconciled);
+    }
+
+    /** A player that lost the workout to another device (its offline queue, a timer that ran out) must not steer it. */
+    private static void requireHolder(WorkoutExecution execution, String deviceId) {
+        if (deviceId != null && execution.getDeviceId() != null && !deviceId.equals(execution.getDeviceId())) {
+            throw new IllegalStateException(Lang.of("Ten trening przejęło inne urządzenie", "Another device took this workout over")
+                    + (execution.getDeviceName() == null ? "" : ": " + execution.getDeviceName()));
+        }
     }
 
     private WorkoutExecution find(UUID id) {

@@ -108,6 +108,19 @@ class WorkoutExecutionControllerTest {
     }
 
     @Test
+    void claimAnswersWithTheDeviceThatHoldsTheWorkout() throws Exception {
+        Instant at = Instant.parse("2026-09-03T18:00:00Z");
+        WorkoutExecution held = execution(UUID.randomUUID(), at).toBuilder().deviceId("d-2").deviceName("Windows · Chrome").deviceSeenAt(at).build();
+        when(executionService.claim(held.getId(), "d-1", "Android · Chrome", false)).thenReturn(held);
+        mockMvc.perform(post("/api/v2/workouts/executions/{id}/claim", held.getId()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"deviceId\":\"d-1\",\"deviceName\":\"Android · Chrome\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.deviceId").value("d-2"))
+                .andExpect(jsonPath("$.deviceName").value("Windows · Chrome"))
+                .andExpect(jsonPath("$.deviceSeenAt").value("2026-09-03T18:00:00Z"));
+    }
+
+    @Test
     void scheduledFitExportHasDownloadContract() throws Exception {
         UUID planId = UUID.randomUUID();
         when(exportService.exportScheduledAsFit(planId)).thenReturn(new byte[]{1, 2, 3});
