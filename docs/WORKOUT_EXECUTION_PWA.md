@@ -77,8 +77,9 @@ Devices connect via Web Bluetooth:
   (older ANT+-only straps are not visible to the browser);
 - power pedals (optional) — Cycling Power Service (0x1818), e.g. Favero Assioma, next to the trainer: their
   power and cadence go to the screen, the metrics and the FIT recording, the trainer still holds the resistance.
-  When the pedals are silent for 3 s the trainer's values take over. ERG is held by the trainer's own meter, so
-  the pedals may read a few watts off the target. One connection is read, so Assioma DUO needs "Unified Channel L"
+  When the pedals are silent for 3 s the trainer's values take over. The trainer holds ERG
+  by its own meter, so the app corrects the watts it sends until the pedals average the target (`pedalCorrection.ts`:
+  8 s to settle, 12 s average, ≤ 5 % per correction, ≤ ±15 % in total; not below 60 rpm). One connection is read, so Assioma DUO needs "Unified Channel L"
   (Favero app) and the left pedal; the devices panel shows both powers side by side — half means one side only.
 
 After a disconnect the app reconnects with backoff (1 → 30 s) and restores the ERG target.
@@ -149,6 +150,7 @@ The film button in the cockpit header opens media mode: the content fills the pa
 ### Power pedals (Favero Assioma DUO + Suito)
 
 - connect the Suito first, then the pedals (left, name ends with L): the pedals card shows both powers; note the difference at steady ERG;
+- hold one ERG step for a minute or two: the pedals' average should come to within ~2 W of the target, and the hint under the control modes shows the watts sent to the trainer;
 - unclip the left foot and pedal with the right one: power must not fall to 0, else only the left side is sent;
 - turn the pedals off mid-ride: the figure goes on from the Suito after ~3 s and returns with the pedals.
 

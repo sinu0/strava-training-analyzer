@@ -66,7 +66,7 @@ export const sessionSnapshot: SessionSnapshot = {
     step: { durationSec: 252, avgPower: 268, maxPower: 289, avgHeartRate: 151, maxHeartRate: 158, avgCadence: 91 },
   },
   target: { watts: 273, lowWatts: 266, highWatts: 280 },
-  compliance: 'in',
+  ergCorrectionWatts: 0, compliance: 'in',
   mode: 'erg',
   resistancePct: 30,
   hr: { targetBpm: 130, watts: null, outOfReach: null },

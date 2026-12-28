@@ -62,6 +62,74 @@ describe('TrainerSession', () => {
     expect(session.live(5_000)).toMatchObject({ powerWatts: 198, cadenceRpm: 88 });
   });
 
+  describe('ERG corrected by the pedals', () => {
+    /** Rides `seconds` against a trainer that holds what it is told by its own meter; the pedals read `pedalRatio` of it. */
+    function rig(pedalRatio: number, withPedals = true) {
+      const session = new TrainerSession({ ftpWatts: 250 });
+      const trainer = stubDevice('trainer', { erg: true, power: true });
+      const pedals = stubDevice('powerMeter', { power: true });
+      session.attach(trainer);
+      if (withPedals) session.attach(pedals);
+      let now = 0;
+      const ride = async (seconds: number, { stepIndex = 0, cadenceRpm = 90, pedalling = 1 } = {}) => {
+        for (let i = 0; i < seconds; i += 1) {
+          now += 1_000;
+          await session.syncControl(controlInput({ stepIndex, nowMs: now }));
+          const held = trainer.status().targetWatts ?? 0;
+          trainer.push({ powerWatts: held }, now);
+          pedals.push({ powerWatts: Math.round(held * pedalRatio * pedalling), cadenceRpm }, now);
+          session.tick(stepIndex, now, now);
+        }
+      };
+      return { session, trainer, pedals, ride, at: () => now };
+    }
+
+    it('raises the watts sent until pedals reading 5 % low average the target, and keeps that for the next step', async () => {
+      const { session, trainer, ride, at } = rig(0.95);
+      await ride(60);
+      expect(Math.abs(session.live(at()).powerWatts! - 200)).toBeLessThanOrEqual(2);
+      expect(session.snapshot(at())).toMatchObject({ target: { watts: 200 }, ergCorrectionWatts: trainer.status().targetWatts! - 200 });
+      await ride(1, { stepIndex: 1 });
+      expect(trainer.status().targetWatts! * 0.95).toBeGreaterThan(247);
+    });
+
+    it('lowers the watts when the pedals read high', async () => {
+      const { session, ride, at } = rig(1.04);
+      await ride(60);
+      expect(Math.abs(session.live(at()).powerWatts! - 200)).toBeLessThanOrEqual(2);
+    });
+
+    it('sends the plain target without pedals, with one-sided pedals and to a fading rider', async () => {
+      const alone = rig(0.95, false);
+      await alone.ride(60);
+      const oneSided = rig(0.5);
+      await oneSided.ride(60);
+      const fading = rig(1);
+      await fading.ride(60, { cadenceRpm: 50, pedalling: 0.9 });
+      for (const { trainer } of [alone, oneSided, fading]) expect(trainer.status().targetWatts).toBe(200);
+    });
+
+    it('never asks for more than 15 % over the target', async () => {
+      const { trainer, ride } = rig(0.95);
+      await ride(60);
+      await ride(300, { pedalling: 0.92 });
+      expect(trainer.status().targetWatts).toBeLessThanOrEqual(230);
+    });
+
+    it('keeps the correction while the pedals are silent and drops it when they are disconnected', async () => {
+      const { session, trainer, ride, at } = rig(0.95);
+      await ride(60);
+      const corrected = trainer.status().targetWatts;
+      await session.syncControl(controlInput({ nowMs: at() + 10_000 }));
+      session.tick(0, at() + 10_000, at() + 10_000);
+      await session.syncControl(controlInput({ nowMs: at() + 20_000 }));
+      expect(trainer.status().targetWatts).toBe(corrected);
+      session.detach('powerMeter');
+      await session.syncControl(controlInput({ nowMs: at() + 30_000 }));
+      expect(trainer.status().targetWatts).toBe(200);
+    });
+  });
+
   it('drops values that are older than 3 s so stale data is never shown', () => {
     const session = new TrainerSession({ ftpWatts: 250 });
     const trainer = stubDevice('trainer');
