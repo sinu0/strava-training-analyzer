@@ -5,6 +5,7 @@ import { DEFAULT_HR_TARGET_BPM, clampHrTarget, hrOutOfReach, hrPowerBounds, star
 import { PEDALLING_MIN_WATTS } from '../pedalClock';
 import { complianceOf, createLiveMetrics, smoothPower, type Compliance, type LiveMetrics, type LiveMetricsState, type PowerSample } from './liveMetrics';
 import { devicesMessages } from './messages';
+import { NO_CORRECTION, stepPedalCorrection, type PedalCorrection } from './pedalCorrection';
 import { isTrainer } from './types';
 import { gradeAt, routeLength, shouldSendGrade, trainerGrade, type RideRoute } from '../routeRide';
 
@@ -43,6 +44,8 @@ export interface SessionSnapshot {
   power: { trainer: number | null; powerMeter: number | null };
   metrics: ReturnType<LiveMetrics['snapshot']>;
   target: ErgTarget | null;
+  /** Watts ERG asks of the trainer on top of the target so that the pedals read the target; 0 without a correction. */
+  ergCorrectionWatts: number;
   compliance: Compliance;
   mode: ControlMode;
   resistancePct: number;
@@ -89,6 +92,7 @@ export class TrainerSession {
   private routeDifficultyPct = 100;
   private lastGrade: { gradePct: number; at: number } | null = null;
   private target: ErgTarget | null = null;
+  private pedalCorrection: PedalCorrection = NO_CORRECTION;
   private hrTargetBpm = DEFAULT_HR_TARGET_BPM;
   private hrControl: HrControlState | null = null;
   private controlError: string | null = null;
@@ -122,6 +126,8 @@ export class TrainerSession {
   detach(kind: DeviceKind) {
     this.devices.get(kind)?.unsubscribe();
     this.devices.delete(kind);
+    // the correction belongs to this pair of trainer and pedals
+    if (kind !== 'heartRate') this.pedalCorrection = NO_CORRECTION;
     this.emit();
   }
 
@@ -187,6 +193,11 @@ export class TrainerSession {
   tick(stepIndex: number, elapsedMs: number, nowMs: number) {
     const values = this.live(nowMs);
     this.metrics.tick(values, stepIndex);
+    if (this.mode === 'erg' && this.target && this.lastErg) {
+      this.pedalCorrection = stepPedalCorrection(this.pedalCorrection, {
+        nowMs, pedalWatts: smoothPower(this.powerHistory.powerMeter, nowMs), cadenceRpm: values.cadenceRpm, targetWatts: this.target.watts,
+      });
+    }
     if (this.mode === 'route' && this.route && this.routePosition) {
       const meters = Math.min(routeLength(this.route.points), this.routePosition.meters + (values.speedKph ?? 0) / 3.6);
       this.routePosition = { ...this.routePosition, meters };
@@ -204,6 +215,7 @@ export class TrainerSession {
       power: { trainer: smoothPower(this.powerHistory.trainer, nowMs), powerMeter: smoothPower(this.powerHistory.powerMeter, nowMs) },
       metrics: this.metrics.snapshot(),
       target: this.target,
+      ergCorrectionWatts: this.mode === 'erg' && this.target ? this.correctedWatts(this.target) - this.target.watts : 0,
       compliance: complianceOf(live.powerWatts, this.target),
       mode: this.mode,
       resistancePct: this.resistancePct,
@@ -232,13 +244,14 @@ export class TrainerSession {
           this.lastErg = null;
           this.lastResistance = null;
           this.lastGrade = null;
+          this.pedalCorrection = { ...this.pedalCorrection, window: null };
           await trainer.release();
         }
         return;
       }
       if (this.mode === 'erg' && this.target) {
         if (!trainer.status().capabilities.erg) return;
-        const next = { watts: this.target.watts, stepIndex: input.stepIndex };
+        const next = { watts: this.correctedWatts(this.target), stepIndex: input.stepIndex };
         if (!this.released && !shouldSendErg(this.lastErg, next, input.nowMs)) return;
         this.released = false;
         this.lastErg = { ...next, at: input.nowMs };
@@ -300,6 +313,11 @@ export class TrainerSession {
     this.lastResistance = null;
     this.lastGrade = null;
     this.released = false;
+    this.pedalCorrection = { ...this.pedalCorrection, window: null };
+  }
+
+  private correctedWatts(target: ErgTarget): number {
+    return Math.round(target.watts * this.pedalCorrection.factor);
   }
 
   private routeSnapshot(): SessionSnapshot['route'] {

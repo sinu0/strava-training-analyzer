@@ -267,7 +267,7 @@ export function buildCockpitModel(input: CockpitModelInput): CockpitViewModel {
         : snapshot.mode === 'route' ? (!route ? t('controlMode.routePick')
           : route.meters >= route.totalMeters ? t('controlMode.routeFinished', { total: decimal.format(route.totalMeters / 1000) })
             : t('controlMode.routeRiding', { done: decimal.format(route.meters / 1000), total: decimal.format(route.totalMeters / 1000), grade: decimal.format(route.trainerGradePct), difficulty }))
-        : snapshot.mode === 'erg' ? (target ? t('controlMode.ergHoldsTarget', { watts: target.watts }) : t('controlMode.ergNoTarget'))
+        : snapshot.mode === 'erg' ? (target ? (snapshot.ergCorrectionWatts ? t('controlMode.ergCorrected', { watts: target.watts, sent: target.watts + snapshot.ergCorrectionWatts }) : t('controlMode.ergHoldsTarget', { watts: target.watts })) : t('controlMode.ergNoTarget'))
           : snapshot.mode === 'resistance' ? t('controlMode.resistanceHint') : t('controlMode.freeHint'),
       hrTargetLabel: t('controlMode.hrTarget', { bpm: hrTarget }),
       ergBadge: (snapshot.mode === 'erg' || hrMode) && trainer?.targetWatts != null ? t('controlMode.ergBadge', { watts: trainer.targetWatts }) : null,

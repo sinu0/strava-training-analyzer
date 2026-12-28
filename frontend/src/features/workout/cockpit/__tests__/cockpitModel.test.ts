@@ -67,6 +67,11 @@ describe('buildCockpitModel', () => {
     expect(model.dock).toEqual({ paused: false, lapStep: false, intensity: '+0%' });
   });
 
+  it('says when the trainer is sent other watts than the target because of the pedals', () => {
+    const model = buildCockpitModel({ ...base, snapshot: { ...sessionSnapshot, ergCorrectionWatts: 10 } });
+    expect(model.control.hint).toContain('trenażer dostaje 283 W');
+  });
+
   it('heart-rate mode: the target of the moment is the pulse, ± shows the bpm target, ERG badge shows the controller power', () => {
     const snapshot = {
       ...sessionSnapshot, target: null, compliance: 'unknown' as const, mode: 'hr' as const, hr: { targetBpm: 132, watts: 150, outOfReach: null as 'ceiling' | 'floor' | null },
